@@ -23,3 +23,11 @@
 - `src/lib/portions.ts` : unités du quotidien (tranche, œuf, bol…) avec poids moyens, questions de précision (type de pain, taille des œufs…). Ajouter un aliment courant = une entrée dans `QUICK`.
 - Écran `Portion` (`QuickPortion.tsx`) : questions, compteur − / +, kcal en direct, « Préciser en grammes » en option.
 - `PortionStepper` partagé : sert aussi à corriger les portions après analyse photo (le curseur de grammes reste accessible).
+
+## Direction artistique, tour 2 (2026-12-11)
+- **Olos** (`src/orb/OlosArt.tsx`) : dessin validé par Nathan (matière organique qui ondule, flamme en 3 couches, lumière plasma intérieure, yeux blancs sans bouche, bandana en mode coach). Maquettes : canvas « Olos, 5 propositions de design » (version « épuré et lumineux »).
+- **Position** : fixé en bas à gauche (`useOlosAnchor`), non déplaçable ; toucher = il parle.
+- **Énergie** : `energy` dans `OrbContext`, incrémenté à chaque changement d'écran. `EnergyFX` (vague de lumière), `useReveal` (cartes, tuiles, jauges) et `Ring` (anneaux redessinés) réagissent, en < 1 s.
+- **Intro** : `Splash.tsx` (HOLMOS, rubans d'aurore, H et M s'effacent, OLOS devient Olos qui rejoint son coin et allume l'accueil).
+- **Onboarding** : 9 étapes ; réponses dans `profile.about` (prénom, corpulence, sports, niveau, habitudes). `sportNudge` : une relance par jour sur un sport déclaré si aucune activité n'est enregistrée.
+- **Aperçu web** : les canvases Skia doivent être enveloppés dans une `View pointerEvents="none"` (sinon ils bloquent les touches sur le web).
