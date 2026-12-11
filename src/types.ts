@@ -30,7 +30,11 @@ export interface WaterLog { id: string; date: string; ml: number }              
 export interface Supplement { id: string; name: string; dose: string; reminderTime?: string }
 export interface SupplementLog { id: string; date: string; supplementId: string }
 export interface CalorieAdjustment { id: string; weekStart: string; fromKcal: number; proposedKcal: number; accepted?: boolean } // proposé chaque semaine, validé par l'utilisateur
-export interface Settings { waterGoalMl: number; notifications: { missedMeal: boolean; calorieBehind: boolean }; cloudBackup: boolean }
-export const DEFAULT_SETTINGS: Settings = { waterGoalMl: 3000, notifications: { missedMeal: true, calorieBehind: true }, cloudBackup: false };
+export interface Settings { waterGoalMl: number; notifications: { missedMeal: boolean; calorieBehind: boolean; supplements: boolean; dailyRecap: boolean }; cloudBackup: boolean; sounds: boolean; aiSuggestions: boolean; onboarded: boolean; goalCelebrated?: number }
+export const DEFAULT_SETTINGS: Settings = { waterGoalMl: 3000, notifications: { missedMeal: true, calorieBehind: true, supplements: true, dailyRecap: true }, cloudBackup: false, sounds: true, aiSuggestions: true, onboarded: false };
 /** Résultat d'analyse photo : auto-ajout si confiance >= seuil, sinon écran de validation. */
 export interface DetectedItem { name: string; grams: number; foodId?: string }
+
+export interface ProgramExercise { exerciseId: string; name: string; sets: number; reps: number; weightKg?: number; restSec?: number }
+export interface Program { id: string; name: string; exercises: ProgramExercise[] }
+export interface Badge { id: string; label: string; date: string }

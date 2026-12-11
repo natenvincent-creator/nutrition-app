@@ -21,6 +21,8 @@ import AddFood from './src/screens/AddFood';
 import Workouts from './src/screens/Workouts';
 import Training from './src/screens/Training';
 import Analyse from './src/screens/Analyse';
+import Scan from './src/screens/Scan';
+import Recettes from './src/screens/Recettes';
 import Capture from './src/screens/Capture';
 import Progress from './src/screens/Progress';
 import ProfileScreen from './src/screens/ProfileScreen';
@@ -47,6 +49,8 @@ function Shell() {
         <Tab.Screen name="Profil" component={ProfileScreen} options={hidden} />
         <Tab.Screen name="Ajouter" component={AddFood} options={hidden} />
         <Tab.Screen name="Analyse" component={Analyse} options={hidden} />
+        <Tab.Screen name="Scan" component={Scan} options={{ ...hidden, title: 'Scanner' }} />
+        <Tab.Screen name="Recettes" component={Recettes} options={hidden} />
         <Tab.Screen name="Cardio" component={Workouts} options={hidden} />
       </Tab.Navigator>
       <AbsorbFX />

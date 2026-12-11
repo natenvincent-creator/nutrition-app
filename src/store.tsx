@@ -1,36 +1,69 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { DEFAULT_PROFILE, DEFAULT_SLOTS, localRepo as repo } from './db';
-import { MealSlot, MealEntry, Profile, WorkoutEntry, Session } from './types';
+import { Badge, BodyMeasure, CalorieAdjustment, DEFAULT_SETTINGS, FavoriteMeal, MealEntry, MealSlot, Profile, Program, Recipe, Session, Settings, Supplement, SupplementLog, WaterLog, WeighIn, WorkoutEntry } from './types';
 
+type Upd<T> = T | ((p: T) => T);
 interface Ctx {
-  profile: Profile; meals: MealEntry[]; workouts: WorkoutEntry[];
-  setProfile(p: Profile): void; addMeal(m: Omit<MealEntry, 'id'>): void; removeMeal(id: string): void;
-  slots: MealSlot[]; addSlot(name: string): void; removeSlot(id: string): void;
+  ready: boolean;
+  profile: Profile; setProfile(p: Profile): void;
+  meals: MealEntry[]; setMeals(u: Upd<MealEntry[]>): void; addMeal(m: Omit<MealEntry, 'id'>): void; removeMeal(id: string): void; updateMeal(id: string, patch: Partial<MealEntry>): void;
+  slots: MealSlot[]; setSlots(u: Upd<MealSlot[]>): void; addSlot(name: string): void; removeSlot(id: string): void;
+  workouts: WorkoutEntry[]; addWorkout(w: Omit<WorkoutEntry, 'id'>): void; removeWorkout(id: string): void;
   sessions: Session[]; addSession(s: Omit<Session, 'id'>): void; removeSession(id: string): void;
-  addWorkout(w: Omit<WorkoutEntry, 'id'>): void; removeWorkout(id: string): void;
+  recipes: Recipe[]; setRecipes(u: Upd<Recipe[]>): void;
+  favorites: FavoriteMeal[]; setFavorites(u: Upd<FavoriteMeal[]>): void;
+  programs: Program[]; setPrograms(u: Upd<Program[]>): void;
+  weighIns: WeighIn[]; setWeighIns(u: Upd<WeighIn[]>): void;
+  measures: BodyMeasure[]; setMeasures(u: Upd<BodyMeasure[]>): void;
+  water: WaterLog[]; setWater(u: Upd<WaterLog[]>): void;
+  supplements: Supplement[]; setSupplements(u: Upd<Supplement[]>): void;
+  suppLogs: SupplementLog[]; setSuppLogs(u: Upd<SupplementLog[]>): void;
+  adjustments: CalorieAdjustment[]; setAdjustments(u: Upd<CalorieAdjustment[]>): void;
+  badges: Badge[]; setBadges(u: Upd<Badge[]>): void;
+  settings: Settings; setSettings(u: Upd<Settings>): void;
 }
 const C = createContext<Ctx>(null as unknown as Ctx);
 export const useStore = () => useContext(C);
-const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+export const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+/** État persisté : charge au démarrage, sauvegarde à chaque changement via le Repository. */
+function usePersisted<T>(key: string, def: T): [T, (u: Upd<T>) => void, boolean] {
+  const [v, setV] = useState<T>(def);
+  const [ok, setOk] = useState(false);
+  const ref = useRef(def);
+  useEffect(() => { repo.load<T>(key, def).then((x) => { ref.current = x; setV(x); setOk(true); }); }, []);
+  const set = (u: Upd<T>) => { const n = typeof u === 'function' ? (u as (p: T) => T)(ref.current) : u; ref.current = n; setV(n); repo.save(key, n); };
+  return [v, set, ok];
+}
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [profile, _p] = useState<Profile>(DEFAULT_PROFILE);
-  const [meals, _m] = useState<MealEntry[]>([]);
-  const [slots, _sl] = useState<MealSlot[]>(DEFAULT_SLOTS);
-  const [sessions, _s] = useState<Session[]>([]);
-  const [workouts, _w] = useState<WorkoutEntry[]>([]);
-  useEffect(() => { repo.getProfile().then(_p); repo.getMeals().then(_m); repo.getWorkouts().then(_w); repo.getSessions().then(_s); repo.getSlots().then(_sl); }, []);
+  const [profile, setProfile, r1] = usePersisted<Profile>('profile', DEFAULT_PROFILE);
+  const [meals, setMeals] = usePersisted<MealEntry[]>('meals', []);
+  const [slots, setSlots] = usePersisted<MealSlot[]>('slots', DEFAULT_SLOTS);
+  const [workouts, setWorkouts] = usePersisted<WorkoutEntry[]>('workouts', []);
+  const [sessions, setSessions] = usePersisted<Session[]>('sessions', []);
+  const [recipes, setRecipes] = usePersisted<Recipe[]>('recipes', []);
+  const [favorites, setFavorites] = usePersisted<FavoriteMeal[]>('favorites', []);
+  const [programs, setPrograms] = usePersisted<Program[]>('programs', []);
+  const [weighIns, setWeighIns] = usePersisted<WeighIn[]>('weighIns', []);
+  const [measures, setMeasures] = usePersisted<BodyMeasure[]>('measures', []);
+  const [water, setWater] = usePersisted<WaterLog[]>('water', []);
+  const [supplements, setSupplements] = usePersisted<Supplement[]>('supplements', []);
+  const [suppLogs, setSuppLogs] = usePersisted<SupplementLog[]>('suppLogs', []);
+  const [adjustments, setAdjustments] = usePersisted<CalorieAdjustment[]>('adjustments', []);
+  const [badges, setBadges] = usePersisted<Badge[]>('badges', []);
+  const [settings, setSettings, r2] = usePersisted<Settings>('settings', DEFAULT_SETTINGS);
   const value: Ctx = {
-    profile, meals, workouts, sessions, slots,
-    addSlot: (name) => { const n = [...slots, { id: uid(), name }]; _sl(n); repo.saveSlots(n); },
-    removeSlot: (id) => { const n = slots.filter((x) => x.id !== id); _sl(n); repo.saveSlots(n); },
-    addSession: (x) => { const n = [...sessions, { ...x, id: uid() }]; _s(n); repo.saveSessions(n); },
-    removeSession: (id) => { const n = sessions.filter((x) => x.id !== id); _s(n); repo.saveSessions(n); },
-    setProfile: (p) => { _p(p); repo.saveProfile(p); },
-    addMeal: (m) => { const n = [...meals, { ...m, id: uid() }]; _m(n); repo.saveMeals(n); },
-    removeMeal: (id) => { const n = meals.filter((x) => x.id !== id); _m(n); repo.saveMeals(n); },
-    addWorkout: (w) => { const n = [...workouts, { ...w, id: uid() }]; _w(n); repo.saveWorkouts(n); },
-    removeWorkout: (id) => { const n = workouts.filter((x) => x.id !== id); _w(n); repo.saveWorkouts(n); },
+    ready: r1 && r2, profile, setProfile, meals, setMeals, slots, setSlots, workouts, sessions, recipes, setRecipes, favorites, setFavorites,
+    programs, setPrograms, weighIns, setWeighIns, measures, setMeasures, water, setWater, supplements, setSupplements, suppLogs, setSuppLogs,
+    adjustments, setAdjustments, badges, setBadges, settings: { ...DEFAULT_SETTINGS, ...settings }, setSettings,
+    addMeal: (m) => setMeals((p) => [...p, { ...m, id: uid() }]),
+    removeMeal: (id) => setMeals((p) => p.filter((x) => x.id !== id)),
+    updateMeal: (id, patch) => setMeals((p) => p.map((x) => (x.id === id ? { ...x, ...patch } : x))),
+    addSlot: (name) => setSlots((p) => [...p, { id: uid(), name }]),
+    removeSlot: (id) => setSlots((p) => p.filter((x) => x.id !== id)),
+    addWorkout: (w) => setWorkouts((p) => [...p, { ...w, id: uid() }]), removeWorkout: (id) => setWorkouts((p) => p.filter((x) => x.id !== id)),
+    addSession: (x) => setSessions((p) => [...p, { ...x, id: uid() }]), removeSession: (id) => setSessions((p) => p.filter((x) => x.id !== id)),
   };
   return <C.Provider value={value}>{children}</C.Provider>;
 }
