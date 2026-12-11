@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { DEFAULT_PROFILE, DEFAULT_SLOTS, localRepo as repo } from './db';
+import { DEFAULT_PROFILE, DEFAULT_SLOTS, localRepo as repo, reloadListeners } from './db';
 import { Badge, BodyMeasure, CalorieAdjustment, DEFAULT_SETTINGS, FavoriteMeal, MealEntry, MealSlot, Profile, Program, Recipe, Session, Settings, Supplement, SupplementLog, WaterLog, WeighIn, WorkoutEntry } from './types';
 
 type Upd<T> = T | ((p: T) => T);
@@ -31,7 +31,11 @@ function usePersisted<T>(key: string, def: T): [T, (u: Upd<T>) => void, boolean]
   const [v, setV] = useState<T>(def);
   const [ok, setOk] = useState(false);
   const ref = useRef(def);
-  useEffect(() => { repo.load<T>(key, def).then((x) => { ref.current = x; setV(x); setOk(true); }); }, []);
+  useEffect(() => {
+    const load = () => repo.load<T>(key, def).then((x) => { ref.current = x; setV(x); setOk(true); });
+    load(); reloadListeners.push(load);
+    return () => { const i = reloadListeners.indexOf(load); if (i >= 0) reloadListeners.splice(i, 1); };
+  }, []);
   const set = (u: Upd<T>) => { const n = typeof u === 'function' ? (u as (p: T) => T)(ref.current) : u; ref.current = n; setV(n); repo.save(key, n); };
   return [v, set, ok];
 }

@@ -1,0 +1,66 @@
+import 'react-native-url-polyfill/auto';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { reloadListeners, saveListeners } from '../db';
+
+/**
+ * Sauvegarde / synchro cloud Supabase (optionnelle, activable plus tard).
+ * Modèle : une ligne par clé de données (table `kv`, voir docs/supabase.sql), dernier écrit gagne.
+ * L'URL et la clé « anon » du projet sont saisies dans Profil et stockées dans le trousseau : rien n'est codé en dur.
+ */
+const CFG = 'supabase_cfg';
+const TS = '__sync_ts';
+export const SYNC_KEYS = ['profile', 'meals', 'slots', 'workouts', 'sessions', 'recipes', 'favorites', 'programs', 'weighIns', 'measures', 'water', 'supplements', 'suppLogs', 'adjustments', 'badges', 'settings'];
+let client: SupabaseClient | null = null;
+let timer: ReturnType<typeof setTimeout> | undefined;
+const dirty = new Set<string>();
+
+export const saveConfig = (url: string, anonKey: string) => SecureStore.setItemAsync(CFG, JSON.stringify({ url: url.trim(), anonKey: anonKey.trim() }));
+export const hasConfig = async () => !!(await SecureStore.getItemAsync(CFG));
+async function getClient(): Promise<SupabaseClient | null> {
+  if (client) return client;
+  const raw = await SecureStore.getItemAsync(CFG); if (!raw) return null;
+  const { url, anonKey } = JSON.parse(raw);
+  client = createClient(url, anonKey, { auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } });
+  return client;
+}
+export async function signIn(email: string, password: string, create = false) {
+  const c = await getClient(); if (!c) throw new Error("Renseigne d'abord l'URL et la clé Supabase.");
+  const r = create ? await c.auth.signUp({ email, password }) : await c.auth.signInWithPassword({ email, password });
+  if (r.error) throw new Error(r.error.message);
+}
+export async function signOut() { const c = await getClient(); await c?.auth.signOut(); }
+export async function isSignedIn() { const c = await getClient(); return !!(await c?.auth.getSession())?.data.session; }
+
+const readTs = async (): Promise<Record<string, number>> => JSON.parse((await AsyncStorage.getItem(TS)) ?? '{}');
+async function push(keys: string[]) {
+  const c = await getClient(); const uidv = (await c?.auth.getUser())?.data.user?.id; if (!c || !uidv) return;
+  const ts = await readTs(); const now = Date.now();
+  const rows = await Promise.all(keys.map(async (k) => ({ user_id: uidv, key: k, value: JSON.parse((await AsyncStorage.getItem(k)) ?? 'null'), updated_at: new Date(now).toISOString() })));
+  const { error } = await c.from('kv').upsert(rows); if (error) throw new Error(error.message);
+  keys.forEach((k) => (ts[k] = now)); await AsyncStorage.setItem(TS, JSON.stringify(ts));
+}
+/** Récupère les clés plus récentes côté cloud, envoie les autres. Retourne le nombre de clés reçues. */
+export async function syncNow(): Promise<number> {
+  const c = await getClient(); if (!c) throw new Error('Cloud non configuré.');
+  const { data, error } = await c.from('kv').select('key,value,updated_at'); if (error) throw new Error(error.message);
+  const ts = await readTs(); let pulled = 0; const toPush: string[] = [];
+  const remote = new Map((data ?? []).map((r: any) => [r.key as string, r]));
+  for (const k of SYNC_KEYS) {
+    const r: any = remote.get(k), rt = r ? Date.parse(r.updated_at) : 0;
+    if (r && rt > (ts[k] ?? 0)) { await AsyncStorage.setItem(k, JSON.stringify(r.value)); ts[k] = rt; pulled++; } else toPush.push(k);
+  }
+  await AsyncStorage.setItem(TS, JSON.stringify(ts));
+  if (toPush.length) await push(toPush);
+  if (pulled) reloadListeners.slice().forEach((f) => f());
+  return pulled;
+}
+/** Sauvegarde automatique : regroupe les écritures locales et pousse après 5 s d'inactivité. */
+export function startAutoBackup(enabled: () => boolean) {
+  saveListeners.push((k) => {
+    if (!enabled() || !SYNC_KEYS.includes(k)) return;
+    dirty.add(k); if (timer) clearTimeout(timer);
+    timer = setTimeout(() => { const ks = [...dirty]; dirty.clear(); setTimeout(() => push(ks).catch(() => ks.forEach((x) => dirty.add(x))), 0); }, 5000);
+  });
+}

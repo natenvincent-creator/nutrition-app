@@ -19,6 +19,8 @@ const read = async <T,>(k: string, d: T): Promise<T> => { const v = await AsyncS
 
 /** Écouteurs de sauvegarde (la synchro cloud s'y abonne). */
 export const saveListeners: ((k: string, v: unknown) => void)[] = [];
+/** Événement « données distantes appliquées » : le store recharge ses clés. */
+export const reloadListeners: (() => void)[] = [];
 const write = (k: string, v: unknown) => { saveListeners.forEach((f) => f(k, v)); return AsyncStorage.setItem(k, JSON.stringify(v)); };
 export const localRepo: Repository = {
   load: read, save: write,

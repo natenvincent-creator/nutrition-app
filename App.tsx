@@ -11,6 +11,7 @@ import { StoreProvider } from './src/store';
 import { c, font } from './src/ui';
 import { Icon } from './src/icons';
 import { TabBar } from './src/TabBar';
+import { useDay } from './src/lib/day';
 import { OrbProvider, useOrb } from './src/orb/OrbContext';
 import { Olos } from './src/orb/Orb';
 import { Splash } from './src/orb/Splash';
@@ -19,6 +20,8 @@ import { Gamification } from './src/Gamification';
 import { useSmartNotifications } from './src/services/smart';
 import Onboarding from './src/screens/Onboarding';
 import { useStore } from './src/store';
+import { startAutoBackup } from './src/services/cloud';
+import { publishWidgetSnapshot } from './src/widgets/snapshot';
 import Dashboard from './src/screens/Dashboard';
 import Journal from './src/screens/Journal';
 import AddFood from './src/screens/AddFood';
@@ -41,6 +44,9 @@ function Shell() {
   const { setRoute } = useOrb();
   const { ready, settings } = useStore();
   useSmartNotifications();
+  const live = React.useRef(settings.cloudBackup); live.current = settings.cloudBackup;
+  React.useEffect(() => { startAutoBackup(() => live.current); }, []);
+  publishWidgetSnapshot(useDay());
   return (
     <NavigationContainer theme={theme} ref={nav} onStateChange={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')}>
       <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenOptions={{
