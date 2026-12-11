@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { Easing, SharedValue, interpolate, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { SharedValue, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import { c, font, useReveal } from './ui';
 import { useOrb } from './orb/OrbContext';
 
@@ -10,15 +11,12 @@ import { useOrb } from './orb/OrbContext';
  * Les éléments sont des étapes posées sur ce canal, et le fluide d'Olos remplit jauges, éprouvettes et réservoirs.
  */
 
-/** Reflet qui glisse à la surface d'un liquide : il a l'air de bouger, même au repos. */
+/** Reflet fixe à la surface d'un liquide (rien ne bouge en continu : Olos envoie, puis tout se pose). */
 function Sheen({ radius = 999 }: { radius?: number }) {
-  const t = useSharedValue(0);
-  useEffect(() => { t.value = withRepeat(withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.sin) }), -1, true); }, []);
-  const st = useAnimatedStyle(() => ({ transform: [{ translateX: interpolate(t.value, [0, 1], [-40, 40]) }] }));
   return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius }, st]}>
-      <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.28)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
-    </Animated.View>);
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius }]}>
+      <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+    </View>);
 }
 
 /** Tube horizontal rempli de liquide. `extra` = part bonus (ex. calories du sport) affichée en pointillé lumineux. */
@@ -73,35 +71,55 @@ export function Reservoir({ value, target, color = c.cyan, size = 74 }: { value:
     </View>);
 }
 
-/** Nœud du canal : s'allume quand le fluide qui remonte l'atteint. */
-function Node({ v, at, color }: { v: SharedValue<number>; at: number; color: string }) {
-  const st = useAnimatedStyle(() => { const on = interpolate(v.value, [at - 0.04, at + 0.04], [0, 1], 'clamp'); return { backgroundColor: on > 0.5 ? color : 'rgba(10,8,20,1)', borderColor: on > 0.5 ? '#EDE7FF' : 'rgba(167,139,250,0.4)', transform: [{ scale: 1 + 0.25 * Math.sin(Math.PI * on) }], shadowOpacity: on }; });
-  return <Animated.View style={[fx.node, { shadowColor: color }, st]} />;
+const AP = Animated.createAnimatedComponent(Path);
+const BR = 44; // longueur approximative d'une branche
+
+/** Branche de sève : pousse du tronc vers l'élément quand le fluide l'atteint, puis éclot (anneau de lumière). */
+function Branch({ v, at, color }: { v: SharedValue<number>; at: number; color: string }) {
+  const k = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, (x - at) / 0.12)); };
+  const dash = useAnimatedProps(() => ({ strokeDashoffset: BR * (1 - k(v.value)) }));
+  const dot = useAnimatedStyle(() => ({ opacity: k(v.value), transform: [{ scale: 0.4 + 0.6 * k(v.value) }] }));
+  const ring = useAnimatedStyle(() => { const q = Math.max(0, Math.min(1, (v.value - at - 0.1) / 0.16)); return { opacity: q > 0 && q < 1 && v.value < 1 ? 1 - q : 0, transform: [{ scale: 0.3 + 1.5 * q }] }; });
+  return (
+    <>
+      <Svg width={34} height={40} style={{ position: 'absolute', left: 0, top: 2 }}>
+        <AP d="M11 40 C11 28 17 20 31 20" stroke={color} strokeWidth={6} strokeOpacity={0.35} fill="none" strokeDasharray={`${BR} ${BR}`} animatedProps={dash} />
+        <AP d="M11 40 C11 28 17 20 31 20" stroke="#F1EBFF" strokeWidth={2} strokeLinecap="round" fill="none" strokeDasharray={`${BR} ${BR}`} animatedProps={dash} />
+      </Svg>
+      <Animated.View style={[fx.dot, { shadowColor: color }, dot]} />
+      <Animated.View style={[fx.burst, { borderColor: '#EDE7FF', shadowColor: color }, ring]} />
+    </>);
 }
 
 /**
- * Le canal d'Olos : une colonne lumineuse à gauche, remplie de bas en haut par le fluide,
- * avec une étape (nœud) en face de chaque élément.
+ * Les racines d'Olos : une sève lumineuse monte de bas en haut (depuis Olos) et pousse une branche vers chaque
+ * élément, qui éclot à son arrivée. Une fois la lumière envoyée, les veines restent visibles en discret.
  */
 export function FluxRail({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
-  const { fluidColor } = useOrb();
+  const { fluidColor, energy } = useOrb();
   const r = useReveal({ dur: 950, point: (x, y, w, h) => ({ x: x + 11, y: y + h - 12 }) });
   const [h, setH] = useState(1);
   const [ys, setYs] = useState<Record<number, number>>({});
+  const calm = useSharedValue(1);
+  useEffect(() => { if (energy) { calm.value = 1; calm.value = withDelay(2000, withTiming(0.5, { duration: 700 })); } }, [energy]);
   const items = React.Children.toArray(children).filter(Boolean);
   const fill = useAnimatedStyle(() => ({ height: `${100 * r.v.value}%` }));
+  const calmSt = useAnimatedStyle(() => ({ opacity: calm.value }));
   return (
     <View ref={r.ref} collapsable={false} style={style} onLayout={(e) => setH(e.nativeEvent.layout.height || 1)}>
-      <View style={fx.rail}>
-        <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, borderRadius: 3, overflow: 'hidden', shadowColor: fluidColor, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }, fill]}>
-          <LinearGradient colors={['#F3EEFF', fluidColor, `${fluidColor}AA`]} locations={[0, 0.06, 1]} style={StyleSheet.absoluteFill} />
-        </Animated.View>
-      </View>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, calmSt]}>
+        <View style={fx.rail}>
+          <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, borderRadius: 2, overflow: 'hidden', shadowColor: fluidColor, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }, fill]}>
+            <LinearGradient colors={['#FFFFFF', '#E9DDFF', fluidColor]} locations={[0, 0.05, 1]} style={StyleSheet.absoluteFill} />
+          </Animated.View>
+        </View>
+        {items.map((_, i) => (
+          <View key={i} style={{ position: 'absolute', left: 0, top: (ys[i] ?? -999) - 22, width: 40, height: 44 }}>
+            <Branch v={r.v} at={0.72 * Math.max(0, Math.min(1, (h - ((ys[i] ?? 0) + 20)) / h))} color={fluidColor} />
+          </View>))}
+      </Animated.View>
       {items.map((ch, i) => (
-        <View key={i} style={{ paddingLeft: 30 }} onLayout={(e) => { const L = e.nativeEvent.layout; setYs((p) => ({ ...p, [i]: L.y + Math.min(30, L.height / 2) })); }}>
-          <View pointerEvents="none" style={[fx.nodeWrap, { top: Math.min(30, 9999) - 8 }]}>
-            <Node v={r.v} at={Math.max(0, Math.min(1, (h - (ys[i] ?? h / 2)) / h))} color={fluidColor} />
-          </View>
+        <View key={i} style={{ paddingLeft: 32 }} onLayout={(e) => { const L = e.nativeEvent.layout; setYs((p) => (p[i] === L.y + 22 ? p : { ...p, [i]: L.y + 22 })); }}>
           {ch}
         </View>))}
     </View>);
@@ -123,9 +141,9 @@ const fx = StyleSheet.create({
   tubeVal: { color: c.text, fontFamily: font.semi, fontSize: 13, marginTop: 2 },
   res: { borderRadius: 18, backgroundColor: 'rgba(34,211,238,0.06)', borderWidth: 1, borderColor: 'rgba(34,211,238,0.3)', overflow: 'hidden' },
   tick: { position: 'absolute', right: 0, width: 8, height: 1, backgroundColor: 'rgba(255,255,255,0.25)' },
-  rail: { position: 'absolute', left: 9, top: 22, bottom: 0, width: 4, borderRadius: 3, backgroundColor: 'rgba(167,139,250,0.12)', overflow: 'hidden' },
-  nodeWrap: { position: 'absolute', left: 3 },
-  node: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
+  rail: { position: 'absolute', left: 9.5, top: 18, bottom: 0, width: 3, borderRadius: 2, backgroundColor: 'rgba(167,139,250,0.14)', overflow: 'hidden' },
+  dot: { position: 'absolute', left: 27, top: 18, width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF', shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
+  burst: { position: 'absolute', left: 11, top: 2, width: 40, height: 40, borderRadius: 20, borderWidth: 2, shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
   statLabel: { color: c.mute, fontFamily: font.semi, fontSize: 10.5, letterSpacing: 1.3, textTransform: 'uppercase' },
   statVal: { fontFamily: font.bold, fontSize: 18, letterSpacing: -0.3, marginTop: 2 },
 });

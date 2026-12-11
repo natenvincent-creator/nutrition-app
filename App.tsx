@@ -16,6 +16,7 @@ import { Olos } from './src/orb/Orb';
 import { Splash } from './src/orb/Splash';
 import { AbsorbFX } from './src/orb/AbsorbFX';
 import { EnergyFX } from './src/orb/EnergyFX';
+import { SourcePool } from './src/orb/SourcePool';
 import { Backdrop } from './src/Backdrop';
 import { Gamification } from './src/Gamification';
 import { useSmartNotifications } from './src/services/smart';
@@ -57,6 +58,7 @@ function Shell() {
       <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children }) => (
         <View style={{ flex: 1, backgroundColor: c.bg }}>
           <Backdrop />
+          <SourcePool top={headerH} />
           <View style={{ flex: 1, paddingTop: headerH }}>{children}</View>
         </View>)} screenOptions={{
         sceneStyle: { backgroundColor: 'transparent' }, headerTransparent: true,

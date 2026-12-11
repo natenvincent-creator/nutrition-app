@@ -31,3 +31,10 @@
 - **Intro** : `Splash.tsx` (HOLMOS, rubans d'aurore, H et M s'effacent, OLOS devient Olos qui rejoint son coin et allume l'accueil).
 - **Onboarding** : 9 étapes ; réponses dans `profile.about` (prénom, corpulence, sports, niveau, habitudes). `sportNudge` : une relance par jour sur un sport déclaré si aucune activité n'est enregistrée.
 - **Aperçu web** : les canvases Skia doivent être enveloppés dans une `View pointerEvents="none"` (sinon ils bloquent les touches sur le web).
+
+## Direction artistique, tour 3 : Source et Racines (2026-12-11)
+- Tout vient d'Olos. À chaque changement d'onglet : éclat (onde de lumière + rayons brefs), filets de fluide (gouttes fusionnées) vers chaque élément, qui se remplit à l'arrivée.
+- Source : le fluide d'Olos remplit l'arrière-plan jusqu'au niveau des calories du jour (src/orb/SourcePool.tsx), immobile une fois posé.
+- Racines : une sève monte d'Olos et pousse une branche vers chaque carte (FluxRail dans src/flux.tsx) sur l'accueil, le journal et le sport ; discrète après l'envoi.
+- Calme : une fois la lumière envoyée, plus aucune animation continue (demande de Nathan). Seul Olos reste vivant.
+- Olos se déplace pour expliquer un élément (hint/fkey des cartes) ou de lui-même de temps en temps, puis revient en bas à gauche. Jamais déplaçable par l'utilisateur.
