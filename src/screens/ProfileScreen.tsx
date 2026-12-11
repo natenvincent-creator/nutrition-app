@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Alert } from 'react-native';
+import { getApiKey, setApiKey } from '../services/secrets';
 import { ScrollView } from 'react-native';
 import { useStore } from '../store';
 import { bmr, dailyTargets, surplus, tdee } from '../lib/nutrition';
@@ -9,6 +11,9 @@ export default function ProfileScreen() {
   const [f, setF] = useState({ age: String(profile.age), weightKg: String(profile.weightKg), heightCm: String(profile.heightCm),
     targetKg: String(profile.targetKg), gain: String(profile.gainKgPerWeek) });
   const save = () => setProfile({ ...profile, age: +f.age, weightKg: +f.weightKg, heightCm: +f.heightCm, targetKg: +f.targetKg, gainKgPerWeek: +f.gain });
+  const [key, setKey] = useState('');
+  const [hasKey, setHasKey] = useState(false);
+  useEffect(() => { getApiKey().then((k) => setHasKey(!!k)); }, []);
   const t = dailyTargets(profile);
   const fields: [keyof typeof f, string][] = [['age', 'Âge'], ['weightKg', 'Poids (kg)'], ['heightCm', 'Taille (cm)'], ['targetKg', 'Objectif (kg)'], ['gain', 'Prise visée (kg/semaine)']];
   return (
@@ -26,7 +31,12 @@ export default function ProfileScreen() {
         <T>Surplus : +{surplus(profile)} kcal/j</T>
         <T>Cible : {t.kcal} kcal · P{t.protein} G{t.carbs} L{t.fat}</T>
       </Card>
-      <Card><H>Clé API Claude</H><T mute>TODO : saisie + stockage sécurisé (expo-secure-store) pour l'analyse photo.</T></Card>
+      <Card>
+        <H>Clé API Claude</H>
+        <T mute>{hasKey ? 'Une clé est enregistrée (trousseau sécurisé de l’appareil).' : 'Colle ta clé pour activer l’analyse photo. Elle reste sur ton téléphone.'}</T>
+        <Input placeholder="sk-ant-..." secureTextEntry autoCapitalize="none" autoCorrect={false} value={key} onChangeText={setKey} />
+        <Btn title="Enregistrer la clé" onPress={async () => { await setApiKey(key); setKey(''); setHasKey(!!key.trim()); Alert.alert('Clé', key.trim() ? 'Clé enregistrée.' : 'Clé supprimée.'); }} />
+      </Card>
     </ScrollView>
   );
 }

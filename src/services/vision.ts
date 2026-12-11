@@ -1,11 +1,46 @@
-import { Macros } from '../types';
-export interface PhotoEstimate { items: { name: string; grams: number }[]; total: Macros; confidence: number } // confidence >= AUTO_ADD_CONFIDENCE -> ajout direct, sinon écran de validation (curseur g par aliment, pas = gramStep)
-/**
- * STUB — TODO V1.1 : envoyer la photo (base64) à l'API Claude vision avec la clé de l'utilisateur
- * (stockée via expo-secure-store), demander une liste {aliment, grammes} en JSON, puis résoudre
- * chaque aliment dans la base nutritionnelle (Ciqual / Open Food Facts) pour calculer les macros.
- * Prévoir un écran de correction manuelle avant enregistrement.
- */
-export async function estimateMealFromPhoto(_base64: string): Promise<PhotoEstimate> {
-  throw new Error('Analyse photo non implémentée (stub).');
+import { DetectedItem, Food } from '../types';
+import { AUTO_ADD_CONFIDENCE, matchFood } from '../lib/nutrition';
+import { FOODS } from '../data/foods';
+import { searchOff } from './openFoodFacts';
+import { getApiKey } from './secrets';
+
+export interface AnalyzedItem extends DetectedItem { confidence: number; box?: [number, number, number, number]; food: Food | null } // box = x,y,w,h normalisés 0..1
+export interface PhotoAnalysis { items: AnalyzedItem[]; confidence: number; autoAdd: boolean }
+
+const MODEL = 'claude-sonnet-5-5';
+const PROMPT = `Tu analyses la photo d'un repas. Réponds UNIQUEMENT par un JSON, sans texte autour :
+{"items":[{"name":"nom d'aliment simple en français (ex. riz blanc cuit, blanc de poulet cuit)","grams":nombre estimé en grammes,"confidence":0..1,"box":[x,y,largeur,hauteur]}]}
+box = rectangle approximatif de l'aliment dans l'image, valeurs normalisées 0..1. Un élément par aliment distinct (sauce, huile visible incluses). Ne donne AUCUNE valeur nutritionnelle.`;
+
+/** Appel Claude vision (clé de l'utilisateur) : détecte aliments + grammes. Les valeurs nutritionnelles viennent ensuite des bases, jamais du modèle. */
+export async function detectItems(base64: string): Promise<{ name: string; grams: number; confidence: number; box?: [number, number, number, number] }[]> {
+  const key = await getApiKey();
+  if (!key) throw new Error("Ajoute ta clé API Claude dans Profil > Clé API.");
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model: MODEL, max_tokens: 800, messages: [{ role: 'user', content: [
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } }, { type: 'text', text: PROMPT }] }] }),
+  });
+  if (!r.ok) throw new Error(r.status === 401 ? 'Clé API refusée (401).' : `Erreur API Claude (${r.status}).`);
+  const j = await r.json();
+  const text: string = j.content?.find((b: any) => b.type === 'text')?.text ?? '';
+  const m = text.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("Réponse illisible, réessaie la photo.");
+  const parsed = JSON.parse(m[0]);
+  return (parsed.items ?? []).filter((i: any) => i.name && i.grams > 0);
+}
+
+/** Résout un nom d'aliment dans la base locale (Ciqual) puis Open Food Facts. null = introuvable -> validation manuelle. */
+export async function resolveFood(name: string): Promise<Food | null> {
+  const local = matchFood(name, FOODS);
+  if (local) return local;
+  try { return matchFood(name, await searchOff(name, 6)) ?? null; } catch { return null; }
+}
+
+export async function analyzePhoto(base64: string): Promise<PhotoAnalysis> {
+  const det = await detectItems(base64);
+  const items: AnalyzedItem[] = await Promise.all(det.map(async (d) => ({ ...d, grams: Math.round(d.grams), food: await resolveFood(d.name), foodId: undefined })));
+  const confidence = items.length ? Math.min(...items.map((i) => (i.food ? i.confidence : 0))) : 0;
+  return { items, confidence, autoAdd: items.length > 0 && confidence >= AUTO_ADD_CONFIDENCE };
 }

@@ -1,0 +1,73 @@
+import React, { useEffect, useState } from 'react';
+import { Image, ScrollView, View, LayoutChangeEvent } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { analyzePhoto, AnalyzedItem } from '../services/vision';
+import { entryFor, scale, slotForHour, sum } from '../lib/nutrition';
+import { useStore } from '../store';
+import { useOrb } from '../orb/OrbContext';
+import { hSuccess } from '../haptics';
+import { play } from '../orb/sounds';
+import { GramSlider } from '../GramSlider';
+import { Btn, Card, H, T, c, s } from '../ui';
+import { Food } from '../types';
+import { AUTO_ADD_CONFIDENCE } from '../lib/nutrition';
+
+/** Photo -> Olos balaie l'image d'un faisceau et entoure les aliments -> ajout direct si confiant, sinon validation avec curseurs. */
+export default function Analyse({ route, navigation }: any) {
+  const { uri, base64 } = route.params ?? {};
+  const { addMeal, slots } = useStore();
+  const { say, absorb } = useOrb();
+  const [items, setItems] = useState<(AnalyzedItem & { base: number })[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [box, setBox] = useState({ w: 1, h: 1 });
+  const beam = useSharedValue(0);
+  const meal = slotForHour(slots);
+
+  useEffect(() => {
+    if (!base64) return;
+    setItems(null); setErr(null); play('scan');
+    beam.value = 0; beam.value = withRepeat(withTiming(1, { duration: 1300, easing: Easing.inOut(Easing.quad) }), -1, true);
+    analyzePhoto(base64).then((a) => {
+      beam.value = 0;
+      const its = a.items.map((i) => ({ ...i, base: i.grams }));
+      if (a.autoAdd) commit(its, true); else { setItems(its); say(its.length ? "Je ne suis pas sûr de tout. Vérifie les quantités." : "Je ne vois pas d'aliment. Réessaie ?", 'tap'); }
+    }).catch((e) => { beam.value = 0; setErr(e.message); });
+  }, [base64]);
+
+  const commit = (its: (AnalyzedItem & { base: number })[], auto = false) => {
+    const ok = its.filter((i) => i.food);
+    ok.forEach((i) => addMeal(entryFor(i.food as Food, i.grams, meal)));
+    hSuccess(); absorb();
+    say(auto ? `Ajouté automatiquement : ${Math.round(sum(ok.map((i) => scale(i.food as Food, i.grams))).kcal)} kcal. Bien joué.` : 'Repas absorbé. Les anneaux se remplissent.', 'ok');
+    navigation.navigate('Accueil');
+  };
+  const beamSt = useAnimatedStyle(() => ({ top: `${beam.value * 100}%`, opacity: beam.value > 0 ? 1 : 0 }));
+  const onLayout = (e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
+  if (!base64) return <View style={s.screen}><T mute>Aucune photo.</T></View>;
+  const total = items ? sum(items.filter((i) => i.food).map((i) => scale(i.food as Food, i.grams))) : null;
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }}>
+      <View onLayout={onLayout} style={{ height: 260, borderRadius: 20, overflow: 'hidden', marginBottom: 12, borderWidth: 1, borderColor: c.border }}>
+        <Image source={{ uri }} style={{ flex: 1 }} resizeMode="cover" />
+        <Animated.View style={[{ position: 'absolute', left: 0, right: 0, height: 3, backgroundColor: '#C4B5FD', shadowColor: c.accent, shadowOpacity: 1, shadowRadius: 14 }, beamSt]} />
+        {items?.map((i, k) => i.box && (
+          <View key={k} style={{ position: 'absolute', left: i.box[0] * box.w, top: i.box[1] * box.h, width: i.box[2] * box.w, height: i.box[3] * box.h, borderWidth: 2, borderColor: i.confidence >= AUTO_ADD_CONFIDENCE ? c.accentSoft : c.warn, borderRadius: 12, shadowColor: c.accent, shadowOpacity: 0.9, shadowRadius: 8 }} />))}
+      </View>
+      {err && <Card><T color={c.bad}>{err}</T><Btn title="Aller au profil" onPress={() => navigation.navigate('Profil')} ghost /></Card>}
+      {!items && !err && <Card><T mute>Olos analyse ton assiette...</T></Card>}
+      {items && (<>
+        {items.map((i, k) => (
+          <Card key={k} style={!i.food ? { borderColor: c.warn } : undefined}>
+            <View style={s.row}><H>{i.name}</H><T bold>{i.grams} g</T></View>
+            {i.food ? <T mute>{i.food.name} · {Math.round(scale(i.food, i.grams).kcal)} kcal · P{scale(i.food, i.grams).protein} G{scale(i.food, i.grams).carbs} L{scale(i.food, i.grams).fat}</T>
+              : <T color={c.warn}>Introuvable dans la base : ignoré. Ajoute-le à la main depuis « Ajouter ».</T>}
+            {i.confidence < AUTO_ADD_CONFIDENCE && <T color={c.warn} size={12}>Confiance {Math.round(i.confidence * 100)} %, vérifie la quantité.</T>}
+            <GramSlider value={i.grams} base={i.base} onChange={(g) => setItems(items.map((x, j) => (j === k ? { ...x, grams: g } : x)))} />
+            <Btn small ghost title="Retirer" onPress={() => setItems(items.filter((_, j) => j !== k))} />
+          </Card>))}
+        {total && <Card glow><T bold>Total : {Math.round(total.kcal)} kcal · P{Math.round(total.protein)} G{Math.round(total.carbs)} L{Math.round(total.fat)}</T></Card>}
+        <Btn title="Valider le repas" onPress={() => commit(items)} />
+      </>)}
+    </ScrollView>
+  );
+}

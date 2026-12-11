@@ -54,10 +54,36 @@ export const e1rm = (weightKg: number, reps: number) => Math.round(weightKg * (1
 export const volume = (s: Session) => s.exercises.reduce((a, e) => a + e.sets.reduce((b, x) => b + x.reps * x.weightKg, 0), 0);
 
 /** Pas du curseur de grammes proportionnel à la portion : 200 g -> 10 g, 50 g -> 2 g (~5 %). */
-export const gramStep = (portionGrams: number) => Math.max(1, Math.round(portionGrams * 0.05 / (portionGrams < 100 ? 1 : 5)) * (portionGrams < 100 ? 1 : 5) || 1);
+export const gramStep = (g: number) => (g < 100 ? Math.max(1, Math.floor(g * 0.05)) : Math.max(5, Math.round((g * 0.05) / 5) * 5));
 export const AUTO_ADD_CONFIDENCE = 0.8;
 /** Courbe de tendance du poids (moyenne mobile exponentielle). */
 export const trend = (weights: number[], alpha = 0.3) => weights.reduce<number[]>((a, w) => [...a, a.length ? a[a.length - 1] + alpha * (w - a[a.length - 1]) : w], []);
 /** Proposition hebdo d'objectif calorique : vise +0,5 kg/sem d'après la tendance (à valider par l'utilisateur). */
 export const proposeKcal = (current: number, trendDeltaKgPerWeek: number, goalKgPerWeek: number) =>
   Math.round(current + ((goalKgPerWeek - trendDeltaKgPerWeek) * 7700) / 7);
+
+const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ');
+const STOP = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'au', 'aux', 'en', 'et', 'a', 'cuit', 'cuite', 'cuits', 'cuites']);
+/** Meilleure correspondance floue (chevauchement de mots) dans une liste d'aliments ; null si trop faible. */
+export function matchFood<T extends { name: string }>(query: string, foods: T[]): T | null {
+  const q = norm(query).split(/\s+/).filter((w) => w && !STOP.has(w));
+  if (!q.length) return null;
+  let best: T | null = null, bs = 0;
+  for (const f of foods) {
+    const w = norm(f.name).split(/\s+/).filter((x) => x && !STOP.has(x));
+    const hit = q.filter((t) => w.some((x) => x === t || (t.length > 3 && (x.startsWith(t) || t.startsWith(x))))).length;
+    const score = hit / Math.max(q.length, 1) - 0.05 * Math.abs(w.length - q.length);
+    if (hit > 0 && score > bs) { bs = score; best = f; }
+  }
+  return bs >= 0.5 ? best : null;
+}
+/** Créneau de repas par défaut selon l'heure. */
+export const slotForHour = (slots: { id: string }[], hour = new Date().getHours()) => {
+  const want = hour < 10 ? 'breakfast' : hour < 15 ? 'lunch' : hour < 18 ? 'snack' : 'dinner';
+  return (slots.find((s) => s.id === want) ?? slots[0])?.id ?? want;
+};
+
+/** Construit une entrée de journal depuis un aliment (valeurs /100 g) et une quantité. */
+export function entryFor(f: import('../types').Food, grams: number, meal: string, date = today()): Omit<import('../types').MealEntry, 'id'> {
+  return { date, meal, name: f.name, grams, foodId: f.id, micros: scaleMicros(f.micros, grams), ...scale(f, grams) };
+}
