@@ -1,46 +1,106 @@
-import React, { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { INPUT_ROUTES, useOrb } from './OrbContext';
 import { OlosArt } from './OlosArt';
+import { OLOS_SIZE, FluidTarget, currentTargets, measureTarget, useOlosAnchor } from './fluid';
 import { tapLine } from '../services/coach';
 import { hTap, hWarn } from '../haptics';
 import { c, font } from '../ui';
 
-export const OLOS_SIZE = 88;
+export { OLOS_SIZE, useOlosAnchor };
 const COACH_ROUTES = ['Sport', 'Séance', 'Cardio'];
-
-/** Position fixe d'Olos : coin bas gauche, juste au-dessus de la barre d'onglets. Partagée avec l'intro. */
-export function useOlosAnchor() {
-  const { height: H } = useWindowDimensions();
-  const ins = useSafeAreaInsets();
-  const bottom = 62 + Math.max(ins.bottom, 8);
-  return { left: 2, top: H - bottom - OLOS_SIZE, size: OLOS_SIZE, cx: 2 + OLOS_SIZE / 2, cy: H - bottom - OLOS_SIZE / 2 };
-}
+const WANDER_ROUTES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
+const BUBBLE_W = 230;
 
 /**
  * Olos : coach IA et source d'énergie de l'appli.
- * Fixé en bas à gauche (on ne peut pas le déplacer). Toucher = il parle ; il parle aussi de lui-même.
- * À chaque changement d'écran il s'illumine : c'est lui qui rallume la page (voir EnergyFX et Card).
+ * Chez lui en bas à gauche. Il est vivant : il flotte, part expliquer un élément de la page (ou s'y promène
+ * de temps en temps), puis revient. On ne peut jamais le déplacer soi-même : seulement le toucher pour qu'il parle.
  */
 export function Olos() {
-  const { mood, route, message, say, px, py, energy } = useOrb();
+  const { mood, route, message, say, px, py, energy, near, msgId } = useOrb();
   const a = useOlosAnchor();
   const compact = INPUT_ROUTES.includes(route) || route === 'Profil';
   const coach = COACH_ROUTES.includes(route);
   const flash = useSharedValue(0);
   const pop = useSharedValue(1);
+  const tx = useSharedValue(0), ty = useSharedValue(0), tilt = useSharedValue(0);
+  const bob = useSharedValue(0);
+  const away = useRef(false);
   const wasCoach = useRef(false);
+  const [bub, setBub] = useState<{ left: number; top?: number; bottom?: number }>({ left: OLOS_SIZE - 14, bottom: OLOS_SIZE * 0.5 });
 
   useEffect(() => { px.value = a.cx; py.value = a.cy; }, [a.cx, a.cy]);
-  // Changement d'onglet : bref éclat, il « envoie » l'énergie.
+  useEffect(() => { bob.value = withRepeat(withTiming(1, { duration: 3200, easing: Easing.inOut(Easing.sin) }), -1, true); }, []);
+
+  // Déplacement vivant : départ un peu tassé, trajet en arc, léger penché dans le sens du mouvement.
+  const fly = (dx: number, dy: number, speed = 1) => {
+    const d = Math.hypot(dx - tx.value, dy - ty.value);
+    const dur = Math.max(520, Math.min(1300, d * 2.1)) / speed;
+    const dir = Math.sign(dx - tx.value) || 1;
+    tx.value = withTiming(dx, { duration: dur, easing: Easing.inOut(Easing.cubic) });
+    ty.value = withTiming(dy, { duration: dur * 0.92, easing: Easing.bezier(0.5, 0, 0.2, 1) });
+    tilt.value = withSequence(withTiming(dir * 9, { duration: dur * 0.35 }), withTiming(-dir * 3, { duration: dur * 0.45 }), withTiming(0, { duration: 260 }));
+    pop.value = withSequence(withTiming(0.9, { duration: 110 }), withTiming(1.04, { duration: dur * 0.5 }), withTiming(1, { duration: 300, easing: Easing.out(Easing.back(2)) }));
+    px.value = a.cx + dx; py.value = a.cy + dy;
+  };
+  const home = () => { if (!away.current) return; away.current = false; fly(0, 0); setBub({ left: OLOS_SIZE - 14, bottom: OLOS_SIZE * 0.5 }); };
+  // Va se placer à côté d'un élément ; la bulle se met là où il y a de la place.
+  const visit = (t: FluidTarget) => {
+    const cx = Math.max(52, Math.min(a.W - 52, t.x + t.w - 34));
+    const cy = Math.max(a.safeTop + 120, Math.min(a.cy, t.y + 4));
+    away.current = true;
+    fly(cx - a.cx, cy - a.cy);
+    const left = Math.max(10, Math.min(a.W - BUBBLE_W - 10, cx - BUBBLE_W / 2)) - (cx - OLOS_SIZE / 2);
+    setBub(cy < a.H * 0.45 ? { left, top: OLOS_SIZE - 6 } : { left, bottom: OLOS_SIZE - 4 });
+  };
+
+  // Quand il a quelque chose à dire sur un élément, il y va ; il rentre quand la bulle disparaît.
+  useEffect(() => {
+    if (!message) { home(); return; }
+    if (!near || compact) { home(); return; }
+    let live = true;
+    (async () => {
+      const t = typeof near === 'string' ? currentTargets().find((x) => x.key === near) : near;
+      const m = t ? await measureTarget(t) : null;
+      if (live && m && m.y < a.H - 60 && m.y + m.h > 60) visit(m);
+    })();
+    return () => { live = false; };
+  }, [msgId, message == null]);
+
+  // De temps en temps, de lui-même : il part expliquer un élément de la page, ou fait juste un petit tour.
+  useEffect(() => {
+    if (compact || !WANDER_ROUTES.includes(route)) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const loop = () => {
+      timer = setTimeout(async () => {
+        if (!away.current) {
+          const hints = currentTargets().filter((x) => x.hint);
+          if (hints.length && Math.random() < 0.65) {
+            const t = await measureTarget(hints[Math.floor(Math.random() * hints.length)]);
+            if (t && t.y > 60 && t.y < a.H - 140 && t.hint) say(t.hint, 'tap', t);
+          } else {
+            // petit tour sans parler : il monte un peu, regarde, et revient
+            away.current = true;
+            fly(40 + Math.random() * (a.W - 180), -(120 + Math.random() * 200), 0.8);
+            setTimeout(home, 2600);
+          }
+        }
+        loop();
+      }, 32000 + Math.random() * 38000);
+    };
+    loop();
+    return () => clearTimeout(timer);
+  }, [route, compact]);
+
+  // Changement d'écran : il rentre chez lui, s'illumine et libère le fluide.
   useEffect(() => {
     if (!energy) return;
+    if (away.current) { away.current = false; tx.value = withTiming(0, { duration: 300 }); ty.value = withTiming(0, { duration: 300 }); px.value = a.cx; py.value = a.cy; }
     flash.value = withSequence(withTiming(1, { duration: 140, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 650, easing: Easing.inOut(Easing.quad) }));
-    pop.value = withSequence(withTiming(1.12, { duration: 140 }), withTiming(1, { duration: 450, easing: Easing.out(Easing.back(2)) }));
+    pop.value = withSequence(withTiming(1.16, { duration: 150 }), withTiming(0.94, { duration: 140 }), withTiming(1, { duration: 420, easing: Easing.out(Easing.back(2)) }));
   }, [energy]);
-  // Il met son bandana en arrivant dans la partie sport.
   useEffect(() => {
     if (coach && !wasCoach.current && route === 'Sport') say('Bandana serré. On va chercher la séance.', 'ok');
     wasCoach.current = coach;
@@ -52,24 +112,25 @@ export function Olos() {
     pop.value = withSequence(withTiming(0.92, { duration: 90 }), withTiming(1, { duration: 400, easing: Easing.out(Easing.back(3)) }));
     say(tapLine(mood), mood === 'ok' ? 'tap' : 'warn');
   };
-  const st = useAnimatedStyle(() => ({ transform: [{ scale: pop.value * (compact ? 0.72 : 1) }] }));
+  const move = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }, { translateY: ty.value + (bob.value - 0.5) * 6 }] }));
+  const st = useAnimatedStyle(() => ({ transform: [{ rotate: `${tilt.value}deg` }, { scale: pop.value * (compact ? 0.72 : 1) }] }));
 
   return (
-    <View pointerEvents="box-none" style={[st0.wrap, { left: a.left, top: a.top, width: a.size, height: a.size }]}>
+    <Animated.View pointerEvents="box-none" style={[st0.wrap, { left: a.left, top: a.top, width: a.size, height: a.size }, move]}>
       <Animated.View style={[{ width: a.size, height: a.size, opacity: compact ? 0.8 : 1, transformOrigin: 'left bottom' } as any, st]}>
         <OlosArt size={a.size} mood={mood} bandana={coach} flash={flash} dim={compact} />
       </Animated.View>
       <Pressable onPress={tap} accessibilityLabel="Parler à Olos" style={st0.hit} />
       {message && !compact && (
-        <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(200)} pointerEvents="none" style={st0.bubble}>
+        <Animated.View key={msgId} entering={FadeIn.duration(220).delay(near ? 500 : 0)} exiting={FadeOut.duration(200)} pointerEvents="none" style={[st0.bubble, bub]}>
           <Text style={st0.bubbleText}>{message}</Text>
         </Animated.View>)}
-    </View>
+    </Animated.View>
   );
 }
 const st0 = StyleSheet.create({
   wrap: { position: 'absolute', zIndex: 40 },
   hit: { position: 'absolute', left: 18, top: 22, width: 56, height: 60, borderRadius: 28 },
-  bubble: { position: 'absolute', left: OLOS_SIZE - 14, bottom: OLOS_SIZE * 0.5, width: 230, backgroundColor: 'rgba(22,16,40,0.94)', borderRadius: 18, borderBottomLeftRadius: 4, paddingVertical: 11, paddingHorizontal: 13, borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)', shadowColor: c.accent, shadowOpacity: 0.55, shadowRadius: 16, shadowOffset: { width: 0, height: 0 } },
+  bubble: { position: 'absolute', width: BUBBLE_W, backgroundColor: 'rgba(22,16,40,0.95)', borderRadius: 18, paddingVertical: 11, paddingHorizontal: 13, borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)', shadowColor: c.accent, shadowOpacity: 0.55, shadowRadius: 16, shadowOffset: { width: 0, height: 0 } },
   bubbleText: { color: c.text, fontFamily: font.medium, fontSize: 13.5, lineHeight: 19 },
 });

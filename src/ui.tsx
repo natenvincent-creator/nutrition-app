@@ -1,10 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { NavigationContext } from '@react-navigation/native';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { hTap } from './haptics';
 import { useOrb } from './orb/OrbContext';
+import { FLUID, arrivalMs, fluidPoint, fluidTargets, newFluidId, useOlosAnchor } from './orb/fluid';
 
 export const c = {
   bg: '#07060C', card: 'rgba(255,255,255,0.055)', border: 'rgba(255,255,255,0.09)', text: '#F4F3FA', mute: '#9A97B0',
@@ -15,38 +17,67 @@ export const c = {
 export const font = { regular: 'Inter_400Regular', medium: 'Inter_500Medium', semi: 'Inter_600SemiBold', bold: 'Inter_700Bold' };
 
 /**
- * Révélation par Olos : à chaque « énergie » (changement d'onglet, fin de l'intro), l'élément s'allume
- * au passage de la vague, du bas (là où est Olos) vers le haut, en moins d'une seconde.
+ * Fluide d'Olos : à chaque « énergie » (changement d'onglet, fin de l'intro), l'élément s'inscrit comme cible,
+ * Olos lui envoie un filet de fluide (EnergyFX) et il se remplit à l'instant où le fluide arrive.
+ * `v` va de 0 à 1 pendant le remplissage. Les écrans non affichés ne bougent pas.
  */
-export function useReveal() {
+export function useReveal(opts?: { color?: string; hint?: string; fkey?: string; dur?: number; point?: (x: number, y: number, w: number, h: number) => { x: number; y: number } }) {
   const orb = useOrb() as ReturnType<typeof useOrb> | null;
   const energy = orb?.energy ?? 1;
-  const { height: H } = useWindowDimensions();
-  const y = useRef(H * 0.5);
+  const nav = useContext(NavigationContext);
+  const a = useOlosAnchor();
+  const ref = useRef<any>(null);
+  const id = useRef(0); if (!id.current) id.current = newFluidId();
   const v = useSharedValue(0);
+  const o = useRef(opts); o.current = opts;
   useEffect(() => {
     if (!energy) { const t = setTimeout(() => { v.value = withTiming(1, { duration: 400 }); }, 4500); return () => clearTimeout(t); }
-    const delay = Math.max(0, Math.min(1, (H - y.current) / H)) * 300;
+    if (nav && !nav.isFocused()) { if (v.value === 0) v.value = 1; return; }
     v.value = 0;
-    v.value = withDelay(delay, withTiming(1, { duration: 440, easing: Easing.out(Easing.cubic) }));
+    const go = (d: number) => { v.value = withDelay(d, withTiming(1, { duration: o.current?.dur ?? FLUID.fill, easing: Easing.out(Easing.cubic) })); };
+    const t = setTimeout(() => {
+      const node = ref.current;
+      if (!node?.measureInWindow) return go(200);
+      node.measureInWindow((x: number, y: number, w: number, h: number) => {
+        if (!w || y > a.H - 40 || y + h < 0) return go(140);
+        const p = (o.current?.point ?? fluidPoint)(x, y, w, h);
+        const delay = arrivalMs(a.cx, a.cy, p.x, p.y);
+        fluidTargets.set(id.current, { id: id.current, gen: energy, at: Date.now(), x, y, w, h, px: p.x, py: p.y, delay, color: o.current?.color, hint: o.current?.hint, key: o.current?.fkey, node });
+        go(delay);
+      });
+    }, 40);
+    return () => clearTimeout(t);
   }, [energy]);
-  const style = useAnimatedStyle(() => ({ opacity: interpolate(v.value, [0, 1], [0.08, 1]), transform: [{ translateY: interpolate(v.value, [0, 1], [14, 0]) }, { scale: interpolate(v.value, [0, 1], [0.975, 1]) }] }));
+  useEffect(() => { const t = fluidTargets.get(id.current); if (t) { t.hint = opts?.hint; t.color = opts?.color; } }, [opts?.hint, opts?.color]);
+  useEffect(() => () => { fluidTargets.delete(id.current); }, []);
+  const style = useAnimatedStyle(() => ({ opacity: interpolate(v.value, [0, 0.35, 1], [0.1, 0.55, 1]), transform: [{ translateY: interpolate(v.value, [0, 1], [6, 0]) }] }));
   const flash = useAnimatedStyle(() => ({ opacity: Math.sin(Math.PI * Math.min(1, v.value)) * 0.9 }));
-  const onLayout = (e: { nativeEvent: { layout: { y: number } } }) => { y.current = e.nativeEvent.layout.y + 120; };
-  return { style, flash, onLayout, v };
+  // Le liquide monte dans l'élément puis s'efface en laissant le contenu allumé.
+  const liquid = useAnimatedStyle(() => ({ height: `${Math.min(100, v.value * 135)}%`, opacity: interpolate(v.value, [0, 0.05, 0.7, 1], [0, 1, 0.85, 0]) }));
+  return { ref, style, flash, liquid, v, onLayout: () => {} };
 }
 
-/** Carte en verre dépoli : flou, voile en dégradé, liseré lumineux en haut ; s'allume quand Olos donne l'énergie. */
-export const Card = ({ children, style, glow, accent }: { children: React.ReactNode; style?: ViewStyle; glow?: boolean; accent?: string }) => {
-  const r = useReveal();
+/** Le liquide d'Olos qui remplit un élément de bas en haut (surface lumineuse + corps translucide). */
+export const Liquid = ({ style, color, radius = 22 }: { style: any; color: string; radius?: number }) => (
+  <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, borderBottomLeftRadius: radius, borderBottomRightRadius: radius, overflow: 'hidden' }, style]}>
+    <LinearGradient colors={[`${color}AA`, `${color}40`, `${color}14`]} locations={[0, 0.12, 1]} style={StyleSheet.absoluteFill} />
+    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, backgroundColor: '#EDE7FF', opacity: 0.85, shadowColor: color, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }} />
+  </Animated.View>);
+
+/** Carte en verre dépoli : flou, voile en dégradé, liseré lumineux ; le fluide d'Olos la remplit à chaque énergie. */
+export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16 }: { children: React.ReactNode; style?: ViewStyle; glow?: boolean; accent?: string; hint?: string; fkey?: string; pad?: number }) => {
+  const orb = useOrb() as ReturnType<typeof useOrb> | null;
+  const fluid = orb?.fluidColor ?? c.accentSoft;
+  const r = useReveal({ color: accent, hint, fkey });
   const tint = accent ?? c.accentSoft;
   return (
-    <Animated.View onLayout={r.onLayout} style={[s.card, glow && { ...s.glow, shadowColor: accent ?? c.accent, borderColor: `${accent ?? c.accent}66` }, style, r.style]}>
+    <Animated.View ref={r.ref} collapsable={false} style={[s.card, glow && { ...s.glow, shadowColor: accent ?? c.accent, borderColor: `${accent ?? c.accent}66` }, style, r.style]}>
       <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
       <LinearGradient colors={glow ? [`${accent ?? c.accent}26`, 'rgba(255,255,255,0.02)'] : ['rgba(255,255,255,0.06)', 'rgba(255,255,255,0.015)']} style={StyleSheet.absoluteFill} />
+      <Liquid style={r.liquid} color={fluid} />
       <LinearGradient colors={['transparent', `${tint}AA`, 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.topLine} />
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 22, borderWidth: 1.5, borderColor: tint }, r.flash]} />
-      <View style={{ padding: 16 }}>{children}</View>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 22, borderWidth: 1.5, borderColor: fluid }, r.flash]} />
+      <View style={{ padding: pad }}>{children}</View>
     </Animated.View>);
 };
 export const H = ({ children }: { children: React.ReactNode }) => <Text style={s.h}>{children}</Text>;
@@ -78,11 +109,11 @@ export const Input = (p: TextInputProps) => {
 };
 /** Jauge lumineuse : se remplit quand Olos donne l'énergie. */
 export const Bar = ({ label, value, target, color }: { label: string; value: number; target: number; color: string }) => {
-  const r = useReveal();
+  const r = useReveal({ color });
   const pct = Math.min(1, target ? value / target : 0);
   const fill = useAnimatedStyle(() => ({ width: `${100 * pct * r.v.value}%` }));
   return (
-    <View style={{ marginVertical: 6 }} onLayout={r.onLayout}>
+    <View ref={r.ref} collapsable={false} style={{ marginVertical: 6 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T>{label}</T><T mute>{Math.round(value)} / {target}</T></View>
       <View style={s.track}>
         <Animated.View style={[{ height: 6, borderRadius: 3, overflow: 'hidden', shadowColor: color, shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } }, fill]}>
@@ -92,10 +123,11 @@ export const Bar = ({ label, value, target, color }: { label: string; value: num
     </View>);
 };
 /** Petite tuile de statistique colorée (valeur + libellé). */
-export const Tile = ({ value, label, color, icon }: { value: string; label: string; color: string; icon?: React.ReactNode }) => {
-  const r = useReveal();
+export const Tile = ({ value, label, color, icon, hint }: { value: string; label: string; color: string; icon?: React.ReactNode; hint?: string }) => {
+  const r = useReveal({ color, hint });
   return (
-    <Animated.View onLayout={r.onLayout} style={[s.tile, r.style]}>
+    <Animated.View ref={r.ref} collapsable={false} style={[s.tile, r.style]}>
+      <Liquid style={r.liquid} color={color} radius={18} />
       <LinearGradient colors={[`${color}2E`, `${color}08`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{icon}<Text style={[s.label, { color, marginBottom: 0 }]}>{label}</Text></View>
       <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 20, marginTop: 6, letterSpacing: -0.3 }}>{value}</Text>

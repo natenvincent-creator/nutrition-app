@@ -6,7 +6,7 @@ import { hSuccess } from '../haptics';
 import { play } from './sounds';
 import { font } from '../ui';
 import { OlosArt } from './OlosArt';
-import { useOlosAnchor } from './Orb';
+import { useOlosAnchor } from './fluid';
 import { useOrb } from './OrbContext';
 
 const LETTERS = ['H', 'O', 'L', 'M', 'O', 'S'];
