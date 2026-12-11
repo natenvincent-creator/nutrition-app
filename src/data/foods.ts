@@ -10,6 +10,8 @@ export const FOODS: Food[] = [
   f('patate-douce-cuite', "Patate douce cuite", 90, 2, 21, 0.2, 3.3, [{ label: "1 portion", grams: 200 }]),
   f('pain-complet', "Pain complet", 250, 9, 45, 3, 6, [{ label: "1 tranche", grams: 35 }]),
   f('pain-blanc-baguette', "Pain blanc (baguette)", 270, 9, 55, 1, 2.7, [{ label: "1 tronçon", grams: 60 }]),
+  f('pain-semi-complet', "Pain semi-complet", 260, 9, 50, 2, 4, [{ label: "1 tranche", grams: 35 }]),
+  f('pain-de-mie', "Pain de mie", 270, 8, 50, 4, 2.5, [{ label: "1 tranche", grams: 25 }]),
   f('flocons-d-avoine', "Flocons d'avoine", 372, 13, 60, 7, 10, [{ label: "1 bol", grams: 60 }]),
   f('quinoa-cuit', "Quinoa cuit", 120, 4.4, 21, 1.9, 2.8, [{ label: "1 bol", grams: 180 }]),
   f('lentilles-cuites', "Lentilles cuites", 116, 9, 20, 0.4, 7.9, [{ label: "1 bol", grams: 200 }]),

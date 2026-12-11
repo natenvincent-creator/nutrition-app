@@ -18,3 +18,8 @@
 - **Aperçu web** : `npx expo start --web` (CanvasKit wasm dans `public/`, secrets via repli navigateur). Sert aux tests visuels ; l'appli cible reste mobile.
 - **Tests** : `npm test` (vitest) couvre BMR/TDEE/macros, MET, pas du curseur, tendance, saisie rapide, recherche floue.
 - **Open Food Facts** : injoignable depuis l'environnement de build, donc aucun enrichissement de la base locale (pas de valeurs non sourcées).
+
+## Saisie manuelle en portions naturelles (2026-12-11)
+- `src/lib/portions.ts` : unités du quotidien (tranche, œuf, bol…) avec poids moyens, questions de précision (type de pain, taille des œufs…). Ajouter un aliment courant = une entrée dans `QUICK`.
+- Écran `Portion` (`QuickPortion.tsx`) : questions, compteur − / +, kcal en direct, « Préciser en grammes » en option.
+- `PortionStepper` partagé : sert aussi à corriger les portions après analyse photo (le curseur de grammes reste accessible).

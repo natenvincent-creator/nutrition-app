@@ -7,7 +7,7 @@ import { useStore } from '../store';
 import { useOrb } from '../orb/OrbContext';
 import { hSuccess } from '../haptics';
 import { play } from '../orb/sounds';
-import { GramSlider } from '../GramSlider';
+import { PortionStepper } from '../PortionStepper';
 import { Btn, Card, H, T, c, s } from '../ui';
 import { Food } from '../types';
 import { AUTO_ADD_CONFIDENCE } from '../lib/nutrition';
@@ -62,7 +62,7 @@ export default function Analyse({ route, navigation }: any) {
             {i.food ? <T mute>{i.food.name} · {Math.round(scale(i.food, i.grams).kcal)} kcal · P{scale(i.food, i.grams).protein} G{scale(i.food, i.grams).carbs} L{scale(i.food, i.grams).fat}</T>
               : <T color={c.warn}>Introuvable dans la base : ignoré. Ajoute-le à la main depuis « Ajouter ».</T>}
             {i.confidence < AUTO_ADD_CONFIDENCE && <T color={c.warn} size={12}>Confiance {Math.round(i.confidence * 100)} %, vérifie la quantité.</T>}
-            <GramSlider value={i.grams} base={i.base} onChange={(g) => setItems(items.map((x, j) => (j === k ? { ...x, grams: g } : x)))} />
+            {i.food ? <PortionStepper food={i.food} grams={i.grams} onChange={(g) => setItems(items.map((x, j) => (j === k ? { ...x, grams: g } : x)))} /> : null}
             <Btn small ghost title="Retirer" onPress={() => setItems(items.filter((_, j) => j !== k))} />
           </Card>))}
         {total && <Card glow><T bold>Total : {Math.round(total.kcal)} kcal · P{Math.round(total.protein)} G{Math.round(total.carbs)} L{Math.round(total.fat)}</T></Card>}

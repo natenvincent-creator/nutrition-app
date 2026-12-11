@@ -14,7 +14,7 @@ interface OrbCtx {
 const C = createContext<OrbCtx>(null as unknown as OrbCtx);
 export const useOrb = () => useContext(C);
 /** Écrans de saisie : l'orbe se réduit à une simple lueur discrète. */
-export const INPUT_ROUTES = ['Ajouter', 'Photo', 'Analyse', 'Scan', 'Dictée', 'Profil', 'Recettes', 'Onboarding', 'Mesures'];
+export const INPUT_ROUTES = ['Ajouter', 'Portion', 'Photo', 'Analyse', 'Scan', 'Dictée', 'Profil', 'Recettes', 'Onboarding', 'Mesures'];
 
 export function OrbProvider({ children }: { children: React.ReactNode }) {
   const { progress, mood, target, eaten } = useDay();

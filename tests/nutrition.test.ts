@@ -48,3 +48,14 @@ describe('recherche aliments', () => {
 describe('série', () => {
   it('0 sans repas', () => expect(streak([], DEFAULT_PROFILE)).toBe(0));
 });
+
+import { QUICK, describeQty, foodById, gramsOf, qtyFromGrams, unitsFor } from '../src/lib/portions';
+describe('portions naturelles', () => {
+  it('tous les quick specs pointent vers des aliments existants', () => {
+    for (const s of QUICK) { expect(foodById(s.foodId), s.id).toBeTruthy(); s.questions?.forEach((q) => q.options.forEach((o) => o.foodId && expect(foodById(o.foodId), o.foodId).toBeTruthy())); }
+  });
+  it('2 œufs moyens ≈ 116 g', () => expect(gramsOf(2, unitsFor(foodById('uf-entier')!)[0])).toBe(116));
+  it('libellés pluriels', () => { const u = unitsFor(foodById('pain-complet')!)[0]; expect(describeQty(1, u)).toBe('1 tranche'); expect(describeQty(2.5, u)).toBe('2,5 tranches'); });
+  it('retrouve le nombre d’unités depuis des grammes (photo)', () => expect(qtyFromGrams(72, unitsFor(foodById('pain-complet')!)[0])).toBe(2));
+  it('aliment sans spec : repli sur ses portions', () => expect(unitsFor(foodById('mozzarella')!)[0].grams).toBe(125));
+});
