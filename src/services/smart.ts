@@ -16,7 +16,7 @@ const once = (title: string, body: string, when: Date) =>
 export function useSmartNotifications() {
   const { meals, profile, supplements, settings, ready, workouts, sessions } = useStore();
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !settings.onboarded) return; // la permission est demandée à l'onboarding
     (async () => {
       if (!(await ensurePermission())) return;
       await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
@@ -37,5 +37,5 @@ export function useSmartNotifications() {
       if (n.supplements) for (const s of supplements) if (s.reminderTime) { const [h, m] = s.reminderTime.split(':').map(Number); await dailyAt('Holmos', `${s.name} : c'est l'heure.`, h, m); }
       if (n.dailyRecap) await dailyAt('Récap du jour', 'Ouvre Holmos pour voir ton bilan et préparer demain.', 21, 45);
     })();
-  }, [ready, meals.length, supplements.length, JSON.stringify(settings.notifications), profile.weightKg, workouts.length, sessions.length]);
+  }, [ready, settings.onboarded, meals.length, supplements.length, JSON.stringify(settings.notifications), profile.weightKg, workouts.length, sessions.length]);
 }

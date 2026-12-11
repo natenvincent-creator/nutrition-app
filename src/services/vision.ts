@@ -1,6 +1,7 @@
 import { DetectedItem, Food } from '../types';
 import { AUTO_ADD_CONFIDENCE, matchFood } from '../lib/nutrition';
 import { FOODS } from '../data/foods';
+import { ciqualFoods } from '../data/ciqual';
 import { searchOff } from './openFoodFacts';
 import { getApiKey } from './secrets';
 
@@ -13,21 +14,24 @@ const PROMPT = `Tu analyses la photo d'un repas. Réponds UNIQUEMENT par un JSON
 box = rectangle approximatif de l'aliment dans l'image, valeurs normalisées 0..1. Un élément par aliment distinct (sauce, huile visible incluses). Ne donne AUCUNE valeur nutritionnelle.`;
 
 /** Appel Claude vision (clé de l'utilisateur) : détecte aliments + grammes. Les valeurs nutritionnelles viennent ensuite des bases, jamais du modèle. */
-export async function detectItems(base64: string): Promise<{ name: string; grams: number; confidence: number; box?: [number, number, number, number] }[]> {
+/** Appel Claude (clé de l'utilisateur, stockée en trousseau) ; retourne le premier objet JSON de la réponse. */
+export async function claudeJson(content: any[], maxTokens = 800): Promise<any> {
   const key = await getApiKey();
   if (!key) throw new Error("Ajoute ta clé API Claude dans Profil > Clé API.");
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 800, messages: [{ role: 'user', content: [
-      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } }, { type: 'text', text: PROMPT }] }] }),
+    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, messages: [{ role: 'user', content }] }),
   });
   if (!r.ok) throw new Error(r.status === 401 ? 'Clé API refusée (401).' : `Erreur API Claude (${r.status}).`);
   const j = await r.json();
   const text: string = j.content?.find((b: any) => b.type === 'text')?.text ?? '';
   const m = text.match(/\{[\s\S]*\}/);
-  if (!m) throw new Error("Réponse illisible, réessaie la photo.");
-  const parsed = JSON.parse(m[0]);
+  if (!m) throw new Error('Réponse illisible, réessaie.');
+  return JSON.parse(m[0]);
+}
+export async function detectItems(base64: string): Promise<{ name: string; grams: number; confidence: number; box?: [number, number, number, number] }[]> {
+  const parsed = await claudeJson([{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } }, { type: 'text', text: PROMPT }]);
   return (parsed.items ?? []).filter((i: any) => i.name && i.grams > 0);
 }
 
@@ -35,6 +39,8 @@ export async function detectItems(base64: string): Promise<{ name: string; grams
 export async function resolveFood(name: string): Promise<Food | null> {
   const local = matchFood(name, FOODS);
   if (local) return local;
+  const cq = matchFood(name, ciqualFoods());
+  if (cq) return cq;
   try { return matchFood(name, await searchOff(name, 6)) ?? null; } catch { return null; }
 }
 

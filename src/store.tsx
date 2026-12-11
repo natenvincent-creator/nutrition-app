@@ -60,7 +60,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const value: Ctx = {
     ready: r1 && r2, profile, setProfile, meals, setMeals, slots, setSlots, workouts, sessions, recipes, setRecipes, favorites, setFavorites,
     programs, setPrograms, weighIns, setWeighIns, measures, setMeasures, water, setWater, supplements, setSupplements, suppLogs, setSuppLogs,
-    adjustments, setAdjustments, badges, setBadges, settings: { ...DEFAULT_SETTINGS, ...settings }, setSettings,
+    adjustments, setAdjustments, badges, setBadges, settings: { ...DEFAULT_SETTINGS, ...settings, notifications: { ...DEFAULT_SETTINGS.notifications, ...settings.notifications } }, setSettings,
     addMeal: (m) => setMeals((p) => [...p, { ...m, id: uid() }]),
     removeMeal: (id) => setMeals((p) => p.filter((x) => x.id !== id)),
     updateMeal: (id, patch) => setMeals((p) => p.map((x) => (x.id === id ? { ...x, ...patch } : x))),

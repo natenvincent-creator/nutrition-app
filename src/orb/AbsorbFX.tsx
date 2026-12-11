@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useWindowDimensions } from 'react-native';
 import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useOrb } from './OrbContext';
@@ -9,7 +9,7 @@ function Particle({ i, k }: { i: number; k: number }) {
   const { width: W, height: H } = useWindowDimensions();
   const { px, py } = useOrb();
   const t = useSharedValue(0);
-  const sx = W / 2 + (Math.random() - 0.5) * W * 0.5, sy = H * 0.45 + (Math.random() - 0.5) * 120;
+  const [sx, sy] = useMemo(() => [W / 2 + (Math.random() - 0.5) * W * 0.5, H * 0.45 + (Math.random() - 0.5) * 120], [W, H, k]);
   useEffect(() => { if (k > 0) { t.value = 0; t.value = withDelay(i * 25, withTiming(1, { duration: 900, easing: Easing.in(Easing.cubic) })); } }, [k]);
   const st = useAnimatedStyle(() => ({
     opacity: interpolate(t.value, [0, 0.1, 0.9, 1], [0, 1, 1, 0]),

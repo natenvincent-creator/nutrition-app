@@ -28,6 +28,7 @@ import AddFood from './src/screens/AddFood';
 import Workouts from './src/screens/Workouts';
 import Training from './src/screens/Training';
 import Analyse from './src/screens/Analyse';
+import Dictee from './src/screens/Dictee';
 import Seance from './src/screens/Seance';
 import Scan from './src/screens/Scan';
 import Recettes from './src/screens/Recettes';
@@ -64,6 +65,7 @@ function Shell() {
         <Tab.Screen name="Analyse" component={Analyse} options={hidden} />
         <Tab.Screen name="Scan" component={Scan} options={{ ...hidden, title: 'Scanner' }} />
         <Tab.Screen name="Recettes" component={Recettes} options={hidden} />
+        <Tab.Screen name="Dictée" component={Dictee} options={hidden} />
         <Tab.Screen name="Séance" component={Seance} options={hidden} />
         <Tab.Screen name="Cardio" component={Workouts} options={{ ...hidden, title: 'Cardio et sport' }} />
       </Tab.Navigator>

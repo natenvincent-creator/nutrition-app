@@ -29,7 +29,7 @@ export default function Capture({ navigation }: any) {
         <Btn title="Scanner un code-barres" onPress={() => navigation.navigate('Scan')} ghost />
         <Btn title="Rechercher un aliment" onPress={() => navigation.navigate('Ajouter')} ghost />
         <Btn title="Recettes et favoris" onPress={() => navigation.navigate('Recettes')} ghost />
-        <T mute>Dictée vocale : bientôt.</T>
+        <Btn title="Dicter un repas" onPress={() => navigation.navigate('Dictée', { mode: 'repas' })} ghost />
       </Card>
     </ScrollView>
   );

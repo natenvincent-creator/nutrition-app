@@ -51,6 +51,7 @@ export default function Training({ navigation }: any) {
         <Chip label="Programmes" on={tab === 'prog'} onPress={() => setTab('prog')} />
         <Chip label="Saisie rapide" on={tab === 'quick'} onPress={() => setTab('quick')} />
         <Chip label="Historique" on={tab === 'hist'} onPress={() => setTab('hist')} />
+        <Chip label="Dicter" onPress={() => navigation.navigate('Dictée', { mode: 'seance' })} />
         <Chip label="Cardio / sport" onPress={() => navigation.navigate('Cardio')} />
       </View>
       {tab === 'prog' && (<>

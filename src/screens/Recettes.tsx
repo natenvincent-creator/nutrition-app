@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, View, Pressable } from 'react-native';
 import { FOODS } from '../data/foods';
 import { CHAIN_FOODS } from '../data/chains';
+import { ciqualFoods } from '../data/ciqual';
 import { entryFor, matchFood, scale, slotForHour, sum, today } from '../lib/nutrition';
 import { uid, useStore } from '../store';
 import { useOrb } from '../orb/OrbContext';
@@ -9,7 +10,7 @@ import { hSuccess } from '../haptics';
 import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
 import { Food, Recipe } from '../types';
 
-const ALL = [...FOODS, ...CHAIN_FOODS];
+const ALL = [...FOODS, ...CHAIN_FOODS, ...ciqualFoods()];
 const find = (id: string): Food | undefined => ALL.find((f) => f.id === id);
 
 /** Recettes (ingrédients + portions) et repas favoris : ajout au journal en 1 touche. */

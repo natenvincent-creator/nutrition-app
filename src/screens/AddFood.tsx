@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Alert, ScrollView, Pressable, View } from 'react-native';
 import { FOODS } from '../data/foods';
 import { CHAIN_FOODS } from '../data/chains';
+import { ciqualFoods } from '../data/ciqual';
 import { fetchByBarcode, searchOff } from '../services/openFoodFacts';
 import { scale, scaleMicros, slotForHour, today } from '../lib/nutrition';
 import { useStore } from '../store';
@@ -15,7 +16,7 @@ export default function AddFood({ route, navigation }: any) {
   const [meal, setMeal] = useState<MealType>(route?.params?.meal ?? slotForHour(slots));
   React.useEffect(() => { if (route?.params?.meal) setMeal(route.params.meal); }, [route?.params?.meal]);
   const [extra, setExtra] = useState<Food[]>([]);
-  const list = [...extra, ...FOODS, ...CHAIN_FOODS].filter((f) => f.name.toLowerCase().includes(q.toLowerCase()));
+  const list = [...extra, ...FOODS, ...CHAIN_FOODS, ...(q.length > 1 ? ciqualFoods() : [])].filter((f) => f.name.toLowerCase().includes(q.toLowerCase())).slice(0, 60);
 
   const add = (f: Food, g = Number(grams) || 100) =>
     addMeal({ date: today(), meal, name: f.name, grams: g, foodId: f.id, micros: scaleMicros(f.micros, g), ...scale(f, g) });
