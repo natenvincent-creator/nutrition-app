@@ -24,12 +24,16 @@ export default function Capture({ navigation }: any) {
         <Btn title="Prendre une photo" onPress={shoot} />
         <Btn title="Choisir dans la galerie" onPress={pick} ghost />
       </Card>
+      <Card glow>
+        <H>La plus rapide : dire ce que tu manges</H>
+        <Btn title="Dicter ou écrire mon repas" onPress={() => navigation.navigate('Dictée', { mode: 'repas' })} />
+      </Card>
       <Card>
         <H>Autres saisies</H>
         <Btn title="Scanner un code-barres" onPress={() => navigation.navigate('Scan')} ghost />
         <Btn title="Rechercher un aliment" onPress={() => navigation.navigate('Ajouter')} ghost />
         <Btn title="Recettes et favoris" onPress={() => navigation.navigate('Recettes')} ghost />
-        <Btn title="Dicter un repas" onPress={() => navigation.navigate('Dictée', { mode: 'repas' })} ghost />
+        <Btn title="Photo de la carte du restaurant" onPress={() => navigation.navigate('Menu')} ghost />
       </Card>
     </ScrollView>
   );

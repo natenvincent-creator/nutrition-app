@@ -1,3 +1,4 @@
+import { compositions, compositionVerdict } from '../lib/bodyfat';
 import React, { useState } from 'react';
 import { Alert, Image, ScrollView, View, useWindowDimensions } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -25,7 +26,7 @@ export default function Progress() {
   const [tab, setTab] = useState<Tab>('poids');
   const [w, setW] = useState('');
   const [unlocked, setUnlocked] = useState(false);
-  const [m, setM] = useState({ waistCm: '', chestCm: '', armCm: '', thighCm: '' });
+  const [m, setM] = useState({ waistCm: '', neckCm: '', hipCm: '', chestCm: '', armCm: '', thighCm: '' });
   const [sn, setSn] = useState(''), [sd, setSd] = useState(''), [sh, setSh] = useState('');
   const tr = weightTrend(weighIns);
   const days = lastDays(7);
@@ -60,8 +61,8 @@ export default function Progress() {
   };
   const saveMeasure = () => {
     const n = (v: string) => (v ? +v.replace(',', '.') : undefined);
-    setMeasures((p) => [...p, { id: uid(), date: today(), waistCm: n(m.waistCm), chestCm: n(m.chestCm), armCm: n(m.armCm), thighCm: n(m.thighCm) }]);
-    setM({ waistCm: '', chestCm: '', armCm: '', thighCm: '' }); hSuccess();
+    setMeasures((p) => [...p, { id: uid(), date: today(), waistCm: n(m.waistCm), neckCm: n(m.neckCm), hipCm: n(m.hipCm), chestCm: n(m.chestCm), armCm: n(m.armCm), thighCm: n(m.thighCm) }]);
+    setM({ waistCm: '', neckCm: '', hipCm: '', chestCm: '', armCm: '', thighCm: '' }); hSuccess();
   };
   const addSupp = async () => {
     if (!sn.trim()) return;
@@ -73,6 +74,8 @@ export default function Progress() {
   const delSupp = (id: string) => { cancel(id); setSupplements((p) => p.filter((x) => x.id !== id)); };
   const takenToday = (id: string) => suppLogs.some((l) => l.supplementId === id && l.date === today());
   const bodyList = measures.slice().reverse();
+  const weightAt = (d: string) => { const b = weighIns.filter((x) => x.date <= d).sort((a, z) => z.date.localeCompare(a.date))[0] ?? weighIns[0]; return b?.weightKg ?? profile.weightKg; };
+  const comp = compositions(profile, measures, weightAt);
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }}>
@@ -105,10 +108,18 @@ export default function Progress() {
           <T mute>Hydratation aujourd'hui : {waterOn(water)} / {settings.waterGoalMl} ml</T>
         </Card>)}
       {tab === 'corps' && (<>
+        <Card glow><H>Composition corporelle</H>
+          {comp.length ? (<>
+            <T bold size={22}>{String(comp[comp.length - 1].fatPct).replace('.', ',')} % de masse grasse</T>
+            <T mute>Masse maigre ≈ {String(comp[comp.length - 1].leanKg).replace('.', ',')} kg · masse grasse ≈ {String(comp[comp.length - 1].fatKg).replace('.', ',')} kg</T>
+            <T>{compositionVerdict(comp[0], comp[comp.length - 1])}</T>
+          </>) : <T mute>Renseigne tour de taille et cou ci-dessous pour estimer ta masse grasse.</T>}
+          <T mute size={11}>Estimation par la méthode de la Marine américaine : ± 3 à 4 points. Mesure toujours au même moment, détendu. Utile pour la tendance, pas pour le chiffre exact.</T>
+        </Card>
         <Card><H>Mensurations</H>
-          {([['waistCm', 'Taille (cm)'], ['chestCm', 'Poitrine (cm)'], ['armCm', 'Bras (cm)'], ['thighCm', 'Cuisse (cm)']] as const).map(([k, l]) => <Input key={k} placeholder={l} keyboardType="decimal-pad" value={m[k]} onChangeText={(v) => setM({ ...m, [k]: v })} />)}
+          {([['waistCm', 'Tour de taille (cm, au nombril)'], ['neckCm', 'Cou (cm)'], ...(profile.sex === 'female' ? [['hipCm', 'Hanches (cm)'] as const] : []), ['chestCm', 'Poitrine (cm)'], ['armCm', 'Bras (cm)'], ['thighCm', 'Cuisse (cm)']] as const).map(([k, l]) => <Input key={k} placeholder={l} keyboardType="decimal-pad" value={m[k]} onChangeText={(v) => setM({ ...m, [k]: v })} />)}
           <Btn title="Enregistrer les mesures" onPress={saveMeasure} />
-          {bodyList.filter((x) => !x.photoUri).slice(0, 4).map((x) => <T key={x.id} mute>{x.date} · taille {x.waistCm ?? '-'} · poitrine {x.chestCm ?? '-'} · bras {x.armCm ?? '-'} · cuisse {x.thighCm ?? '-'}</T>)}
+          {bodyList.filter((x) => !x.photoUri).slice(0, 4).map((x) => <T key={x.id} mute>{x.date} · taille {x.waistCm ?? '-'} · cou {x.neckCm ?? '-'} · poitrine {x.chestCm ?? '-'} · bras {x.armCm ?? '-'} · cuisse {x.thighCm ?? '-'}</T>)}
         </Card>
         <Card><H>Photos corps (privées)</H>
           {!unlocked ? <><T mute>Protégées par Face ID / empreinte. Stockées uniquement sur l'appareil.</T><Btn title="Déverrouiller" onPress={unlock} /></> : (<>
