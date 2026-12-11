@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { getApiKey, setApiKey } from '../services/secrets';
+import { CIQUAL_ATTRIBUTION } from '../data/ciqual';
 import { hasConfig, isSignedIn, saveConfig, signIn, signOut, syncNow } from '../services/cloud';
 import { ScrollView } from 'react-native';
 import { useStore } from '../store';
@@ -55,6 +56,13 @@ export default function ProfileScreen() {
         <Btn title="Synchroniser maintenant" onPress={() => run(async () => `${await syncNow()} jeu(x) de données récupéré(s).`)} />
         <Btn ghost small title="Se déconnecter" onPress={() => run(signOut)} />
         <Btn ghost title={settings.cloudBackup ? 'Sauvegarde auto : activée' : 'Sauvegarde auto : désactivée'} onPress={() => setSettings({ ...settings, cloudBackup: !settings.cloudBackup })} />
+      </Card>
+      <Card>
+        <H>À propos</H>
+        <T mute>Holmos · Olos, ton coach.</T>
+        <T mute size={12}>{CIQUAL_ATTRIBUTION} (licence ouverte Etalab 2.0).</T>
+        <T mute size={12}>Données produits : Open Food Facts (openfoodfacts.org), base collaborative sous licence ODbL ; contenus sous licence DbCL.</T>
+        <T mute size={12}>Valeurs MET : Compendium of Physical Activities. Les valeurs des chaînes de restauration sont approximatives.</T>
       </Card>
     </ScrollView>
   );

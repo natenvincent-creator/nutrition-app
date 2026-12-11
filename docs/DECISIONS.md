@@ -15,3 +15,6 @@
 - **Polices/éléments non vérifiés sur téléphone** : tout est typé et le bundle Android compile, mais rien n'a été exécuté sur appareil dans cette session.
 - **Ciqual complet** : `node scripts/import-ciqual.js Table_Ciqual.xlsx` (fichier ANSES, licence Etalab 2.0) génère `src/data/ciqual.json`, lu automatiquement (recherche, photo, recettes). Fichier vide tant que l'import n'est pas lancé. Attribution : `CIQUAL_ATTRIBUTION` dans `src/data/ciqual.ts` (à afficher dans Profil).
 - **Dictée** : reconnaissance native via `expo-speech-recognition` (build de dev uniquement) ; sous Expo Go, repli sur le micro du clavier. L'IA structure ensuite le texte (repas ou séance), valeurs nutritionnelles toujours issues des bases.
+- **Aperçu web** : `npx expo start --web` (CanvasKit wasm dans `public/`, secrets via repli navigateur). Sert aux tests visuels ; l'appli cible reste mobile.
+- **Tests** : `npm test` (vitest) couvre BMR/TDEE/macros, MET, pas du curseur, tendance, saisie rapide, recherche floue.
+- **Open Food Facts** : injoignable depuis l'environnement de build, donc aucun enrichissement de la base locale (pas de valeurs non sourcées).

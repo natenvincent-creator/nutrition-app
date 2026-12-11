@@ -50,8 +50,12 @@ function Shell() {
   publishWidgetSnapshot(useDay());
   return (
     <NavigationContainer theme={theme} ref={nav} onStateChange={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')}>
-      <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenOptions={{
-        sceneStyle: { backgroundColor: 'transparent' }, headerTransparent: false,
+      <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children }) => (
+        <View style={{ flex: 1 }}>
+          <LinearGradient colors={['#1A1033', c.bg, c.bg]} locations={[0, 0.45, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+          {children}
+        </View>)} screenOptions={{
+        sceneStyle: { backgroundColor: c.bg }, headerTransparent: false,
         headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.bold, fontSize: 18 },
         headerRight: () => <Pressable onPress={() => nav.navigate('Profil')} style={{ marginRight: 16 }}><Icon name="user" size={24} color={c.accentSoft} glow /></Pressable>,
       }}>

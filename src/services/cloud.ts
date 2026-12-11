@@ -1,6 +1,6 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as SecureStore from 'expo-secure-store';
+import { vaultGet, vaultSet } from './vault';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { reloadListeners, saveListeners } from '../db';
 
@@ -16,11 +16,11 @@ let client: SupabaseClient | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 const dirty = new Set<string>();
 
-export const saveConfig = (url: string, anonKey: string) => SecureStore.setItemAsync(CFG, JSON.stringify({ url: url.trim(), anonKey: anonKey.trim() }));
-export const hasConfig = async () => !!(await SecureStore.getItemAsync(CFG));
+export const saveConfig = (url: string, anonKey: string) => vaultSet(CFG, JSON.stringify({ url: url.trim(), anonKey: anonKey.trim() }));
+export const hasConfig = async () => !!(await vaultGet(CFG));
 async function getClient(): Promise<SupabaseClient | null> {
   if (client) return client;
-  const raw = await SecureStore.getItemAsync(CFG); if (!raw) return null;
+  const raw = await vaultGet(CFG); if (!raw) return null;
   const { url, anonKey } = JSON.parse(raw);
   client = createClient(url, anonKey, { auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } });
   return client;
