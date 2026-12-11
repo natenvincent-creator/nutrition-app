@@ -1,0 +1,36 @@
+export type Sex = 'male' | 'female';
+export type Macros = { kcal: number; protein: number; carbs: number; fat: number };
+
+export interface Profile {
+  age: number; sex: Sex; weightKg: number; heightCm: number; targetKg: number;
+  activity: number;          // multiplicateur hors sport (1.2 sédentaire … 1.55 actif)
+  gainKgPerWeek: number;     // 0.5 par défaut
+}
+export type Micros = Partial<Record<MicroKey, number>>; // valeurs pour 100 g (Food) ou pour la portion (MealEntry)
+export type MicroKey = 'fiber' | 'sugar' | 'sodium' | 'calcium' | 'iron' | 'magnesium' | 'zinc' | 'potassium' | 'vitD' | 'b12';
+export interface Portion { label: string; grams: number }   // ex. « 1 bol » = 250 g
+export interface Food extends Macros { id: string; name: string; per100g: true; barcode?: string; source: 'manual' | 'off' | 'ciqual' | 'ai' | 'chain'; portions?: Portion[]; micros?: Micros }
+export type MealType = string; // id d'un créneau de repas (personnalisable)
+export interface MealSlot { id: string; name: string }
+export interface MealEntry extends Macros { id: string; date: string; meal: MealType; name: string; grams: number; foodId?: string; portions?: number; micros?: Micros }
+export interface Exercise { id: string; name: string; met: number }
+export interface WorkoutEntry { id: string; date: string; exerciseId: string; name: string; minutes: number; kcal: number }
+
+// Carnet d'entraînement : séances > exercices > séries (charge x reps), + calories estimées par MET.
+export interface SetLog { reps: number; weightKg: number }
+export interface ExerciseLog { exerciseId: string; name: string; sets: SetLog[] }
+export interface Session { id: string; date: string; title: string; minutes: number; kcal: number; exercises: ExerciseLog[] }
+
+// ───── Modèles préparés pour la suite (écrans à construire par étapes) ─────
+export interface Recipe { id: string; name: string; servings: number; ingredients: { foodId: string; name: string; grams: number }[]; favorite?: boolean }
+export interface FavoriteMeal { id: string; name: string; items: { foodId?: string; name: string; grams: number }[] }
+export interface WeighIn { id: string; date: string; weightKg: number }                       // pesée hebdo + courbe de tendance (EMA)
+export interface BodyMeasure { id: string; date: string; waistCm?: number; chestCm?: number; armCm?: number; thighCm?: number; photoUri?: string } // photos privées, stockées en local
+export interface WaterLog { id: string; date: string; ml: number }                              // objectif d'hydratation dans Settings
+export interface Supplement { id: string; name: string; dose: string; reminderTime?: string }
+export interface SupplementLog { id: string; date: string; supplementId: string }
+export interface CalorieAdjustment { id: string; weekStart: string; fromKcal: number; proposedKcal: number; accepted?: boolean } // proposé chaque semaine, validé par l'utilisateur
+export interface Settings { waterGoalMl: number; notifications: { missedMeal: boolean; calorieBehind: boolean }; cloudBackup: boolean }
+export const DEFAULT_SETTINGS: Settings = { waterGoalMl: 3000, notifications: { missedMeal: true, calorieBehind: true }, cloudBackup: false };
+/** Résultat d'analyse photo : auto-ajout si confiance >= seuil, sinon écran de validation. */
+export interface DetectedItem { name: string; grams: number; foodId?: string }
