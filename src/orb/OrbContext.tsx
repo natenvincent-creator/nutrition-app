@@ -1,0 +1,44 @@
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { SharedValue, useSharedValue } from 'react-native-reanimated';
+import { useDay } from '../lib/day';
+import { behindLine } from '../services/coach';
+import { play } from './sounds';
+import { Mood } from './types';
+
+interface OrbCtx {
+  mood: Mood; progress: number; route: string; setRoute(r: string): void;
+  message: string | null; say(text: string, sound?: 'ok' | 'warn' | 'tap'): void;
+  px: SharedValue<number>; py: SharedValue<number>;   // position courante de l'orbe (cible des particules)
+  absorbing: number; absorb(): void;                   // compteur incrémenté à chaque absorption de repas
+}
+const C = createContext<OrbCtx>(null as unknown as OrbCtx);
+export const useOrb = () => useContext(C);
+/** Écrans de saisie : l'orbe se réduit à une simple lueur discrète. */
+export const INPUT_ROUTES = ['Ajouter', 'Photo', 'Analyse', 'Scan', 'Séance', 'Profil', 'Recettes', 'Onboarding', 'Mesures'];
+
+export function OrbProvider({ children }: { children: React.ReactNode }) {
+  const { progress, mood, target, eaten } = useDay();
+  const [route, setRoute] = useState('Accueil');
+  const [message, setMessage] = useState<string | null>(null);
+  const [absorbing, setAbsorbing] = useState(0);
+  const px = useSharedValue(0), py = useSharedValue(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const lastNudge = useRef(0);
+  const say = useCallback((text: string, sound: 'ok' | 'warn' | 'tap' = 'tap') => {
+    setMessage(text); play(sound);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setMessage(null), 5500);
+  }, []);
+  // Rappel discret et rare quand on prend du retard (jamais plus d'une fois toutes les 45 min).
+  useEffect(() => {
+    if (mood === 'ok') return;
+    const t = setTimeout(() => {
+      if (Date.now() - lastNudge.current < 45 * 60000) return;
+      lastNudge.current = Date.now();
+      say(behindLine(mood, Math.max(0, Math.round(target.kcal - eaten.kcal))), 'warn');
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [mood]);
+  const value: OrbCtx = { mood, progress, route, setRoute, message, say, px, py, absorbing, absorb: () => { play('absorb'); setAbsorbing((n) => n + 1); } };
+  return <C.Provider value={value}>{children}</C.Provider>;
+}
