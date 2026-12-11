@@ -87,3 +87,13 @@ export const slotForHour = (slots: { id: string }[], hour = new Date().getHours(
 export function entryFor(f: import('../types').Food, grams: number, meal: string, date = today()): Omit<import('../types').MealEntry, 'id'> {
   return { date, meal, name: f.name, grams, foodId: f.id, micros: scaleMicros(f.micros, grams), ...scale(f, grams) };
 }
+
+/** Analyse « 3x8@60 » (3 séries de 8 à 60 kg) ou « 60x8, 62.5x6 » (charge x reps, séparés par virgule/espace). */
+export function parseSets(text: string): { reps: number; weightKg: number }[] {
+  const t = text.trim().replace(/,/g, '.').replace(/×/g, 'x');
+  const m = t.match(/^(\d+)\s*x\s*(\d+)\s*@\s*(\d+(?:\.\d+)?)$/i);
+  if (m) return Array.from({ length: +m[1] }, () => ({ reps: +m[2], weightKg: +m[3] }));
+  return t.split(/[\s;]+/).map((p) => p.match(/^(\d+(?:\.\d+)?)x(\d+)$/i)).filter(Boolean).map((r) => ({ weightKg: +(r as RegExpMatchArray)[1], reps: +(r as RegExpMatchArray)[2] }));
+}
+/** Repos conseillé (s) selon la charge de travail : lourd = plus long. */
+export const restFor = (reps: number) => (reps <= 5 ? 180 : reps <= 8 ? 120 : reps <= 12 ? 90 : 60);
