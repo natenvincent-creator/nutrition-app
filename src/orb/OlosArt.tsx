@@ -1,0 +1,158 @@
+import React, { useEffect, useMemo } from 'react';
+import { View } from 'react-native';
+import { BlurMask, Canvas, Circle, Group, LinearGradient, Oval, Path, RadialGradient, Skia, usePathInterpolation, vec } from '@shopify/react-native-skia';
+import { Easing, SharedValue, interpolateColor, useDerivedValue, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { Mood } from './types';
+
+/**
+ * Olos, dessin validé (tour 6 « épuré et lumineux ») :
+ * - noyau de matière organique qui ondule lentement (pas une sphère parfaite) ;
+ * - flamme en trois couches + deux petites langues ;
+ * - lumière intérieure qui circule comme un plasma, cœur qui respire ;
+ * - deux yeux blancs simples, sans bouche : ronds (ça va), tombants (retard), plissés (très en retard / séance) ;
+ * - bandana de muscu en mode coach.
+ * Dessiné dans un repère 200 × 200, mis à l'échelle de `size`.
+ */
+const P = (d: string) => Skia.Path.MakeFromSVGString(d)!;
+const B = [
+  'M100 87 C121 86 135 102 135 122 C135 142 120 157 100 157 C80 157 65 142 65 122 C65 102 79 88 100 87 Z',
+  'M101 86 C123 88 136 104 134 123 C132 143 119 156 99 157 C79 156 64 141 66 121 C68 102 80 85 101 86 Z',
+  'M99 88 C120 85 134 101 136 121 C137 142 121 158 101 156 C81 158 64 143 64 123 C64 103 78 90 99 88 Z',
+].map(P);
+const F = [
+  'M100 34 C114 60 148 86 148 122 A48 48 0 0 1 52 122 C52 94 72 80 82 60 C88 70 94 74 98 72 C96 58 96 46 100 34 Z',
+  'M106 31 C117 62 145 88 148 122 A48 48 0 0 1 52 122 C52 97 70 82 80 65 C86 72 92 76 98 74 C100 60 101 45 106 31 Z',
+  'M95 37 C112 58 150 84 148 122 A48 48 0 0 1 52 122 C52 92 74 78 85 57 C90 68 96 72 100 70 C97 57 92 48 95 37 Z',
+].map(P);
+const WISP_L = P('M64 108 C57 96 61 84 68 77 C68 88 74 94 72 104 Z');
+const WISP_R = P('M136 106 C143 95 140 84 133 78 C133 88 128 94 130 102 Z');
+const BAND = P('M52 80 Q100 68 148 80 L151 93 Q100 82 49 93 Z');
+const STRIPE = P('M51 87 Q100 76 149 87');
+const TAIL1 = P('M154 84 Q170 82 184 70 L187 80 Q172 90 155 90 Z');
+const TAIL2 = P('M154 89 Q168 95 178 110 L170 114 Q163 101 153 93 Z');
+
+const lid = (x1: number, y1: number, x2: number, y2: number) => { const cx = (x1 + x2) / 2; return P(`M${x1} ${y1} L${x2} ${y2} L${x2} 126 Q${x2} 132 ${cx} 132 Q${x1} 132 ${x1} 126 Z`); };
+const EYES = {
+  sad: [lid(84.5, 121, 95.5, 117), lid(115.5, 121, 104.5, 117)],
+  firm: [lid(84.5, 117, 95.5, 121.5), lid(115.5, 117, 104.5, 121.5)],
+};
+const MAIN = ['#8B5CF6', '#F97316', '#EF4444'], LIGHT = ['#D8B4FE', '#FED7AA', '#FECACA'], DEEP = ['#2A0E5C', '#5A200E', '#5C1414'];
+export const MOOD_IDX: Record<Mood, number> = { ok: 0, late: 1, angry: 2 };
+
+const loop = (v: SharedValue<number>, ms: number, yoyo = false) => { v.value = withRepeat(withTiming(1, { duration: ms, easing: yoyo ? Easing.inOut(Easing.sin) : Easing.linear }), -1, yoyo); };
+
+export interface OlosArtProps {
+  size: number;
+  mood?: Mood;
+  /** Mode coach (Sport, séance) : bandana + regard déterminé. */
+  bandana?: boolean;
+  /** 0..1, éclat ponctuel (toucher, changement d'onglet). */
+  flash?: SharedValue<number>;
+  /** Version réduite des écrans de saisie : flamme et lumière atténuées. */
+  dim?: boolean;
+}
+
+export function OlosArt({ size, mood = 'ok', bandana = false, flash, dim = false }: OlosArtProps) {
+  const m = useSharedValue(MOOD_IDX[mood]);
+  const tF = useSharedValue(0), tB = useSharedValue(0), breath = useSharedValue(0), d1 = useSharedValue(0), d2 = useSharedValue(0), d3 = useSharedValue(0), blink = useSharedValue(0), flap = useSharedValue(0), wisp = useSharedValue(0);
+  const fallback = useSharedValue(0);
+  const fl = flash ?? fallback;
+  useEffect(() => { m.value = withTiming(MOOD_IDX[mood], { duration: 900 }); }, [mood]);
+  useEffect(() => {
+    const speed = mood === 'angry' ? 1700 : mood === 'late' ? 2500 : bandana ? 2000 : 3400;
+    loop(tF, speed);
+  }, [mood, bandana]);
+  useEffect(() => {
+    loop(tB, 6000); loop(breath, 1600, true); loop(d1, 7000); loop(d2, 9000); loop(d3, 11000); loop(flap, 450, true); loop(wisp, 1300, true);
+    // clignement : bref, toutes les ~4,6 s
+    blink.value = withRepeat(withTiming(1, { duration: 4600, easing: Easing.linear }), -1, false);
+  }, []);
+
+  const body = usePathInterpolation(tB, [0, 0.33, 0.66, 1], [B[0], B[1], B[2], B[0]]);
+  const flameA = usePathInterpolation(tF, [0, 0.33, 0.66, 1], [F[0], F[1], F[2], F[0]]);
+  const flameB = usePathInterpolation(tF, [0, 0.33, 0.66, 1], [F[2], F[0], F[1], F[2]]);
+  const flameC = usePathInterpolation(tF, [0, 0.33, 0.66, 1], [F[1], F[2], F[0], F[1]]);
+
+  const main = useDerivedValue(() => interpolateColor(m.value, [0, 1, 2], MAIN));
+  const light = useDerivedValue(() => interpolateColor(m.value, [0, 1, 2], LIGHT));
+  const deep = useDerivedValue(() => interpolateColor(m.value, [0, 1, 2], DEEP));
+  const glowCols = useDerivedValue(() => [interpolateColor(m.value, [0, 1, 2], ['#8B5CF699', '#F9731699', '#EF444499']), interpolateColor(m.value, [0, 1, 2], ['#8B5CF600', '#F9731600', '#EF444400'])]);
+  const bodyCols = useDerivedValue(() => [deep.value, main.value, light.value]);
+  const outerCols = useDerivedValue(() => [interpolateColor(m.value, [0, 1, 2], ['#8B5CF699', '#F9731699', '#EF444499']), interpolateColor(m.value, [0, 1, 2], ['#D8B4FE10', '#FED7AA10', '#FECACA10'])]);
+  const midCols = useDerivedValue(() => [interpolateColor(m.value, [0, 1, 2], ['#8B5CF6DD', '#F97316DD', '#EF4444DD']), interpolateColor(m.value, [0, 1, 2], ['#D8B4FE18', '#FED7AA18', '#FECACA18'])]);
+  const innerCols = useDerivedValue(() => ['#FFFFFFE6', interpolateColor(m.value, [0, 1, 2], ['#D8B4FE8C', '#FED7AA8C', '#FECACA8C']), interpolateColor(m.value, [0, 1, 2], ['#D8B4FE00', '#FED7AA00', '#FECACA00'])]);
+  const rimCols = useDerivedValue(() => ['#FFFFFFF2', interpolateColor(m.value, [0, 1, 2], ['#D8B4FE26', '#FED7AA26', '#FECACA26']), interpolateColor(m.value, [0, 1, 2], ['#D8B4FE55', '#FED7AA55', '#FECACA55'])]);
+
+  const glowO = useDerivedValue(() => (dim ? 0.55 : 0.85) + 0.15 * breath.value + 0.6 * fl.value);
+  const glowR = useDerivedValue(() => 84 + 6 * breath.value + 22 * fl.value);
+  const coreO = useDerivedValue(() => 0.65 + 0.35 * breath.value + 0.4 * fl.value);
+  const wispO = useDerivedValue(() => 0.35 + 0.45 * wisp.value);
+  // la flamme se tasse et se penche quand on prend du retard
+  const flameT = useDerivedValue(() => {
+    const k = m.value; const sx = 1 - 0.07 * k, sy = 1 - 0.15 * k + 0.08 * fl.value, rot = -0.1 * k;
+    return [{ translateX: 100 }, { translateY: 160 }, { rotate: rot }, { scaleX: sx }, { scaleY: sy }, { translateX: -100 }, { translateY: -160 }];
+  });
+  const p1x = useDerivedValue(() => 90 + 10 * Math.sin(d1.value * 2 * Math.PI)), p1y = useDerivedValue(() => 126 - 9 * Math.sin(d1.value * 4 * Math.PI) - 4);
+  const p2x = useDerivedValue(() => 112 - 11 * Math.sin(d2.value * 2 * Math.PI)), p2y = useDerivedValue(() => 112 + 12 * (0.5 - 0.5 * Math.cos(d2.value * 2 * Math.PI)));
+  const p3x = useDerivedValue(() => 104 - 10 * (0.5 - 0.5 * Math.cos(d3.value * 2 * Math.PI))), p3y = useDerivedValue(() => 140 - 10 * (0.5 - 0.5 * Math.cos(d3.value * 2 * Math.PI)));
+  const eyeT = useDerivedValue(() => { const b = blink.value; const s = b > 0.95 ? Math.max(0.1, Math.abs(b - 0.975) / 0.025) : 1; return [{ translateY: 124 }, { scaleY: s }, { translateY: -124 }]; });
+  const tailT = useDerivedValue(() => [{ translateX: 154 }, { translateY: 87 }, { rotate: -0.3 * flap.value }, { translateX: -154 }, { translateY: -87 }]);
+
+  const eyeMode: 'round' | 'sad' | 'firm' = bandana || mood === 'angry' ? 'firm' : mood === 'late' ? 'sad' : 'round';
+  const scale = size / 200;
+  const transform = useMemo(() => [{ scale }], [scale]);
+
+  return (
+    <View pointerEvents="none" style={{ width: size, height: size }}><Canvas style={{ width: size, height: size }}>
+      <Group transform={transform}>
+        <Circle cx={100} cy={120} r={glowR} opacity={glowO}>
+          <RadialGradient c={vec(100, 120)} r={glowR} colors={glowCols} />
+        </Circle>
+        <Group transform={flameT} opacity={dim ? 0.6 : 1}>
+          <Path path={WISP_L} opacity={wispO}><LinearGradient start={vec(0, 110)} end={vec(0, 76)} colors={midCols} /></Path>
+          <Path path={WISP_R} opacity={wispO}><LinearGradient start={vec(0, 106)} end={vec(0, 78)} colors={midCols} /></Path>
+          <Path path={flameA}><LinearGradient start={vec(0, 170)} end={vec(0, 30)} colors={outerCols} /></Path>
+          <Group transform={[{ translateX: 100 }, { translateY: 156 }, { scale: 0.8 }, { translateX: -100 }, { translateY: -156 }]} opacity={0.8}>
+            <Path path={flameB}><LinearGradient start={vec(0, 170)} end={vec(0, 30)} colors={midCols} /></Path>
+          </Group>
+          <Group transform={[{ translateX: 100 }, { translateY: 136 }, { scale: 0.52 }, { translateX: -100 }, { translateY: -136 }]}>
+            <Path path={flameC}><LinearGradient start={vec(0, 170)} end={vec(0, 30)} colors={innerCols} /></Path>
+          </Group>
+        </Group>
+        <Path path={body}><RadialGradient c={vec(100, 128)} r={43} colors={bodyCols} positions={[0, 0.7, 1]} /></Path>
+        <Group clip={body}>
+          <Path path={body} opacity={coreO}><RadialGradient c={vec(93, 112)} r={38} colors={['#FFFFFF99', '#FFFFFF22', '#FFFFFF00']} positions={[0, 0.45, 1]} /></Path>
+          {!dim && (<>
+            <Circle cx={p3x} cy={p3y} r={15} color={main} opacity={0.8}><BlurMask blur={5} style="normal" /></Circle>
+            <Circle cx={p1x} cy={p1y} r={14} color={light} opacity={0.55}><BlurMask blur={5} style="normal" /></Circle>
+            <Circle cx={p2x} cy={p2y} r={10} color="#FFFFFF" opacity={0.4}><BlurMask blur={5} style="normal" /></Circle>
+          </>)}
+        </Group>
+        <Path path={body} style="stroke" strokeWidth={1.6}><LinearGradient start={vec(0, 86)} end={vec(0, 158)} colors={rimCols} /></Path>
+        <Group transform={[{ translateX: 86 }, { translateY: 101 }, { rotate: -0.56 }, { translateX: -86 }, { translateY: -101 }]}>
+          <Oval x={78} y={97.2} width={16} height={7.6} color="#FFFFFF" opacity={0.55} />
+        </Group>
+        <Group transform={eyeT}>
+          {eyeMode === 'round' ? (<>
+            <Oval x={84.5} y={116} width={11} height={16} color="#FFFFFF" />
+            <Oval x={104.5} y={116} width={11} height={16} color="#FFFFFF" />
+          </>) : EYES[eyeMode].map((e, i) => (
+            <Group key={i}>
+              <Path path={e} color="#FFFFFF" />
+              <Path path={e} color="#FFFFFF" style="stroke" strokeWidth={1.5} strokeJoin="round" />
+            </Group>))}
+        </Group>
+        {bandana && (
+          <Group transform={[{ translateX: 100 }, { translateY: 121 }, { scale: 0.7 }, { translateX: -100 }, { translateY: -100 }]}>
+            <Path path={BAND} color="#F5F3FF" />
+            <Path path={STRIPE} color={main} style="stroke" strokeWidth={3} />
+            <Circle cx={151} cy={86} r={6.5} color="#DDD6FE" />
+            <Group transform={tailT}>
+              <Path path={TAIL1} color="#F5F3FF" />
+              <Path path={TAIL2} color="#DDD6FE" />
+            </Group>
+          </Group>)}
+      </Group>
+    </Canvas></View>
+  );
+}

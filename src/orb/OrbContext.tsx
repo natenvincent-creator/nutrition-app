@@ -1,7 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { SharedValue, useSharedValue } from 'react-native-reanimated';
 import { useDay } from '../lib/day';
-import { behindLine } from '../services/coach';
+import { behindLine, sportNudge } from '../services/coach';
+import { useStore } from '../store';
+import { today } from '../lib/nutrition';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { play } from './sounds';
 import { Mood } from './types';
 
@@ -10,6 +13,8 @@ interface OrbCtx {
   message: string | null; say(text: string, sound?: 'ok' | 'warn' | 'tap'): void;
   px: SharedValue<number>; py: SharedValue<number>;   // position courante de l'orbe (cible des particules)
   absorbing: number; absorb(): void;                   // compteur incrémenté à chaque absorption de repas
+  /** Compteur incrémenté à chaque fois qu'Olos « donne l'énergie » (changement d'onglet, fin de l'intro). */
+  energy: number; energize(): void;
 }
 const C = createContext<OrbCtx>(null as unknown as OrbCtx);
 export const useOrb = () => useContext(C);
@@ -18,7 +23,15 @@ export const INPUT_ROUTES = ['Ajouter', 'Portion', 'Photo', 'Analyse', 'Scan', '
 
 export function OrbProvider({ children }: { children: React.ReactNode }) {
   const { progress, mood, target, eaten } = useDay();
-  const [route, setRoute] = useState('Accueil');
+  const [route, setRouteRaw] = useState('Accueil');
+  const [energy, setEnergy] = useState(0);
+  const energize = useCallback(() => setEnergy((n) => n + 1), []);
+  const routeRef = useRef('Accueil');
+  // Chaque changement d'écran : Olos s'illumine et rallume la page.
+  const setRoute = useCallback((r: string) => {
+    if (r !== routeRef.current && r !== 'Onboarding') setEnergy((n) => n + 1);
+    routeRef.current = r; setRouteRaw(r);
+  }, []);
   const [message, setMessage] = useState<string | null>(null);
   const [absorbing, setAbsorbing] = useState(0);
   const px = useSharedValue(0), py = useSharedValue(0);
@@ -29,6 +42,21 @@ export function OrbProvider({ children }: { children: React.ReactNode }) {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setMessage(null), 5500);
   }, []);
+  // Une fois par jour, en journée, s'il n'y a encore aucune activité : petite relance sur un de tes sports.
+  const { profile, sessions, workouts, ready } = useStore();
+  useEffect(() => {
+    if (!ready) return;
+    const h = new Date().getHours(), d = today();
+    if (h < 9 || h > 19 || sessions.some((x) => x.date === d) || workouts.some((x) => x.date === d)) return;
+    const line = sportNudge(profile.about);
+    if (!line) return;
+    const t = setTimeout(async () => {
+      if ((await AsyncStorage.getItem('olosSportNudge')) === d) return;
+      await AsyncStorage.setItem('olosSportNudge', d);
+      say(line, 'tap');
+    }, 9000);
+    return () => clearTimeout(t);
+  }, [ready, profile.about]);
   // Rappel discret et rare quand on prend du retard (jamais plus d'une fois toutes les 45 min).
   useEffect(() => {
     if (mood === 'ok') return;
@@ -39,6 +67,6 @@ export function OrbProvider({ children }: { children: React.ReactNode }) {
     }, 4000);
     return () => clearTimeout(t);
   }, [mood]);
-  const value: OrbCtx = { mood, progress, route, setRoute, message, say, px, py, absorbing, absorb: () => { play('absorb'); setAbsorbing((n) => n + 1); } };
+  const value: OrbCtx = { mood, progress, route, setRoute, message, say, px, py, absorbing, absorb: () => { play('absorb'); setAbsorbing((n) => n + 1); }, energy, energize };
   return <C.Provider value={value}>{children}</C.Provider>;
 }

@@ -17,3 +17,14 @@ const TAP: Record<Mood, string[]> = {
 export const tapLine = (m: Mood) => TAP[m][Math.floor(Math.random() * TAP[m].length)];
 export const behindLine = (m: Mood, kcal: number) =>
   m === 'angry' ? `Il reste ${kcal} kcal à avaler aujourd'hui. Je ne plaisante plus.` : `Petit rappel : il reste ${kcal} kcal. Une collation dense ?`;
+
+import { SPORTS } from '../data/sports';
+import { About } from '../types';
+/** Message spontané d'Olos un jour sans activité enregistrée, selon les sports déclarés à l'onboarding. */
+export function sportNudge(about: About | undefined, seed = new Date().getDate()): string | null {
+  const ids = about?.sports ?? [];
+  if (!ids.length) return null;
+  const sp = SPORTS.find((x) => x.id === ids[seed % ids.length]);
+  if (!sp) return null;
+  return about?.name && seed % 2 ? `${about.name}, ${sp.nudge.charAt(0).toLowerCase()}${sp.nudge.slice(1)}` : sp.nudge;
+}
