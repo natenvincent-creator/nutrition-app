@@ -47,4 +47,9 @@ Holmos : application mobile (Expo / React Native, TypeScript), iOS + Android, en
 - Section Sport : elle porte un petit bandana de coach.
 
 ## Nommage
-- Nom de l'appli et nom de l'orbe : deux noms séparés, à définir par Nathan (« NutriBulk » est provisoire).
+- L'appli s'appelle **Holmos**. L'orbe (coach IA) s'appelle **Olos**.
+
+## Animation d'ouverture
+- « HOLMOS » apparaît en grand ; de petits faisceaux de lumière arrivent peu à peu de tous les côtés et se concentrent.
+- Le H et le M disparaissent, il reste « OLOS » qui s'illumine et prend vie : il devient l'orbe.
+- Petits jets et transitions, puis l'orbe illumine tout l'écran et on arrive sur l'accueil. Le tout assez rapide.
