@@ -13,3 +13,5 @@
 - **Typographie** : Inter (Satoshi non distribuée librement via npm).
 - **Sons** : générés par `scripts/gen-sounds.js` (synthèse de cloches de verre, originaux).
 - **Polices/éléments non vérifiés sur téléphone** : tout est typé et le bundle Android compile, mais rien n'a été exécuté sur appareil dans cette session.
+- **Ciqual complet** : `node scripts/import-ciqual.js Table_Ciqual.xlsx` (fichier ANSES, licence Etalab 2.0) génère `src/data/ciqual.json`, lu automatiquement (recherche, photo, recettes). Fichier vide tant que l'import n'est pas lancé. Attribution : `CIQUAL_ATTRIBUTION` dans `src/data/ciqual.ts` (à afficher dans Profil).
+- **Dictée** : reconnaissance native via `expo-speech-recognition` (build de dev uniquement) ; sous Expo Go, repli sur le micro du clavier. L'IA structure ensuite le texte (repas ou séance), valeurs nutritionnelles toujours issues des bases.
