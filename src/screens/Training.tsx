@@ -7,6 +7,7 @@ import { hSuccess } from '../haptics';
 import { useOrb } from '../orb/OrbContext';
 import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
 import { ExerciseLog, ProgramExercise } from '../types';
+import { FluxRail } from '../flux';
 
 type Tab = 'prog' | 'quick' | 'hist';
 
@@ -55,13 +56,15 @@ export default function Training({ navigation }: any) {
         <Chip label="Cardio / sport" onPress={() => navigation.navigate('Cardio')} />
       </View>
       {tab === 'prog' && (<>
-        <Card glow><H>Séance libre</H><T mute>Ajoute les exercices au fil de la séance.</T><Btn title="Démarrer une séance" onPress={() => navigation.navigate('Séance', {})} /></Card>
+        <FluxRail>
+        <Card glow hint="Lance une séance libre : je te guide et je gère les temps de repos."><H>Séance libre</H><T mute>Ajoute les exercices au fil de la séance.</T><Btn title="Démarrer une séance" onPress={() => navigation.navigate('Séance', {})} /></Card>
         {programs.map((p) => (
           <Card key={p.id}>
             <H>{p.name}</H><T mute>{p.exercises.map((e) => `${e.name} ${e.sets}×${e.reps}`).join(' · ')}</T>
             <Btn title="Démarrer" onPress={() => navigation.navigate('Séance', { programId: p.id })} />
             <Btn ghost small title="Supprimer" onPress={() => setPrograms((x) => x.filter((y) => y.id !== p.id))} />
           </Card>))}
+        </FluxRail>
         <Card>
           <H>Nouveau programme</H>
           <Input placeholder="Nom (ex. Push, Haut du corps)" value={pname} onChangeText={setPname} />
@@ -89,13 +92,13 @@ export default function Training({ navigation }: any) {
           {logs.map((l) => <T key={l.exerciseId}>{l.name} : {l.sets.map((t) => `${t.reps}×${t.weightKg}kg`).join(', ')}</T>)}
           <Btn title="Enregistrer la séance" onPress={save} />
         </Card>)}
-      {tab === 'hist' && sessions.slice().reverse().map((x) => (
+      {tab === 'hist' && <FluxRail>{sessions.slice().reverse().map((x) => (
         <Pressable key={x.id} onLongPress={() => removeSession(x.id)}>
           <Card>
             <T bold>{x.date} · {x.title}</T><T mute>{x.minutes} min · {x.kcal} kcal · volume {volume(x)} kg</T>
             {x.exercises.map((e) => <T key={e.exerciseId} mute size={12}>{e.name} : {e.sets.map((t) => `${t.weightKg}×${t.reps}`).join(' ')} · record 1RM est. {best(e.exerciseId)} kg</T>)}
           </Card>
-        </Pressable>))}
+        </Pressable>))}</FluxRail>}
       {tab === 'hist' && <T mute size={12}>Appui long sur une séance pour la supprimer.</T>}
     </ScrollView>
   );

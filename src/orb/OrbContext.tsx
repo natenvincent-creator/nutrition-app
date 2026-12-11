@@ -7,10 +7,15 @@ import { today } from '../lib/nutrition';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { play } from './sounds';
 import { Mood } from './types';
+import { FluidTarget } from './fluid';
 
 interface OrbCtx {
   mood: Mood; progress: number; route: string; setRoute(r: string): void;
-  message: string | null; say(text: string, sound?: 'ok' | 'warn' | 'tap'): void;
+  message: string | null; say(text: string, sound?: 'ok' | 'warn' | 'tap', near?: string | FluidTarget): void;
+  /** Élément vers lequel Olos se déplace pour expliquer (clé `fkey` d'une carte, ou cible). Null = il reste chez lui. */
+  near: string | FluidTarget | null; msgId: number;
+  /** Couleur du fluide d'Olos (suit son humeur). */
+  fluidColor: string;
   px: SharedValue<number>; py: SharedValue<number>;   // position courante de l'orbe (cible des particules)
   absorbing: number; absorb(): void;                   // compteur incrémenté à chaque absorption de repas
   /** Compteur incrémenté à chaque fois qu'Olos « donne l'énergie » (changement d'onglet, fin de l'intro). */
@@ -33,14 +38,16 @@ export function OrbProvider({ children }: { children: React.ReactNode }) {
     routeRef.current = r; setRouteRaw(r);
   }, []);
   const [message, setMessage] = useState<string | null>(null);
+  const [near, setNear] = useState<string | FluidTarget | null>(null);
+  const [msgId, setMsgId] = useState(0);
   const [absorbing, setAbsorbing] = useState(0);
   const px = useSharedValue(0), py = useSharedValue(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lastNudge = useRef(0);
-  const say = useCallback((text: string, sound: 'ok' | 'warn' | 'tap' = 'tap') => {
-    setMessage(text); play(sound);
+  const say = useCallback((text: string, sound: 'ok' | 'warn' | 'tap' = 'tap', where?: string | FluidTarget) => {
+    setMessage(text); setNear(where ?? null); setMsgId((n) => n + 1); play(sound);
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setMessage(null), 5500);
+    timer.current = setTimeout(() => { setMessage(null); setNear(null); }, where ? 6000 : 5500);
   }, []);
   // Une fois par jour, en journée, s'il n'y a encore aucune activité : petite relance sur un de tes sports.
   const { profile, sessions, workouts, ready } = useStore();
@@ -53,7 +60,7 @@ export function OrbProvider({ children }: { children: React.ReactNode }) {
     const t = setTimeout(async () => {
       if ((await AsyncStorage.getItem('olosSportNudge')) === d) return;
       await AsyncStorage.setItem('olosSportNudge', d);
-      say(line, 'tap');
+      say(line, 'tap', 'sport');
     }, 9000);
     return () => clearTimeout(t);
   }, [ready, profile.about]);
@@ -63,10 +70,11 @@ export function OrbProvider({ children }: { children: React.ReactNode }) {
     const t = setTimeout(() => {
       if (Date.now() - lastNudge.current < 45 * 60000) return;
       lastNudge.current = Date.now();
-      say(behindLine(mood, Math.max(0, Math.round(target.kcal - eaten.kcal))), 'warn');
+      say(behindLine(mood, Math.max(0, Math.round(target.kcal - eaten.kcal))), 'warn', 'energy');
     }, 4000);
     return () => clearTimeout(t);
   }, [mood]);
-  const value: OrbCtx = { mood, progress, route, setRoute, message, say, px, py, absorbing, absorb: () => { play('absorb'); setAbsorbing((n) => n + 1); }, energy, energize };
+  const fluidColor = mood === 'angry' ? '#F87171' : mood === 'late' ? '#FB923C' : '#A78BFA';
+  const value: OrbCtx = { mood, progress, route, setRoute, message, say, near, msgId, fluidColor, px, py, absorbing, absorb: () => { play('absorb'); setAbsorbing((n) => n + 1); }, energy, energize };
   return <C.Provider value={value}>{children}</C.Provider>;
 }

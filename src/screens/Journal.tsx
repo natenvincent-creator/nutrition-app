@@ -7,6 +7,7 @@ import { hSuccess, hTap } from '../haptics';
 import { Icon } from '../icons';
 import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
 import { MealEntry } from '../types';
+import { FluxRail } from '../flux';
 
 const shift = (d: string, n: number) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 
@@ -30,6 +31,7 @@ export default function Journal({ navigation }: any) {
         <T bold>{day === today() ? "Aujourd'hui" : new Date(day + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} · {Math.round(tot.kcal)} kcal</T>
         <Pressable onPress={() => day < today() && setDay(shift(day, 1))}><T color={c.accentSoft}>Suite ›</T></Pressable>
       </View>
+      <FluxRail>
       {slots.map((slot, i) => {
         const items = list.filter((m) => m.meal === slot.id);
         const st = sum(items);
@@ -65,6 +67,7 @@ export default function Journal({ navigation }: any) {
             </View>
           </Card>);
       })}
+      </FluxRail>
       <Card>
         <H>Nouveau repas</H>
         <Input placeholder="Ex. Pré-training, Post-training" value={name} onChangeText={setName} />
