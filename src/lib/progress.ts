@@ -1,0 +1,64 @@
+import { Badge, MealEntry, Profile, Session, WaterLog, WeighIn } from '../types';
+import { dailyTargets, today, trend } from './nutrition';
+
+export const dayShift = (d: string, n: number) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+export const lastDays = (n: number, end = today()) => Array.from({ length: n }, (_, i) => dayShift(end, i - n + 1));
+
+export const kcalByDay = (meals: MealEntry[], days: string[]) => days.map((d) => meals.filter((m) => m.date === d).reduce((a, m) => a + m.kcal, 0));
+export const macroAvg = (meals: MealEntry[], days: string[]) => {
+  const logged = days.filter((d) => meals.some((m) => m.date === d));
+  const sum = (k: 'kcal' | 'protein' | 'carbs' | 'fat') => meals.filter((m) => days.includes(m.date)).reduce((a, m) => a + m[k], 0);
+  const n = Math.max(1, logged.length);
+  return { days: logged.length, kcal: Math.round(sum('kcal') / n), protein: Math.round(sum('protein') / n), carbs: Math.round(sum('carbs') / n), fat: Math.round(sum('fat') / n) };
+};
+/** Série de jours consécutifs avec au moins 80 % de l'objectif calorique saisi. */
+export function streak(meals: MealEntry[], profile: Profile): number {
+  const t = dailyTargets(profile).kcal;
+  const ok = (d: string) => meals.filter((m) => m.date === d).reduce((a, m) => a + m.kcal, 0) >= t * 0.8;
+  let d = today(), n = 0;
+  if (!ok(d)) d = dayShift(d, -1);
+  while (ok(d)) { n++; d = dayShift(d, -1); }
+  return n;
+}
+export const waterOn = (water: WaterLog[], d = today()) => water.filter((w) => w.date === d).reduce((a, w) => a + w.ml, 0);
+
+export interface TrendInfo { series: { date: string; w: number; t: number }[]; ratePerWeek: number | null; latest: number | null }
+/** Pesées triées + courbe de tendance (EMA) + rythme hebdo estimé sur la tendance (kg/semaine). */
+export function weightTrend(ws: WeighIn[]): TrendInfo {
+  const sorted = ws.slice().sort((a, b) => a.date.localeCompare(b.date));
+  const t = trend(sorted.map((x) => x.weightKg));
+  const series = sorted.map((x, i) => ({ date: x.date, w: x.weightKg, t: t[i] }));
+  let rate: number | null = null;
+  if (series.length >= 2) {
+    const last = series[series.length - 1], first = series.find((p) => (+new Date(last.date) - +new Date(p.date)) / 864e5 <= 28) ?? series[0];
+    const days = (+new Date(last.date) - +new Date(first.date)) / 864e5;
+    if (days >= 6) rate = ((last.t - first.t) / days) * 7;
+  }
+  return { series, ratePerWeek: rate, latest: series.length ? series[series.length - 1].w : null };
+}
+
+const B = (id: string, label: string) => ({ id, label });
+/** Badges motivants (jamais culpabilisants). Retourne ceux à décerner maintenant. */
+export function newBadges(have: Badge[], meals: MealEntry[], sessions: Session[], weighIns: WeighIn[], water: WaterLog[], waterGoal: number, st: number) {
+  const ids = new Set(have.map((b) => b.id));
+  const cand = [
+    meals.length >= 1 && B('first-meal', 'Premier repas noté'), st >= 3 && B('streak-3', '3 jours d\'affilée'), st >= 7 && B('streak-7', 'Une semaine parfaite'), st >= 30 && B('streak-30', '30 jours de régularité'),
+    sessions.length >= 1 && B('first-session', 'Première séance'), sessions.length >= 10 && B('sessions-10', '10 séances'), weighIns.length >= 4 && B('weigh-4', '4 pesées suivies'),
+    waterOn(water) >= waterGoal && B('water', 'Hydratation atteinte'),
+  ].filter(Boolean) as { id: string; label: string }[];
+  return cand.filter((b) => !ids.has(b.id));
+}
+
+export interface WeeklyReport { lines: string[]; kcalAvg: number; target: number; days: number }
+export function weeklyReport(meals: MealEntry[], sessions: Session[], weighIns: WeighIn[], profile: Profile): WeeklyReport {
+  const days = lastDays(7), a = macroAvg(meals, days), tg = dailyTargets(profile);
+  const sess = sessions.filter((x) => days.includes(x.date)).length;
+  const tr = weightTrend(weighIns);
+  const lines = [
+    `${a.days} jour(s) saisi(s) sur 7. Moyenne ${a.kcal} kcal/j pour un objectif de ${tg.kcal}.`,
+    `Macros moyennes : P${a.protein} g (objectif ${tg.protein}), G${a.carbs} g, L${a.fat} g.`,
+    `${sess} séance(s) cette semaine.`,
+    tr.ratePerWeek != null ? `Tendance de poids : ${tr.ratePerWeek >= 0 ? '+' : ''}${tr.ratePerWeek.toFixed(2)} kg/semaine (visé +${profile.gainKgPerWeek}).` : 'Ajoute au moins deux pesées espacées d\'une semaine pour voir ta tendance.',
+  ];
+  return { lines, kcalAvg: a.kcal, target: tg.kcal, days: a.days };
+}

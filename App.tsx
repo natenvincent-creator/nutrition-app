@@ -15,6 +15,10 @@ import { OrbProvider, useOrb } from './src/orb/OrbContext';
 import { Olos } from './src/orb/Orb';
 import { Splash } from './src/orb/Splash';
 import { AbsorbFX } from './src/orb/AbsorbFX';
+import { Gamification } from './src/Gamification';
+import { useSmartNotifications } from './src/services/smart';
+import Onboarding from './src/screens/Onboarding';
+import { useStore } from './src/store';
 import Dashboard from './src/screens/Dashboard';
 import Journal from './src/screens/Journal';
 import AddFood from './src/screens/AddFood';
@@ -35,6 +39,8 @@ const hidden = { tabBarButton: () => null }; // écrans accessibles sans onglet
 
 function Shell() {
   const { setRoute } = useOrb();
+  const { ready, settings } = useStore();
+  useSmartNotifications();
   return (
     <NavigationContainer theme={theme} ref={nav} onStateChange={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')}>
       <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenOptions={{
@@ -56,6 +62,8 @@ function Shell() {
         <Tab.Screen name="Cardio" component={Workouts} options={{ ...hidden, title: 'Cardio et sport' }} />
       </Tab.Navigator>
       <AbsorbFX />
+      <Gamification />
+      {ready && !settings.onboarded && <Onboarding />}
       <Olos />
     </NavigationContainer>
   );

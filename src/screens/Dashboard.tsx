@@ -5,10 +5,17 @@ import { sumMicros } from '../lib/nutrition';
 import { useDay } from '../lib/day';
 import { coachTip } from '../services/coach';
 import { Ring } from '../Ring';
-import { Bar, Card, H, T, c, s } from '../ui';
+import { Bar, Card, Chip, H, T, c, s } from '../ui';
+import { useStore, uid } from '../store';
+import { streak, waterOn } from '../lib/progress';
+import { today } from '../lib/nutrition';
+import { hTap } from '../haptics';
+import { Icon } from '../icons';
 
 export default function Dashboard() {
   const { target, eaten, burned, todays, progress } = useDay();
+  const { water, setWater, settings, supplements, suppLogs, setSuppLogs, meals, profile } = useStore();
+  const ml = waterOn(water), st = streak(meals, profile);
   const micros = sumMicros(todays.map((m) => m.micros));
   const inten = Math.max(0.25, Math.min(1, progress));
   return (
@@ -25,6 +32,17 @@ export default function Dashboard() {
           <Ring size={84} stroke={8} color={c.g} intensity={inten} value={eaten.carbs} target={target.carbs} label={`${Math.round(eaten.carbs)} g`} sub="Gluc." />
           <Ring size={84} stroke={8} color={c.l} intensity={inten} value={eaten.fat} target={target.fat} label={`${Math.round(eaten.fat)} g`} sub="Lip." />
         </View>
+      </Card>
+      <Card>
+        <View style={s.row}><H>Hydratation</H><T mute>{ml} / {settings.waterGoalMl} ml · série {st} j</T></View>
+        <Bar label="Eau" value={ml} target={settings.waterGoalMl} color={c.p} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+          <Icon name="drop" color={c.p} glow />
+          {[150, 250, 500].map((v) => <Chip key={v} label={`+${v} ml`} onPress={() => setWater((p) => [...p, { id: uid(), date: today(), ml: v }])} />)}
+          {ml > 0 && <Chip label="Annuler" onPress={() => setWater((p) => { const i = [...p].reverse().findIndex((x) => x.date === today()); return i < 0 ? p : p.filter((_, j) => j !== p.length - 1 - i); })} />}
+        </View>
+        {supplements.map((x) => { const taken = suppLogs.some((l) => l.supplementId === x.id && l.date === today()); return (
+          <View key={x.id} style={s.row}><T>{x.name}</T><Chip label={taken ? 'Pris' : 'Marquer pris'} on={taken} onPress={() => { hTap(); setSuppLogs((p) => taken ? p.filter((l) => !(l.supplementId === x.id && l.date === today())) : [...p, { id: uid(), date: today(), supplementId: x.id }]); }} /></View>); })}
       </Card>
       <Card><H>Conseil du jour</H><T>{coachTip(eaten, target)}</T></Card>
       <Card>

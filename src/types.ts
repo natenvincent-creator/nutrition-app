@@ -5,6 +5,7 @@ export interface Profile {
   age: number; sex: Sex; weightKg: number; heightCm: number; targetKg: number;
   activity: number;          // multiplicateur hors sport (1.2 sédentaire … 1.55 actif)
   gainKgPerWeek: number;     // 0.5 par défaut
+  kcalAdjust?: number;       // ajustement hebdo validé par l'utilisateur (kcal/j)
 }
 export type Micros = Partial<Record<MicroKey, number>>; // valeurs pour 100 g (Food) ou pour la portion (MealEntry)
 export type MicroKey = 'fiber' | 'sugar' | 'sodium' | 'calcium' | 'iron' | 'magnesium' | 'zinc' | 'potassium' | 'vitD' | 'b12';

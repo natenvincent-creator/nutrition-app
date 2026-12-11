@@ -11,7 +11,7 @@ export const surplus = (p: Profile) => Math.round((p.gainKgPerWeek * 7700) / 7);
 
 /** Objectif du jour : TDEE + surplus + calories brûlées par le sport du jour. */
 export function dailyTargets(p: Profile, workoutKcal = 0): Macros {
-  const kcal = Math.round(tdee(p) + surplus(p) + workoutKcal);
+  const kcal = Math.round(tdee(p) + surplus(p) + (p.kcalAdjust ?? 0) + workoutKcal);
   const protein = Math.round(p.weightKg * 2);          // 2 g/kg
   const fat = Math.round((kcal * 0.25) / 9);           // 25 % des kcal
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
