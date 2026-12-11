@@ -1,6 +1,6 @@
 # Spécification produit : décisions de Nathan
 
-Application mobile (Expo / React Native, TypeScript), iOS + Android, en français uniquement. Usage personnel d'abord, architecture prête pour la publication (comptes, synchronisation). Objectif : prise de masse (18 ans, 73 kg, 184 cm, cible 85 kg, +0,5 kg/semaine ajustable).
+Holmos : application mobile (Expo / React Native, TypeScript), iOS + Android, en français uniquement. Usage personnel d'abord, architecture prête pour la publication (comptes, synchronisation). Objectif : prise de masse (18 ans, 73 kg, 184 cm, cible 85 kg, +0,5 kg/semaine ajustable).
 
 ## Fondations
 - Cibles de départ : ~3 200 kcal/j, ~150 g protéines, ~85 g lipides, ~400 g glucides. Calculs : Mifflin-St Jeor, TDEE hors sport + calories des séances (MET), surplus ~+400 à 550 kcal.

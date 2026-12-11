@@ -1,4 +1,4 @@
-# NutriBulk — squelette V1 (Expo / React Native, TypeScript, français)
+# Holmos — squelette V1 (Expo / React Native, TypeScript, français)
 
 ## Lancer
 ```

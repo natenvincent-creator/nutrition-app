@@ -1,4 +1,4 @@
-{ "expo": { "name": "NutriBulk", "slug": "nutribulk", "version": "0.1.0", "orientation": "portrait", "userInterfaceStyle": "dark",
+{ "expo": { "name": "Holmos", "slug": "holmos", "version": "0.1.0", "orientation": "portrait", "userInterfaceStyle": "dark",
   "ios": { "supportsTablet": false, "infoPlist": { "NSCameraUsageDescription": "Scanner un code-barres ou photographier un repas." } },
   "android": { "permissions": ["CAMERA"] },
   "plugins": ["expo-camera", "expo-image-picker", "expo-secure-store"] } }
