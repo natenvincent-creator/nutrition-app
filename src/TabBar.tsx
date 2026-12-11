@@ -26,7 +26,7 @@ export function TabBar({ state, navigation }: any) {
               <View style={st.centerBtn}>
                 <LinearGradient colors={['#A78BFA', '#7C3AED', '#5B21B6']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 31 }]} />
                 <LinearGradient colors={['rgba(255,255,255,0.35)', 'rgba(255,255,255,0)']} style={{ position: 'absolute', top: 2, left: 8, right: 8, height: 26, borderRadius: 20 }} />
-                <Icon name="camera" size={27} color="#fff" />
+                <View style={{ zIndex: 2 }}><Icon name="camera" size={27} color="#fff" /></View>
               </View>
             </Pressable>);
         return (

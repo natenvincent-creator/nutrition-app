@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Canvas, Circle, RadialGradient, vec } from '@shopify/react-native-skia';
 import { Easing, interpolate, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useOrb } from './OrbContext';
@@ -20,10 +20,10 @@ export function EnergyFX() {
   const o = useDerivedValue(() => interpolate(t.value, [0, 0.15, 1], [0, 1, 0]));
   const col = mood === 'angry' ? '#EF4444' : mood === 'late' ? '#F97316' : '#A78BFA';
   return (
-    <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}><Canvas style={StyleSheet.absoluteFill}>
       <Circle cx={a.cx} cy={a.cy} r={r} opacity={o}>
         <RadialGradient c={vec(a.cx, a.cy)} r={r} colors={[`${col}22`, `${col}08`, `${col}00`, `${col}55`, `${col}00`]} positions={[0, 0.5, 0.82, 0.93, 1]} />
       </Circle>
-    </Canvas>
+    </Canvas></View>
   );
 }

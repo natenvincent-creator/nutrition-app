@@ -1,7 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { SharedValue, useSharedValue } from 'react-native-reanimated';
 import { useDay } from '../lib/day';
-import { behindLine } from '../services/coach';
+import { behindLine, sportNudge } from '../services/coach';
+import { useStore } from '../store';
+import { today } from '../lib/nutrition';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { play } from './sounds';
 import { Mood } from './types';
 
@@ -39,6 +42,21 @@ export function OrbProvider({ children }: { children: React.ReactNode }) {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setMessage(null), 5500);
   }, []);
+  // Une fois par jour, en journée, s'il n'y a encore aucune activité : petite relance sur un de tes sports.
+  const { profile, sessions, workouts, ready } = useStore();
+  useEffect(() => {
+    if (!ready) return;
+    const h = new Date().getHours(), d = today();
+    if (h < 9 || h > 19 || sessions.some((x) => x.date === d) || workouts.some((x) => x.date === d)) return;
+    const line = sportNudge(profile.about);
+    if (!line) return;
+    const t = setTimeout(async () => {
+      if ((await AsyncStorage.getItem('olosSportNudge')) === d) return;
+      await AsyncStorage.setItem('olosSportNudge', d);
+      say(line, 'tap');
+    }, 9000);
+    return () => clearTimeout(t);
+  }, [ready, profile.about]);
   // Rappel discret et rare quand on prend du retard (jamais plus d'une fois toutes les 45 min).
   useEffect(() => {
     if (mood === 'ok') return;

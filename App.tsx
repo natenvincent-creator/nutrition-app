@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { View, Pressable } from 'react-native';
+import { View, Pressable, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
@@ -46,18 +46,24 @@ const hidden = { tabBarButton: () => null }; // écrans accessibles sans onglet
 function Shell() {
   const { setRoute } = useOrb();
   const { ready, settings } = useStore();
+  // En-tête transparent : le décor passe dessous, le contenu commence sous l'en-tête.
+  const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
   useSmartNotifications();
   const live = React.useRef(settings.cloudBackup); live.current = settings.cloudBackup;
   React.useEffect(() => { startAutoBackup(() => live.current); }, []);
   publishWidgetSnapshot(useDay());
   return (
     <NavigationContainer theme={theme} ref={nav} onStateChange={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')}>
-      <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenOptions={{
-        sceneStyle: { backgroundColor: 'transparent' }, headerTransparent: false,
+      <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children }) => (
+        <View style={{ flex: 1, backgroundColor: c.bg }}>
+          <Backdrop />
+          <View style={{ flex: 1, paddingTop: headerH }}>{children}</View>
+        </View>)} screenOptions={{
+        sceneStyle: { backgroundColor: 'transparent' }, headerTransparent: true,
         headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.bold, fontSize: 18, letterSpacing: -0.3 },
         headerRight: () => <Pressable onPress={() => nav.navigate('Profil')} style={{ marginRight: 16 }}><Icon name="user" size={24} color={c.accentSoft} glow /></Pressable>,
       }}>
-        <Tab.Screen name="Accueil" component={Dashboard} />
+        <Tab.Screen name="Accueil" component={Dashboard} options={{ title: '' }} />
         <Tab.Screen name="Journal" component={Journal} />
         <Tab.Screen name="Photo" component={Capture} options={{ title: 'Ajouter un repas' }} />
         <Tab.Screen name="Sport" component={Training} />

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
+import { View } from 'react-native';
 import { BlurMask, Canvas, Circle, Group, LinearGradient, Oval, Path, RadialGradient, Skia, usePathInterpolation, vec } from '@shopify/react-native-skia';
 import { Easing, SharedValue, interpolateColor, useDerivedValue, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Mood } from './types';
@@ -80,7 +81,7 @@ export function OlosArt({ size, mood = 'ok', bandana = false, flash, dim = false
   const outerCols = useDerivedValue(() => [interpolateColor(m.value, [0, 1, 2], ['#8B5CF699', '#F9731699', '#EF444499']), interpolateColor(m.value, [0, 1, 2], ['#D8B4FE10', '#FED7AA10', '#FECACA10'])]);
   const midCols = useDerivedValue(() => [interpolateColor(m.value, [0, 1, 2], ['#8B5CF6DD', '#F97316DD', '#EF4444DD']), interpolateColor(m.value, [0, 1, 2], ['#D8B4FE18', '#FED7AA18', '#FECACA18'])]);
   const innerCols = useDerivedValue(() => ['#FFFFFFE6', interpolateColor(m.value, [0, 1, 2], ['#D8B4FE8C', '#FED7AA8C', '#FECACA8C']), interpolateColor(m.value, [0, 1, 2], ['#D8B4FE00', '#FED7AA00', '#FECACA00'])]);
-  const rimCols = useDerivedValue(() => ['#FFFFFFF2', interpolateColor(m.value, [0, 1, 2], ['#D8B4FE26', '#FED7AA26', '#FECACA26']), interpolateColor(m.value, [0, 1, 2], ['#D8B4FEBF', '#FED7AABF', '#FECACABF'])]);
+  const rimCols = useDerivedValue(() => ['#FFFFFFF2', interpolateColor(m.value, [0, 1, 2], ['#D8B4FE26', '#FED7AA26', '#FECACA26']), interpolateColor(m.value, [0, 1, 2], ['#D8B4FE55', '#FED7AA55', '#FECACA55'])]);
 
   const glowO = useDerivedValue(() => (dim ? 0.55 : 0.85) + 0.15 * breath.value + 0.6 * fl.value);
   const glowR = useDerivedValue(() => 84 + 6 * breath.value + 22 * fl.value);
@@ -94,7 +95,6 @@ export function OlosArt({ size, mood = 'ok', bandana = false, flash, dim = false
   const p1x = useDerivedValue(() => 90 + 10 * Math.sin(d1.value * 2 * Math.PI)), p1y = useDerivedValue(() => 126 - 9 * Math.sin(d1.value * 4 * Math.PI) - 4);
   const p2x = useDerivedValue(() => 112 - 11 * Math.sin(d2.value * 2 * Math.PI)), p2y = useDerivedValue(() => 112 + 12 * (0.5 - 0.5 * Math.cos(d2.value * 2 * Math.PI)));
   const p3x = useDerivedValue(() => 104 - 10 * (0.5 - 0.5 * Math.cos(d3.value * 2 * Math.PI))), p3y = useDerivedValue(() => 140 - 10 * (0.5 - 0.5 * Math.cos(d3.value * 2 * Math.PI)));
-  const moteY = useDerivedValue(() => 148 - 40 * d1.value), moteO = useDerivedValue(() => Math.sin(Math.PI * d1.value) * 0.9);
   const eyeT = useDerivedValue(() => { const b = blink.value; const s = b > 0.95 ? Math.max(0.1, Math.abs(b - 0.975) / 0.025) : 1; return [{ translateY: 124 }, { scaleY: s }, { translateY: -124 }]; });
   const tailT = useDerivedValue(() => [{ translateX: 154 }, { translateY: 87 }, { rotate: -0.3 * flap.value }, { translateX: -154 }, { translateY: -87 }]);
 
@@ -103,7 +103,7 @@ export function OlosArt({ size, mood = 'ok', bandana = false, flash, dim = false
   const transform = useMemo(() => [{ scale }], [scale]);
 
   return (
-    <Canvas style={{ width: size, height: size }} pointerEvents="none">
+    <View pointerEvents="none" style={{ width: size, height: size }}><Canvas style={{ width: size, height: size }}>
       <Group transform={transform}>
         <Circle cx={100} cy={120} r={glowR} opacity={glowO}>
           <RadialGradient c={vec(100, 120)} r={glowR} colors={glowCols} />
@@ -115,7 +115,7 @@ export function OlosArt({ size, mood = 'ok', bandana = false, flash, dim = false
           <Group transform={[{ translateX: 100 }, { translateY: 156 }, { scale: 0.8 }, { translateX: -100 }, { translateY: -156 }]} opacity={0.8}>
             <Path path={flameB}><LinearGradient start={vec(0, 170)} end={vec(0, 30)} colors={midCols} /></Path>
           </Group>
-          <Group transform={[{ translateX: 100 }, { translateY: 150 }, { scale: 0.52 }, { translateX: -100 }, { translateY: -150 }]}>
+          <Group transform={[{ translateX: 100 }, { translateY: 136 }, { scale: 0.52 }, { translateX: -100 }, { translateY: -136 }]}>
             <Path path={flameC}><LinearGradient start={vec(0, 170)} end={vec(0, 30)} colors={innerCols} /></Path>
           </Group>
         </Group>
@@ -126,9 +126,7 @@ export function OlosArt({ size, mood = 'ok', bandana = false, flash, dim = false
             <Circle cx={p3x} cy={p3y} r={15} color={main} opacity={0.8}><BlurMask blur={5} style="normal" /></Circle>
             <Circle cx={p1x} cy={p1y} r={14} color={light} opacity={0.55}><BlurMask blur={5} style="normal" /></Circle>
             <Circle cx={p2x} cy={p2y} r={10} color="#FFFFFF" opacity={0.4}><BlurMask blur={5} style="normal" /></Circle>
-            <Circle cx={96} cy={moteY} r={1.3} color="#FFFFFF" opacity={moteO} />
           </>)}
-          <Oval x={78} y={146} width={44} height={10} color={light} opacity={0.3} />
         </Group>
         <Path path={body} style="stroke" strokeWidth={1.6}><LinearGradient start={vec(0, 86)} end={vec(0, 158)} colors={rimCols} /></Path>
         <Group transform={[{ translateX: 86 }, { translateY: 101 }, { rotate: -0.56 }, { translateX: -86 }, { translateY: -101 }]}>
@@ -155,6 +153,6 @@ export function OlosArt({ size, mood = 'ok', bandana = false, flash, dim = false
             </Group>
           </Group>)}
       </Group>
-    </Canvas>
+    </Canvas></View>
   );
 }
