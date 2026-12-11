@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import Animated, { useAnimatedProps, useSharedValue, withTiming, Easing } from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useSharedValue, withDelay, withTiming, Easing } from 'react-native-reanimated';
 import { T, c } from './ui';
+import { useOrb } from './orb/OrbContext';
 
 const AC = Animated.createAnimatedComponent(Circle);
 
@@ -10,7 +11,11 @@ const AC = Animated.createAnimatedComponent(Circle);
 export function Ring({ value, target, size, stroke, color, label, sub, intensity = 1 }: { value: number; target: number; size: number; stroke: number; color: string; label: string; sub?: string; intensity?: number }) {
   const r = (size - stroke) / 2, len = 2 * Math.PI * r;
   const pct = useSharedValue(0);
-  useEffect(() => { pct.value = withTiming(target ? Math.min(1, value / target) : 0, { duration: 1100, easing: Easing.out(Easing.cubic) }); }, [value, target]);
+  const energy = (useOrb() as ReturnType<typeof useOrb> | null)?.energy ?? 1;
+  const goal = target ? Math.min(1, value / target) : 0;
+  useEffect(() => { pct.value = withTiming(goal, { duration: 1100, easing: Easing.out(Easing.cubic) }); }, [value, target]);
+  // C'est Olos qui « dessine » les anneaux : à chaque énergie ils repartent de zéro et se remplissent.
+  useEffect(() => { if (!energy) return; pct.value = 0; pct.value = withDelay(180, withTiming(goal, { duration: 750, easing: Easing.out(Easing.cubic) })); }, [energy]);
   const arc = useAnimatedProps(() => ({ strokeDasharray: `${len * pct.value} ${len}` }));
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>

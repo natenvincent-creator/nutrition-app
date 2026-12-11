@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { LinearGradient } from 'expo-linear-gradient';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
@@ -16,6 +15,8 @@ import { OrbProvider, useOrb } from './src/orb/OrbContext';
 import { Olos } from './src/orb/Orb';
 import { Splash } from './src/orb/Splash';
 import { AbsorbFX } from './src/orb/AbsorbFX';
+import { EnergyFX } from './src/orb/EnergyFX';
+import { Backdrop } from './src/Backdrop';
 import { Gamification } from './src/Gamification';
 import { useSmartNotifications } from './src/services/smart';
 import Onboarding from './src/screens/Onboarding';
@@ -51,13 +52,9 @@ function Shell() {
   publishWidgetSnapshot(useDay());
   return (
     <NavigationContainer theme={theme} ref={nav} onStateChange={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')}>
-      <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children }) => (
-        <View style={{ flex: 1 }}>
-          <LinearGradient colors={['#1A1033', c.bg, c.bg]} locations={[0, 0.45, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
-          {children}
-        </View>)} screenOptions={{
-        sceneStyle: { backgroundColor: c.bg }, headerTransparent: false,
-        headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.bold, fontSize: 18 },
+      <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenOptions={{
+        sceneStyle: { backgroundColor: 'transparent' }, headerTransparent: false,
+        headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.bold, fontSize: 18, letterSpacing: -0.3 },
         headerRight: () => <Pressable onPress={() => nav.navigate('Profil')} style={{ marginRight: 16 }}><Icon name="user" size={24} color={c.accentSoft} glow /></Pressable>,
       }}>
         <Tab.Screen name="Accueil" component={Dashboard} />
@@ -75,6 +72,7 @@ function Shell() {
         <Tab.Screen name="Séance" component={Seance} options={hidden} />
         <Tab.Screen name="Cardio" component={Workouts} options={{ ...hidden, title: 'Cardio et sport' }} />
       </Tab.Navigator>
+      <EnergyFX />
       <AbsorbFX />
       <Gamification />
       {ready && !settings.onboarded && <Onboarding />}
@@ -90,7 +88,7 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.bg }}>
       <SafeAreaProvider>
-        <LinearGradient colors={['#1A1033', c.bg, c.bg]} locations={[0, 0.45, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+        <Backdrop />
         <StatusBar style="light" />
         <StoreProvider>
           <OrbProvider>

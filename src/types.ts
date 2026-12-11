@@ -6,6 +6,20 @@ export interface Profile {
   activity: number;          // multiplicateur hors sport (1.2 sédentaire … 1.55 actif)
   gainKgPerWeek: number;     // 0.5 par défaut
   kcalAdjust?: number;       // ajustement hebdo validé par l'utilisateur (kcal/j)
+  about?: About;             // réponses de l'onboarding : personnalisent Olos
+}
+/** Ce qu'Olos sait de toi (onboarding) : sert à personnaliser ses messages. */
+export interface About {
+  name?: string;
+  morpho?: 'ecto' | 'meso' | 'endo';          // corpulence : fin / athlétique / robuste
+  sports?: string[];                           // ids de SPORTS (musculation, vélo, course…)
+  sessionsPerWeek?: number;
+  level?: 'debutant' | 'intermediaire' | 'confirme';
+  sleepH?: number;
+  mealsPerDay?: number;
+  diet?: string[];                             // végétarien, halal, sans lactose…
+  trackedBefore?: boolean;
+  why?: string;                                // motivation principale
 }
 export type Micros = Partial<Record<MicroKey, number>>; // valeurs pour 100 g (Food) ou pour la portion (MealEntry)
 export type MicroKey = 'fiber' | 'sugar' | 'sodium' | 'calcium' | 'iron' | 'magnesium' | 'zinc' | 'potassium' | 'vitD' | 'b12';

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from './icons';
 import { c, font } from './ui';
@@ -22,10 +23,15 @@ export function TabBar({ state, navigation }: any) {
         if (name === 'Photo')
           return (
             <Pressable key={name} onPress={press} style={st.center}>
-              <View style={st.centerBtn}><Icon name="camera" size={28} color="#fff" /></View>
+              <View style={st.centerBtn}>
+                <LinearGradient colors={['#A78BFA', '#7C3AED', '#5B21B6']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 31 }]} />
+                <LinearGradient colors={['rgba(255,255,255,0.35)', 'rgba(255,255,255,0)']} style={{ position: 'absolute', top: 2, left: 8, right: 8, height: 26, borderRadius: 20 }} />
+                <Icon name="camera" size={27} color="#fff" />
+              </View>
             </Pressable>);
         return (
           <Pressable key={name} onPress={press} style={st.tab}>
+            {focused && <LinearGradient colors={['rgba(167,139,250,0)', 'rgba(167,139,250,0.9)', 'rgba(167,139,250,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={st.active} />}
             <Icon name={ICONS[name]} size={23} color={focused ? c.accentSoft : c.mute} glow={focused} />
             <Text style={{ color: focused ? c.accentSoft : c.mute, fontSize: 10.5, marginTop: 3, fontFamily: font.medium }}>{name}</Text>
           </Pressable>);
@@ -34,8 +40,9 @@ export function TabBar({ state, navigation }: any) {
   );
 }
 const st = StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'flex-end', paddingTop: 8, borderTopWidth: 1, borderTopColor: c.border, backgroundColor: 'rgba(7,7,13,0.6)' },
+  wrap: { flexDirection: 'row', alignItems: 'flex-end', paddingTop: 8, borderTopWidth: 1, borderTopColor: 'rgba(167,139,250,0.14)', backgroundColor: 'rgba(8,6,16,0.72)' },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 4 },
+  active: { position: 'absolute', top: -8, width: 34, height: 2, borderRadius: 1 },
   center: { flex: 1, alignItems: 'center' },
-  centerBtn: { top: -18, width: 62, height: 62, borderRadius: 31, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', shadowColor: c.accent, shadowOpacity: 0.9, shadowRadius: 16, shadowOffset: { width: 0, height: 0 }, borderWidth: 2, borderColor: 'rgba(255,255,255,0.25)', marginBottom: -18 },
+  centerBtn: { top: -18, width: 62, height: 62, borderRadius: 31, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', shadowColor: '#8B5CF6', shadowOpacity: 0.95, shadowRadius: 16, shadowOffset: { width: 0, height: 0 }, borderWidth: 2, borderColor: 'rgba(255,255,255,0.25)', marginBottom: -18 },
 });

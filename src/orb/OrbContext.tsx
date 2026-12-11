@@ -10,6 +10,8 @@ interface OrbCtx {
   message: string | null; say(text: string, sound?: 'ok' | 'warn' | 'tap'): void;
   px: SharedValue<number>; py: SharedValue<number>;   // position courante de l'orbe (cible des particules)
   absorbing: number; absorb(): void;                   // compteur incrémenté à chaque absorption de repas
+  /** Compteur incrémenté à chaque fois qu'Olos « donne l'énergie » (changement d'onglet, fin de l'intro). */
+  energy: number; energize(): void;
 }
 const C = createContext<OrbCtx>(null as unknown as OrbCtx);
 export const useOrb = () => useContext(C);
@@ -18,7 +20,15 @@ export const INPUT_ROUTES = ['Ajouter', 'Portion', 'Photo', 'Analyse', 'Scan', '
 
 export function OrbProvider({ children }: { children: React.ReactNode }) {
   const { progress, mood, target, eaten } = useDay();
-  const [route, setRoute] = useState('Accueil');
+  const [route, setRouteRaw] = useState('Accueil');
+  const [energy, setEnergy] = useState(0);
+  const energize = useCallback(() => setEnergy((n) => n + 1), []);
+  const routeRef = useRef('Accueil');
+  // Chaque changement d'écran : Olos s'illumine et rallume la page.
+  const setRoute = useCallback((r: string) => {
+    if (r !== routeRef.current && r !== 'Onboarding') setEnergy((n) => n + 1);
+    routeRef.current = r; setRouteRaw(r);
+  }, []);
   const [message, setMessage] = useState<string | null>(null);
   const [absorbing, setAbsorbing] = useState(0);
   const px = useSharedValue(0), py = useSharedValue(0);
@@ -39,6 +49,6 @@ export function OrbProvider({ children }: { children: React.ReactNode }) {
     }, 4000);
     return () => clearTimeout(t);
   }, [mood]);
-  const value: OrbCtx = { mood, progress, route, setRoute, message, say, px, py, absorbing, absorb: () => { play('absorb'); setAbsorbing((n) => n + 1); } };
+  const value: OrbCtx = { mood, progress, route, setRoute, message, say, px, py, absorbing, absorb: () => { play('absorb'); setAbsorbing((n) => n + 1); }, energy, energize };
   return <C.Provider value={value}>{children}</C.Provider>;
 }
