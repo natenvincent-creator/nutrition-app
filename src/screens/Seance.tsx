@@ -10,14 +10,14 @@ import { play } from '../orb/sounds';
 import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
 import { ExerciseLog, ProgramExercise } from '../types';
 
-const MUSIC: [string, string][] = [['Spotify', 'spotify://'], ['Apple Musique', 'music://'], ['YouTube Musique', 'youtubemusic://']];
+const MUSIC: { id: 'spotify' | 'apple' | 'youtube'; name: string; url: string }[] = [{ id: 'spotify', name: 'Spotify', url: 'spotify://' }, { id: 'apple', name: 'Apple Musique', url: 'music://' }, { id: 'youtube', name: 'YouTube Musique', url: 'youtubemusic://' }];
 
 /** Séance guidée : exercice par exercice, charge préremplie + conseil de progression, minuteur de repos intelligent (notification en arrière-plan). */
 export default function Seance({ route, navigation }: any) {
-  const { programs, sessions, addSession, profile } = useStore();
+  const { programs, sessions, addSession, profile, settings, setSettings } = useStore();
   const { say } = useOrb();
   const prog = programs.find((p) => p.id === route.params?.programId);
-  const [plan, setPlan] = useState<ProgramExercise[]>(prog?.exercises ?? []);
+  const [plan, setPlan] = useState<ProgramExercise[]>(route.params?.plan ?? prog?.exercises ?? []);
   const [idx, setIdx] = useState(0);
   const [logs, setLogs] = useState<ExerciseLog[]>([]);
   const [kg, setKg] = useState(''), [reps, setReps] = useState('');
@@ -63,7 +63,7 @@ export default function Seance({ route, navigation }: any) {
   const finish = () => {
     cancel(notif.current);
     const minutes = Math.max(1, Math.round((Date.now() - start.current) / 60000));
-    addSession({ date: today(), title: prog?.name ?? 'Séance libre', minutes, kcal: workoutKcal(5, profile.weightKg, minutes), exercises: logs });
+    addSession({ date: today(), title: route.params?.title ?? prog?.name ?? 'Séance libre', minutes, kcal: workoutKcal(5, profile.weightKg, minutes), exercises: logs });
     hSuccess(); play('ok'); say(`Séance terminée : ${minutes} min. Repose-toi bien, mange bien.`, 'ok'); navigation.navigate('Sport');
   };
   const addLift = (id: string) => { const l = LIFTS.find((x) => x.id === id)!; setPlan((p) => [...p, { exerciseId: l.id, name: l.name, sets: 3, reps: 8 }]); setPick(''); };
@@ -91,10 +91,11 @@ export default function Seance({ route, navigation }: any) {
         </Card>)}
       <Card>
         <H>Musique</H>
-        <T mute size={12}>Ouvre ton appli : le contrôle direct des lecteurs tiers n’est pas possible sans module natif.</T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
-          {MUSIC.map(([n, u]) => <Chip key={n} label={n} onPress={() => Linking.openURL(u).catch(() => hWarn())} />)}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          {MUSIC.map((m) => <Chip key={m.id} label={m.name} on={settings.music === m.id} onPress={() => { setSettings((x) => ({ ...x, music: m.id })); }} />)}
         </View>
+        {settings.music && <Btn small ghost title={`Ouvrir ${MUSIC.find((m) => m.id === settings.music)!.name}`} onPress={() => Linking.openURL(MUSIC.find((m) => m.id === settings.music)!.url).catch(() => hWarn())} />}
+        <T mute size={12}>Choisis ton service une fois pour toutes. Le lancement se fait dans ton appli ; le contrôle lecture / pause directement ici demande un build natif (voir docs/MUSIQUE.md).</T>
       </Card>
       <Card>
         <H>Exercices</H>

@@ -59,3 +59,12 @@ describe('portions naturelles', () => {
   it('retrouve le nombre d’unités depuis des grammes (photo)', () => expect(qtyFromGrams(72, unitsFor(foodById('pain-complet')!)[0])).toBe(2));
   it('aliment sans spec : repli sur ses portions', () => expect(unitsFor(foodById('mozzarella')!)[0].grams).toBe(125));
 });
+
+import { bodyFatPct } from '../src/lib/bodyfat';
+describe('composition corporelle', () => {
+  it('Marine : homme 184 cm, taille 80, cou 37 ≈ 11 %', () => {
+    const v = bodyFatPct({ sex: 'male', heightCm: 184 }, { waistCm: 80, neckCm: 37 })!;
+    expect(v).toBeGreaterThan(8); expect(v).toBeLessThan(15);
+  });
+  it('mesures incomplètes -> null', () => expect(bodyFatPct({ sex: 'male', heightCm: 184 }, { waistCm: 80 })).toBeNull());
+});

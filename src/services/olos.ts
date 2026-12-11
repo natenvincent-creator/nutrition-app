@@ -1,0 +1,42 @@
+import { claudeJson, claudeText } from './vision';
+import { LIFTS } from '../data/exercises';
+import { matchFood } from '../lib/nutrition';
+import { ProgramExercise } from '../types';
+
+const SYSTEM = `Tu es Olos, le coach IA intégré à l'application Holmos (prise de masse, nutrition, musculation). Tu parles français, tutoiement, ton chaleureux avec une pointe d'humour mais professionnel. Réponses courtes (4 à 6 phrases max), concrètes, appuyées sur les chiffres de l'utilisateur quand ils sont pertinents. Tu peux donner des conseils généraux de nutrition et d'entraînement (surplus calorique, protéines, progression de charge, sommeil...). Tu n'es pas médecin ni diététicien diplômé : pour une douleur, une maladie ou un trouble alimentaire, recommande un professionnel de santé. N'invente jamais de chiffres absents du contexte.`;
+
+export interface ChatMsg { role: 'user' | 'olos'; text: string }
+/** Question libre à Olos : l'historique récent + un résumé chiffré de l'utilisateur. */
+export async function askOlos(history: ChatMsg[], context: string): Promise<string> {
+  const msgs = history.slice(-8).map((m) => `${m.role === 'user' ? 'Utilisateur' : 'Olos'} : ${m.text}`).join('\n');
+  const t = await claudeText([{ type: 'text', text: `Données de l'utilisateur :\n${context}\n\nConversation :\n${msgs}\n\nRéponds au dernier message de l'utilisateur.` }], 600, SYSTEM);
+  return t.trim();
+}
+
+export interface GeneratedWorkout { title: string; minutes: number; kcal: number; note: string; exercises: ProgramExercise[] }
+/** « push 45 min », « jambes sans matériel » -> séance structurée avec exercices de la bibliothèque (ou personnalisés). */
+export async function generateWorkout(request: string, weightKg: number, level?: string, recent?: string): Promise<GeneratedWorkout> {
+  const lib = LIFTS.map((l) => l.name).join(', ');
+  const j = await claudeJson([{ type: 'text', text: `Tu crées une séance de musculation en français pour un utilisateur de ${weightKg} kg, niveau ${level ?? 'intermédiaire'}. Demande : « ${request} ».${recent ? ` Séances récentes : ${recent}.` : ''}
+Privilégie les exercices de cette bibliothèque (noms exacts) : ${lib}. Si la demande impose du poids de corps / sans matériel, utilise des exercices au poids du corps (tu peux en ajouter hors bibliothèque, ex. pompes diamant).
+Respecte la durée demandée (défaut 60 min) : ~4 min par série de travail repos compris, donc 5 à 8 exercices.
+Réponds UNIQUEMENT en JSON : {"title":"titre court","minutes":durée,"kcalMet":MET moyen estimé (3 à 6),"note":"une phrase de conseil","exercises":[{"name":"...","sets":n,"reps":n,"weightKg":charge de départ suggérée ou 0,"restSec":n}]}` }], 1500);
+  const exercises: ProgramExercise[] = (j.exercises ?? []).filter((e: any) => e.name).map((e: any) => {
+    const l = matchFood(e.name, LIFTS);
+    return { exerciseId: l?.id ?? `custom-${String(e.name).toLowerCase().replace(/\W+/g, '-')}`, name: l?.name ?? e.name, sets: Math.min(8, Math.max(1, Math.round(+e.sets || 3))), reps: Math.min(30, Math.max(1, Math.round(+e.reps || 10))), weightKg: +e.weightKg > 0 ? +e.weightKg : undefined, restSec: +e.restSec > 0 ? Math.round(+e.restSec) : undefined };
+  });
+  const minutes = Math.max(10, Math.round(+j.minutes || 60));
+  return { title: j.title || 'Séance Olos', minutes, kcal: Math.round((+j.kcalMet || 4.5) * weightKg * (minutes / 60)), note: j.note ?? '', exercises };
+}
+
+export interface MenuPick { dish: string; why: string; kcal: number; protein: number; carbs: number; fat: number }
+export interface MenuAdvice { picks: MenuPick[]; tip: string }
+/** Photo d'une carte de restaurant -> les 3 plats qui collent le mieux aux macros restantes (estimations approximatives). */
+export async function adviseMenu(base64: string, left: { kcal: number; protein: number; carbs: number; fat: number }): Promise<MenuAdvice> {
+  const j = await claudeJson([
+    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
+    { type: 'text', text: `Voici la carte d'un restaurant. Il reste à l'utilisateur aujourd'hui environ ${Math.max(0, Math.round(left.kcal))} kcal, ${Math.max(0, Math.round(left.protein))} g de protéines, ${Math.max(0, Math.round(left.carbs))} g de glucides, ${Math.max(0, Math.round(left.fat))} g de lipides (il est en prise de masse : mieux vaut atteindre ses calories et ses protéines que les dépasser largement).
+Choisis les 3 plats de la carte qui collent le mieux, en français. Estime les macros du plat (ce sont des estimations). Réponds UNIQUEMENT en JSON : {"picks":[{"dish":"nom exact","why":"une phrase","kcal":n,"protein":n,"carbs":n,"fat":n}],"tip":"une phrase d'astuce (ex. sauce à part, supplément féculent)"}` },
+  ], 1000);
+  return { picks: (j.picks ?? []).slice(0, 3), tip: j.tip ?? '' };
+}

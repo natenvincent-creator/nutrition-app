@@ -21,7 +21,7 @@ export const stopDictation = () => { try { mod?.stop(); } catch {} };
 export interface VoiceMealItem { name: string; grams: number; food: Food | null }
 /** « j'ai mangé 200 g de riz et deux œufs » -> aliments + grammes (valeurs nutritionnelles issues des bases, pas du modèle). */
 export async function parseMeal(text: string): Promise<VoiceMealItem[]> {
-  const j = await claudeJson([{ type: 'text', text: `Extrais les aliments du repas décrit en français. Réponds UNIQUEMENT en JSON : {"items":[{"name":"aliment simple (ex. riz blanc cuit, œuf entier)","grams":grammes estimés}]}. Convertis les unités courantes (un œuf=60 g, une banane=120 g, un bol de riz=200 g). Aucune valeur nutritionnelle.\n\nTexte : ${text}` }]);
+  const j = await claudeJson([{ type: 'text', text: `Extrais les aliments du repas décrit en français. Réponds UNIQUEMENT en JSON : {"items":[{"name":"aliment simple (ex. riz blanc cuit, œuf entier)","grams":grammes estimés}]}. Convertis les unités et tailles courantes (un œuf=60 g, une banane=120 g, un bol de riz=200 g, escalope de veau petite 100 g / moyenne 150 g / grande 200 g, blanc de poulet moyen 150 g, steak moyen 125 g). Si aucune quantité n'est donnée, prends une portion moyenne raisonnable. Les quantités du type « 100 g de riz » sont des grammes de l'aliment tel que mangé (cuit pour riz et pâtes). Aucune valeur nutritionnelle.\n\nTexte : ${text}` }]);
   const items = (j.items ?? []).filter((i: any) => i.name && i.grams > 0);
   return Promise.all(items.map(async (i: any) => ({ name: i.name, grams: Math.round(i.grams), food: await resolveFood(i.name) })));
 }

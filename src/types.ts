@@ -40,12 +40,12 @@ export interface Session { id: string; date: string; title: string; minutes: num
 export interface Recipe { id: string; name: string; servings: number; ingredients: { foodId: string; name: string; grams: number }[]; favorite?: boolean }
 export interface FavoriteMeal { id: string; name: string; items: { foodId?: string; name: string; grams: number }[] }
 export interface WeighIn { id: string; date: string; weightKg: number }                       // pesée hebdo + courbe de tendance (EMA)
-export interface BodyMeasure { id: string; date: string; waistCm?: number; chestCm?: number; armCm?: number; thighCm?: number; photoUri?: string } // photos privées, stockées en local
+export interface BodyMeasure { id: string; date: string; neckCm?: number; hipCm?: number; waistCm?: number; chestCm?: number; armCm?: number; thighCm?: number; photoUri?: string } // photos privées, stockées en local
 export interface WaterLog { id: string; date: string; ml: number }                              // objectif d'hydratation dans Settings
 export interface Supplement { id: string; name: string; dose: string; reminderTime?: string }
 export interface SupplementLog { id: string; date: string; supplementId: string }
 export interface CalorieAdjustment { id: string; weekStart: string; fromKcal: number; proposedKcal: number; accepted?: boolean } // proposé chaque semaine, validé par l'utilisateur
-export interface Settings { waterGoalMl: number; notifications: { missedMeal: boolean; calorieBehind: boolean; supplements: boolean; dailyRecap: boolean }; cloudBackup: boolean; sounds: boolean; aiSuggestions: boolean; onboarded: boolean; goalCelebrated?: number }
+export interface Settings { waterGoalMl: number; notifications: { missedMeal: boolean; calorieBehind: boolean; supplements: boolean; dailyRecap: boolean }; cloudBackup: boolean; music?: 'spotify' | 'apple' | 'youtube'; sounds: boolean; aiSuggestions: boolean; onboarded: boolean; goalCelebrated?: number }
 export const DEFAULT_SETTINGS: Settings = { waterGoalMl: 3000, notifications: { missedMeal: true, calorieBehind: true, supplements: true, dailyRecap: true }, cloudBackup: false, sounds: true, aiSuggestions: true, onboarded: false };
 /** Résultat d'analyse photo : auto-ajout si confiance >= seuil, sinon écran de validation. */
 export interface DetectedItem { name: string; grams: number; foodId?: string }
