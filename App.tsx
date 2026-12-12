@@ -17,7 +17,7 @@ import { Splash } from './src/orb/Splash';
 import { AbsorbFX } from './src/orb/AbsorbFX';
 import { EnergyFX } from './src/orb/EnergyFX';
 import { SourcePool } from './src/orb/SourcePool';
-import { Backdrop } from './src/Backdrop';
+import { Backdrop, Decor } from './src/Backdrop';
 import { Gamification } from './src/Gamification';
 import { useSmartNotifications } from './src/services/smart';
 import Onboarding from './src/screens/Onboarding';
@@ -61,9 +61,10 @@ function Shell() {
   talk.open = () => { if (nav.getCurrentRoute()?.name !== 'Olos') nav.navigate('Olos'); };
   return (
     <NavigationContainer theme={theme} ref={nav} onStateChange={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')}>
-      <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children }) => (
+      <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children, route }) => (
         <View style={{ flex: 1, backgroundColor: c.bg }}>
           <Backdrop />
+          <Decor route={route.name} />
           <SourcePool top={headerH} />
           <View style={{ flex: 1, paddingTop: headerH }}>{children}</View>
         </View>)} screenOptions={{

@@ -1,4 +1,10 @@
-import React from 'react';
+import React, { useContext, useEffect, useMemo } from 'react';
+import { NavigationContext } from '@react-navigation/native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import Svg, { Circle as SvgCircle, SvgXml } from 'react-native-svg';
+import { useOrb } from './orb/OrbContext';
+import { useOlosAnchor } from './orb/fluid';
+import { DECOR_SVG } from './decor';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { BlurMask, Canvas, Circle, LinearGradient, Rect, vec } from '@shopify/react-native-skia';
 import { c } from './ui';
@@ -19,5 +25,38 @@ export function Backdrop({ intensity = 1 }: { intensity?: number }) {
       <Circle cx={W * 0.7} cy={H * 0.02} r={W * 0.2} color="#22D3EE" opacity={0.1 * intensity}><BlurMask blur={60} style="normal" /></Circle>
       <Circle cx={W * 0.05} cy={H * 0.92} r={W * 0.45} color="#A21CAF" opacity={0.12 * intensity}><BlurMask blur={100} style="normal" /></Circle>
     </Canvas></View>
+  );
+}
+
+/**
+ * Thème « serre solaire » : la jungle du laboratoire Holmos, en silhouette dans les bords. Elle reste dans l'ombre
+ * et s'éclaire un instant quand Olos envoie sa lumière (changement d'écran), puis retombe doucement.
+ * En mode sport, des anneaux de confinement ambrés entourent Olos (le réacteur).
+ */
+export function Decor({ route }: { route?: string }) {
+  const { width: W, height: H } = useWindowDimensions();
+  const orb = useOrb() as ReturnType<typeof useOrb> | null;
+  const nav = useContext(NavigationContext);
+  const a = useOlosAnchor();
+  const lit = useSharedValue(0.45);
+  const energy = orb?.energy ?? 0;
+  useEffect(() => {
+    if (!energy || (nav && !nav.isFocused())) return;
+    lit.value = withSequence(withTiming(0.25, { duration: 200 }), withDelay(250, withTiming(0.8, { duration: 900, easing: Easing.out(Easing.quad) })), withTiming(0.45, { duration: 1800 }));
+  }, [energy]);
+  const st = useAnimatedStyle(() => ({ opacity: lit.value }));
+  const sport = ['Sport', 'Séance', 'SeanceIA', 'Carnet', 'Cardio'].includes(route ?? '');
+  const xml = useMemo(() => DECOR_SVG, []);
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Animated.View style={[StyleSheet.absoluteFill, st]}>
+        <SvgXml xml={xml} width={W} height={H} preserveAspectRatio="xMidYMid slice" />
+      </Animated.View>
+      {sport && (
+        <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+          {[70, 104, 142, 186].map((r, i) => (
+            <SvgCircle key={r} cx={a.cx} cy={a.cy + 6} r={r} fill="none" stroke="#FBBF24" strokeOpacity={0.3 - i * 0.055} strokeWidth={1} strokeDasharray={i % 2 ? '2 6' : '6 10'} />))}
+        </Svg>)}
+    </View>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Blur, BlurMask, Canvas, Circle, ColorMatrix, Group, Paint, SweepGradient, vec } from '@shopify/react-native-skia';
+import { Blur, BlurMask, Canvas, Circle, ColorMatrix, Group, Paint, vec } from '@shopify/react-native-skia';
 import { Easing, SharedValue, interpolate, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useOrb } from './OrbContext';
 import { FLUID, FluidTarget, currentTargets, useOlosAnchor } from './fluid';
@@ -12,8 +12,8 @@ import { FLUID, FluidTarget, currentTargets, useOlosAnchor } from './fluid';
  */
 const GOO = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 20, -8];
 const DROPS = [9, 7.5, 6.5, 5.5, 4.5, 3.6];
-const GAP = 42;      // ms entre deux gouttes d'un même filet
-const TOTAL = 1500;  // durée de l'effet
+const GAP = 75;      // ms entre deux gouttes d'un même filet
+const TOTAL = 2700;  // durée de l'effet
 
 interface Stream { sx: number; sy: number; cx: number; cy: number; ex: number; ey: number; t0: number; t1: number }
 const ease = (x: number) => { 'worklet'; return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
@@ -54,25 +54,19 @@ export function EnergyFX() {
     return () => clearTimeout(t);
   }, [energy]);
   // Source : Olos se gonfle de fluide juste avant de le libérer.
-  const srcR = useDerivedValue(() => interpolate(clock.value, [0, 120, 260, 520], [0, 22, 16, 0], 'clamp'));
+  const srcR = useDerivedValue(() => interpolate(clock.value, [0, 260, 520, 900], [0, 20, 16, 0], 'clamp'));
   const layer = useMemo(() => <Paint><Blur blur={6} /><ColorMatrix matrix={GOO} /></Paint>, []);
   // Éclat : onde de lumière sur tout l'écran + rayons brefs qui tournent depuis Olos (puis plus rien).
   const maxR = Math.hypot(a.W, a.H) * 1.05;
-  const shockR = useDerivedValue(() => 20 + maxR * Math.pow(Math.min(1, clock.value / 750), 0.7));
-  const shockO = useDerivedValue(() => interpolate(clock.value, [0, 60, 750], [0, 0.9, 0], 'clamp'));
-  const raysO = useDerivedValue(() => interpolate(clock.value, [0, 280, 900, 1400], [0, 0.32, 0.18, 0], 'clamp'));
-  const raysT = useDerivedValue(() => [{ rotate: clock.value / 3000 }]);
-  const rayCols = useMemo(() => Array.from({ length: 36 }, (_, i) => (i % 3 === 1 ? '#E9DDFF66' : '#E9DDFF00')), []);
+  const shockR = useDerivedValue(() => 20 + maxR * Math.pow(Math.min(1, clock.value / 1100), 0.7));
+  const shockO = useDerivedValue(() => interpolate(clock.value, [0, 120, 1100], [0, 0.28, 0], 'clamp'));
   if (!energy) return null;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Canvas style={StyleSheet.absoluteFill}>
-        <Group opacity={raysO} transform={raysT} origin={vec(a.cx, a.cy)}>
-          <Circle cx={a.cx} cy={a.cy} r={a.H * 0.9}><SweepGradient c={vec(a.cx, a.cy)} colors={rayCols} /><BlurMask blur={6} style="normal" /></Circle>
-        </Group>
-        <Circle cx={a.cx} cy={a.cy} r={shockR} opacity={shockO} style="stroke" strokeWidth={3} color="#EDE7FF"><BlurMask blur={6} style="solid" /></Circle>
+        <Circle cx={a.cx} cy={a.cy} r={shockR} opacity={shockO} style="stroke" strokeWidth={1.5} color="#C4B5FD"><BlurMask blur={8} style="normal" /></Circle>
         {/* halo diffus sous le fluide */}
-        <Group opacity={0.55} color={fluidColor}>
+        <Group opacity={0.3} color={fluidColor}>
           <BlurMask blur={12} style="normal" />
           {streams.map((s, j) => DROPS.map((_, i) => <Drop key={`h${j}-${i}`} s={s} i={i} clock={clock} />))}
         </Group>
@@ -82,7 +76,7 @@ export function EnergyFX() {
           {streams.map((s, j) => DROPS.map((_, i) => <Drop key={`d${j}-${i}`} s={s} i={i} clock={clock} />))}
         </Group>
         {/* cœur clair de la tête de chaque filet */}
-        <Group color="#F3EEFF" opacity={0.9}>
+        <Group color="#F3EEFF" opacity={0.55}>
           {streams.map((s, j) => <Drop key={`c${j}`} s={s} i={0} scale={0.38} clock={clock} />)}
         </Group>
         {streams.map((s, j) => <Splash key={`s${j}`} s={s} clock={clock} color={fluidColor} />)}

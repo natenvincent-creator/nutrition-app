@@ -20,7 +20,7 @@ export const fluidTargets = new Map<number, FluidTarget>();
 let nextId = 1;
 export const newFluidId = () => nextId++;
 
-export const FLUID = { launch: 150, msPerPx: 0.7, max: 780, fill: 520 };
+export const FLUID = { launch: 280, msPerPx: 1.35, max: 1500, fill: 1000 };
 /** Le fluide entre par le côté gauche de l'élément (il remonte le long du rail d'Olos). */
 export const fluidPoint = (x: number, y: number, w: number, h: number) => ({ x: x + Math.min(26, w * 0.25), y: y + Math.min(h * 0.6, h - 10) });
 export const arrivalMs = (ax: number, ay: number, x: number, y: number) =>
@@ -30,7 +30,7 @@ export const arrivalMs = (ax: number, ay: number, x: number, y: number) =>
 export function useOlosAnchor() {
   const { width: W, height: H } = useWindowDimensions();
   const ins = useSafeAreaInsets();
-  const bottom = 62 + Math.max(ins.bottom, 8);
+  const bottom = 46 + Math.max(ins.bottom, 8);
   const top = H - bottom - OLOS_SIZE;
   return { left: 2, top, size: OLOS_SIZE, cx: 2 + OLOS_SIZE / 2, cy: top + OLOS_SIZE / 2, W, H, safeTop: ins.top };
 }
