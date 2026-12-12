@@ -5,6 +5,7 @@ import { INPUT_ROUTES, useOrb } from './OrbContext';
 import { OlosArt } from './OlosArt';
 import { OLOS_SIZE, FluidTarget, currentTargets, measureTarget, useOlosAnchor } from './fluid';
 import { tapLine } from '../services/coach';
+import { talk } from './talk';
 import { hTap, hWarn } from '../haptics';
 import { c, font } from '../ui';
 
@@ -110,7 +111,8 @@ export function Olos() {
     hTap(); if (mood !== 'ok') hWarn();
     flash.value = withSequence(withTiming(0.8, { duration: 120 }), withTiming(0, { duration: 700 }));
     pop.value = withSequence(withTiming(0.92, { duration: 90 }), withTiming(1, { duration: 400, easing: Easing.out(Easing.back(3)) }));
-    say(tapLine(mood), mood === 'ok' ? 'tap' : 'warn');
+    if (route === 'Olos') return;
+    if (mood === 'ok') talk.open(); else { say(tapLine(mood), 'warn'); setTimeout(() => talk.open(), 1400); }
   };
   const move = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }, { translateY: ty.value + (bob.value - 0.5) * 6 }] }));
   const st = useAnimatedStyle(() => ({ transform: [{ rotate: `${tilt.value}deg` }, { scale: pop.value * (compact ? 0.72 : 1) }] }));

@@ -29,6 +29,11 @@ import Journal from './src/screens/Journal';
 import AddFood from './src/screens/AddFood';
 import Workouts from './src/screens/Workouts';
 import Training from './src/screens/Training';
+import Carnet from './src/screens/Carnet';
+import SeanceIA from './src/screens/SeanceIA';
+import OlosChat from './src/screens/Olos';
+import MenuResto from './src/screens/MenuResto';
+import { talk } from './src/orb/talk';
 import Analyse from './src/screens/Analyse';
 import QuickPortion from './src/screens/QuickPortion';
 import Dictee from './src/screens/Dictee';
@@ -53,6 +58,7 @@ function Shell() {
   const live = React.useRef(settings.cloudBackup); live.current = settings.cloudBackup;
   React.useEffect(() => { startAutoBackup(() => live.current); }, []);
   publishWidgetSnapshot(useDay());
+  talk.open = () => { if (nav.getCurrentRoute()?.name !== 'Olos') nav.navigate('Olos'); };
   return (
     <NavigationContainer theme={theme} ref={nav} onStateChange={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')}>
       <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children }) => (
@@ -78,6 +84,10 @@ function Shell() {
         <Tab.Screen name="Recettes" component={Recettes} options={hidden} />
         <Tab.Screen name="Dictée" component={Dictee} options={hidden} />
         <Tab.Screen name="Séance" component={Seance} options={hidden} />
+        <Tab.Screen name="Carnet" component={Carnet} options={{ ...hidden, title: 'Carnet' }} />
+        <Tab.Screen name="SeanceIA" component={SeanceIA} options={{ ...hidden, title: 'Séance Olos' }} />
+        <Tab.Screen name="Olos" component={OlosChat} options={{ ...hidden, title: 'Olos' }} />
+        <Tab.Screen name="Menu" component={MenuResto} options={{ ...hidden, title: 'Menu du restaurant' }} />
         <Tab.Screen name="Cardio" component={Workouts} options={{ ...hidden, title: 'Cardio et sport' }} />
       </Tab.Navigator>
       <EnergyFX />
