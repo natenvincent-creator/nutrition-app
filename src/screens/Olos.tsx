@@ -14,7 +14,7 @@ export default function OlosChat() {
   const st = useStore();
   const [msgs, setMsgs] = useState<ChatMsg[]>([{ role: 'olos', text: "Pose-moi ta question : nutrition, prise de masse, entraînement. Je réponds avec tes propres données." }]);
   const [q, setQ] = useState(''), [busy, setBusy] = useState(false), [rec, setRec] = useState(false);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const send = async (text = q) => {
     const t = text.trim(); if (!t || busy) return;
     const next: ChatMsg[] = [...msgs, { role: 'user', text: t }];
