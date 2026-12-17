@@ -21,6 +21,7 @@ import { Backdrop, Decor } from './src/Backdrop';
 import { Gamification } from './src/Gamification';
 import { useSmartNotifications } from './src/services/smart';
 import Onboarding from './src/screens/Onboarding';
+import OlosPresentation from './src/screens/OlosPresentation';
 import { useStore } from './src/store';
 import { startAutoBackup } from './src/services/cloud';
 import { publishWidgetSnapshot } from './src/widgets/snapshot';
@@ -52,6 +53,7 @@ const hidden = { tabBarButton: () => null }; // écrans accessibles sans onglet
 function Shell() {
   const { setRoute } = useOrb();
   const { ready, settings } = useStore();
+  const [presented, setPresented] = useState(false); // Olos se présente avant le profil, au premier lancement
   // En-tête transparent : le décor passe dessous, le contenu commence sous l'en-tête.
   const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
   useSmartNotifications();
@@ -94,7 +96,7 @@ function Shell() {
       <EnergyFX />
       <AbsorbFX />
       <Gamification />
-      {ready && !settings.onboarded && <Onboarding />}
+      {ready && !settings.onboarded && (presented ? <Onboarding /> : <OlosPresentation onDone={() => setPresented(true)} />)}
       <Olos />
     </NavigationContainer>
   );
