@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KScroll as ScrollView } from '../keyboard';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { fetchByBarcode } from '../services/openFoodFacts';
 import { entryFor, scale, slotForHour } from '../lib/nutrition';

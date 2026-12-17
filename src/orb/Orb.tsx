@@ -9,6 +9,7 @@ import { tapLine } from '../services/coach';
 import { talk } from './talk';
 import { hTap, hWarn } from '../haptics';
 import { c, font } from '../ui';
+import { kb } from '../keyboard';
 
 export { OLOS_SIZE, useOlosAnchor };
 const COACH_ROUTES = ['Sport', 'Séance', 'Cardio', 'SportProgramme', 'SportEditeur', 'SportBiblio', 'SportExercice', 'SportLive', 'SportBilan', 'Carnet', 'SeanceIA'];
@@ -116,8 +117,21 @@ export function Olos() {
     if (route === 'Olos') return;
     if (mood === 'ok') talk.open(); else { say(tapLine(mood), 'warn'); setTimeout(() => talk.open(), 1400); }
   };
-  const move = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }, { translateY: ty.value + (bob.value - 0.5) * 6 }] }));
-  const st = useAnimatedStyle(() => ({ transform: [{ rotate: `${tilt.value}deg` }, { scale: pop.value * (compact ? 0.72 : 1) }] }));
+  // Clavier ouvert : Olos reste visible, plus petit, posé juste au-dessus du clavier côté droit (il ne disparaît jamais).
+  const homeBottom = a.H - (a.top + a.size);
+  const dockX = a.W - a.left - a.size * 0.55 - 12;
+  const move = useAnimatedStyle(() => {
+    const k = Math.min(1, kb.value / 80);
+    return { transform: [{ translateX: tx.value + dockX * k }, { translateY: ty.value + (bob.value - 0.5) * 6 - kb.value + (homeBottom - 10) * k }] };
+  });
+  const st = useAnimatedStyle(() => {
+    const k = Math.min(1, kb.value / 80);
+    return { transform: [{ rotate: `${tilt.value}deg` }, { scale: pop.value * (compact ? 0.72 : 1) * (1 - 0.45 * k) }] };
+  });
+  const baseLift = useAnimatedStyle(() => {
+    const k = Math.min(1, kb.value / 80);
+    return { opacity: 1 - k, transform: [{ translateY: -kb.value + (homeBottom - 10) * k }] };
+  });
 
   const bw = Math.min(BUBBLE_W, a.W - 20);
   const o = spot ?? { cx: a.cx, cy: a.cy };
@@ -126,7 +140,7 @@ export function Olos() {
   const bTop = above >= a.safeTop + 8 ? above : o.cy + 44;
   return (
     <>
-    <View pointerEvents="none" style={[st0.base, { left: a.cx - 34, top: a.top + OLOS_SIZE * 0.76 }]}><OlosBase /></View>
+    <Animated.View pointerEvents="none" style={[st0.base, { left: a.cx - 34, top: a.top + OLOS_SIZE * 0.76 }, baseLift]}><OlosBase /></Animated.View>
     <Animated.View pointerEvents="box-none" style={[st0.wrap, { left: a.left, top: a.top, width: a.size, height: a.size }, move]}>
       <Animated.View style={[{ width: a.size, height: a.size, opacity: compact ? 0.8 : 1, transformOrigin: 'left bottom' } as any, st]}>
         <OlosArt size={a.size} mood={mood} bandana={coach} flash={flash} dim={compact} />

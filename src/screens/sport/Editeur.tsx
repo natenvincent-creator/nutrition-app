@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KScroll as ScrollView } from '../../keyboard';
 import { uid, useStore } from '../../store';
 import { hSuccess, hTap } from '../../haptics';
 import { Icon } from '../../icons';

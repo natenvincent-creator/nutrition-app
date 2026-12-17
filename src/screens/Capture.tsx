@@ -1,5 +1,6 @@
 import React from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
+import { KScroll as ScrollView } from '../keyboard';
 import * as ImagePicker from 'expo-image-picker';
 import { Btn, Card, H, T, s } from '../ui';
 

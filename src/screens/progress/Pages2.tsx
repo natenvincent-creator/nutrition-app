@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Text, View, useWindowDimensions } from 'react-native';
+import { KScroll as ScrollView } from '../../keyboard';
 import { useStore, uid } from '../../store';
 import { dailyTargets, today, volume } from '../../lib/nutrition';
 import { dayShift, kcalByDay, lastDays, macroAvg, waterOn } from '../../lib/progress';

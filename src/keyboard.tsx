@@ -1,0 +1,94 @@
+import React, { forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { Dimensions, Keyboard, Platform, ScrollView, ScrollViewProps, TextInput } from 'react-native';
+import Animated, { Easing, makeMutable, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { NavigationContext } from '@react-navigation/native';
+
+/**
+ * Gestion du clavier pour toute l'appli.
+ * - `kb` : hauteur du clavier (px), animée sur le fil d'interface (aucun re-rendu React).
+ * - KeyboardLift : remonte le contenu d'un écran au-dessus du clavier, en douceur.
+ * - KScroll : ScrollView qui fait défiler le champ actif pour qu'il reste visible, et ferme le clavier au glissement.
+ * - Olos et la barre d'onglets lisent aussi `kb` pour se replacer (voir Orb.tsx et TabBar.tsx).
+ */
+export const kb = makeMutable(0);
+let open = false;
+const openListeners = new Set<(o: boolean) => void>();
+
+let started = false;
+/** Branche les écouteurs clavier une seule fois (appelé depuis l'écran racine). */
+export function startKeyboard() {
+  if (started) return; started = true;
+  const set = (h: number, ms: number) => {
+    kb.value = withTiming(h, { duration: ms, easing: Easing.out(Easing.cubic) });
+    const o = h > 0;
+    if (o !== open) { open = o; openListeners.forEach((f) => f(o)); }
+  };
+  const show = (e: any) => set(Math.round(e?.endCoordinates?.height ?? 0), Platform.OS === 'ios' ? Math.min(400, e?.duration || 250) : 230);
+  const hide = (e: any) => set(0, Platform.OS === 'ios' ? Math.min(400, e?.duration || 250) : 180);
+  // « Will » arrive avant l'animation du clavier (iOS, et Android récent), « Did » sert de filet de sécurité.
+  Keyboard.addListener('keyboardWillShow', show); Keyboard.addListener('keyboardDidShow', show);
+  Keyboard.addListener('keyboardWillHide', hide); Keyboard.addListener('keyboardDidHide', hide);
+}
+
+/** true tant que le clavier est affiché (ne re-rend que quand il s'ouvre ou se ferme). */
+export function useKeyboardOpen() {
+  const [o, setO] = useState(open);
+  useEffect(() => { openListeners.add(setO); setO(open); return () => { openListeners.delete(setO); }; }, []);
+  return o;
+}
+
+/** L'écran est-il celui affiché ? (vrai aussi hors navigateur, ex. l'accueil guidé). */
+function useFocused() {
+  const nav = useContext(NavigationContext);
+  const [f, setF] = useState(nav ? nav.isFocused() : true);
+  useEffect(() => {
+    if (!nav) return;
+    setF(nav.isFocused());
+    const a = nav.addListener('focus', () => setF(true)), b = nav.addListener('blur', () => setF(false));
+    return () => { a(); b(); };
+  }, [nav]);
+  return f;
+}
+
+/** Remonte le contenu au-dessus du clavier (seul l'écran affiché bouge). */
+export function KeyboardLift({ children, bottom = 0 }: { children: React.ReactNode; bottom?: number }) {
+  const focused = useFocused();
+  const on = useSharedValue(focused ? 1 : 0);
+  useEffect(() => { on.value = focused ? 1 : 0; }, [focused]);
+  const st = useAnimatedStyle(() => ({ paddingBottom: on.value ? Math.max(0, kb.value - bottom) : 0 }));
+  return <Animated.View style={[{ flex: 1 }, st]}>{children}</Animated.View>;
+}
+
+/** ScrollView qui garde le champ en cours de saisie visible au-dessus du clavier. */
+export const KScroll = forwardRef<any, ScrollViewProps>(function KScroll(p, ref) {
+  const inner = useRef<any>(null);
+  const y = useRef(0);
+  const nav = useContext(NavigationContext);
+  useImperativeHandle(ref, () => inner.current);
+  useEffect(() => {
+    if (p.horizontal) return;
+    const reveal = () => {
+      if (nav && !nav.isFocused()) return;
+      const f: any = (TextInput as any).State?.currentlyFocusedInput?.();
+      const sv: any = inner.current;
+      if (!f?.measureInWindow || !sv?.measureInWindow) return;
+      f.measureInWindow((_x: number, fy: number, _w: number, fh: number) => {
+        sv.measureInWindow((_sx: number, sy: number, _sw: number, sh: number) => {
+          if (!sh || fy + fh < sy || fy > sy + sh + 600) return;      // champ qui n'est pas dans cette liste
+          const limit = sy + sh - 20;                                  // bas visible (la liste est déjà remontée)
+          const over = fy + fh - limit;
+          if (over > 0) inner.current?.scrollTo({ y: y.current + over, animated: true });
+          else if (fy < sy + 8) inner.current?.scrollTo({ y: Math.max(0, y.current - (sy + 8 - fy)), animated: true });
+        });
+      });
+    };
+    const sub = Keyboard.addListener('keyboardDidShow', () => setTimeout(reveal, 60));
+    return () => sub.remove();
+  }, [p.horizontal, nav]);
+  return (
+    <ScrollView ref={inner} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+      scrollEventThrottle={64} {...p}
+      onScroll={(e) => { y.current = e.nativeEvent.contentOffset.y; p.onScroll?.(e); }} />
+  );
+});
+export const screenH = () => Dimensions.get('window').height;

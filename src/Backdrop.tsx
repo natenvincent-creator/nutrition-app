@@ -33,6 +33,9 @@ export function Backdrop({ intensity = 1 }: { intensity?: number }) {
  * et s'éclaire un instant quand Olos envoie sa lumière (changement d'écran), puis retombe doucement.
  * En mode sport, des anneaux de confinement ambrés entourent Olos (le réacteur).
  */
+/** Le grand dessin (lourd à analyser) : n'est refait que si sa taille change. */
+const DecorSvg = React.memo(({ xml, W, H }: { xml: string; W: number; H: number }) => <SvgXml xml={xml} width={W} height={H} preserveAspectRatio="xMidYMid slice" />);
+
 export function Decor({ route }: { route?: string }) {
   const { width: W, height: H } = useWindowDimensions();
   const orb = useOrb() as ReturnType<typeof useOrb> | null;
@@ -50,7 +53,7 @@ export function Decor({ route }: { route?: string }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, st]}>
-        <SvgXml xml={xml} width={W} height={H} preserveAspectRatio="xMidYMid slice" />
+        <DecorSvg xml={xml} W={W} H={H} />
       </Animated.View>
       {sport && (
         <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
