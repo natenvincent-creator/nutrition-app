@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
+import { KScroll as ScrollView } from '../keyboard';
 import { FOODS } from '../data/foods';
 import { CIQUAL_ATTRIBUTION } from '../data/ciqual';
 import { loadFoodCache, rememberFoods, searchFoods } from '../lib/foodSearch';

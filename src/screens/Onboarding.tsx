@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { KScroll as ScrollView, KeyboardLift } from '../keyboard';
 import { BlurMask, Canvas, Circle } from '@shopify/react-native-skia';
 import Animated, { Easing, FadeIn, FadeInRight, FadeOutLeft, useAnimatedStyle, useDerivedValue, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -132,7 +133,7 @@ export default function Onboarding() {
     <View style={[StyleSheet.absoluteFill, { zIndex: 50, backgroundColor: c.bg }]}>
       <Backdrop intensity={1.2} />
       <Aurora />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, paddingTop: ins.top + 14 }}>
+      <KeyboardLift><View style={{ flex: 1, paddingTop: ins.top + 14 }}>
         <View style={st.progress}>
           {steps.map((_, i) => <View key={i} style={[st.seg, i <= step && { backgroundColor: c.accentSoft, shadowColor: c.accent, shadowOpacity: 0.9, shadowRadius: 6 }]} />)}
         </View>
@@ -150,7 +151,7 @@ export default function Onboarding() {
           <Btn title={step === 0 ? 'Commencer' : last ? 'C’est parti' : 'Continuer'} onPress={last ? done : () => setStep(step + 1)} />
           {step > 0 && <Pressable onPress={() => setStep(step - 1)} style={{ alignItems: 'center', padding: 10 }}><T mute>Retour</T></Pressable>}
         </View>
-      </KeyboardAvoidingView>
+      </View></KeyboardLift>
     </View>
   );
 }

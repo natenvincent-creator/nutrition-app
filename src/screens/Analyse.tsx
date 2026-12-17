@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Image, ScrollView, View, LayoutChangeEvent } from 'react-native';
+import { Image, View, LayoutChangeEvent } from 'react-native';
+import { KScroll as ScrollView } from '../keyboard';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { analyzePhoto, AnalyzedItem } from '../services/vision';
 import { entryFor, scale, slotForHour, sum } from '../lib/nutrition';

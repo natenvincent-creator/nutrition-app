@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { KScroll as ScrollView } from '../keyboard';
 import * as ImagePicker from 'expo-image-picker';
 import { useStore } from '../store';
 import { dailyTargets, sum, today } from '../lib/nutrition';

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KScroll as ScrollView } from '../keyboard';
 import { useStore, uid } from '../store';
 import { generateWorkout, GeneratedWorkout } from '../services/olos';
 import { hSuccess } from '../haptics';

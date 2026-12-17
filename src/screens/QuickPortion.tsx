@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KScroll as ScrollView } from '../keyboard';
 import { useStore } from '../store';
 import { PortionStepper } from '../PortionStepper';
 import { Btn, Card, Chip, H, T, c, s } from '../ui';
