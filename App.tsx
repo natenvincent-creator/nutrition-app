@@ -42,6 +42,7 @@ import QuickPortion from './src/screens/QuickPortion';
 import Dictee from './src/screens/Dictee';
 import Seance from './src/screens/Seance';
 import Scan from './src/screens/Scan';
+import Produit from './src/screens/Produit';
 import Recettes from './src/screens/Recettes';
 import Capture from './src/screens/Capture';
 import Progress from './src/screens/Progress';
@@ -125,6 +126,7 @@ function Shell() {
         <Stack.Screen name="Ajouter" component={AddFood} options={{ title: 'Ajouter un aliment' }} />
         <Stack.Screen name="Analyse" component={Analyse} options={{ title: 'Analyse' }} />
         <Stack.Screen name="Portion" component={QuickPortion} options={{ title: 'Portion' }} />
+        <Stack.Screen name="Produit" component={Produit} options={{ title: 'Analyse du produit' }} />
         <Stack.Screen name="Scan" component={Scan} options={{ title: 'Scanner' }} />
         <Stack.Screen name="Recettes" component={Recettes} options={{ title: 'Recettes' }} />
         <Stack.Screen name="Dictée" component={Dictee} options={{ title: 'Dictée' }} />

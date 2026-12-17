@@ -1,6 +1,6 @@
 import { Food } from '../types';
 const FIELDS = 'code,product_name,brands,nutriments,serving_quantity,serving_size';
-const toFood = (p: any, code?: string): Food | null => {
+export const toFood = (p: any, code?: string): Food | null => {
   const n = p?.nutriments ?? {};
   const kcal = n['energy-kcal_100g'] ?? (n['energy_100g'] ? n['energy_100g'] / 4.184 : undefined);
   if (kcal == null) return null;
