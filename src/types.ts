@@ -41,6 +41,8 @@ export interface Recipe { id: string; name: string; servings: number; ingredient
 export interface FavoriteMeal { id: string; name: string; items: { foodId?: string; name: string; grams: number }[] }
 export interface WeighIn { id: string; date: string; weightKg: number }                       // pesée hebdo + courbe de tendance (EMA)
 export interface BodyMeasure { id: string; date: string; neckCm?: number; hipCm?: number; waistCm?: number; chestCm?: number; armCm?: number; thighCm?: number; photoUri?: string } // photos privées, stockées en local
+/** Bilan de nuit + forme du jour (sommeil, humeur, énergie). `date` = jour du réveil ; heures en minutes depuis minuit. */
+export interface CheckIn { id: string; date: string; bed?: number; wake?: number; sleepQ?: number; mood?: number; energy?: number }
 export interface WaterLog { id: string; date: string; ml: number }                              // objectif d'hydratation dans Settings
 export interface Supplement { id: string; name: string; dose: string; reminderTime?: string }
 export interface SupplementLog { id: string; date: string; supplementId: string }
