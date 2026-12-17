@@ -1,5 +1,5 @@
 import React from 'react';
-import Svg, { Circle, Defs, Ellipse, G, Line, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Pose } from '../data/liftInfo';
 
 /**
@@ -56,38 +56,77 @@ const POSES: Record<Pose, Def> = {
 };
 
 const seg = (a: P, b: P) => `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`;
-const chain = (...p: P[]) => p.map((q, i) => `${i ? 'L' : 'M'}${q[0]} ${q[1]}`).join('');
+const f2 = (n: number) => n.toFixed(2);
+/** Membre en volume : trapèze entre deux articulations + deux disques (rayons ra -> rb). */
+function cap(a: P, b: P, ra: number, rb: number) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1e-3, nx = -dy / L, ny = dx / L;
+  const disc = (p: P, r: number) => `M${f2(p[0] - r)} ${p[1]}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+  return `M${f2(a[0] + nx * ra)} ${f2(a[1] + ny * ra)}L${f2(b[0] + nx * rb)} ${f2(b[1] + ny * rb)}L${f2(b[0] - nx * rb)} ${f2(b[1] - ny * rb)}L${f2(a[0] - nx * ra)} ${f2(a[1] - ny * ra)}Z` + disc(a, ra) + disc(b, rb);
+}
+const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
-export function Figure({ pose, size = 96, accent = '#A78BFA', line = '#EDE9FE', dim = false }: { pose: Pose; size?: number; accent?: string; line?: string; dim?: boolean }) {
+/** Sens du mouvement (départ, arrivée, courbure), affiché sur les illustrations assez grandes. */
+const ARROWS: Partial<Record<Pose, [P, P, number]>> = {
+  bench: [[84, 40], [84, 24], -3], incline: [[76, 30], [76, 16], -3], dips: [[62, 52], [62, 38], 3], fly: [[90, 50], [88, 34], -4],
+  pushup: [[86, 82], [86, 68], 3], deadlift: [[70, 76], [70, 56], 2], pullup: [[30, 40], [30, 24], 2], row: [[68, 68], [68, 54], -3],
+  latpull: [[30, 24], [30, 40], -3], cablerow: [[64, 50], [46, 50], 3], ohp: [[66, 24], [66, 8], -3], lateral: [[14, 48], [14, 30], -4],
+  facepull: [[76, 18], [62, 18], 3], shrug: [[28, 40], [28, 28], 2], curl: [[68, 52], [70, 34], -6], triext: [[70, 46], [70, 62], 3],
+  skull: [[88, 54], [85, 38], 4], overhead: [[36, 30], [40, 13], -4], squat: [[70, 78], [70, 58], 3], legpress: [[74, 70], [82, 54], -3],
+  lunge: [[78, 80], [78, 64], 3], legext: [[82, 72], [86, 56], -4], legcurl: [[88, 58], [86, 40], 4], calf: [[64, 84], [64, 72], 2],
+  hipthrust: [[66, 44], [66, 32], -3], crunch: [[18, 76], [20, 62], -3], legraise: [[86, 74], [88, 58], 4], abwheel: [[84, 72], [95, 70], -2],
+};
+
+/**
+ * Illustration V2 « silhouette + mouvement » : corps sculpté (membres en volume, contour lumineux, corps sombre),
+ * muscle travaillé qui s'allume à l'intérieur de la silhouette, matériel détaillé, flèche du sens du mouvement.
+ */
+export function Figure({ pose, size = 96, accent = '#A78BFA', line = '#E9E4FF', dim = false }: { pose: Pose; size?: number; accent?: string; line?: string; dim?: boolean }) {
   const d = POSES[pose] ?? POSES.bench;
+  const id = React.useId().replace(/[^a-zA-Z0-9]/g, '');
   const sh = d.s ?? d.n, sh2 = d.s2 ?? d.n;
-  // Membres éloignés (atténués) puis proches (nets).
-  const far = [d.e2 && chain(sh2, d.e2, d.w2 ?? d.e2), d.k2 && chain(d.h, d.k2, d.f2 ?? d.k2)].filter(Boolean) as string[];
-  const near = [chain(d.hd[0] === d.n[0] && d.hd[1] === d.n[1] ? d.n : d.n, d.h), chain(sh, d.e, d.w), chain(d.h, d.k, d.f), d.face ? seg(sh, sh2) : ''].filter(Boolean);
-  const gear = '#8C88A8';
-  const op = dim ? 0.55 : 1;
-  const lw = size > 150 ? 2.6 : 3.6; // trait plus fin sur les grandes illustrations
+  const near = [cap(lerp(d.n, d.h, 0.08), d.h, 5.6, 4.6), cap(lerp(d.n, d.h, 0.05), lerp(d.n, d.h, 0.45), 6.4, 5.4), cap(d.n, d.hd, 1.9, 1.9),
+    cap(sh, d.e, 3.1, 2.4), cap(d.e, d.w, 2.4, 1.7), cap(d.h, d.k, 4.4, 3.0), cap(d.k, d.f, 2.9, 1.8), d.face ? cap(sh, sh2, 3.2, 3.2) : ''].join('');
+  const far = [d.e2 ? cap(sh2, d.e2, 2.9, 2.2) + cap(d.e2, d.w2 ?? d.e2, 2.2, 1.6) : '', d.k2 ? cap(d.h, d.k2, 4.1, 2.8) + cap(d.k2, d.f2 ?? d.k2, 2.7, 1.7) : ''].join('');
+  const gear = '#9A96B8', big = size >= 80, sw = size > 150 ? 1.1 : 1.5;
+  const ar = big ? ARROWS[pose] : undefined;
+  let arrow: React.ReactNode = null;
+  if (ar) {
+    const [[x1, y1], [x2, y2], bend] = ar, L = Math.hypot(x2 - x1, y2 - y1), cx = (x1 + x2) / 2 - ((y2 - y1) / L) * bend, cy = (y1 + y2) / 2 + ((x2 - x1) / L) * bend;
+    let tx = x2 - cx, ty = y2 - cy; const tl = Math.hypot(tx, ty); tx /= tl; ty /= tl;
+    arrow = <G><Path d={`M${x1} ${y1}Q${f2(cx)} ${f2(cy)} ${x2} ${y2}`} fill="none" stroke={accent} strokeWidth={1} strokeDasharray="2.2 1.8" strokeLinecap="round" opacity={0.9} />
+      <Path d={`M${f2(x2 - tx * 3.2 - ty * 2.2)} ${f2(y2 - ty * 3.2 + tx * 2.2)}L${x2} ${y2}L${f2(x2 - tx * 3.2 + ty * 2.2)} ${f2(y2 - ty * 3.2 - tx * 2.2)}`} fill="none" stroke={accent} strokeWidth={1.1} strokeLinecap="round" strokeLinejoin="round" /></G>;
+  }
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100" opacity={op}>
+    <Svg width={size} height={size} viewBox="0 0 100 100" opacity={dim ? 0.55 : 1}>
       <Defs>
-        <RadialGradient id="m" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor={accent} stopOpacity={0.95} /><Stop offset="1" stopColor={accent} stopOpacity={0} /></RadialGradient>
+        <RadialGradient id={`m${id}`} cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor={accent} stopOpacity={1} /><Stop offset="0.55" stopColor={accent} stopOpacity={0.55} /><Stop offset="1" stopColor={accent} stopOpacity={0} /></RadialGradient>
+        <LinearGradient id={`b${id}`} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#2B2247" /><Stop offset="1" stopColor="#1A1430" /></LinearGradient>
+        <ClipPath id={`c${id}`}><Path d={near} /></ClipPath>
       </Defs>
-      <Line x1={6} y1={88.5} x2={94} y2={88.5} stroke={gear} strokeOpacity={0.35} strokeWidth={0.8} strokeLinecap="round" />
+      <Ellipse cx={50} cy={88.5} rx={38} ry={2.2} fill={accent} opacity={0.1} />
+      <Path d="M8 88.5H92" stroke={gear} strokeOpacity={0.3} strokeWidth={0.6} />
+      {big && <Path d={Array.from({ length: 9 }, (_, i) => `M${10 + i * 10} 86.5V88.5`).join('')} stroke={gear} strokeOpacity={0.35} strokeWidth={0.5} />}
       {(d.eq ?? []).map((q, i) => {
-        if (q.t === 'bench') return <G key={i}><Path d={seg(q.a, q.b)} stroke={gear} strokeWidth={3} strokeLinecap="round" /><Path d={`${seg([q.a[0] + 4, q.a[1]], [q.a[0] + 4, 88])}${seg([q.b[0] - 4, q.b[1]], [q.b[0] - 4, 88])}`} stroke={gear} strokeOpacity={0.6} strokeWidth={1.2} /></G>;
+        if (q.t === 'bench') {
+          const [x1, y1] = q.a, [x2, y2] = q.b, ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI, L = Math.hypot(x2 - x1, y2 - y1);
+          return <G key={i}>
+            <G transform={`translate(${x1} ${y1}) rotate(${ang.toFixed(1)})`}><Rect x={0} y={-1} width={L} height={4.2} rx={2} fill="#2A2342" stroke={gear} strokeWidth={0.8} /><Path d={`M1 3.2H${f2(L - 1)}`} stroke="#0E0B19" strokeWidth={0.8} /></G>
+            {[[x1 + 5, y1 + 3], [x2 - 5, y2 + 3]].filter(([, yy]) => yy < 86).map(([xx, yy], j) => <Path key={j} d={`M${f2(xx)} ${f2(yy)}V87M${f2(xx - 4)} 87.6H${f2(xx + 4)}`} stroke={gear} strokeWidth={1.3} strokeLinecap="round" />)}
+          </G>;
+        }
         if (q.t === 'bar') return <Path key={i} d={seg(q.a, q.b)} stroke={gear} strokeWidth={1.6} strokeLinecap="round" />;
-        if (q.t === 'cable') return <G key={i}><Path d={seg(q.a, q.b)} stroke={gear} strokeWidth={0.8} strokeDasharray="2 1.6" /><Circle cx={q.a[0]} cy={q.a[1]} r={2.2} stroke={gear} strokeWidth={1} fill="none" /></G>;
-        if (q.t === 'plate') return <G key={i}><Circle cx={q.p[0]} cy={q.p[1]} r={q.r ?? 9} stroke={gear} strokeWidth={1.5} fill="rgba(140,136,168,0.12)" /><Circle cx={q.p[0]} cy={q.p[1]} r={1.4} fill={gear} /></G>;
-        if (q.t === 'wheel') return <Circle key={i} cx={q.p[0]} cy={q.p[1]} r={4} stroke={gear} strokeWidth={1.4} fill="none" />;
-        return <Rect key={i} x={q.p[0] - 3.5} y={q.p[1] - 2.2} width={7} height={4.4} rx={1.4} stroke={gear} strokeWidth={1.1} fill="rgba(140,136,168,0.18)" />;
+        if (q.t === 'cable') return <G key={i}><Path d={seg(q.a, q.b)} stroke={gear} strokeOpacity={0.8} strokeWidth={0.7} /><Circle cx={q.a[0]} cy={q.a[1]} r={2.6} fill="#2A2342" stroke={gear} strokeWidth={0.9} /><Circle cx={q.a[0]} cy={q.a[1]} r={0.8} fill={gear} /></G>;
+        if (q.t === 'plate') { const r = q.r ?? 9; return <G key={i}><Circle cx={q.p[0]} cy={q.p[1]} r={r} fill="#231C38" stroke={gear} strokeWidth={1.1} /><Circle cx={q.p[0]} cy={q.p[1]} r={r * 0.72} fill="none" stroke={gear} strokeOpacity={0.45} strokeWidth={0.6} /><Circle cx={q.p[0]} cy={q.p[1]} r={r * 0.22} fill="#3A3157" stroke={gear} strokeWidth={0.7} /></G>; }
+        if (q.t === 'wheel') return <G key={i}><Circle cx={q.p[0]} cy={q.p[1]} r={4.2} fill="#231C38" stroke={gear} strokeWidth={1.1} /><Circle cx={q.p[0]} cy={q.p[1]} r={1.2} fill={gear} /></G>;
+        return <G key={i} transform={`translate(${q.p[0]} ${q.p[1]})`}><Rect x={-1.6} y={-1} width={3.2} height={2} fill={gear} /><Path d="M-5.4 -2.6L-3.4 -3.6L-1.6 -2.6V2.6L-3.4 3.6L-5.4 2.6Z M5.4 -2.6L3.4 -3.6L1.6 -2.6V2.6L3.4 3.6L5.4 2.6Z" fill="#2A2342" stroke={gear} strokeWidth={0.8} strokeLinejoin="round" /></G>;
       })}
-      {d.hi.map(([x, y, rx, ry], i) => <Ellipse key={'h' + i} cx={x} cy={y} rx={rx * 1.9} ry={ry * 1.9} fill="url(#m)" opacity={0.55} />)}
-      {far.map((p, i) => <Path key={'f' + i} d={p} stroke={line} strokeOpacity={0.35} strokeWidth={lw - 0.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
-      {/* lueur sous le trait */}
-      {near.map((p, i) => <Path key={'g' + i} d={p} stroke={accent} strokeOpacity={0.22} strokeWidth={lw * 2} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
-      {near.map((p, i) => <Path key={'n' + i} d={p} stroke={line} strokeWidth={lw} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
-      {d.hi.map(([x, y, rx, ry], i) => <Ellipse key={'c' + i} cx={x} cy={y} rx={rx} ry={ry} fill={accent} opacity={0.9} />)}
-      <Circle cx={d.hd[0]} cy={d.hd[1]} r={size > 150 ? 4.4 : 5.2} fill={line} />
-      <Circle cx={d.hd[0]} cy={d.hd[1]} r={7.5} fill={accent} opacity={0.12} />
+      {far ? <Path d={far} fill="#120E22" stroke={line} strokeOpacity={0.28} strokeWidth={1.1} /> : null}
+      {far ? <Path d={far} fill="#120E22" /> : null}
+      <Path d={near} fill="none" stroke={line} strokeWidth={sw} strokeLinejoin="round" />
+      <Path d={near} fill={`url(#b${id})`} />
+      <G clipPath={`url(#c${id})`}>{d.hi.map(([x, y, rx, ry], i) => <Ellipse key={i} cx={x} cy={y} rx={rx * 1.5} ry={ry * 1.5} fill={`url(#m${id})`} />)}</G>
+      <Circle cx={d.hd[0]} cy={d.hd[1]} r={7} fill={accent} opacity={0.1} />
+      <Circle cx={d.hd[0]} cy={d.hd[1]} r={5} fill={`url(#b${id})`} stroke={line} strokeWidth={sw} />
+      {arrow}
     </Svg>);
 }

@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Alert, Image, PanResponder, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, Image, PanResponder, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { KScroll as ScrollView } from '../../keyboard';
 import Svg, { Circle, G, Line, Path, Text as SText } from 'react-native-svg';
 import * as ImagePicker from 'expo-image-picker';
 import * as LocalAuth from 'expo-local-authentication';

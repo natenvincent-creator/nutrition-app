@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
+import { KScroll as ScrollView } from '../keyboard';
 import { useStore, uid } from '../store';
 import { today } from '../lib/nutrition';
 import { Card, c, font, s } from '../ui';
