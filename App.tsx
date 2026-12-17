@@ -42,6 +42,7 @@ import QuickPortion from './src/screens/QuickPortion';
 import Dictee from './src/screens/Dictee';
 import Seance from './src/screens/Seance';
 import Scan from './src/screens/Scan';
+import Produit from './src/screens/Produit';
 import Recettes from './src/screens/Recettes';
 import Capture from './src/screens/Capture';
 import Progress from './src/screens/Progress';
@@ -56,6 +57,9 @@ import LiveScreen from './src/screens/sport/Live';
 import Bilan from './src/screens/sport/Bilan';
 import NouvelExo from './src/screens/sport/NouvelExo';
 import { LiveTicker } from './src/sport/kit';
+import { KeyboardLift, startKeyboard } from './src/keyboard';
+
+startKeyboard();
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -84,9 +88,9 @@ function Tabs() {
             <Backdrop />
             <Decor route={route.name} />
             <SourcePool top={headerH} />
-            <View style={{ flex: 1, paddingTop: headerH }}>{children}</View>
+            <View style={{ flex: 1, paddingTop: headerH }}><KeyboardLift>{children}</KeyboardLift></View>
           </View>)} screenOptions={{
-          sceneStyle: { backgroundColor: 'transparent' }, headerTransparent: true,
+          sceneStyle: { backgroundColor: 'transparent' }, freezeOnBlur: true, headerTransparent: true,
           headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.bold, fontSize: 18, letterSpacing: -0.3 },
           headerRight: () => <Pressable onPress={() => nav.navigate('Profil')} style={{ marginRight: 16 }}><Icon name="user" size={24} color={c.accentSoft} glow /></Pressable>,
         }}>
@@ -111,11 +115,12 @@ function Shell() {
   talk.open = () => { if (nav.getCurrentRoute()?.name !== 'Olos') nav.navigate('Olos'); };
   return (
     <NavigationContainer navigationInChildEnabled theme={theme} ref={nav} onStateChange={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')}>
-      <Stack.Navigator screenLayout={({ children }) => (
+      <Stack.Navigator screenLayout={({ children, route }) => (
         <View style={{ flex: 1, backgroundColor: c.bg }}>
           <Backdrop />
-          <View style={{ flex: 1 }}>{children}</View>
+          <View style={{ flex: 1 }}>{route.name === 'Tabs' ? children : <KeyboardLift>{children}</KeyboardLift>}</View>
         </View>)} screenOptions={{
+        freezeOnBlur: true,
         headerTransparent: true, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal',
         headerStyle: { backgroundColor: 'rgba(7,6,12,0.72)' }, headerTitleStyle: { color: c.text, fontFamily: font.bold, fontSize: 17 },
         contentStyle: { backgroundColor: 'transparent', paddingTop: headerH }, animation: 'slide_from_right', animationDuration: 260,
@@ -125,6 +130,7 @@ function Shell() {
         <Stack.Screen name="Ajouter" component={AddFood} options={{ title: 'Ajouter un aliment' }} />
         <Stack.Screen name="Analyse" component={Analyse} options={{ title: 'Analyse' }} />
         <Stack.Screen name="Portion" component={QuickPortion} options={{ title: 'Portion' }} />
+        <Stack.Screen name="Produit" component={Produit} options={{ title: 'Analyse du produit' }} />
         <Stack.Screen name="Scan" component={Scan} options={{ title: 'Scanner' }} />
         <Stack.Screen name="Recettes" component={Recettes} options={{ title: 'Recettes' }} />
         <Stack.Screen name="Dictée" component={Dictee} options={{ title: 'Dictée' }} />

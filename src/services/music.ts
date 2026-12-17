@@ -46,7 +46,8 @@ export function useNowPlaying(active = true) {
       try {
         const a = N.hasAccess(); setAccess(a);
         const x = N.nowPlaying() ?? {};
-        setNp(a ? x : { playing: N.isMusicActive() });
+        const n = a ? x : { playing: N.isMusicActive() };
+        setNp((p) => (JSON.stringify(p) === JSON.stringify(n) ? p : n));   // pas de re-rendu si rien n'a changé
       } catch {}
     };
     read();
