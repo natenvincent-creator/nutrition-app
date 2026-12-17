@@ -11,7 +11,7 @@ import { hTap, hWarn } from '../haptics';
 import { c, font } from '../ui';
 
 export { OLOS_SIZE, useOlosAnchor };
-const COACH_ROUTES = ['Sport', 'Séance', 'Cardio', 'SportProgramme', 'SportEditeur', 'SportBiblio', 'SportExercice', 'SportLive', 'SportBilan', 'Carnet', 'SeanceIA'];
+const COACH_ROUTES = ['Sport', 'Séance', 'Cardio', 'SportProgramme', 'SportEditeur', 'SportBiblio', 'SportExercice', 'SportLive', 'SportBilan', 'SportNouvelExo', 'Carnet', 'SeanceIA'];
 const WANDER_ROUTES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
 const BUBBLE_W = 230;
 

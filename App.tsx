@@ -52,6 +52,7 @@ import Biblio from './src/screens/sport/Biblio';
 import Exercice from './src/screens/sport/Exercice';
 import LiveScreen from './src/screens/sport/Live';
 import Bilan from './src/screens/sport/Bilan';
+import NouvelExo from './src/screens/sport/NouvelExo';
 import { LiveTicker } from './src/sport/kit';
 
 const Tab = createBottomTabNavigator();
@@ -135,6 +136,7 @@ function Shell() {
         <Stack.Screen name="SportEditeur" component={Editeur} options={{ title: 'Nouvelle séance' }} />
         <Stack.Screen name="SportBiblio" component={Biblio} options={{ title: 'Exercices' }} />
         <Stack.Screen name="SportExercice" component={Exercice} options={{ title: 'Exercice' }} />
+        <Stack.Screen name="SportNouvelExo" component={NouvelExo} options={{ title: 'Créer un exercice' }} />
         <Stack.Screen name="SportLive" component={LiveScreen} options={{ headerShown: false, animation: 'slide_from_bottom', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />
         <Stack.Screen name="SportBilan" component={Bilan} options={{ title: 'Bilan', headerBackVisible: false, gestureEnabled: false, animation: 'fade' }} />
       </Stack.Navigator>
