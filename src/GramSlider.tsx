@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
@@ -8,18 +8,24 @@ import { T, c } from './ui';
 
 /** Curseur de grammes : pas proportionnel à la portion de départ (200 g -> 10 g, 50 g -> 2 g), retour haptique à chaque cran. */
 export function GramSlider({ value, base, onChange }: { value: number; base: number; onChange: (g: number) => void }) {
-  const step = gramStep(base), max = Math.max(base * 3, 100);
-  const [w, setW] = useState(1);
+  // La plage est figée à l'ouverture : sinon, quand base = valeur courante, le maximum grandit avec le curseur (effet boule de neige).
+  const [ref] = useState(() => base > 0 && isFinite(base) ? base : 100);
+  const step = gramStep(ref), max = Math.max(ref * 3, 100);
+  const wRef = useRef(1), valRef = useRef(value), cb = useRef(onChange);
+  valRef.current = value; cb.current = onChange;
+  const [, setW] = useState(1);
   const set = (x: number) => {
-    const g = Math.max(step, Math.min(max, Math.round(((x / w) * max) / step) * step));
-    if (g !== value) { hTick(); onChange(g); }
+    const w = Math.max(1, wRef.current);
+    const raw = Math.max(0, Math.min(1, x / w));
+    const g = Math.max(step, Math.min(max, Math.round((raw * max) / step) * step));
+    if (g !== valRef.current) { hTick(); cb.current(g); }
   };
   const pan = Gesture.Pan().minDistance(0).onBegin((e) => runOnJS(set)(e.x)).onUpdate((e) => runOnJS(set)(e.x));
-  const pct = Math.min(1, value / max);
+  const pct = Math.max(0, Math.min(1, value / max));
   return (
     <View>
       <GestureDetector gesture={pan}>
-        <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: 34, justifyContent: 'center' }}>
+        <View onLayout={(e) => { wRef.current = e.nativeEvent.layout.width; setW(wRef.current); }} style={{ height: 34, justifyContent: 'center' }}>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.1)' }}>
             <View style={{ width: `${pct * 100}%`, height: 6, borderRadius: 3, backgroundColor: c.accent, shadowColor: c.accent, shadowOpacity: 0.9, shadowRadius: 8 }} />
           </View>

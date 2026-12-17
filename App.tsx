@@ -58,7 +58,7 @@ function useAutoUpdate() {
     (async () => {
       try {
         const r = await Updates.checkForUpdateAsync();
-        if (r.isAvailable) { await Updates.fetchUpdateAsync(); await Updates.reloadAsync(); }
+        if (r.isAvailable) await Updates.fetchUpdateAsync(); // appliquée au prochain lancement : un rechargement en plein milieu relançait l'intro
       } catch { /* hors connexion : on garde la version installée */ }
     })();
   }, []);
