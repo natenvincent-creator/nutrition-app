@@ -45,6 +45,8 @@ import Scan from './src/screens/Scan';
 import Recettes from './src/screens/Recettes';
 import Capture from './src/screens/Capture';
 import Progress from './src/screens/Progress';
+import { CorpsPage, PhotosPage, PoidsPage } from './src/screens/progress/Pages1';
+import { BilanPage, ForcePage, NutritionPage, SommeilPage, SupplPage } from './src/screens/progress/Pages2';
 import ProfileScreen from './src/screens/ProfileScreen';
 import Programme from './src/screens/sport/Programme';
 import Editeur from './src/screens/sport/Editeur';
@@ -131,6 +133,14 @@ function Shell() {
         <Stack.Screen name="Olos" component={OlosChat} options={{ title: 'Olos' }} />
         <Stack.Screen name="Menu" component={MenuResto} options={{ title: 'Menu du restaurant' }} />
         <Stack.Screen name="Cardio" component={Workouts} options={{ title: 'Cardio et sport' }} />
+        <Stack.Screen name="ProgPoids" component={PoidsPage} options={{ title: 'Poids' }} />
+        <Stack.Screen name="ProgCorps" component={CorpsPage} options={{ title: 'Corps' }} />
+        <Stack.Screen name="ProgPhotos" component={PhotosPage} options={{ title: 'Photos' }} />
+        <Stack.Screen name="ProgSommeil" component={SommeilPage} options={{ title: 'Sommeil' }} />
+        <Stack.Screen name="ProgNutrition" component={NutritionPage} options={{ title: 'Nutrition' }} />
+        <Stack.Screen name="ProgForce" component={ForcePage} options={{ title: 'Force' }} />
+        <Stack.Screen name="ProgSuppl" component={SupplPage} options={{ title: 'Compléments' }} />
+        <Stack.Screen name="ProgBilan" component={BilanPage} options={{ title: 'Bilan' }} />
         <Stack.Screen name="SportProgramme" component={Programme} options={{ title: 'Séance' }} />
         <Stack.Screen name="SportEditeur" component={Editeur} options={{ title: 'Nouvelle séance' }} />
         <Stack.Screen name="SportBiblio" component={Biblio} options={{ title: 'Exercices' }} />

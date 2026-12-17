@@ -2,7 +2,7 @@ import React from 'react';
 import Svg, { Path, Circle, G } from 'react-native-svg';
 import { c } from './ui';
 
-export type IconName = 'home' | 'book' | 'camera' | 'dumbbell' | 'chart' | 'user' | 'plus' | 'barcode' | 'search' | 'mic' | 'heart' | 'drop' | 'pill' | 'scale' | 'bolt' | 'check' | 'close' | 'flame' | 'trophy' | 'play' | 'pause' | 'music' | 'lock' | 'settings' | 'bell' | 'copy' | 'trash' | 'book2' | 'clock' | 'list' | 'chevron' | 'back' | 'next' | 'prev' | 'edit' | 'bulb' | 'up' | 'down' | 'run' | 'timer' | 'grid' | 'sparkle' | 'minus' | 'stop';
+export type IconName = 'home' | 'book' | 'camera' | 'dumbbell' | 'chart' | 'user' | 'plus' | 'barcode' | 'search' | 'mic' | 'heart' | 'drop' | 'pill' | 'scale' | 'bolt' | 'check' | 'close' | 'flame' | 'trophy' | 'play' | 'pause' | 'music' | 'lock' | 'settings' | 'bell' | 'copy' | 'trash' | 'book2' | 'clock' | 'list' | 'chevron' | 'back' | 'next' | 'prev' | 'edit' | 'bulb' | 'up' | 'down' | 'run' | 'timer' | 'grid' | 'sparkle' | 'minus' | 'stop' | 'moon' | 'ruler' | 'target' | 'image';
 
 const P: Record<IconName, string[]> = {
   home: ['M3 11l9-8 9 8', 'M5 10v10h14V10', 'M10 20v-6h4v6'],
@@ -49,6 +49,10 @@ const P: Record<IconName, string[]> = {
   sparkle: ['M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', 'M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z'],
   minus: ['M5 12h14'],
   stop: ['M6 6h12v12H6z'],
+  moon: ['M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z'],
+  ruler: ['M3 15L15 3l6 6L9 21z', 'M7 11l2 2M10 8l2 2M13 5l2 2'],
+  target: ['M12 21a9 9 0 100-18 9 9 0 000 18z', 'M12 16a4 4 0 100-8 4 4 0 000 8z', 'M12 12h.01'],
+  image: ['M4 5h16v14H4z', 'M4 16l5-5 4 4 3-3 4 4', 'M9 9h.01'],
 };
 
 /** Icône au trait fin avec lueur violette (trait large translucide sous le trait net). */
