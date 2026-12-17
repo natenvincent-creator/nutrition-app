@@ -5,6 +5,7 @@ import Svg, { Circle as SvgCircle, SvgXml } from 'react-native-svg';
 import { useOrb } from './orb/OrbContext';
 import { useOlosAnchor } from './orb/fluid';
 import { DECOR_SVG } from './decor';
+import { GYM_SVG } from './sport/gymDecor';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { BlurMask, Canvas, Circle, LinearGradient, Rect, vec } from '@shopify/react-native-skia';
 import { c } from './ui';
@@ -46,7 +47,7 @@ export function Decor({ route }: { route?: string }) {
   }, [energy]);
   const st = useAnimatedStyle(() => ({ opacity: lit.value }));
   const sport = ['Sport', 'Séance', 'SeanceIA', 'Carnet', 'Cardio'].includes(route ?? '');
-  const xml = useMemo(() => DECOR_SVG, []);
+  const xml = useMemo(() => (sport ? GYM_SVG : DECOR_SVG), [sport]);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, st]}>
