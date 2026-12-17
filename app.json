@@ -46,6 +46,16 @@
     ],
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "owner": "nathan.vincent",
+    "extra": {
+      "eas": {
+        "projectId": "0eee70af-b3c9-44c2-95a7-dbe3f3cb4178"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/0eee70af-b3c9-44c2-95a7-dbe3f3cb4178",
+      "fallbackToCacheTimeout": 0
     }
   }
 }
