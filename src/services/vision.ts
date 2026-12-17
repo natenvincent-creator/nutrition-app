@@ -1,7 +1,6 @@
 import { DetectedItem, Food } from '../types';
 import { AUTO_ADD_CONFIDENCE, matchFood } from '../lib/nutrition';
-import { FOODS } from '../data/foods';
-import { ciqualFoods } from '../data/ciqual';
+import { allFoods, loadFoodCache, rememberFoods, searchFoods } from '../lib/foodSearch';
 import { searchOff } from './openFoodFacts';
 import { getApiKey } from './secrets';
 
@@ -40,11 +39,10 @@ export async function detectItems(base64: string): Promise<{ name: string; grams
 
 /** Résout un nom d'aliment dans la base locale (Ciqual) puis Open Food Facts. null = introuvable -> validation manuelle. */
 export async function resolveFood(name: string): Promise<Food | null> {
-  const local = matchFood(name, FOODS);
-  if (local) return local;
-  const cq = matchFood(name, ciqualFoods());
-  if (cq) return cq;
-  try { return matchFood(name, await searchOff(name, 6)) ?? null; } catch { return null; }
+  await loadFoodCache();
+  const found = searchFoods(name, 1)[0] ?? matchFood(name, allFoods());
+  if (found) return found;
+  try { const off = await searchOff(name, 8); rememberFoods(off); return matchFood(name, off) ?? null; } catch { return null; }
 }
 
 export async function analyzePhoto(base64: string): Promise<PhotoAnalysis> {
