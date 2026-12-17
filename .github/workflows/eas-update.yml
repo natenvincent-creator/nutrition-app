@@ -15,7 +15,7 @@ jobs:
     steps:
       - name: Jeton Expo présent ?
         if: env.EXPO_TOKEN == ''
-        run: echo "::warning::Secret EXPO_TOKEN absent : mise à jour ignorée."
+        run: echo "Secret EXPO_TOKEN absent, mise à jour ignorée."
       - uses: actions/checkout@v4
         if: env.EXPO_TOKEN != ''
       - uses: actions/setup-node@v4
