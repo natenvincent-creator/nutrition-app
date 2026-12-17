@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { KScroll as ScrollView } from '../keyboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useStore } from '../store';
 import { hTap } from '../haptics';

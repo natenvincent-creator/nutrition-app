@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { KScroll as ScrollView } from '../../keyboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useStore } from '../../store';
 import { c, font, s } from '../../ui';

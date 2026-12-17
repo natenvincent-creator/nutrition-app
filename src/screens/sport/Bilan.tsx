@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { KScroll as ScrollView } from '../../keyboard';
 import { uid, useStore } from '../../store';
 import { Icon } from '../../icons';
 import { c, font, s } from '../../ui';
