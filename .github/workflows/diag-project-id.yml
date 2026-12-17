@@ -18,6 +18,7 @@ jobs:
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
       - run: eas whoami
       - run: eas init --force --non-interactive
       - run: git diff app.json
