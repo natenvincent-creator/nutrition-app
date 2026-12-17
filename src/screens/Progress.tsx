@@ -6,8 +6,9 @@ import { Card, c, font, s } from '../ui';
 import { Ring } from '../Ring';
 import { Icon } from '../icons';
 import { BigBtn, Pill, SectionHead, Stepper } from '../sport/kit';
-import { BmiBar, HubTile, Kicker, Title, k } from '../progress/kit';
+import { Area, BmiBar, HubTile, Kicker, Title, k } from '../progress/kit';
 import { TRACK_TEXT, bmi, bmiZone, dur, fnum, frDate, goalInfo, prevEnd, scoreLook, sleepHours, weekScore, weekStats } from '../lib/suivi';
+import { weightTrend } from '../lib/progress';
 import { compositions } from '../lib/bodyfat';
 import { strengthRecords } from '../lib/suivi';
 import { hSuccess } from '../haptics';
@@ -81,6 +82,11 @@ export default function Progress({ navigation }: any) {
         <HubTile icon="pill" title="Compléments" value={supplements.length ? `${nSupp}/${supplements.length} pris` : 'Aucun'} sub="Rappels et suivi du jour" color={c.mint} onPress={go('ProgSuppl')} />
         <HubTile icon="settings" title="Réglages suivi" value="Eau, rappels" sub="Notifications, sons" color={c.mute} onPress={go('ProgBilan')} />
       </View>
+
+      <Card pad={16}>
+        <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Courbe de poids</Text>
+        <Area pts={weightTrend(weighIns).series.slice(-30).map((p) => ({ label: frDate(p.date), v: p.t }))} width={width - 64} height={170} target={g.targetKg} unit=" kg" id="hub" />
+      </Card>
 
       <Card pad={16}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
