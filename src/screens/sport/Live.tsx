@@ -5,6 +5,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { useKeepAwake } from 'expo-keep-awake';
+import { SvgXml } from 'react-native-svg';
+import { GYM_SVG } from '../../sport/gymDecor';
 import { useStore } from '../../store';
 import { hSuccess, hTap } from '../../haptics';
 import { Icon } from '../../icons';
@@ -94,6 +96,7 @@ export default function Live({ navigation }: any) {
   return (
     <View style={{ flex: 1, paddingTop: ins.top + 6 }}>
       <KeepAwake />
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.35 }]}><SvgXml xml={GYM_SVG} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" /></View>
       <LinearGradient pointerEvents="none" colors={[`${col}22`, 'transparent']} style={[StyleSheet.absoluteFill, { height: 340 }]} />
       {/* En-tête : réduire (la séance continue), titre + chrono, terminer */}
       <View style={st.top}>

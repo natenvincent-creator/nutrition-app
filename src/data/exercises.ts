@@ -26,6 +26,13 @@ export const LIFTS: Lift[] = [
   L('curl-bar', 'Curl barre', 'Biceps'), L('curl-db', 'Curl haltères', 'Biceps'), L('hammer', 'Curl marteau', 'Biceps'), L('preacher', 'Curl pupitre', 'Biceps'),
   L('tri-ext', 'Extension triceps poulie', 'Triceps'), L('skull', 'Barre au front', 'Triceps'), L('close-bench', 'Développé couché prise serrée', 'Triceps'), L('tri-over', 'Extension nuque haltère', 'Triceps'),
   L('squat', 'Squat', 'Jambes'), L('leg-press', 'Presse à cuisses', 'Jambes'), L('rdl', 'Soulevé de terre roumain', 'Jambes'), L('lunge', 'Fentes', 'Jambes'), L('leg-ext', 'Leg extension', 'Jambes'), L('leg-curl', 'Leg curl', 'Jambes'), L('calf', 'Mollets debout', 'Jambes'), L('hip-thrust', 'Hip thrust', 'Jambes'), L('bulgarian', 'Squat bulgare', 'Jambes'),
+  L('db-bench', 'Développé couché haltères', 'Pectoraux'), L('decline', 'Développé décliné', 'Pectoraux'), L('cable-cross', 'Écarté poulie vis-à-vis', 'Pectoraux'), L('chest-press', 'Presse pectorale machine', 'Pectoraux'),
+  L('chinup', 'Tractions supination', 'Dos'), L('tbar', 'Rowing T-bar', 'Dos'), L('pullover', 'Pull-over poulie', 'Dos'), L('hyperext', 'Extensions lombaires', 'Dos'), L('seal-row', 'Rowing machine', 'Dos'),
+  L('arnold', 'Développé Arnold', 'Épaules'), L('front-raise', 'Élévations frontales', 'Épaules'), L('rear-fly', 'Oiseau (arrière d\'épaules)', 'Épaules'), L('upright-row', 'Rowing menton', 'Épaules'), L('cable-lat', 'Élévation latérale poulie', 'Épaules'),
+  L('cable-curl', 'Curl poulie', 'Biceps'), L('incline-curl', 'Curl incliné haltères', 'Biceps'), L('conc-curl', 'Curl concentré', 'Biceps'),
+  L('kickback', 'Kickback triceps', 'Triceps'), L('bench-dips', 'Dips sur banc', 'Triceps'), L('rope-ext', 'Extension triceps corde', 'Triceps'),
+  L('front-squat', 'Squat avant', 'Jambes'), L('goblet', 'Goblet squat', 'Jambes'), L('hack', 'Hack squat', 'Jambes'), L('sumo-dl', 'Soulevé de terre sumo', 'Jambes'), L('step-up', 'Montées sur banc', 'Jambes'), L('adductor', 'Adducteurs machine', 'Jambes'), L('abductor', 'Abducteurs machine', 'Jambes'), L('seated-calf', 'Mollets assis', 'Jambes'),
+  L('russian', 'Rotations russes', 'Abdos'), L('cable-crunch', 'Crunch poulie', 'Abdos'), L('side-plank', 'Gainage latéral', 'Abdos'), L('mountain', 'Mountain climbers', 'Abdos'),
   L('crunch', 'Crunch', 'Abdos'), L('plank', 'Gainage', 'Abdos'), L('leg-raise', 'Relevé de jambes', 'Abdos'), L('ab-wheel', 'Roue abdominale', 'Abdos'),
 ];
 export const GROUPS: Group[] = ['Pectoraux', 'Dos', 'Épaules', 'Biceps', 'Triceps', 'Jambes', 'Abdos'];

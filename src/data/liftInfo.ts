@@ -249,6 +249,38 @@ export const LIFT_INFO: Record<string, LiftInfo> = {
     'Avance seulement tant que tu tiens le gainage.',
     'Reviens en contractant les abdos, pas en tirant avec les bras.',
   ]),
+  'db-bench': I('bench', 'Pectoraux, triceps', 'Haltères + banc', 120, ['Haltères au-dessus de la poitrine, poignets droits.', 'Descends jusqu\'à l\'étirement des pectoraux, coudes à 45°.', 'Pousse en rapprochant légèrement les haltères.', 'Omoplates serrées contre le banc.']),
+  decline: I('bench', 'Bas des pectoraux, triceps', 'Barre + banc décliné', 120, ['Jambes bien calées sous les boudins.', 'Descends la barre sur le bas des pectoraux.', 'Coudes à 45°, trajectoire contrôlée.', 'Toujours avec un pareur si la charge est lourde.']),
+  'cable-cross': I('fly', 'Pectoraux', 'Poulies', 60, ['Un pied en avant, buste légèrement penché.', 'Bras presque tendus, ramène les mains devant le bas de la poitrine.', 'Serre une seconde, mains qui se croisent à peine.', 'Retour lent jusqu\'à l\'étirement.']),
+  'chest-press': I('bench', 'Pectoraux, triceps', 'Machine', 90, ['Poignées à hauteur du milieu de la poitrine.', 'Dos collé au dossier, omoplates serrées.', 'Ne verrouille pas les coudes en fin de poussée.', 'Retour lent sans laisser toucher les charges.']),
+  chinup: I('pullup', 'Biceps, grand dorsal', 'Barre fixe', 120, ['Paumes vers toi, mains largeur d\'épaules.', 'Tire la poitrine vers la barre.', 'Descente complète et contrôlée.', 'Pas d\'élan avec les jambes.']),
+  tbar: I('row', 'Dos (épaisseur)', 'Barre T', 120, ['Dos plat, poitrine sortie.', 'Tire vers le bas du ventre en serrant les omoplates.', 'Genoux fléchis, buste fixe.', 'Prise serrée pour le milieu du dos.']),
+  pullover: I('latpull', 'Grand dorsal', 'Poulie haute', 60, ['Bras presque tendus, léger penché en avant.', 'Ramène la barre vers les cuisses en arc de cercle.', 'Sens l\'étirement en haut.', 'Charge modérée, mouvement fluide.']),
+  hyperext: I('deadlift', 'Lombaires, fessiers', 'Banc à lombaires', 60, ['Bassin calé, buste qui descend dos plat.', 'Remonte jusqu\'à l\'alignement, pas au-delà.', 'Serre les fessiers en haut.', 'Ajoute un disque contre la poitrine quand c\'est facile.']),
+  'seal-row': I('cablerow', 'Dos', 'Machine', 90, ['Poitrine contre l\'appui.', 'Tire les coudes vers l\'arrière.', 'Serre les omoplates une seconde.', 'Étire bien au retour.']),
+  arnold: I('ohp', 'Épaules (avant et moyen)', 'Haltères', 90, ['Départ paumes vers toi devant le visage.', 'Tourne les poignets en poussant vers le haut.', 'Paumes vers l\'avant en haut.', 'Descente lente avec la rotation inverse.']),
+  'front-raise': I('lateral', 'Épaules avant', 'Haltères ou disque', 60, ['Monte devant toi jusqu\'à hauteur des yeux.', 'Bras presque tendus.', 'Pas de balancement du buste.', 'Charge légère, contrôle total.']),
+  'rear-fly': I('facepull', 'Arrière d\'épaules', 'Haltères', 60, ['Buste penché, dos plat.', 'Écarte les bras sur les côtés, coudes légèrement fléchis.', 'Pense à écarter, pas à serrer les omoplates.', 'Charge légère, beaucoup de reps.']),
+  'upright-row': I('shrug', 'Épaules, trapèzes', 'Barre ou haltères', 60, ['Prise largeur d\'épaules ou plus large.', 'Monte les coudes jusqu\'à hauteur d\'épaules, pas plus.', 'Barre proche du corps.', 'Arrête si ça pince dans l\'épaule.']),
+  'cable-lat': I('lateral', 'Épaules (moyen)', 'Poulie basse', 60, ['Poulie basse, câble devant ou derrière toi.', 'Monte jusqu\'à hauteur d\'épaule.', 'Tension constante : excellent en fin de séance.', 'Descente lente.']),
+  'cable-curl': I('curl', 'Biceps', 'Poulie basse', 60, ['Coudes fixes le long du corps.', 'Tension constante du début à la fin.', 'Serre en haut une seconde.', 'Recule d\'un pas pour garder le câble tendu en bas.']),
+  'incline-curl': I('curl', 'Biceps (longue portion)', 'Haltères + banc incliné', 60, ['Banc à 45°, bras qui pendent derrière le buste.', 'Monte sans avancer les coudes.', 'Étirement complet en bas.', 'Charge plus légère qu\'au curl debout.']),
+  'conc-curl': I('curl', 'Biceps', 'Haltère', 60, ['Coude calé contre l\'intérieur de la cuisse.', 'Monte en tournant le poignet.', 'Pic de contraction une seconde.', 'Descente lente.']),
+  kickback: I('triext', 'Triceps', 'Haltère', 60, ['Buste penché, bras collé au corps à l\'horizontale.', 'Seul l\'avant-bras bouge.', 'Tends complètement et serre.', 'Charge légère.']),
+  'bench-dips': I('dips', 'Triceps', 'Banc', 60, ['Mains au bord du banc, doigts vers l\'avant.', 'Descends jusqu\'à 90° aux coudes.', 'Dos proche du banc.', 'Pieds surélevés pour corser.']),
+  'rope-ext': I('triext', 'Triceps', 'Poulie + corde', 60, ['Coudes collés au corps.', 'Écarte la corde en bas.', 'Serre une seconde bras tendus.', 'Remonte jusqu\'à 90°.']),
+  'front-squat': I('squat', 'Quadriceps', 'Barre', 150, ['Barre sur l\'avant des épaules, coudes hauts.', 'Buste très droit.', 'Descends entre les talons.', 'Gainage maximal.']),
+  goblet: I('squat', 'Quadriceps, fessiers', 'Haltère ou kettlebell', 90, ['Haltère contre la poitrine.', 'Coudes entre les genoux en bas.', 'Buste droit, talons au sol.', 'Parfait pour apprendre le squat.']),
+  hack: I('legpress', 'Quadriceps', 'Machine', 120, ['Dos et épaules bien calés.', 'Pieds au milieu du plateau.', 'Descends profond, genoux dans l\'axe.', 'Ne verrouille pas en haut.']),
+  'sumo-dl': I('deadlift', 'Fessiers, adducteurs, dos', 'Barre', 180, ['Pieds larges, pointes ouvertes.', 'Mains entre les jambes, bras tendus.', 'Écarte les genoux en poussant le sol.', 'Dos neutre, barre collée.']),
+  'step-up': I('lunge', 'Quadriceps, fessiers', 'Banc + haltères', 90, ['Pied entier sur le banc.', 'Monte en poussant sur la jambe du haut, pas sur celle du bas.', 'Redescends lentement.', 'Banc à hauteur de genou.']),
+  adductor: I('legext', 'Adducteurs', 'Machine', 60, ['Dos collé au dossier.', 'Serre les jambes, pause une seconde.', 'Retour lent.', 'Amplitude confortable.']),
+  abductor: I('legext', 'Moyen fessier', 'Machine', 60, ['Buste légèrement penché pour plus de fessiers.', 'Écarte, pause, reviens lentement.', 'Pas d\'à-coups.', 'Séries longues.']),
+  'seated-calf': I('calf', 'Mollets (soléaire)', 'Machine', 60, ['Genoux sous les boudins.', 'Amplitude complète.', 'Pause en bas et en haut.', '15 à 20 reps.']),
+  russian: I('crunch', 'Obliques', 'Disque ou rien', 45, ['Buste incliné en arrière, dos droit.', 'Tourne les épaules, pas seulement les bras.', 'Pieds au sol pour commencer.', 'Souffle à chaque rotation.']),
+  'cable-crunch': I('crunch', 'Abdominaux', 'Poulie haute + corde', 60, ['À genoux, corde près de la tête.', 'Enroule le buste vers les genoux.', 'Les hanches ne bougent pas.', 'Contracte fort en bas.']),
+  'side-plank': I('plank', 'Obliques, gainage', 'Tapis', 45, ['Coude sous l\'épaule.', 'Corps aligné, hanches hautes.', 'Respire normalement.', 'Même temps de chaque côté.']),
+  mountain: I('plank', 'Abdos, cardio', 'Poids du corps', 45, ['Position de pompe, mains sous les épaules.', 'Ramène les genoux vers la poitrine en alternance.', 'Hanches basses et stables.', 'Rythme soutenu mais propre.']),
 };
 
 export const info = (id: string): LiftInfo => LIFT_INFO[id] ?? I('bench', '', '', 90, ['Mouvement contrôlé, amplitude complète.', 'Garde une marge d\'une ou deux répétitions sur les premières séries.']);
@@ -260,3 +292,37 @@ export const GROUP_LOOK: Record<Group, { pose: Pose; color: string }> = {
   Pectoraux: { pose: 'bench', color: '#A78BFA' }, Dos: { pose: 'pullup', color: '#22D3EE' }, 'Épaules': { pose: 'ohp', color: '#FBBF24' },
   Biceps: { pose: 'curl', color: '#F472B6' }, Triceps: { pose: 'triext', color: '#FB7185' }, Jambes: { pose: 'squat', color: '#34D399' }, Abdos: { pose: 'plank', color: '#818CF8' },
 };
+
+// ───── Exercices créés par l'utilisateur (complétés par Olos), gardés sur le téléphone ─────
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSyncExternalStore } from 'react';
+import { GROUPS } from './exercises';
+export const POSES: Pose[] = ['bench', 'incline', 'dips', 'fly', 'pushup', 'deadlift', 'pullup', 'row', 'latpull', 'cablerow', 'ohp', 'lateral', 'facepull', 'shrug', 'curl', 'triext', 'skull', 'overhead', 'squat', 'legpress', 'lunge', 'legext', 'legcurl', 'calf', 'hipthrust', 'crunch', 'plank', 'legraise', 'abwheel'];
+export interface CustomLift { id: string; name: string; group: Group; info: LiftInfo }
+let custom: CustomLift[] = [];
+let ver = 0;
+const subs = new Set<() => void>();
+const apply = (c: CustomLift) => {
+  if (!LIFTS.some((l) => l.id === c.id)) LIFTS.push({ id: c.id, name: c.name, group: c.group });
+  LIFT_INFO[c.id] = c.info;
+};
+AsyncStorage.getItem('custom-lifts').then((s) => { if (s) { custom = JSON.parse(s); custom.forEach(apply); ver++; subs.forEach((f) => f()); } }).catch(() => {});
+export const useCustomLifts = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => ver);
+export const isCustom = (id: string) => id.startsWith('perso-');
+export function addCustomLift(c: Omit<CustomLift, 'id'>): string {
+  const id = 'perso-' + Date.now().toString(36);
+  const x = { ...c, id }; custom = [...custom, x]; apply(x); ver++;
+  AsyncStorage.setItem('custom-lifts', JSON.stringify(custom)).catch(() => {});
+  subs.forEach((f) => f());
+  return id;
+}
+/** Valeurs sûres si l'IA répond mal ou si aucune clé API n'est configurée. */
+export function sanitizeCustom(raw: any, name: string, fallbackGroup: Group): Omit<CustomLift, 'id'> {
+  const group: Group = GROUPS.includes(raw?.group) ? raw.group : fallbackGroup;
+  const pose: Pose = POSES.includes(raw?.pose) ? raw.pose : GROUP_LOOK[group].pose;
+  const tips = Array.isArray(raw?.tips) ? raw.tips.filter((t: any) => typeof t === 'string' && t.trim()).slice(0, 5) : [];
+  return {
+    name: (typeof raw?.name === 'string' && raw.name.trim()) || name, group,
+    info: { pose, muscles: String(raw?.muscles ?? group), gear: String(raw?.gear ?? 'Libre'), rest: Math.max(30, Math.min(300, Number(raw?.rest) || 90)), tips: tips.length ? tips : ['Mouvement contrôlé, amplitude complète.', 'Garde une marge d\'une ou deux répétitions sur les premières séries.'] },
+  };
+}
