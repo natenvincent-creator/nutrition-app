@@ -1,0 +1,128 @@
+import React, { useEffect, useRef } from 'react';
+import { Pressable, StyleSheet, Text, Vibration, View, ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon, IconName } from '../icons';
+import { c, font } from '../ui';
+import { hSuccess, hTap, hTick } from '../haptics';
+import { Figure } from './Figure';
+import { GROUP_LOOK, info, liftGroup } from '../data/liftInfo';
+import { live, useLive } from './live';
+import { play } from '../orb/sounds';
+import { cancel, inSeconds } from '../services/notify';
+import { useOrb } from '../orb/OrbContext';
+
+export const groupColor = (id: string) => { const g = liftGroup(id); return g ? GROUP_LOOK[g].color : c.accentSoft; };
+
+/** Vignette d'exercice : illustration au trait fin dans un médaillon de verre teinté par le groupe musculaire. */
+export function Thumb({ id, size = 56, pose, color }: { id?: string; size?: number; pose?: any; color?: string }) {
+  const col = color ?? (id ? groupColor(id) : c.accentSoft);
+  return (
+    <View style={[k.thumb, { width: size, height: size, borderRadius: size * 0.3, borderColor: `${col}40` }]}>
+      <LinearGradient colors={[`${col}26`, 'rgba(255,255,255,0.02)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <Figure pose={pose ?? (id ? info(id).pose : 'bench')} size={size * 0.92} accent={col} />
+    </View>);
+}
+
+/** Bouton rond à icône (trait fin). */
+export const IconBtn = ({ name, onPress, size = 40, color = c.text, tint, label }: { name: IconName; onPress: () => void; size?: number; color?: string; tint?: string; label?: string }) => (
+  <Pressable accessibilityLabel={label} hitSlop={8} onPress={() => { hTap(); onPress(); }} style={({ pressed }) => [k.iconBtn, { width: size, height: size, borderRadius: size / 2, opacity: pressed ? 0.6 : 1 }, tint ? { backgroundColor: `${tint}22`, borderColor: `${tint}66` } : null]}>
+    <Icon name={name} size={size * 0.5} color={color} />
+  </Pressable>);
+
+/** Réglage +/- avec valeur centrale (charge, reps, séries, repos). */
+export function Stepper({ label, value, onChange, step = 1, min = 0, max = 999, format, big }: { label?: string; value: number; onChange: (v: number) => void; step?: number; min?: number; max?: number; format?: (v: number) => string; big?: boolean }) {
+  const set = (v: number) => { hTick(); onChange(Math.max(min, Math.min(max, Math.round(v * 100) / 100))); };
+  const b = big ? 46 : 34;
+  return (
+    <View style={{ alignItems: 'center', flex: 1 }}>
+      {label ? <Text style={k.stepLabel}>{label}</Text> : null}
+      <View style={[k.stepper, big && { paddingVertical: 6 }]}>
+        <Pressable hitSlop={6} onPress={() => set(value - step)} style={[k.stepBtn, { width: b, height: b, borderRadius: b / 2 }]}><Icon name="minus" size={b * 0.45} color={c.text} /></Pressable>
+        <Text style={[k.stepVal, big && { fontSize: 26 }]} numberOfLines={1}>{format ? format(value) : value}</Text>
+        <Pressable hitSlop={6} onPress={() => set(value + step)} style={[k.stepBtn, { width: b, height: b, borderRadius: b / 2 }]}><Icon name="plus" size={b * 0.45} color={c.text} /></Pressable>
+      </View>
+    </View>);
+}
+
+export const SectionHead = ({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) => (
+  <View style={k.sectionHead}>
+    <Text style={k.sectionTitle}>{title}</Text>
+    {action ? <Pressable hitSlop={8} onPress={() => { hTap(); onAction?.(); }}><Text style={k.sectionAction}>{action}</Text></Pressable> : null}
+  </View>);
+
+export const Pill = ({ text, color = c.accentSoft, style }: { text: string; color?: string; style?: ViewStyle }) => (
+  <View style={[k.pill, { borderColor: `${color}55`, backgroundColor: `${color}14` }, style]}><Text style={[k.pillText, { color }]}>{text}</Text></View>);
+
+/** Grand bouton principal en dégradé (actions de la séance). */
+export const BigBtn = ({ title, icon, onPress, color = c.accent, ghost, style }: { title: string; icon?: IconName; onPress: () => void; color?: string; ghost?: boolean; style?: ViewStyle }) => (
+  <Pressable onPress={() => { hTap(); onPress(); }} style={({ pressed }) => [k.big, ghost && { backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: c.border, shadowOpacity: 0 }, { shadowColor: color, transform: [{ scale: pressed ? 0.97 : 1 }] }, style]}>
+    {!ghost && <LinearGradient colors={color === c.accent ? ['#A27BFF', '#7C3AED', '#5B21B6'] : [color, `${color}CC`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
+    {!ghost && <LinearGradient colors={['rgba(255,255,255,0.25)', 'rgba(255,255,255,0)']} style={[StyleSheet.absoluteFill, { bottom: '55%' }]} />}
+    {icon ? <Icon name={icon} size={20} color="#fff" stroke={2} /> : null}
+    <Text style={k.bigText}>{title}</Text>
+  </Pressable>);
+
+// ───── Minuteur de repos ─────
+let notifId: string | null = null;
+export function startRest(sec: number, exerciseId?: string) {
+  cancel(notifId); notifId = null;
+  inSeconds('Repos terminé', 'Série suivante, on y retourne.', sec).then((id) => (notifId = id));
+  live.set((l) => ({ ...l, restEnd: Date.now() + sec * 1000, restTotal: sec, restFor: exerciseId }));
+}
+export function adjustRest(d: number) {
+  const l = live.get(); if (!l?.restEnd) return;
+  const end = Math.max(Date.now() + 1000, l.restEnd + d * 1000);
+  cancel(notifId); inSeconds('Repos terminé', 'Série suivante, on y retourne.', (end - Date.now()) / 1000).then((id) => (notifId = id));
+  live.set((x) => ({ ...x, restEnd: end, restTotal: Math.max(1, x.restTotal + d) }));
+}
+export function stopRest() { cancel(notifId); notifId = null; live.set((l) => ({ ...l, restEnd: null })); }
+
+/**
+ * Veille globale (montée une fois dans l'app) : décompte sonore sur les 3 dernières secondes,
+ * puis alarme cristalline + vibration + message d'Olos, quelle que soit la page ouverte.
+ */
+export function LiveTicker() {
+  const l = useLive();
+  const { say } = useOrb();
+  const beeped = useRef(0);
+  useEffect(() => {
+    if (!l?.restEnd) return;
+    const end = l.restEnd;
+    const t = setInterval(() => {
+      const left = Math.ceil((end - Date.now()) / 1000);
+      if (left <= 3 && left > 0 && beeped.current !== left) { beeped.current = left; play('tap', true); hTick(); }
+      if (left <= 0) {
+        clearInterval(t); beeped.current = 0;
+        play('alarm', true); hSuccess(); Vibration.vibrate([0, 350, 180, 350]);
+        cancel(notifId); notifId = null;
+        say('Repos terminé. Série suivante.', 'ok');
+        live.set((x) => (x.restEnd === end ? { ...x, restEnd: null } : x));
+      }
+    }, 250);
+    return () => clearInterval(t);
+  }, [l?.restEnd]);
+  return null;
+}
+
+export const k = StyleSheet.create({
+  thumb: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, backgroundColor: 'rgba(255,255,255,0.03)' },
+  iconBtn: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: c.border },
+  stepLabel: { color: c.mute, fontFamily: font.semi, fontSize: 10.5, letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 6 },
+  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch', backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 999, borderWidth: 1, borderColor: c.border, padding: 3 },
+  stepBtn: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)' },
+  stepVal: { color: c.text, fontFamily: font.bold, fontSize: 17, letterSpacing: -0.3, flexShrink: 1, textAlign: 'center', paddingHorizontal: 4 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, marginBottom: 10 },
+  sectionTitle: { color: c.text, fontFamily: font.bold, fontSize: 17, letterSpacing: -0.3 },
+  sectionAction: { color: c.accentSoft, fontFamily: font.semi, fontSize: 13.5 },
+  pill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, borderWidth: 1, marginRight: 6, marginBottom: 6 },
+  pillText: { fontFamily: font.semi, fontSize: 11.5 },
+  big: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 18, paddingVertical: 17, overflow: 'hidden', shadowOpacity: 0.55, shadowRadius: 16, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  bigText: { color: '#fff', fontFamily: font.bold, fontSize: 16, letterSpacing: 0.1 },
+});
+
+/** Barre d'action en bas de page, à droite d'Olos (qui reste chez lui en bas à gauche). */
+export function useFooter() {
+  const ins = useSafeAreaInsets();
+  return { position: 'absolute' as const, left: 96, right: 16, bottom: Math.max(ins.bottom, 10) + 14 };
+}

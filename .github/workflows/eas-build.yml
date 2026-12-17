@@ -19,4 +19,9 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
-      - run: eas build --profile preview --platform android --non-interactive --no-wait
+      - run: eas build --profile preview --platform android --non-interactive --wait --json > build.json || (cat build.json; exit 1)
+      - name: Lien de la nouvelle app
+        run: |
+          URL=$(node -e "const b=require('./build.json');console.log((Array.isArray(b)?b[0]:b).artifacts.buildUrl)")
+          echo "APK: $URL"
+          echo "### Nouvelle app Android : $URL" >> $GITHUB_STEP_SUMMARY
