@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { KScroll as ScrollView } from '../keyboard';
 import { MICROS, sum, sumMicros, today } from '../lib/nutrition';
 import { useDay } from '../lib/day';
 import { coachTip } from '../services/coach';

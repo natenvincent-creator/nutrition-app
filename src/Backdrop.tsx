@@ -5,6 +5,7 @@ import Svg, { Circle as SvgCircle, SvgXml } from 'react-native-svg';
 import { useOrb } from './orb/OrbContext';
 import { useOlosAnchor } from './orb/fluid';
 import { DECOR_SVG } from './decor';
+import { GYM_SVG } from './sport/gymDecor';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { BlurMask, Canvas, Circle, LinearGradient, Rect, vec } from '@shopify/react-native-skia';
 import { c } from './ui';
@@ -33,6 +34,9 @@ export function Backdrop({ intensity = 1 }: { intensity?: number }) {
  * et s'éclaire un instant quand Olos envoie sa lumière (changement d'écran), puis retombe doucement.
  * En mode sport, des anneaux de confinement ambrés entourent Olos (le réacteur).
  */
+/** Le grand dessin (lourd à analyser) : n'est refait que si sa taille change. */
+const DecorSvg = React.memo(({ xml, W, H }: { xml: string; W: number; H: number }) => <SvgXml xml={xml} width={W} height={H} preserveAspectRatio="xMidYMid slice" />);
+
 export function Decor({ route }: { route?: string }) {
   const { width: W, height: H } = useWindowDimensions();
   const orb = useOrb() as ReturnType<typeof useOrb> | null;
@@ -46,11 +50,11 @@ export function Decor({ route }: { route?: string }) {
   }, [energy]);
   const st = useAnimatedStyle(() => ({ opacity: lit.value }));
   const sport = ['Sport', 'Séance', 'SeanceIA', 'Carnet', 'Cardio'].includes(route ?? '');
-  const xml = useMemo(() => DECOR_SVG, []);
+  const xml = useMemo(() => (sport ? GYM_SVG : DECOR_SVG), [sport]);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, st]}>
-        <SvgXml xml={xml} width={W} height={H} preserveAspectRatio="xMidYMid slice" />
+        <DecorSvg xml={xml} W={W} H={H} />
       </Animated.View>
       {sport && (
         <Svg width={W} height={H} style={StyleSheet.absoluteFill}>

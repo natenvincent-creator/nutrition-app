@@ -40,3 +40,14 @@ Choisis les 3 plats de la carte qui collent le mieux, en français. Estime les m
   ], 1000);
   return { picks: (j.picks ?? []).slice(0, 3), tip: j.tip ?? '' };
 }
+
+/** Exercice décrit en quelques mots -> fiche complète (groupe, posture d'illustration, muscles, matériel, repos, astuces). */
+export async function imagineExercise(name: string, description: string): Promise<any> {
+  const { GROUPS } = await import('../data/exercises');
+  const { POSES } = await import('../data/liftInfo');
+  return claudeJson([{ type: 'text', text: `Tu complètes la fiche d'un exercice de musculation créé par un utilisateur.
+Nom donné : « ${name} ». Description : « ${description || 'aucune'} ».
+Choisis le groupe principal parmi : ${GROUPS.join(', ')}.
+Choisis la posture d'illustration la plus proche parmi ces identifiants : ${POSES.join(', ')} (bench=allongé poussée, incline=banc incliné, dips, fly=écarté, pushup=pompe, deadlift=charnière hanche, pullup=traction, row=rowing penché, latpull=tirage haut assis, cablerow=tirage horizontal assis, ohp=poussée au-dessus de la tête, lateral=élévation latérale de face, facepull, shrug=haussement de face, curl, triext=extension triceps poulie, skull=barre au front, overhead=extension nuque, squat, legpress, lunge=fente, legext, legcurl, calf, hipthrust, crunch, plank=gainage, legraise=relevé de jambes suspendu, abwheel).
+Réponds UNIQUEMENT par un JSON : {"name":"nom propre et court en français","group":"...","pose":"...","muscles":"muscles travaillés","gear":"matériel","rest":secondes de repos conseillées,"tips":["4 astuces d'exécution courtes, concrètes, tutoiement"]}` }], 600);
+}

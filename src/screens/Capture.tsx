@@ -1,40 +1,102 @@
-import React from 'react';
-import { Alert, ScrollView } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
-import { Btn, Card, H, T, s } from '../ui';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Icon, IconName } from '../icons';
+import { startDictation, stopDictation } from '../services/voice';
+import { hMed, hTap } from '../haptics';
+import { Btn, Card, H, Input, T, c, font, s } from '../ui';
 
-/** Bouton central : ouvre directement l'appareil photo. Les autres saisies sont juste en dessous. */
+type Mode = 'plat' | 'produit' | 'decrire';
+const MODES: { id: Mode; label: string; icon: IconName }[] = [{ id: 'plat', label: 'Plat', icon: 'camera' }, { id: 'produit', label: 'Produit', icon: 'barcode' }, { id: 'decrire', label: 'Décrire', icon: 'edit' }];
+const HINT: Record<Mode, string> = { plat: 'Cadre ton assiette : calories et macros estimées', produit: 'Place le code-barres dans le cadre, ou photographie le produit', decrire: '' };
+
+/** Coin de visée lumineux. */
+const Corner = ({ pos }: { pos: 'tl' | 'tr' | 'bl' | 'br' }) => (
+  <View style={{ position: 'absolute', width: 34, height: 34, borderColor: c.accentSoft, [pos[0] === 't' ? 'top' : 'bottom']: 18, [pos[1] === 'l' ? 'left' : 'right']: 18,
+    [pos[0] === 't' ? 'borderTopWidth' : 'borderBottomWidth']: 3, [pos[1] === 'l' ? 'borderLeftWidth' : 'borderRightWidth']: 3,
+    [`border${pos[0] === 't' ? 'Top' : 'Bottom'}${pos[1] === 'l' ? 'Left' : 'Right'}Radius`]: 14, shadowColor: c.accent, shadowOpacity: 1, shadowRadius: 8 } as any} />);
+
+/** Onglet central : caméra intégrée à 3 modes — Plat (estimation), Produit (analyse façon Yuka), Décrire (texte ou voix). */
 export default function Capture({ navigation }: any) {
-  const go = (r: ImagePicker.ImagePickerResult) => {
-    if (r.canceled || !r.assets[0].base64) return;
-    navigation.navigate('Analyse', { uri: r.assets[0].uri, base64: r.assets[0].base64 });
-  };
+  const focused = useIsFocused();
+  const [perm, ask] = useCameraPermissions();
+  const [mode, setMode] = useState<Mode>('plat');
+  const [text, setText] = useState('');
+  const [listening, setListening] = useState(false);
+  const cam = useRef<any>(null);
+  const busy = useRef(false);
+
+  const goPlat = (r: { base64?: string | null; uri: string }) => r.base64 && navigation.navigate('Analyse', { uri: r.uri, base64: r.base64 });
+  const goProduit = (r: { base64?: string | null; uri: string }) => r.base64 && navigation.navigate('Produit', { base64: r.base64, uri: r.uri });
   const shoot = async () => {
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) return Alert.alert('Caméra', "Autorise l'accès à la caméra dans les réglages.");
-    go(await ImagePicker.launchCameraAsync({ base64: true, quality: 0.5 }));
+    if (busy.current || !cam.current) return; busy.current = true; hMed();
+    try { const p = await cam.current.takePictureAsync({ base64: true, quality: 0.5, skipProcessing: true }); (mode === 'plat' ? goPlat : goProduit)(p); } catch { Alert.alert('Caméra', 'Photo impossible, réessaie.'); }
+    setTimeout(() => (busy.current = false), 800);
   };
-  const pick = async () => go(await ImagePicker.launchImageLibraryAsync({ base64: true, quality: 0.5 }));
-  // Ouverture auto de la caméra à l'arrivée sur l'onglet
-  React.useEffect(() => navigation.addListener('focus', shoot), [navigation]);
+  const gallery = async () => { const r = await ImagePicker.launchImageLibraryAsync({ base64: true, quality: 0.5 }); if (!r.canceled) (mode === 'plat' ? goPlat : goProduit)({ base64: r.assets[0].base64, uri: r.assets[0].uri }); };
+  const onCode = (code: string) => { if (busy.current || mode !== 'produit') return; busy.current = true; hMed(); navigation.navigate('Produit', { code }); setTimeout(() => (busy.current = false), 2500); };
+  const describe = () => { if (text.trim().length > 1) navigation.navigate('Produit', { query: text.trim() }); };
+  const dictate = async () => {
+    if (listening) { stopDictation(); return; }
+    const ok = await startDictation((t) => setText(t), () => setListening(false));
+    if (ok) setListening(true); else Alert.alert('Dictée', "Utilise le micro du clavier pour dicter.");
+  };
+
+  const switcher = (
+    <View style={{ flexDirection: 'row', alignSelf: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 999, padding: 4, borderWidth: 1, borderColor: c.border, marginVertical: 12 }}>
+      {MODES.map((m) => { const on = mode === m.id; return (
+        <Pressable key={m.id} onPress={() => { hTap(); setMode(m.id); }} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999, backgroundColor: on ? 'rgba(139,92,246,0.35)' : 'transparent' }}>
+          <Icon name={m.icon} size={17} color={on ? '#fff' : c.mute} glow={on} />
+          <Text style={{ color: on ? '#fff' : c.mute, fontFamily: font.semi, fontSize: 13, marginLeft: 6 }}>{m.label}</Text>
+        </Pressable>); })}
+    </View>);
+
+  const links = (
+    <Card>
+      <H>Autres saisies</H>
+      <Btn title="Dicter mon repas" onPress={() => navigation.navigate('Dictée', { mode: 'repas' })} ghost />
+      <Btn title="Rechercher un aliment" onPress={() => navigation.navigate('Ajouter')} ghost />
+      <Btn title="Recettes et favoris" onPress={() => navigation.navigate('Recettes')} ghost />
+      <Btn title="Photo de la carte du restaurant" onPress={() => navigation.navigate('Menu')} ghost />
+    </Card>);
+
+  if (mode === 'decrire') return (
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled">
+      {switcher}
+      <Card glow>
+        <H>Décris le produit</H>
+        <T mute>Marque et nom, comme sur l'emballage. Olos le retrouve et l'analyse.</T>
+        <Input value={text} onChangeText={setText} placeholder="ex : compote pomme châtaigne Andros" onSubmitEditing={describe} returnKeyType="search" />
+        <Btn title="Analyser le produit" onPress={describe} />
+        <Btn title={listening ? 'Arrêter la dictée' : 'Dicter'} onPress={dictate} ghost />
+      </Card>
+      {links}
+    </ScrollView>);
+
   return (
-    <ScrollView style={s.screen}>
-      <Card glow>
-        <H>Photo du repas</H>
-        <Btn title="Prendre une photo" onPress={shoot} />
-        <Btn title="Choisir dans la galerie" onPress={pick} ghost />
-      </Card>
-      <Card glow>
-        <H>La plus rapide : dire ce que tu manges</H>
-        <Btn title="Dicter ou écrire mon repas" onPress={() => navigation.navigate('Dictée', { mode: 'repas' })} />
-      </Card>
-      <Card>
-        <H>Autres saisies</H>
-        <Btn title="Scanner un code-barres" onPress={() => navigation.navigate('Scan')} ghost />
-        <Btn title="Rechercher un aliment" onPress={() => navigation.navigate('Ajouter')} ghost />
-        <Btn title="Recettes et favoris" onPress={() => navigation.navigate('Recettes')} ghost />
-        <Btn title="Photo de la carte du restaurant" onPress={() => navigation.navigate('Menu')} ghost />
-      </Card>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }}>
+      {switcher}
+      <View style={{ height: 420, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)', backgroundColor: '#000' }}>
+        {!perm ? null : !perm.granted
+          ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}><T mute>Autorise la caméra pour photographier et scanner.</T><Btn title="Autoriser la caméra" onPress={ask} /></View>
+          : focused && <CameraView ref={cam} style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }} onBarcodeScanned={mode === 'produit' ? (r) => onCode(r.data) : undefined} />}
+        {(['tl', 'tr', 'bl', 'br'] as const).map((p) => <Corner key={p} pos={p} />)}
+        <LinearGradient colors={['transparent', 'rgba(7,6,12,0.85)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 70, justifyContent: 'flex-end', padding: 12 }}>
+          <Text style={{ color: '#fff', textAlign: 'center', fontFamily: font.medium, fontSize: 13 }}>{HINT[mode]}</Text>
+        </LinearGradient>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 28, marginTop: 18 }}>
+        <Pressable onPress={gallery} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.05)' }}><Icon name="image" size={22} color={c.accentSoft} /></Pressable>
+        <Pressable onPress={shoot} style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 3, borderColor: c.accentSoft, alignItems: 'center', justifyContent: 'center', shadowColor: c.accent, shadowOpacity: 0.9, shadowRadius: 14 }}>
+          <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: '#fff' }} />
+        </Pressable>
+        <View style={{ width: 48 }} />
+      </View>
+      <View style={{ height: 16 }} />
+      {links}
     </ScrollView>
   );
 }

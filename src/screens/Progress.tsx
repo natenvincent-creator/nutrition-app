@@ -1,160 +1,102 @@
-import { compositions, compositionVerdict } from '../lib/bodyfat';
-import React, { useState } from 'react';
-import { Alert, Image, ScrollView, View, useWindowDimensions } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
-import * as LocalAuth from 'expo-local-authentication';
-import * as FS from 'expo-file-system/legacy';
+import React, { useMemo, useState } from 'react';
+import { Text, View, useWindowDimensions } from 'react-native';
+import { KScroll as ScrollView } from '../keyboard';
 import { useStore, uid } from '../store';
-import { dailyTargets, today } from '../lib/nutrition';
-import { kcalByDay, lastDays, macroAvg, streak, waterOn, weeklyReport, weightTrend } from '../lib/progress';
-import { proposeKcal } from '../lib/nutrition';
-import { BarChart, LineChart } from '../charts';
-import { dailyAt, cancel } from '../services/notify';
+import { today } from '../lib/nutrition';
+import { Card, c, font, s } from '../ui';
+import { Ring } from '../Ring';
+import { Icon } from '../icons';
+import { BigBtn, Pill, SectionHead, Stepper } from '../sport/kit';
+import { Area, BmiBar, HubTile, Kicker, Title, k } from '../progress/kit';
+import { TRACK_TEXT, bmi, bmiZone, dur, fnum, frDate, goalInfo, prevEnd, scoreLook, sleepHours, weekScore, weekStats } from '../lib/suivi';
+import { weightTrend } from '../lib/progress';
+import { compositions } from '../lib/bodyfat';
+import { strengthRecords } from '../lib/suivi';
 import { hSuccess } from '../haptics';
 import { useOrb } from '../orb/OrbContext';
-import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
 
-type Tab = 'poids' | 'nutrition' | 'corps' | 'suppl' | 'bilan';
-
-/** Progrès : pesée hebdo + tendance, stats nutrition, mensurations/photos (Face ID), compléments, bilan hebdo, objectif adaptatif. */
-export default function Progress() {
-  const st = useStore();
-  const { profile, setProfile, weighIns, setWeighIns, meals, sessions, measures, setMeasures, supplements, setSupplements, suppLogs, setSuppLogs, adjustments, setAdjustments, badges, water, settings, setSettings } = st;
+/** Onglet Progrès : tableau de bord du profil (poids, objectif, score, IMC) + accès aux pages de suivi. */
+export default function Progress({ navigation }: any) {
+  const { profile, setProfile, weighIns, setWeighIns, meals, sessions, measures, checkins, supplements, suppLogs } = useStore();
   const { say } = useOrb();
   const { width } = useWindowDimensions();
-  const cw = width - 32 - 32;
-  const [tab, setTab] = useState<Tab>('poids');
-  const [w, setW] = useState('');
-  const [unlocked, setUnlocked] = useState(false);
-  const [m, setM] = useState({ waistCm: '', neckCm: '', hipCm: '', chestCm: '', armCm: '', thighCm: '' });
-  const [sn, setSn] = useState(''), [sd, setSd] = useState(''), [sh, setSh] = useState('');
-  const tr = weightTrend(weighIns);
-  const days = lastDays(7);
-  const target = dailyTargets(profile);
-  const rep = weeklyReport(meals, sessions, weighIns, profile);
-  const avg = macroAvg(meals, days);
-  const prop = tr.ratePerWeek != null ? proposeKcal(target.kcal, tr.ratePerWeek, profile.gainKgPerWeek) : null;
-  const pending = prop != null && Math.abs(prop - target.kcal) >= 100;
+  const g = useMemo(() => goalInfo(profile, weighIns), [profile, weighIns]);
+  const [kg, setKg] = useState(Math.round(g.nowKg * 10) / 10);
+  const wk = useMemo(() => weekStats(today(), meals, sessions, checkins), [meals, sessions, checkins]);
+  const score = weekScore(wk, profile, g), look = scoreLook(score.total), tr = TRACK_TEXT[g.onTrack];
+  const b = bmi(g.nowKg, profile.heightCm), bz = bmiZone(b);
+  const weightAt = (d: string) => (weighIns.filter((x) => x.date <= d).sort((a, z) => z.date.localeCompare(a.date))[0] ?? weighIns[0])?.weightKg ?? profile.weightKg;
+  const comp = compositions(profile, measures, weightAt), lastComp = comp[comp.length - 1];
+  const night = checkins.slice().sort((a, z) => z.date.localeCompare(a.date)).find((x) => sleepHours(x) != null);
+  const recs = strengthRecords(sessions);
+  const nSupp = supplements.filter((x) => suppLogs.some((l) => l.supplementId === x.id && l.date === today())).length;
+  const photos = measures.filter((m) => m.photoUri).length;
 
-  const addWeight = () => {
-    const v = +w.replace(',', '.'); if (!v) return;
-    setWeighIns((p) => [...p.filter((x) => x.date !== today()), { id: uid(), date: today(), weightKg: v }]);
-    setProfile({ ...profile, weightKg: v }); setW(''); hSuccess(); say(`Pesée enregistrée : ${v} kg.`, 'ok');
+  const weigh = () => {
+    setWeighIns((p) => [...p.filter((x) => x.date !== today()), { id: uid(), date: today(), weightKg: kg }]);
+    setProfile({ ...profile, weightKg: kg }); hSuccess(); say(`Pesée enregistrée : ${fnum(kg)} kg.`, 'ok');
   };
-  const accept = () => {
-    if (prop == null) return;
-    setProfile({ ...profile, kcalAdjust: (profile.kcalAdjust ?? 0) + (prop - target.kcal) });
-    setAdjustments((p) => [...p, { id: uid(), weekStart: today(), fromKcal: target.kcal, proposedKcal: prop, accepted: true }]);
-    say(`Objectif ajusté à ${prop} kcal.`, 'ok'); hSuccess();
-  };
-  const unlock = async () => {
-    const hw = await LocalAuth.hasHardwareAsync(), enrolled = await LocalAuth.isEnrolledAsync();
-    if (!hw || !enrolled) return Alert.alert('Verrouillage', 'Active Face ID / empreinte sur ton téléphone pour protéger tes photos.');
-    const r = await LocalAuth.authenticateAsync({ promptMessage: 'Déverrouiller les photos corps' });
-    if (r.success) setUnlocked(true);
-  };
-  const addPhoto = async () => {
-    const r = await ImagePicker.launchCameraAsync({ quality: 0.6 }); if (r.canceled) return;
-    const dest = (FS.documentDirectory ?? '') + `body-${Date.now()}.jpg`;
-    await FS.copyAsync({ from: r.assets[0].uri, to: dest });
-    setMeasures((p) => [...p, { id: uid(), date: today(), photoUri: dest }]);
-  };
-  const saveMeasure = () => {
-    const n = (v: string) => (v ? +v.replace(',', '.') : undefined);
-    setMeasures((p) => [...p, { id: uid(), date: today(), waistCm: n(m.waistCm), neckCm: n(m.neckCm), hipCm: n(m.hipCm), chestCm: n(m.chestCm), armCm: n(m.armCm), thighCm: n(m.thighCm) }]);
-    setM({ waistCm: '', neckCm: '', hipCm: '', chestCm: '', armCm: '', thighCm: '' }); hSuccess();
-  };
-  const addSupp = async () => {
-    if (!sn.trim()) return;
-    const ok = /^\d{1,2}:\d{2}$/.test(sh);
-    const id = ok && settings.notifications.supplements ? await dailyAt('Holmos', `${sn.trim()} : c'est l'heure.`, +sh.split(':')[0], +sh.split(':')[1]) : null;
-    setSupplements((p) => [...p, { id: id ?? uid(), name: sn.trim(), dose: sd, reminderTime: ok ? sh : undefined }]);
-    setSn(''); setSd(''); setSh('');
-  };
-  const delSupp = (id: string) => { cancel(id); setSupplements((p) => p.filter((x) => x.id !== id)); };
-  const takenToday = (id: string) => suppLogs.some((l) => l.supplementId === id && l.date === today());
-  const bodyList = measures.slice().reverse();
-  const weightAt = (d: string) => { const b = weighIns.filter((x) => x.date <= d).sort((a, z) => z.date.localeCompare(a.date))[0] ?? weighIns[0]; return b?.weightKg ?? profile.weightKg; };
-  const comp = compositions(profile, measures, weightAt);
+  const go = (r: string) => () => navigation.navigate(r);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {([['poids', 'Poids'], ['nutrition', 'Nutrition'], ['corps', 'Corps'], ['suppl', 'Compléments'], ['bilan', 'Bilan']] as [Tab, string][]).map(([k, l]) => <Chip key={k} label={l} on={tab === k} onPress={() => setTab(k)} />)}
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
+      <Kicker>PROGRÈS</Kicker>
+      <Title>Ton profil</Title>
+
+      <Card glow pad={18}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <Ring value={g.pct * 100} target={100} size={132} stroke={9} color={c.accent} label={`${fnum(g.nowKg)} kg`} sub={`vers ${fnum(g.targetKg, 0)} kg`} hint="Ton objectif de poids" />
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={{ color: c.mute, fontFamily: font.medium, fontSize: 12, letterSpacing: 1 }}>OBJECTIF {fnum(g.targetKg, 0)} KG</Text>
+            <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 22 }}>{Math.abs(g.leftKg) < 0.1 ? 'Atteint !' : `Encore ${fnum(Math.abs(g.leftKg))} kg`}</Text>
+            {g.etaDate ? <Text style={k.sub}>Arrivée estimée vers le {frDate(g.etaDate, { day: 'numeric', month: 'long' })} ({g.etaWeeks} sem.)</Text> : null}
+            <Pill text={tr.label} color={tr.color} style={{ alignSelf: 'flex-start' }} />
+          </View>
+        </View>
+        <Text style={[k.sub, { marginTop: 12 }]}>{tr.text}</Text>
+        <View style={{ height: 1, backgroundColor: c.border, marginVertical: 14 }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Stepper value={kg} onChange={setKg} step={0.1} min={30} max={250} format={(v) => `${fnum(v)} kg`} />
+          <BigBtn style={{ flex: 1 }} icon="scale" title="Me peser" onPress={weigh} />
+        </View>
+      </Card>
+
+      <Card pad={16} accent={look.color} hint="Score de la semaine">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Ring value={score.total} target={100} size={84} stroke={7} color={look.color} label={String(score.total)} sub="/100" />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 17 }}>{look.label}</Text>
+            <Text style={k.sub}>Ton score des 7 derniers jours : calories, protéines, séances, sommeil et poids.</Text>
+          </View>
+        </View>
+        <BigBtn ghost style={{ marginTop: 12 }} icon="chart" title="Voir mon bilan et mes conseils" onPress={go('ProgBilan')} />
+      </Card>
+
+      <SectionHead title="Mon suivi" />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+        <HubTile icon="scale" title="Poids" value={`${fnum(g.nowKg)} kg`} sub={g.rate != null ? `${g.rate >= 0 ? '+' : ''}${fnum(g.rate, 2)} kg / semaine` : 'Courbe et tendance'} color={c.accentSoft} onPress={go('ProgPoids')} />
+        <HubTile icon="ruler" title="Corps" value={lastComp ? `${fnum(lastComp.fatPct)} % gras` : 'Mensurations'} sub={lastComp ? `Masse maigre ${fnum(lastComp.leanKg)} kg` : 'Taille, cou, bras…'} color={c.cyan} onPress={go('ProgCorps')} />
+        <HubTile icon="moon" title="Sommeil" value={night ? dur(sleepHours(night)!) : 'À renseigner'} sub={night ? `Dernière nuit · ${frDate(night.date)}` : 'Nuit, humeur, énergie'} color={c.indigo} onPress={go('ProgSommeil')} />
+        <HubTile icon="flame" title="Nutrition" value={wk.days ? `${wk.kcal} kcal/j` : 'Aucune saisie'} sub={wk.days ? `Moyenne 7 j · P${wk.protein} g` : 'Calories et macros'} color={c.orange} onPress={go('ProgNutrition')} />
+        <HubTile icon="trophy" title="Force" value={recs[0] ? `${Math.round(recs[0].best1rm)} kg` : 'Records'} sub={recs[0] ? `${recs[0].name} (1RM est.)` : 'Tes meilleures charges'} color={c.amber} onPress={go('ProgForce')} />
+        <HubTile icon="image" title="Photos" value={`${photos} photo${photos > 1 ? 's' : ''}`} sub="Avant / après, protégées" color={c.coral} onPress={go('ProgPhotos')} />
+        <HubTile icon="pill" title="Compléments" value={supplements.length ? `${nSupp}/${supplements.length} pris` : 'Aucun'} sub="Rappels et suivi du jour" color={c.mint} onPress={go('ProgSuppl')} />
+        <HubTile icon="settings" title="Réglages suivi" value="Eau, rappels" sub="Notifications, sons" color={c.mute} onPress={go('ProgBilan')} />
       </View>
-      {tab === 'poids' && (<>
-        <Card glow>
-          <H>Pesée hebdomadaire</H>
-          <LineChart data={tr.series} width={cw} />
-          <T mute>{tr.latest ? `Dernière pesée ${tr.latest} kg · objectif ${profile.targetKg} kg · reste ${(profile.targetKg - tr.latest).toFixed(1)} kg` : 'Ajoute ta première pesée.'}</T>
-          {tr.ratePerWeek != null && <T>Tendance : {tr.ratePerWeek >= 0 ? '+' : ''}{tr.ratePerWeek.toFixed(2)} kg/semaine (visé +{profile.gainKgPerWeek})</T>}
-          <Input placeholder="Poids du jour (kg)" keyboardType="decimal-pad" value={w} onChangeText={setW} />
-          <Btn title="Enregistrer la pesée" onPress={addWeight} />
-        </Card>
-        {pending && prop != null && (
-          <Card glow>
-            <H>Ajustement proposé</H>
-            <T>Ton poids évolue à {tr.ratePerWeek?.toFixed(2)} kg/semaine pour {profile.gainKgPerWeek} visé. Objectif suggéré : {prop} kcal/j (actuel {target.kcal}).</T>
-            <Btn title={`Passer à ${prop} kcal`} onPress={accept} /><Btn ghost title="Garder l'objectif actuel" onPress={() => setAdjustments((p) => [...p, { id: uid(), weekStart: today(), fromKcal: target.kcal, proposedKcal: prop, accepted: false }])} />
-          </Card>)}
-        <Card><H>Séries et badges</H><T bold>Série en cours : {streak(meals, profile)} jour(s)</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>{badges.map((b) => <Chip key={b.id} on label={b.label} onPress={() => {}} />)}</View>
-          {!badges.length && <T mute>Tes premiers badges arrivent vite.</T>}</Card>
-      </>)}
-      {tab === 'nutrition' && (
-        <Card><H>7 derniers jours</H>
-          <BarChart values={kcalByDay(meals, days)} labels={days.map((d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'narrow' }))} target={target.kcal} width={cw} />
-          <T mute>Moyenne {avg.kcal} kcal · P{avg.protein} G{avg.carbs} L{avg.fat} (jours saisis : {avg.days}/7)</T>
-          <T mute>Hydratation aujourd'hui : {waterOn(water)} / {settings.waterGoalMl} ml</T>
-        </Card>)}
-      {tab === 'corps' && (<>
-        <Card glow><H>Composition corporelle</H>
-          {comp.length ? (<>
-            <T bold size={22}>{String(comp[comp.length - 1].fatPct).replace('.', ',')} % de masse grasse</T>
-            <T mute>Masse maigre ≈ {String(comp[comp.length - 1].leanKg).replace('.', ',')} kg · masse grasse ≈ {String(comp[comp.length - 1].fatKg).replace('.', ',')} kg</T>
-            <T>{compositionVerdict(comp[0], comp[comp.length - 1])}</T>
-          </>) : <T mute>Renseigne tour de taille et cou ci-dessous pour estimer ta masse grasse.</T>}
-          <T mute size={11}>Estimation par la méthode de la Marine américaine : ± 3 à 4 points. Mesure toujours au même moment, détendu. Utile pour la tendance, pas pour le chiffre exact.</T>
-        </Card>
-        <Card><H>Mensurations</H>
-          {([['waistCm', 'Tour de taille (cm, au nombril)'], ['neckCm', 'Cou (cm)'], ...(profile.sex === 'female' ? [['hipCm', 'Hanches (cm)'] as const] : []), ['chestCm', 'Poitrine (cm)'], ['armCm', 'Bras (cm)'], ['thighCm', 'Cuisse (cm)']] as const).map(([k, l]) => <Input key={k} placeholder={l} keyboardType="decimal-pad" value={m[k]} onChangeText={(v) => setM({ ...m, [k]: v })} />)}
-          <Btn title="Enregistrer les mesures" onPress={saveMeasure} />
-          {bodyList.filter((x) => !x.photoUri).slice(0, 4).map((x) => <T key={x.id} mute>{x.date} · taille {x.waistCm ?? '-'} · cou {x.neckCm ?? '-'} · poitrine {x.chestCm ?? '-'} · bras {x.armCm ?? '-'} · cuisse {x.thighCm ?? '-'}</T>)}
-        </Card>
-        <Card><H>Photos corps (privées)</H>
-          {!unlocked ? <><T mute>Protégées par Face ID / empreinte. Stockées uniquement sur l'appareil.</T><Btn title="Déverrouiller" onPress={unlock} /></> : (<>
-            <Btn title="Prendre une photo" onPress={addPhoto} />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              {bodyList.filter((x) => x.photoUri).map((x) => <View key={x.id}><Image source={{ uri: x.photoUri }} style={{ width: 100, height: 130, borderRadius: 12 }} /><T mute size={11}>{x.date}</T></View>)}
-            </View>
-            <Btn ghost small title="Reverrouiller" onPress={() => setUnlocked(false)} /></>)}
-        </Card>
-      </>)}
-      {tab === 'suppl' && (<>
-        <Card><H>Compléments du jour</H>
-          {!supplements.length && <T mute>Ajoute whey, créatine...</T>}
-          {supplements.map((x) => (
-            <View key={x.id} style={s.row}><T>{x.name} {x.dose ? `· ${x.dose}` : ''} {x.reminderTime ? `· ${x.reminderTime}` : ''}</T>
-              <View style={{ flexDirection: 'row' }}>
-                <Chip label={takenToday(x.id) ? 'Pris' : 'Marquer pris'} on={takenToday(x.id)} onPress={() => setSuppLogs((p) => takenToday(x.id) ? p.filter((l) => !(l.supplementId === x.id && l.date === today())) : [...p, { id: uid(), date: today(), supplementId: x.id }])} />
-                <Chip label="x" onPress={() => delSupp(x.id)} /></View></View>))}
-        </Card>
-        <Card><H>Nouveau complément</H>
-          <Input placeholder="Nom (ex. Créatine)" value={sn} onChangeText={setSn} /><Input placeholder="Dose (ex. 5 g)" value={sd} onChangeText={setSd} />
-          <Input placeholder="Rappel quotidien HH:MM (optionnel)" value={sh} onChangeText={setSh} keyboardType="numbers-and-punctuation" />
-          <Btn title="Ajouter" onPress={addSupp} /></Card>
-      </>)}
-      {tab === 'bilan' && (
-        <Card glow><H>Bilan de la semaine</H>
-          {rep.lines.map((l, i) => <T key={i}>{l}{'\n'}</T>)}
-          <T mute size={12}>Récap quotidien et rappels intelligents : réglables ci-dessous.</T>
-          {([['dailyRecap', 'Récap du soir (21 h 45)'], ['missedMeal', 'Repas oublié'], ['calorieBehind', 'Retard de calories'], ['supplements', 'Rappels compléments']] as const).map(([k, l]) => (
-            <View key={k} style={s.row}><T>{l}</T><Chip label={settings.notifications[k] ? 'Activé' : 'Désactivé'} on={settings.notifications[k]} onPress={() => setSettings({ ...settings, notifications: { ...settings.notifications, [k]: !settings.notifications[k] } })} /></View>))}
-          <View style={s.row}><T>Objectif d'eau : {settings.waterGoalMl} ml</T><View style={{ flexDirection: 'row' }}><Chip label="−250" onPress={() => setSettings({ ...settings, waterGoalMl: Math.max(1000, settings.waterGoalMl - 250) })} /><Chip label="+250" onPress={() => setSettings({ ...settings, waterGoalMl: settings.waterGoalMl + 250 })} /></View></View>
-          <View style={s.row}><T>Sons d'Olos</T><Chip label={settings.sounds ? 'Activés' : 'Coupés'} on={settings.sounds} onPress={() => setSettings({ ...settings, sounds: !settings.sounds })} /></View>
-          <View style={s.row}><T>Suggestions IA discrètes</T><Chip label={settings.aiSuggestions ? 'Activées' : 'Coupées'} on={settings.aiSuggestions} onPress={() => setSettings({ ...settings, aiSuggestions: !settings.aiSuggestions })} /></View>
-          <T mute size={12}>Ajustements acceptés : {adjustments.filter((a) => a.accepted).length}</T>
-        </Card>)}
+
+      <Card pad={16}>
+        <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Courbe de poids</Text>
+        <Area pts={weightTrend(weighIns).series.slice(-30).map((p) => ({ label: frDate(p.date), v: p.t }))} width={width - 64} height={170} target={g.targetKg} unit=" kg" id="hub" />
+      </Card>
+
+      <Card pad={16}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Indice de masse corporelle</Text>
+          <Pill text={bz.label} color={bz.color} />
+        </View>
+        <BmiBar value={b} goal={bmi(profile.targetKg, profile.heightCm)} width={width - 32 - 32} />
+        <Text style={k.sub}>IMC {fnum(b)} aujourd'hui, {fnum(bmi(profile.targetKg, profile.heightCm))} à l'objectif. L'IMC ne distingue pas le muscle du gras : en prise de masse il grimpe, c'est normal. Regarde aussi ta masse grasse.</Text>
+      </Card>
     </ScrollView>
   );
 }

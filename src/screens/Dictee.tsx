@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KScroll as ScrollView } from '../keyboard';
 import { dictationAvailable, parseMeal, parseWorkout, startDictation, stopDictation, VoiceMealItem, VoiceWorkout } from '../services/voice';
 import { EXERCISES } from '../data/exercises';
 import { entryFor, scale, slotForHour, today, workoutKcal } from '../lib/nutrition';

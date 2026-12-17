@@ -2,7 +2,7 @@ import React from 'react';
 import Svg, { Path, Circle, G } from 'react-native-svg';
 import { c } from './ui';
 
-export type IconName = 'home' | 'book' | 'camera' | 'dumbbell' | 'chart' | 'user' | 'plus' | 'barcode' | 'search' | 'mic' | 'heart' | 'drop' | 'pill' | 'scale' | 'bolt' | 'check' | 'close' | 'flame' | 'trophy' | 'play' | 'pause' | 'music' | 'lock' | 'settings' | 'bell' | 'copy' | 'trash' | 'book2';
+export type IconName = 'home' | 'book' | 'camera' | 'dumbbell' | 'chart' | 'user' | 'plus' | 'barcode' | 'search' | 'mic' | 'heart' | 'drop' | 'pill' | 'scale' | 'bolt' | 'check' | 'close' | 'flame' | 'trophy' | 'play' | 'pause' | 'music' | 'lock' | 'settings' | 'bell' | 'copy' | 'trash' | 'book2' | 'clock' | 'list' | 'chevron' | 'back' | 'next' | 'prev' | 'edit' | 'bulb' | 'up' | 'down' | 'run' | 'timer' | 'grid' | 'sparkle' | 'minus' | 'stop' | 'moon' | 'ruler' | 'target' | 'image' | 'scanner';
 
 const P: Record<IconName, string[]> = {
   home: ['M3 11l9-8 9 8', 'M5 10v10h14V10', 'M10 20v-6h4v6'],
@@ -33,6 +33,27 @@ const P: Record<IconName, string[]> = {
   bell: ['M6 17V11a6 6 0 0112 0v6l2 2H4z', 'M10 21h4'],
   copy: ['M8 8h12v12H8z', 'M4 16V4h12'],
   trash: ['M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'],
+  clock: ['M12 21a9 9 0 100-18 9 9 0 000 18z', 'M12 7v5l3 2'],
+  list: ['M9 6h11M9 12h11M9 18h11', 'M4.5 6h.01M4.5 12h.01M4.5 18h.01'],
+  chevron: ['M9 5l7 7-7 7'],
+  back: ['M15 5l-7 7 7 7'],
+  next: ['M5 5l10 7-10 7z', 'M19 5v14'],
+  prev: ['M19 5L9 12l10 7z', 'M5 5v14'],
+  edit: ['M4 20h4L19 9l-4-4L4 16z', 'M13 7l4 4'],
+  bulb: ['M9 18h6M10 21h4', 'M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z'],
+  up: ['M6 15l6-6 6 6'],
+  down: ['M6 9l6 6 6-6'],
+  run: ['M14 5a1.6 1.6 0 100-3.2A1.6 1.6 0 0014 5z', 'M6 21l4-6 3 2 1 4', 'M10 15l1-6 4 3 3 1', 'M11 9L7 10l-2 3'],
+  timer: ['M12 21a8 8 0 100-16 8 8 0 000 16z', 'M12 9v4l2 2', 'M10 2h4M19 6l1.5-1.5'],
+  grid: ['M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+  sparkle: ['M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', 'M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z'],
+  minus: ['M5 12h14'],
+  stop: ['M6 6h12v12H6z'],
+  moon: ['M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z'],
+  ruler: ['M3 15L15 3l6 6L9 21z', 'M7 11l2 2M10 8l2 2M13 5l2 2'],
+  target: ['M12 21a9 9 0 100-18 9 9 0 000 18z', 'M12 16a4 4 0 100-8 4 4 0 000 8z', 'M12 12h.01'],
+  scanner: ['M4 9V6a2 2 0 012-2h3M15 4h3a2 2 0 012 2v3M20 15v3a2 2 0 01-2 2h-3M9 20H6a2 2 0 01-2-2v-3', 'M12 8.5c.4 2.2 1.3 3.1 3.5 3.5-2.2.4-3.1 1.3-3.5 3.5-.4-2.2-1.3-3.1-3.5-3.5 2.2-.4 3.1-1.3 3.5-3.5z'],
+  image: ['M4 5h16v14H4z', 'M4 16l5-5 4 4 3-3 4 4', 'M9 9h.01'],
 };
 
 /** Icône au trait fin avec lueur violette (trait large translucide sous le trait net). */

@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_PROFILE, DEFAULT_SLOTS, localRepo as repo, reloadListeners } from './db';
-import { Badge, BodyMeasure, CalorieAdjustment, DEFAULT_SETTINGS, FavoriteMeal, MealEntry, MealSlot, Profile, Program, Recipe, Session, Settings, Supplement, SupplementLog, WaterLog, WeighIn, WorkoutEntry } from './types';
+import { Badge, BodyMeasure, CalorieAdjustment, CheckIn, DEFAULT_SETTINGS, FavoriteMeal, MealEntry, MealSlot, Profile, Program, Recipe, Session, Settings, Supplement, SupplementLog, WaterLog, WeighIn, WorkoutEntry } from './types';
 
 type Upd<T> = T | ((p: T) => T);
 interface Ctx {
@@ -15,6 +15,7 @@ interface Ctx {
   programs: Program[]; setPrograms(u: Upd<Program[]>): void;
   weighIns: WeighIn[]; setWeighIns(u: Upd<WeighIn[]>): void;
   measures: BodyMeasure[]; setMeasures(u: Upd<BodyMeasure[]>): void;
+  checkins: CheckIn[]; setCheckins(u: Upd<CheckIn[]>): void;
   water: WaterLog[]; setWater(u: Upd<WaterLog[]>): void;
   supplements: Supplement[]; setSupplements(u: Upd<Supplement[]>): void;
   suppLogs: SupplementLog[]; setSuppLogs(u: Upd<SupplementLog[]>): void;
@@ -36,7 +37,7 @@ function usePersisted<T>(key: string, def: T): [T, (u: Upd<T>) => void, boolean]
     load(); reloadListeners.push(load);
     return () => { const i = reloadListeners.indexOf(load); if (i >= 0) reloadListeners.splice(i, 1); };
   }, []);
-  const set = (u: Upd<T>) => { const n = typeof u === 'function' ? (u as (p: T) => T)(ref.current) : u; ref.current = n; setV(n); repo.save(key, n); };
+  const set = useCallback((u: Upd<T>) => { const n = typeof u === 'function' ? (u as (p: T) => T)(ref.current) : u; ref.current = n; setV(n); repo.save(key, n); }, [key]);
   return [v, set, ok];
 }
 
@@ -51,15 +52,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [programs, setPrograms] = usePersisted<Program[]>('programs', []);
   const [weighIns, setWeighIns] = usePersisted<WeighIn[]>('weighIns', []);
   const [measures, setMeasures] = usePersisted<BodyMeasure[]>('measures', []);
+  const [checkins, setCheckins] = usePersisted<CheckIn[]>('checkins', []);
   const [water, setWater] = usePersisted<WaterLog[]>('water', []);
   const [supplements, setSupplements] = usePersisted<Supplement[]>('supplements', []);
   const [suppLogs, setSuppLogs] = usePersisted<SupplementLog[]>('suppLogs', []);
   const [adjustments, setAdjustments] = usePersisted<CalorieAdjustment[]>('adjustments', []);
   const [badges, setBadges] = usePersisted<Badge[]>('badges', []);
   const [settings, setSettings, r2] = usePersisted<Settings>('settings', DEFAULT_SETTINGS);
-  const value: Ctx = {
+  // Valeur mémorisée : les écrans ne se re-rendent que si les données qu'ils lisent ont réellement changé.
+  const value: Ctx = useMemo(() => ({
     ready: r1 && r2, profile, setProfile, meals, setMeals, slots, setSlots, workouts, sessions, recipes, setRecipes, favorites, setFavorites,
-    programs, setPrograms, weighIns, setWeighIns, measures, setMeasures, water, setWater, supplements, setSupplements, suppLogs, setSuppLogs,
+    programs, setPrograms, weighIns, setWeighIns, measures, setMeasures, checkins, setCheckins, water, setWater, supplements, setSupplements, suppLogs, setSuppLogs,
     adjustments, setAdjustments, badges, setBadges, settings: { ...DEFAULT_SETTINGS, ...settings, notifications: { ...DEFAULT_SETTINGS.notifications, ...settings.notifications } }, setSettings,
     addMeal: (m) => setMeals((p) => [...p, { ...m, id: uid() }]),
     removeMeal: (id) => setMeals((p) => p.filter((x) => x.id !== id)),
@@ -68,6 +71,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     removeSlot: (id) => setSlots((p) => p.filter((x) => x.id !== id)),
     addWorkout: (w) => setWorkouts((p) => [...p, { ...w, id: uid() }]), removeWorkout: (id) => setWorkouts((p) => p.filter((x) => x.id !== id)),
     addSession: (x) => setSessions((p) => [...p, { ...x, id: uid() }]), removeSession: (id) => setSessions((p) => p.filter((x) => x.id !== id)),
-  };
+  }), [r1, r2, profile, meals, slots, workouts, sessions, recipes, favorites, programs, weighIns, measures, checkins, water, supplements, suppLogs, adjustments, badges, settings]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }
