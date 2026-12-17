@@ -1,0 +1,34 @@
+name: Mise à jour de l'app (EAS Update)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: eas-update
+  cancel-in-progress: true
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      MSG: ${{ github.event.head_commit.message || 'Mise à jour manuelle' }}
+    steps:
+      - name: Jeton Expo présent ?
+        if: env.EXPO_TOKEN == ''
+        run: echo "::warning::Secret EXPO_TOKEN absent : mise à jour ignorée."
+      - uses: actions/checkout@v4
+        if: env.EXPO_TOKEN != ''
+      - uses: actions/setup-node@v4
+        if: env.EXPO_TOKEN != ''
+        with:
+          node-version: 22
+          cache: npm
+      - uses: expo/expo-github-action@v8
+        if: env.EXPO_TOKEN != ''
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - if: env.EXPO_TOKEN != ''
+        run: npm ci
+      - if: env.EXPO_TOKEN != ''
+        run: eas update --channel preview --message "$(echo "$MSG" | head -n 1)" --non-interactive

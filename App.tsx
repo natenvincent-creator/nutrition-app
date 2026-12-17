@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Pressable, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import * as Updates from 'expo-updates';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
@@ -50,12 +51,26 @@ const nav = createNavigationContainerRef<any>();
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: 'transparent', card: 'transparent', primary: c.accent, text: c.text, border: 'transparent' } };
 const hidden = { tabBarButton: () => null }; // écrans accessibles sans onglet
 
+// Mises à jour automatiques : à l'ouverture, l'app cherche une nouvelle version et la charge tout de suite.
+function useAutoUpdate() {
+  React.useEffect(() => {
+    if (__DEV__ || !Updates.isEnabled) return;
+    (async () => {
+      try {
+        const r = await Updates.checkForUpdateAsync();
+        if (r.isAvailable) { await Updates.fetchUpdateAsync(); await Updates.reloadAsync(); }
+      } catch { /* hors connexion : on garde la version installée */ }
+    })();
+  }, []);
+}
+
 function Shell() {
   const { setRoute } = useOrb();
   const { ready, settings, setSettings } = useStore();
   // En-tête transparent : le décor passe dessous, le contenu commence sous l'en-tête.
   const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
   useSmartNotifications();
+  useAutoUpdate();
   const live = React.useRef(settings.cloudBackup); live.current = settings.cloudBackup;
   React.useEffect(() => { startAutoBackup(() => live.current); }, []);
   publishWidgetSnapshot(useDay());

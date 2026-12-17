@@ -1,9 +1,14 @@
-# Build Android (EAS development build)
+# App Android autonome + mises à jour automatiques
 
-1. `npm install -g eas-cli` puis `eas login` (compte gratuit expo.dev).
-2. Dans le dossier du projet : `eas init` puis `eas build --profile development --platform android`.
-3. À la fin, EAS donne un lien/QR vers l'APK : l'installer sur le téléphone.
-4. Ensuite : `npx expo start --dev-client` ; le JS se recharge en direct.
+- **APK autonome** (profil `preview`) : le JavaScript est dans l'app, aucun PC ni wifi nécessaire.
+- **EAS Update** : à chaque push sur `main`, GitHub Actions publie la nouvelle version (canal `preview`) ;
+  l'app la charge toute seule à l'ouverture suivante (si connexion), sinon garde la dernière version.
+- `runtimeVersion` = version de l'app (`app.json`) : une mise à jour JS ne touche que les APK de même version.
+  Ajouter un module natif (Health Connect, widgets, SDK musique) = monter `version` + nouveau build.
 
-Rebuild nécessaire uniquement quand un module natif est ajouté (Health Connect, widgets, SDK musique).
-Health Connect n'est pas encore inclus : à ajouter avec le code V1.3 (puis rebuild).
+Réglages à faire une fois :
+1. Secret GitHub `EXPO_TOKEN` (jeton créé sur expo.dev > Settings > Access tokens).
+2. `extra.eas.projectId` et `updates.url` dans `app.json` (id du projet expo.dev).
+3. Lancer le workflow « Nouvelle app Android » (Actions > Run workflow), installer l'APK depuis le lien expo.dev.
+
+Build local de dev (ancien mode) : `eas build --profile development --platform android`, puis `npx expo start --dev-client`.
