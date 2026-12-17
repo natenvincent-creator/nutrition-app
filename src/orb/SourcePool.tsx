@@ -26,14 +26,14 @@ export function SourcePool({ top }: { top: number }) {
   useEffect(() => {
     if (!energy || (nav && !nav.isFocused())) return;
     t.value = 0;
-    t.value = withTiming(1, { duration: 1500, easing: Easing.linear });
+    t.value = withTiming(1, { duration: 2600, easing: Easing.linear });
   }, [energy]);
   const maxR = Math.hypot(a.W, a.H);
   // 0 -> 0,8 : le fluide se répand depuis Olos ; 0,55 -> 0,95 : un reflet traverse la surface
   const r = useDerivedValue(() => maxR * Math.min(1, Math.pow(t.value / 0.8, 1.4)));
   const sweepX = useDerivedValue(() => interpolate(t.value, [0.55, 0.95], [-a.W * 0.4, a.W * 1.1], 'clamp'));
   const sweepO = useDerivedValue(() => interpolate(t.value, [0.55, 0.6, 0.9, 0.95], [0, 1, 1, 0], 'clamp'));
-  const glowO = useDerivedValue(() => interpolate(t.value, [0, 0.08, 0.6, 1], [0.3, 1, 0.45, 0.3]));
+  const glowO = useDerivedValue(() => interpolate(t.value, [0, 0.08, 0.6, 1], [0.18, 0.5, 0.25, 0.18]));
   const glowR = useDerivedValue(() => interpolate(t.value, [0, 0.08, 0.6], [60, 110, 80], 'clamp'));
   const lab = useSharedValue(1);
   useEffect(() => { if (energy && (!nav || nav.isFocused())) { lab.value = 0; lab.value = withDelay(1000, withTiming(1, { duration: 420 })); } }, [energy]);
@@ -46,10 +46,6 @@ export function SourcePool({ top }: { top: number }) {
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Canvas style={StyleSheet.absoluteFill}>
         <PoolBody levelY={levelY} bottom={a.H} W={a.W} r={r} cx={a.cx} color={fluidColor} />
-        <Rect x={sweepX} y={levelY - 1} width={a.W * 0.35} height={2} opacity={sweepO}>
-          <LinearGradient start={vec(0, 0)} end={vec(a.W * 0.35, 0)} colors={['#FFFFFF00', '#FFFFFF', '#FFFFFF00']} />
-          <BlurMask blur={2} style="solid" />
-        </Rect>
         <Circle cx={a.cx} cy={a.cy} r={glowR} color={fluidColor} opacity={glowO}><BlurMask blur={40} style="normal" /></Circle>
       </Canvas>
     </View>
@@ -65,9 +61,8 @@ function PoolBody({ levelY, bottom, W, r, cx, color }: { levelY: number; bottom:
   return (
     <Group clip={clip}>
       <Rect x={0} y={levelY} width={W} height={bottom - levelY}>
-        <LinearGradient start={vec(0, levelY)} end={vec(0, bottom)} colors={[`${color}40`, '#7C3AED26', '#4C1D9544']} positions={[0, 0.3, 1]} />
+        <LinearGradient start={vec(0, levelY)} end={vec(0, bottom)} colors={[`${color}1A`, '#7C3AED1A', '#4C1D9533']} positions={[0, 0.3, 1]} />
       </Rect>
-      <Rect x={0} y={levelY - 0.5} width={W} height={1.5} color="#E9DDFF" opacity={0.7}><BlurMask blur={4} style="solid" /></Rect>
     </Group>
   );
 }

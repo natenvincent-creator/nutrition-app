@@ -1,0 +1,22 @@
+name: Nouvelle app Android (APK autonome)
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Jeton Expo présent ?
+        run: test -n "$EXPO_TOKEN" || (echo "::error::Secret EXPO_TOKEN absent" && exit 1)
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - run: eas build --profile preview --platform android --non-interactive --no-wait

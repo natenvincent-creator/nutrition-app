@@ -15,17 +15,20 @@ box = rectangle approximatif de l'aliment dans l'image, valeurs normalisées 0..
 
 /** Appel Claude vision (clé de l'utilisateur) : détecte aliments + grammes. Les valeurs nutritionnelles viennent ensuite des bases, jamais du modèle. */
 /** Appel Claude (clé de l'utilisateur, stockée en trousseau) ; retourne le premier objet JSON de la réponse. */
-export async function claudeJson(content: any[], maxTokens = 800): Promise<any> {
+export async function claudeText(content: any[], maxTokens = 800, system?: string): Promise<string> {
   const key = await getApiKey();
   if (!key) throw new Error("Ajoute ta clé API Claude dans Profil > Clé API.");
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, messages: [{ role: 'user', content }] }),
+    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, ...(system ? { system } : {}), messages: [{ role: 'user', content }] }),
   });
   if (!r.ok) throw new Error(r.status === 401 ? 'Clé API refusée (401).' : `Erreur API Claude (${r.status}).`);
   const j = await r.json();
-  const text: string = j.content?.find((b: any) => b.type === 'text')?.text ?? '';
+  return j.content?.find((b: any) => b.type === 'text')?.text ?? '';
+}
+export async function claudeJson(content: any[], maxTokens = 800): Promise<any> {
+  const text = await claudeText(content, maxTokens);
   const m = text.match(/\{[\s\S]*\}/);
   if (!m) throw new Error('Réponse illisible, réessaie.');
   return JSON.parse(m[0]);

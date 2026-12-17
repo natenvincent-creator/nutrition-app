@@ -123,6 +123,10 @@ export default function Dashboard({ navigation }: any) {
       <Card accent={c.indigo} fkey="tip">
         <Label color={c.indigo}>Olos te conseille</Label>
         <T>{coachTip(eaten, target)}</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
+          <Chip label="Poser une question à Olos" onPress={() => navigation.navigate('Olos')} />
+          <Chip label="Menu du restaurant" onPress={() => navigation.navigate('Menu')} />
+        </View>
       </Card>
 
       <Card>

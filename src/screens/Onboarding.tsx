@@ -79,7 +79,7 @@ export default function Onboarding() {
   const name = ab.name?.trim();
 
   const steps: { olos: string; title: string; body: React.ReactNode; ok?: boolean }[] = [
-    { olos: 'Salut. Moi c’est Olos.', title: 'Ton coach, ton énergie', body: <T mute>Je compte, je relance, je t’accompagne à chaque repas et chaque séance. Quelques questions pour te connaître, ça prend deux minutes.</T> },
+    { olos: 'Faisons connaissance.', title: 'Ton coach, ton énergie', body: <T mute>Je compte, je relance, je t’accompagne à chaque repas et chaque séance. Quelques questions pour te connaître, ça prend deux minutes.</T> },
     { olos: 'Comment je t’appelle ?', title: 'Ton prénom', body: <Input placeholder="Prénom" autoCapitalize="words" value={ab.name ?? ''} onChangeText={(v) => setAb({ ...ab, name: v })} /> },
     { olos: name ? `Enchanté, ${name}.` : 'Enchanté.', title: 'Toi', body: (<>
       <Label>Sexe</Label>

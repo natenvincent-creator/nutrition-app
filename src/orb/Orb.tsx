@@ -3,8 +3,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { INPUT_ROUTES, useOrb } from './OrbContext';
 import { OlosArt } from './OlosArt';
+import Svg, { Defs, Ellipse, LinearGradient as SvgLG, Path, RadialGradient as SvgRG, Stop } from 'react-native-svg';
 import { OLOS_SIZE, FluidTarget, currentTargets, measureTarget, useOlosAnchor } from './fluid';
 import { tapLine } from '../services/coach';
+import { talk } from './talk';
 import { hTap, hWarn } from '../haptics';
 import { c, font } from '../ui';
 
@@ -29,7 +31,9 @@ export function Olos() {
   const bob = useSharedValue(0);
   const away = useRef(false);
   const wasCoach = useRef(false);
-  const [bub, setBub] = useState<{ left: number; top?: number; bottom?: number }>({ left: OLOS_SIZE - 14, bottom: OLOS_SIZE * 0.5 });
+  // Où se trouvera Olos (centre, en coordonnées écran) : la bulle s'y accroche et reste toujours entière dans l'écran.
+  const [spot, setSpot] = useState<{ cx: number; cy: number } | null>(null);
+  const [bh, setBh] = useState(60);
 
   useEffect(() => { px.value = a.cx; py.value = a.cy; }, [a.cx, a.cy]);
   useEffect(() => { bob.value = withRepeat(withTiming(1, { duration: 3200, easing: Easing.inOut(Easing.sin) }), -1, true); }, []);
@@ -45,15 +49,14 @@ export function Olos() {
     pop.value = withSequence(withTiming(0.9, { duration: 110 }), withTiming(1.04, { duration: dur * 0.5 }), withTiming(1, { duration: 300, easing: Easing.out(Easing.back(2)) }));
     px.value = a.cx + dx; py.value = a.cy + dy;
   };
-  const home = () => { if (!away.current) return; away.current = false; fly(0, 0); setBub({ left: OLOS_SIZE - 14, bottom: OLOS_SIZE * 0.5 }); };
+  const home = () => { if (!away.current) return; away.current = false; fly(0, 0); setSpot(null); };
   // Va se placer à côté d'un élément ; la bulle se met là où il y a de la place.
   const visit = (t: FluidTarget) => {
     const cx = Math.max(52, Math.min(a.W - 52, t.x + t.w - 34));
     const cy = Math.max(a.safeTop + 120, Math.min(a.cy, t.y + 4));
     away.current = true;
     fly(cx - a.cx, cy - a.cy);
-    const left = Math.max(10, Math.min(a.W - BUBBLE_W - 10, cx - BUBBLE_W / 2)) - (cx - OLOS_SIZE / 2);
-    setBub(cy < a.H * 0.45 ? { left, top: OLOS_SIZE - 6 } : { left, bottom: OLOS_SIZE - 4 });
+    setSpot({ cx, cy });
   };
 
   // Quand il a quelque chose à dire sur un élément, il y va ; il rentre quand la bulle disparaît.
@@ -110,27 +113,53 @@ export function Olos() {
     hTap(); if (mood !== 'ok') hWarn();
     flash.value = withSequence(withTiming(0.8, { duration: 120 }), withTiming(0, { duration: 700 }));
     pop.value = withSequence(withTiming(0.92, { duration: 90 }), withTiming(1, { duration: 400, easing: Easing.out(Easing.back(3)) }));
-    say(tapLine(mood), mood === 'ok' ? 'tap' : 'warn');
+    if (route === 'Olos') return;
+    if (mood === 'ok') talk.open(); else { say(tapLine(mood), 'warn'); setTimeout(() => talk.open(), 1400); }
   };
   const move = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }, { translateY: ty.value + (bob.value - 0.5) * 6 }] }));
   const st = useAnimatedStyle(() => ({ transform: [{ rotate: `${tilt.value}deg` }, { scale: pop.value * (compact ? 0.72 : 1) }] }));
 
+  const bw = Math.min(BUBBLE_W, a.W - 20);
+  const o = spot ?? { cx: a.cx, cy: a.cy };
+  const bLeft = Math.max(10, Math.min(a.W - bw - 10, o.cx - 26));
+  const above = o.cy - 40 - bh;
+  const bTop = above >= a.safeTop + 8 ? above : o.cy + 44;
   return (
+    <>
+    <View pointerEvents="none" style={[st0.base, { left: a.cx - 34, top: a.top + OLOS_SIZE * 0.76 }]}><OlosBase /></View>
     <Animated.View pointerEvents="box-none" style={[st0.wrap, { left: a.left, top: a.top, width: a.size, height: a.size }, move]}>
       <Animated.View style={[{ width: a.size, height: a.size, opacity: compact ? 0.8 : 1, transformOrigin: 'left bottom' } as any, st]}>
         <OlosArt size={a.size} mood={mood} bandana={coach} flash={flash} dim={compact} />
       </Animated.View>
       <Pressable onPress={tap} accessibilityLabel="Parler à Olos" style={st0.hit} />
-      {message && !compact && (
-        <Animated.View key={msgId} entering={FadeIn.duration(220).delay(near ? 500 : 0)} exiting={FadeOut.duration(200)} pointerEvents="none" style={[st0.bubble, bub]}>
-          <Text style={st0.bubbleText}>{message}</Text>
-        </Animated.View>)}
     </Animated.View>
+    {message && !compact && (
+      <Animated.View key={msgId} entering={FadeIn.duration(220).delay(near ? 600 : 0)} exiting={FadeOut.duration(200)} pointerEvents="none"
+        onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (Math.abs(h - bh) > 2) setBh(h); }}
+        style={[st0.bubble, { left: bLeft, top: bTop, width: bw }]}>
+        <Text style={st0.bubbleText}>{message}</Text>
+      </Animated.View>)}
+    </>
   );
 }
 const st0 = StyleSheet.create({
   wrap: { position: 'absolute', zIndex: 40 },
   hit: { position: 'absolute', left: 18, top: 22, width: 56, height: 60, borderRadius: 28 },
-  bubble: { position: 'absolute', width: BUBBLE_W, backgroundColor: 'rgba(22,16,40,0.95)', borderRadius: 18, paddingVertical: 11, paddingHorizontal: 13, borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)', shadowColor: c.accent, shadowOpacity: 0.55, shadowRadius: 16, shadowOffset: { width: 0, height: 0 } },
+  base: { position: 'absolute', width: 68, height: 22, zIndex: 39 },
+  bubble: { position: 'absolute', zIndex: 41, backgroundColor: 'rgba(22,16,40,0.95)', borderRadius: 18, paddingVertical: 11, paddingHorizontal: 13, borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)', shadowColor: c.accent, shadowOpacity: 0.55, shadowRadius: 16, shadowOffset: { width: 0, height: 0 } },
   bubbleText: { color: c.text, fontFamily: font.medium, fontSize: 13.5, lineHeight: 19 },
 });
+
+/** Le socle d'Olos : un arc de lumière discret sous lui, chez lui en bas à gauche. Il le quitte pour se promener et y revient. */
+function OlosBase() {
+  return (
+    <Svg width={68} height={22}>
+      <Defs>
+        <SvgRG id="bg" cx="50%" cy="40%" rx="50%" ry="50%"><Stop offset="0" stopColor="#A78BFA" stopOpacity={0.35} /><Stop offset="1" stopColor="#A78BFA" stopOpacity={0} /></SvgRG>
+        <SvgLG id="bl" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#C4B5FD" stopOpacity={0} /><Stop offset="0.5" stopColor="#E9DDFF" stopOpacity={0.9} /><Stop offset="1" stopColor="#C4B5FD" stopOpacity={0} /></SvgLG>
+      </Defs>
+      <Ellipse cx={34} cy={8} rx={30} ry={7} fill="url(#bg)" />
+      <Path d="M6 8 A28 7 0 0 0 62 8" stroke="url(#bl)" strokeWidth={1.6} fill="none" />
+      <Path d="M14 8 A20 4.5 0 0 0 54 8" stroke="#A78BFA" strokeOpacity={0.35} strokeWidth={1} fill="none" />
+    </Svg>);
+}

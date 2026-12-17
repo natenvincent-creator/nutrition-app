@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Pressable, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import * as Updates from 'expo-updates';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
@@ -17,10 +18,11 @@ import { Splash } from './src/orb/Splash';
 import { AbsorbFX } from './src/orb/AbsorbFX';
 import { EnergyFX } from './src/orb/EnergyFX';
 import { SourcePool } from './src/orb/SourcePool';
-import { Backdrop } from './src/Backdrop';
+import { Backdrop, Decor } from './src/Backdrop';
 import { Gamification } from './src/Gamification';
 import { useSmartNotifications } from './src/services/smart';
 import Onboarding from './src/screens/Onboarding';
+import OlosPresentation from './src/screens/OlosPresentation';
 import { useStore } from './src/store';
 import { startAutoBackup } from './src/services/cloud';
 import { publishWidgetSnapshot } from './src/widgets/snapshot';
@@ -29,6 +31,11 @@ import Journal from './src/screens/Journal';
 import AddFood from './src/screens/AddFood';
 import Workouts from './src/screens/Workouts';
 import Training from './src/screens/Training';
+import Carnet from './src/screens/Carnet';
+import SeanceIA from './src/screens/SeanceIA';
+import OlosChat from './src/screens/Olos';
+import MenuResto from './src/screens/MenuResto';
+import { talk } from './src/orb/talk';
 import Analyse from './src/screens/Analyse';
 import QuickPortion from './src/screens/QuickPortion';
 import Dictee from './src/screens/Dictee';
@@ -44,20 +51,36 @@ const nav = createNavigationContainerRef<any>();
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: 'transparent', card: 'transparent', primary: c.accent, text: c.text, border: 'transparent' } };
 const hidden = { tabBarButton: () => null }; // écrans accessibles sans onglet
 
+// Mises à jour automatiques : à l'ouverture, l'app cherche une nouvelle version et la charge tout de suite.
+function useAutoUpdate() {
+  React.useEffect(() => {
+    if (__DEV__ || !Updates.isEnabled) return;
+    (async () => {
+      try {
+        const r = await Updates.checkForUpdateAsync();
+        if (r.isAvailable) { await Updates.fetchUpdateAsync(); await Updates.reloadAsync(); }
+      } catch { /* hors connexion : on garde la version installée */ }
+    })();
+  }, []);
+}
+
 function Shell() {
   const { setRoute } = useOrb();
-  const { ready, settings } = useStore();
+  const { ready, settings, setSettings } = useStore();
   // En-tête transparent : le décor passe dessous, le contenu commence sous l'en-tête.
   const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
   useSmartNotifications();
+  useAutoUpdate();
   const live = React.useRef(settings.cloudBackup); live.current = settings.cloudBackup;
   React.useEffect(() => { startAutoBackup(() => live.current); }, []);
   publishWidgetSnapshot(useDay());
+  talk.open = () => { if (nav.getCurrentRoute()?.name !== 'Olos') nav.navigate('Olos'); };
   return (
     <NavigationContainer theme={theme} ref={nav} onStateChange={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')}>
-      <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children }) => (
+      <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children, route }) => (
         <View style={{ flex: 1, backgroundColor: c.bg }}>
           <Backdrop />
+          <Decor route={route.name} />
           <SourcePool top={headerH} />
           <View style={{ flex: 1, paddingTop: headerH }}>{children}</View>
         </View>)} screenOptions={{
@@ -78,12 +101,18 @@ function Shell() {
         <Tab.Screen name="Recettes" component={Recettes} options={hidden} />
         <Tab.Screen name="Dictée" component={Dictee} options={hidden} />
         <Tab.Screen name="Séance" component={Seance} options={hidden} />
+        <Tab.Screen name="Carnet" component={Carnet} options={{ ...hidden, title: 'Carnet' }} />
+        <Tab.Screen name="SeanceIA" component={SeanceIA} options={{ ...hidden, title: 'Séance Olos' }} />
+        <Tab.Screen name="Olos" component={OlosChat} options={{ ...hidden, title: 'Olos' }} />
+        <Tab.Screen name="Menu" component={MenuResto} options={{ ...hidden, title: 'Menu du restaurant' }} />
         <Tab.Screen name="Cardio" component={Workouts} options={{ ...hidden, title: 'Cardio et sport' }} />
       </Tab.Navigator>
       <EnergyFX />
       <AbsorbFX />
       <Gamification />
-      {ready && !settings.onboarded && <Onboarding />}
+      {/* Olos se présente une fois (avant le profil au premier lancement, ou une fois après la mise à jour) */}
+      {ready && !settings.olosPresented && <OlosPresentation onDone={() => setSettings({ ...settings, olosPresented: true })} />}
+      {ready && settings.olosPresented && !settings.onboarded && <Onboarding />}
       <Olos />
     </NavigationContainer>
   );

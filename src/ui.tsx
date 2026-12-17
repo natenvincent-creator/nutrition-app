@@ -2,8 +2,9 @@ import React, { useContext, useEffect, useRef, useState } from 'react';
 import { NavigationContext } from '@react-navigation/native';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { BlurView } from 'expo-blur';
+import Svg, { Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, interpolate, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { hTap } from './haptics';
 import { useOrb } from './orb/OrbContext';
 import { FLUID, arrivalMs, fluidPoint, fluidTargets, newFluidId, useOlosAnchor } from './orb/fluid';
@@ -64,21 +65,40 @@ export const Liquid = ({ style, color, radius = 22 }: { style: any; color: strin
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, backgroundColor: '#EDE7FF', opacity: 0.85, shadowColor: color, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }} />
   </Animated.View>);
 
-/** Carte en verre dépoli : flou, voile en dégradé, liseré lumineux ; le fluide d'Olos la remplit à chaque énergie. */
+const APath = Animated.createAnimatedComponent(Path);
+const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
+
+/**
+ * Carte en verre dépoli, construite par Olos : quand son fluide arrive, il trace d'abord le contour de la carte
+ * (deux traits qui partent du bord gauche et se rejoignent à droite), puis le verre se remplit, puis le contenu apparaît.
+ */
 export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16 }: { children: React.ReactNode; style?: ViewStyle; glow?: boolean; accent?: string; hint?: string; fkey?: string; pad?: number }) => {
   const orb = useOrb() as ReturnType<typeof useOrb> | null;
   const fluid = orb?.fluidColor ?? c.accentSoft;
   const r = useReveal({ color: accent, hint, fkey });
   const tint = accent ?? c.accentSoft;
+  const [sz, setSz] = useState({ w: 0, h: 0 });
+  const R = 22, w = sz.w, h = sz.h, m = h / 2;
+  const up = `M0.75 ${m} V${R} Q0.75 0.75 ${R} 0.75 H${w - R} Q${w - 0.75} 0.75 ${w - 0.75} ${R} V${m}`;
+  const dn = `M0.75 ${m} V${h - R} Q0.75 ${h - 0.75} ${R} ${h - 0.75} H${w - R} Q${w - 0.75} ${h - 0.75} ${w - 0.75} ${h - R} V${m}`;
+  const L = Math.max(1, m - R + (w - 2 * R) + m - R + 2 * 1.6 * R);
+  const trace = useAnimatedProps(() => ({ strokeDashoffset: L * (1 - cl(r.v.value / 0.55)), strokeOpacity: 1 - cl((r.v.value - 0.85) / 0.15) }));
+  const frame = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.42) / 0.3) }));
+  const content = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.6) / 0.4), transform: [{ translateY: 6 * (1 - cl((r.v.value - 0.6) / 0.4)) }] }));
   return (
-    <Animated.View ref={r.ref} collapsable={false} style={[s.card, glow && { ...s.glow, shadowColor: accent ?? c.accent, borderColor: `${accent ?? c.accent}66` }, style, r.style]}>
-      <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
-      <LinearGradient colors={glow ? [`${accent ?? c.accent}26`, 'rgba(255,255,255,0.02)'] : ['rgba(255,255,255,0.06)', 'rgba(255,255,255,0.015)']} style={StyleSheet.absoluteFill} />
-      <Liquid style={r.liquid} color={fluid} />
-      <LinearGradient colors={['transparent', `${tint}AA`, 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.topLine} />
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 22, borderWidth: 1.5, borderColor: fluid }, r.flash]} />
-      <View style={{ padding: pad }}>{children}</View>
-    </Animated.View>);
+    <View ref={r.ref} collapsable={false} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (Math.abs(width - w) > 1 || Math.abs(height - h) > 1) setSz({ w: width, h: height }); }}
+      style={[s.cardShell, glow && { shadowColor: accent ?? c.accent, shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } }, style]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.cardFrame, glow && { borderColor: `${accent ?? c.accent}66` }, frame]}>
+        <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={glow ? [`${accent ?? c.accent}26`, 'rgba(255,255,255,0.02)'] : ['rgba(255,255,255,0.06)', 'rgba(255,255,255,0.015)']} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['transparent', `${tint}AA`, 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.topLine} />
+      </Animated.View>
+      {w > 0 && (
+        <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
+          {[up, dn].map((d, i) => <APath key={i} d={d} stroke={fluid} strokeWidth={1.5} strokeLinecap="round" fill="none" strokeDasharray={`${L} ${L}`} animatedProps={trace} />)}
+        </Svg>)}
+      <Animated.View style={[{ padding: pad }, content]}>{children}</Animated.View>
+    </View>);
 };
 export const H = ({ children }: { children: React.ReactNode }) => <Text style={s.h}>{children}</Text>;
 /** Sur-titre discret en petites capitales (structure les sections). */
@@ -136,6 +156,8 @@ export const Tile = ({ value, label, color, icon, hint }: { value: string; label
 export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: 'transparent', paddingHorizontal: 16, paddingTop: 8 },
   card: { borderRadius: 22, overflow: 'hidden', marginBottom: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
+  cardShell: { borderRadius: 22, marginBottom: 12 },
+  cardFrame: { borderRadius: 22, overflow: 'hidden', backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
   topLine: { position: 'absolute', top: 0, left: 24, right: 24, height: 1 },
   glow: { shadowColor: c.accent, shadowOpacity: 0.5, shadowRadius: 20, shadowOffset: { width: 0, height: 0 }, borderColor: 'rgba(139,92,246,0.4)' },
   h: { color: c.text, fontSize: 19, fontFamily: font.bold, marginBottom: 8, letterSpacing: -0.3 },
