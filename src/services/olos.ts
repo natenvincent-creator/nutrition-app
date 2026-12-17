@@ -51,3 +51,10 @@ Choisis le groupe principal parmi : ${GROUPS.join(', ')}.
 Choisis la posture d'illustration la plus proche parmi ces identifiants : ${POSES.join(', ')} (bench=allongé poussée, incline=banc incliné, dips, fly=écarté, pushup=pompe, deadlift=charnière hanche, pullup=traction, row=rowing penché, latpull=tirage haut assis, cablerow=tirage horizontal assis, ohp=poussée au-dessus de la tête, lateral=élévation latérale de face, facepull, shrug=haussement de face, curl, triext=extension triceps poulie, skull=barre au front, overhead=extension nuque, squat, legpress, lunge=fente, legext, legcurl, calf, hipthrust, crunch, plank=gainage, legraise=relevé de jambes suspendu, abwheel).
 Réponds UNIQUEMENT par un JSON : {"name":"nom propre et court en français","group":"...","pose":"...","muscles":"muscles travaillés","gear":"matériel","rest":secondes de repos conseillées,"tips":["4 astuces d'exécution courtes, concrètes, tutoiement"]}` }], 600);
 }
+
+/** Repli IA : estime les valeurs moyennes /100 g d'un aliment introuvable (à vérifier par l'utilisateur). */
+export async function estimateFood(name: string): Promise<import('../types').Food> {
+  const j = await claudeJson([{ type: 'text', text: `Donne les valeurs nutritionnelles moyennes pour 100 g de l'aliment ou produit français « ${name} » (valeurs réalistes, type table Ciqual / étiquettes). Réponds UNIQUEMENT en JSON : {"name":"nom propre en français","kcal":n,"protein":n,"carbs":n,"fat":n,"fiber":n,"sugar":n,"portionLabel":"unité courante (ex. 1 pot)","portionGrams":n}` }], 400);
+  const n = (v: any) => (Number.isFinite(+v) ? Math.max(0, +v) : 0);
+  return { id: `ai-${Date.now()}`, name: `${j.name || name} (estimé)`, per100g: true, source: 'ai', kcal: Math.round(n(j.kcal)), protein: n(j.protein), carbs: n(j.carbs), fat: n(j.fat), micros: { fiber: n(j.fiber), sugar: n(j.sugar) }, portions: n(j.portionGrams) > 0 ? [{ label: j.portionLabel || '1 portion', grams: n(j.portionGrams) }] : undefined };
+}
