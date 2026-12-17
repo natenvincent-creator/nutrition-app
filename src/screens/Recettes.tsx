@@ -3,7 +3,7 @@ import { View, Pressable } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import { FOODS } from '../data/foods';
 import { CHAIN_FOODS } from '../data/chains';
-import { ciqualFoods } from '../data/ciqual';
+import { allFoods, searchFoods } from '../lib/foodSearch';
 import { entryFor, matchFood, scale, slotForHour, sum, today } from '../lib/nutrition';
 import { uid, useStore } from '../store';
 import { useOrb } from '../orb/OrbContext';
@@ -11,8 +11,8 @@ import { hSuccess } from '../haptics';
 import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
 import { Food, Recipe } from '../types';
 
-const ALL = [...FOODS, ...CHAIN_FOODS, ...ciqualFoods()];
-const find = (id: string): Food | undefined => ALL.find((f) => f.id === id);
+const ALL = { find: (id: string) => allFoods().find((f) => f.id === id), search: (q: string) => searchFoods(q, 5) };
+const find = (id: string): Food | undefined => ALL.find(id);
 
 /** Recettes (ingrédients + portions) et repas favoris : ajout au journal en 1 touche. */
 export default function Recettes() {
@@ -20,7 +20,7 @@ export default function Recettes() {
   const { say, absorb } = useOrb();
   const [name, setName] = useState(''), [servings, setServings] = useState('2'), [q, setQ] = useState(''), [g, setG] = useState('100');
   const [ings, setIngs] = useState<Recipe['ingredients']>([]);
-  const hits = q.length > 1 ? ALL.filter((f) => f.name.toLowerCase().includes(q.toLowerCase())).slice(0, 5) : [];
+  const hits = q.length > 1 ? ALL.search(q) : [];
   const per = (r: Recipe) => sum(r.ingredients.map((i) => { const f = find(i.foodId); return f ? scale(f, i.grams) : { kcal: 0, protein: 0, carbs: 0, fat: 0 }; }));
   const addRecipe = (r: Recipe, portions = 1) => {
     const meal = slotForHour(slots);
@@ -34,7 +34,7 @@ export default function Recettes() {
   };
   const addFav = (id: string) => {
     const fv = favorites.find((x) => x.id === id); if (!fv) return;
-    fv.items.forEach((i) => { const f = i.foodId ? find(i.foodId) : matchFood(i.name, ALL); if (f) addMeal(entryFor(f, i.grams, slotForHour(slots))); });
+    fv.items.forEach((i) => { const f = i.foodId ? find(i.foodId) : matchFood(i.name, allFoods()); if (f) addMeal(entryFor(f, i.grams, slotForHour(slots))); });
     hSuccess(); absorb(); say('Favori ajouté.', 'ok');
   };
   return (
