@@ -50,7 +50,7 @@ export function Olos() {
     pop.value = withSequence(withTiming(0.9, { duration: 110 }), withTiming(1.04, { duration: dur * 0.5 }), withTiming(1, { duration: 300, easing: Easing.out(Easing.back(2)) }));
     px.value = a.cx + dx; py.value = a.cy + dy;
   };
-  const home = () => { if (!away.current) return; away.current = false; fly(0, 0); setSpot(null); };
+  const home = () => { setSpot(null); if (!away.current) return; away.current = false; fly(0, 0); };
   // Va se placer à côté d'un élément ; la bulle se met là où il y a de la place.
   const visit = (t: FluidTarget) => {
     const cx = Math.max(52, Math.min(a.W - 52, t.x + t.w - 34));
@@ -102,6 +102,7 @@ export function Olos() {
   // Changement d'écran : il rentre chez lui, s'illumine et libère le fluide.
   useEffect(() => {
     if (!energy) return;
+    setSpot(null);
     if (away.current) { away.current = false; tx.value = withTiming(0, { duration: 300 }); ty.value = withTiming(0, { duration: 300 }); px.value = a.cx; py.value = a.cy; }
     flash.value = withSequence(withTiming(1, { duration: 140, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 650, easing: Easing.inOut(Easing.quad) }));
     pop.value = withSequence(withTiming(1.16, { duration: 150 }), withTiming(0.94, { duration: 140 }), withTiming(1, { duration: 420, easing: Easing.out(Easing.back(2)) }));

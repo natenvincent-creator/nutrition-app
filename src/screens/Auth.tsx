@@ -1,46 +1,57 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KScroll as ScrollView } from '../keyboard';
-import { Backdrop } from '../Backdrop';
 import { OlosArt } from '../orb/OlosArt';
 import { signIn } from '../services/cloud';
-import { Btn, Input, T, c, font } from '../ui';
+import { hTap } from '../haptics';
+import { Btn, Card, Input, T, c, font } from '../ui';
 
-/** Création de compte / connexion, affichée avant l'accueil guidé. Le compte donne accès à Olos (quota d'IA) et à la sauvegarde cloud. */
+/** Page de connexion : « Créer un compte » (e-mail, nom d'utilisateur, mot de passe + confirmation) ou « Se connecter » (e-mail ou identifiant + mot de passe). */
 export default function Auth() {
-  const ins = useSafeAreaInsets();
-  const [create, setCreate] = useState(true);
-  const [email, setEmail] = useState(''); const [pw, setPw] = useState('');
+  const nav = useNavigation<any>();
+  const [create, setCreate] = useState(false);
+  const [f, setF] = useState({ email: '', user: '', pw: '', pw2: '', login: '' });
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<{ t: string; bad?: boolean } | null>(null);
+  const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   const go = async () => {
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setMsg({ t: 'Entre une adresse e-mail valide.', bad: true });
-    if (pw.length < 6) return setMsg({ t: 'Le mot de passe doit faire au moins 6 caractères.', bad: true });
+    if (create && f.pw !== f.pw2) return setMsg({ t: 'Les mots de passe ne correspondent pas.', bad: true });
     setBusy(true); setMsg(null);
     try {
-      await signIn(email.trim(), pw, create);
-      // Si la confirmation d'e-mail est activée côté serveur, la session n'existe pas encore.
-      setMsg({ t: create ? "Compte créé. Si rien ne se passe, confirme ton e-mail puis connecte-toi." : 'Connecté.' });
-    } catch (e: any) {
-      const m = String(e?.message ?? e);
-      setMsg({ t: /invalid login/i.test(m) ? 'E-mail ou mot de passe incorrect.' : /already/i.test(m) ? 'Ce compte existe déjà : connecte-toi.' : m, bad: true });
-    } finally { setBusy(false); }
+      await signIn(create ? f.email : f.login, f.pw, create, f.user);
+      setMsg({ t: create ? 'Compte créé ! Bienvenue.' : 'Connecté !' });
+      setTimeout(() => nav.goBack(), 700);
+    } catch (e: any) { setMsg({ t: String(e?.message ?? e), bad: true }); } finally { setBusy(false); }
   };
+  const tab = (label: string, on: boolean, v: boolean) => (
+    <Pressable onPress={() => { hTap(); setCreate(v); setMsg(null); }} style={{ flex: 1, paddingVertical: 11, borderRadius: 12, alignItems: 'center', backgroundColor: on ? 'rgba(139,92,246,0.28)' : 'transparent', borderWidth: 1, borderColor: on ? c.accentSoft : 'transparent' }}>
+      <Text style={{ color: on ? '#fff' : c.mute, fontFamily: font.semi, fontSize: 14 }}>{label}</Text>
+    </Pressable>);
   return (
-    <Animated.View entering={FadeIn.duration(300)} style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, zIndex: 50 }]}>
-      <Backdrop />
-      <ScrollView contentContainerStyle={{ paddingTop: ins.top + 40, paddingHorizontal: 24, paddingBottom: ins.bottom + 24, gap: 14 }}>
-        <Animated.View entering={FadeInDown.delay(100)} style={{ alignItems: 'center', marginBottom: 8 }}>
-          <OlosArt size={110} />
-          <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 26, marginTop: 14 }}>{create ? 'Crée ton compte' : 'Content de te revoir'}</Text>
-          <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 14, textAlign: 'center', marginTop: 6 }}>Pour qu'Olos t'accompagne partout et que tes données soient sauvegardées.</Text>
-        </Animated.View>
-        <Input placeholder="E-mail" autoCapitalize="none" keyboardType="email-address" autoComplete="email" value={email} onChangeText={setEmail} />
-        <Input placeholder="Mot de passe" autoCapitalize="none" secureTextEntry autoComplete={create ? 'new-password' : 'current-password'} value={pw} onChangeText={setPw} />
-        {msg && <T color={msg.bad ? c.bad : c.ok}>{msg.t}</T>}
-        <Btn title={busy ? '…' : create ? 'Créer mon compte' : 'Me connecter'} onPress={() => !busy && go()} />
-        <Btn ghost title={create ? "J'ai déjà un compte" : 'Créer un compte'} onPress={() => { setCreate(!create); setMsg(null); }} />
-      </ScrollView>
-    </Animated.View>);
+    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, gap: 14 }}>
+      <Animated.View entering={FadeInDown.delay(80)} style={{ alignItems: 'center', marginTop: 4 }}>
+        <OlosArt size={96} />
+        <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 25, marginTop: 10 }}>{create ? 'Rejoins Holmos' : 'Content de te revoir'}</Text>
+        <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13.5, textAlign: 'center', marginTop: 4 }}>Un compte pour retrouver Olos et tes données partout.</Text>
+      </Animated.View>
+      <View style={{ flexDirection: 'row', gap: 6, padding: 4, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)' }}>{tab('Se connecter', !create, false)}{tab('Créer un compte', create, true)}</View>
+      <Animated.View key={String(create)} entering={FadeIn.duration(220)}>
+        <Card>
+          {create ? (<>
+            <Input placeholder="Adresse e-mail" autoCapitalize="none" keyboardType="email-address" autoComplete="email" value={f.email} onChangeText={set('email')} />
+            <Input placeholder="Nom d'utilisateur" autoCapitalize="none" autoCorrect={false} value={f.user} onChangeText={set('user')} />
+            <Input placeholder="Mot de passe (6 caractères min.)" autoCapitalize="none" secureTextEntry value={f.pw} onChangeText={set('pw')} />
+            <Input placeholder="Confirmer le mot de passe" autoCapitalize="none" secureTextEntry value={f.pw2} onChangeText={set('pw2')} />
+          </>) : (<>
+            <Input placeholder="E-mail ou nom d'utilisateur" autoCapitalize="none" autoCorrect={false} value={f.login} onChangeText={set('login')} />
+            <Input placeholder="Mot de passe" autoCapitalize="none" secureTextEntry value={f.pw} onChangeText={set('pw')} />
+          </>)}
+          {msg && <T color={msg.bad ? c.bad : c.ok}>{msg.t}</T>}
+          <Btn title={busy ? '…' : create ? 'Créer mon compte' : 'Me connecter'} onPress={() => !busy && go()} />
+        </Card>
+      </Animated.View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: c.border }} /><T mute size={12}>ou</T><View style={{ flex: 1, height: 1, backgroundColor: c.border }} /></View>
+      <Btn ghost title="Continuer avec Google" onPress={() => setMsg({ t: 'Google arrive très bientôt (nouvelle version de l\'app nécessaire).' })} />
+    </ScrollView>);
 }

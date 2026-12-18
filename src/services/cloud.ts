@@ -27,12 +27,33 @@ export async function getClient(): Promise<SupabaseClient | null> {
   client = createClient(url, anonKey, { auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } });
   return client;
 }
-export async function signIn(email: string, password: string, create = false) {
+const EMAIL_RE = /^\S+@\S+\.\S+$/;
+const friendly = (m: string) => /invalid login/i.test(m) ? 'Identifiants incorrects.' : /already|registered/i.test(m) ? 'Cet e-mail a déjà un compte : connecte-toi.' : /anonymous/i.test(m) ? 'Entre ton e-mail et ton mot de passe.' : /database error/i.test(m) ? "Nom d'utilisateur déjà pris." : m;
+/** Connexion : `login` = e-mail ou nom d'utilisateur. */
+export async function signIn(login: string, password: string, create = false, username = '') {
   const c = await getClient(); if (!c) throw new Error("Renseigne d'abord l'URL et la clé Supabase.");
-  if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error('Entre une adresse e-mail valide.');
+  let email = login.trim();
+  if (!email) throw new Error(create ? 'Entre ton adresse e-mail.' : "Entre ton e-mail ou ton nom d'utilisateur.");
   if (password.length < 6) throw new Error('Le mot de passe doit faire au moins 6 caractères.');
-  const r = create ? await c.auth.signUp({ email: email.trim(), password }) : await c.auth.signInWithPassword({ email: email.trim(), password });
-  if (r.error) { const m = r.error.message; throw new Error(/invalid login/i.test(m) ? 'E-mail ou mot de passe incorrect.' : /already/i.test(m) ? 'Ce compte existe déjà : connecte-toi.' : /anonymous/i.test(m) ? 'Entre ton e-mail et ton mot de passe.' : m); }
+  if (create) {
+    if (!EMAIL_RE.test(email)) throw new Error('Entre une adresse e-mail valide.');
+    const u = username.trim();
+    if (u) {
+      if (!/^[A-Za-z0-9_.-]{3,20}$/.test(u)) throw new Error("Nom d'utilisateur : 3 à 20 caractères (lettres, chiffres, _ . -).");
+      const free = await c.rpc('username_free', { p_u: u });
+      if (free.data === false) throw new Error("Nom d'utilisateur déjà pris.");
+    }
+    const r = await c.auth.signUp({ email, password, options: { data: u ? { username: u } : {} } });
+    if (r.error) throw new Error(friendly(r.error.message));
+    return;
+  }
+  if (!EMAIL_RE.test(email)) {
+    const r = await c.rpc('login_email', { p_login: email });
+    if (!r.data) throw new Error('Identifiants incorrects.');
+    email = r.data as string;
+  }
+  const r = await c.auth.signInWithPassword({ email, password });
+  if (r.error) throw new Error(friendly(r.error.message));
 }
 export async function signOut() { const c = await getClient(); await c?.auth.signOut(); }
 export async function isSignedIn() { const c = await getClient(); return !!(await c?.auth.getSession())?.data.session; }
