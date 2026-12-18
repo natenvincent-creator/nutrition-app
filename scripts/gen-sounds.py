@@ -43,6 +43,7 @@ def drone(d,fr,g=1.0,swell=True):
     e=np.sin(np.pi*np.linspace(0,1,len(x)))**1.5 if swell else 1
     return y*e*g
 def save(name,y,peak=0.85,fade=0.02):
+    peak=min(.92,peak*1.8)  # niveaux relevés : trop discrets sur haut-parleur de téléphone
     y=y/ (np.max(np.abs(y))+1e-9)*peak
     n=int(SR*fade); y[-n:]*=np.linspace(1,0,n)
     os.makedirs(OUT,exist_ok=True)
@@ -57,8 +58,9 @@ base=sys.argv[1]
 r=np.random.default_rng(11)
 def ma(x,k): return np.convolve(x,np.ones(k)/k,'same')
 def thump(d=.5,f0=85,f1=42,dec=.14):
+    f0*=1.7; f1*=1.7  # les haut-parleurs de téléphone coupent sous ~120 Hz
     x=t(d); fr=f1+(f0-f1)*np.exp(-x/.05); y=np.sin(2*np.pi*np.cumsum(fr)/SR)*np.exp(-x/dec)*np.minimum(1,x/.004)
-    return y+0.25*np.sin(2*np.pi*np.cumsum(fr*2)/SR)*np.exp(-x/(dec*.4))
+    return y+0.7*np.sin(2*np.pi*np.cumsum(fr*2)/SR)*np.exp(-x/(dec*.6))+0.35*np.sin(2*np.pi*np.cumsum(fr*3)/SR)*np.exp(-x/(dec*.4))
 def breath(d,lo=300,hi=2200,shape='swell'):
     n=r.standard_normal(int(SR*d)); y=ma(n,max(2,int(SR/hi)))-ma(n,max(3,int(SR/lo)))
     x=np.linspace(0,1,len(y))
@@ -89,6 +91,7 @@ def hb(b,at,g=1,f0=85): place(b,thump(.5,f0,42),at,g); place(b,thump(.5,f0*.9,40
 def fm(freq,d,ratio=3.5,idx=3,dec=.3):
     x=t(d); m=idx*np.exp(-x/(dec*.6)); return np.sin(2*np.pi*freq*x+m*np.sin(2*np.pi*freq*ratio*x))*np.exp(-x/dec)*np.minimum(1,x/.002)
 def growl(d,fr=55,trem=13):
+    fr*=1.7
     x=t(d); ph=2*np.pi*np.cumsum(np.linspace(fr*1.3,fr,len(x)))/SR
     y=np.tanh(2.2*np.sin(ph))*(0.6+0.4*np.sin(2*np.pi*trem*x)); return y*np.exp(-x/(d*.45))*np.minimum(1,x/.02)
 def rev(y): return y[::-1]
