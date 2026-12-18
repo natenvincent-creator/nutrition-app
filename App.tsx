@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Pressable, Platform, Text } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import * as Updates from 'expo-updates';
+import { useAutoUpdate, UpdateBanner } from './src/updates';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
@@ -73,19 +73,6 @@ const nav = createNavigationContainerRef<any>();
 /** Liens profonds (widgets d'écran d'accueil) : holmos://photo, ajouter, scan, dictee, seance, progres, accueil. */
 const LINKING = { prefixes: ['holmos://'], config: { screens: { Tabs: { screens: { Accueil: 'accueil', Photo: 'photo', 'Progrès': 'progres' } }, Ajouter: 'ajouter', Scan: 'scan', 'Dictée': 'dictee', RaccourciSeance: 'seance' } } };
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: 'transparent', card: 'transparent', primary: c.accent, text: c.text, border: 'transparent' } };
-
-// Mises à jour automatiques : à l'ouverture, l'app cherche une nouvelle version et la charge tout de suite.
-function useAutoUpdate() {
-  React.useEffect(() => {
-    if (__DEV__ || !Updates.isEnabled) return;
-    (async () => {
-      try {
-        const r = await Updates.checkForUpdateAsync();
-        if (r.isAvailable) await Updates.fetchUpdateAsync(); // appliquée au prochain lancement : un rechargement en plein milieu relançait l'intro
-      } catch { /* hors connexion : on garde la version installée */ }
-    })();
-  }, []);
-}
 
 // Les 5 onglets. Toutes les autres pages s'ouvrent PAR-DESSUS (pile), le retour ramène exactement où on était.
 /** En haut à droite : « Se connecter » tant qu'on n'a pas de compte, puis l'accès au profil. */
@@ -181,6 +168,7 @@ function Shell() {
       <EnergyFX />
       <AbsorbFX />
       <Gamification />
+      <UpdateBanner />
       {/* Olos se présente une fois (avant le profil au premier lancement, ou une fois après la mise à jour) */}
       {ready && !settings.olosPresented && <OlosPresentation onDone={() => setSettings({ ...settings, olosPresented: true })} />}
       {ready && settings.olosPresented && !settings.onboarded && <Onboarding />}
