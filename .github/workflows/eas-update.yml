@@ -15,20 +15,20 @@ jobs:
     steps:
       - name: Jeton Expo présent ?
         if: env.EXPO_TOKEN == ''
-        run: echo "Secret EXPO_TOKEN absent, mise à jour ignorée."
+        run: echo "::error::Secret EXPO_TOKEN absent : la mise à jour n'est PAS publiée." && exit 1
       - uses: actions/checkout@v4
-        if: env.EXPO_TOKEN != ''
       - uses: actions/setup-node@v4
-        if: env.EXPO_TOKEN != ''
         with:
           node-version: 22
           cache: npm
       - uses: expo/expo-github-action@v8
-        if: env.EXPO_TOKEN != ''
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
-      - if: env.EXPO_TOKEN != ''
-        run: npm ci
-      - if: env.EXPO_TOKEN != ''
-        run: eas update --channel preview --message "$(echo "$MSG" | head -n 1)" --non-interactive
+      - run: npm ci
+      - name: Vérification du code (aucune mise à jour cassée n'est publiée)
+        run: npx tsc --noEmit
+      - name: Publication sur le canal preview
+        run: |
+          eas update --channel preview --message "$(echo "$MSG" | head -n 1)" --non-interactive --json | tee update.json
+          node -e "const u=require('./update.json');const a=(Array.isArray(u)?u:[u]).find(x=>x.platform==='android')||u[0];console.log('### Mise à jour publiée\n- Version (Profil > À propos) : '+String(a.id).slice(0,8)+'\n- Canal : preview · compatibilité : '+a.runtimeVersion)" >> $GITHUB_STEP_SUMMARY || true

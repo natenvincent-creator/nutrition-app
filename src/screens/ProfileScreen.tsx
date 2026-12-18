@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
+import { checkForUpdate, useUpdateState, updateSummary, STATE_LABEL } from '../updates';
 import * as Updates from 'expo-updates';
 import { getApiKey, setApiKey } from '../services/secrets';
 import { CIQUAL_ATTRIBUTION } from '../data/ciqual';
@@ -13,6 +14,7 @@ import { Btn, Card, H, Input, T, s } from '../ui';
 
 export default function ProfileScreen() {
   const { profile, setProfile, settings, setSettings } = useStore();
+  const upd = useUpdateState();
   const [cl, setCl] = useState({ url: '', anon: '', email: '', pw: '' });
   const [cloud, setCloud] = useState('Non configuré');
   useEffect(() => { (async () => setCloud((await isSignedIn()) ? 'Connecté' : (await hasConfig()) ? 'Configuré, non connecté' : 'Non configuré'))(); }, []);
@@ -66,7 +68,9 @@ export default function ProfileScreen() {
       <Card>
         <H>À propos</H>
         <T mute>Holmos · Olos, ton coach.</T>
-        <T mute size={11}>Version de l'appli : {Updates.updateId ? Updates.updateId.slice(0, 8) : 'intégrée (APK)'}</T>
+        <T mute size={11}>{updateSummary()}</T>
+        {!!(STATE_LABEL[upd.state] || upd.detail) && <T mute size={11}>{STATE_LABEL[upd.state]} {upd.detail}</T>}
+        <Btn ghost small title={upd.state === 'ready' ? 'Redémarrer pour appliquer' : 'Vérifier les mises à jour'} onPress={() => (upd.state === 'ready' ? Updates.reloadAsync() : checkForUpdate())} />
         <T mute size={12}>{CIQUAL_ATTRIBUTION} (licence ouverte Etalab 2.0).</T>
         <T mute size={12}>Données produits : Open Food Facts (openfoodfacts.org), base collaborative sous licence ODbL ; contenus sous licence DbCL.</T>
         <T mute size={12}>Valeurs MET : Compendium of Physical Activities. Les valeurs des chaînes de restauration sont approximatives.</T>
