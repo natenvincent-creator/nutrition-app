@@ -22,7 +22,7 @@ export default function QuickPortion({ route, navigation }: any) {
   const [grams, setGrams] = useState<number>(() => {
     if (!food) return 100;
     const u0 = unitsFor(food)[0];
-    return gramsOf(spec?.defaultQty ?? 1, { ...u0, grams: unitGrams ?? u0.grams });
+    return gramsOf(spec?.defaultQty ?? u0.dq ?? 1, { ...u0, grams: unitGrams ?? u0.grams });
   });
   const meal = p.meal ?? slotForHour(slots);
   const m = useMemo(() => (food ? scale(food, grams) : null), [food, grams]);
