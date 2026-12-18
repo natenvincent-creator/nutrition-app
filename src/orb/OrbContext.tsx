@@ -45,7 +45,7 @@ export function OrbProvider({ children }: { children: React.ReactNode }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lastNudge = useRef(0);
   const say = useCallback((text: string, sound: 'ok' | 'warn' | 'tap' = 'tap', where?: string | FluidTarget) => {
-    setMessage(text); setNear(where ?? null); setMsgId((n) => n + 1); play(sound);
+    setMessage(text); setNear(where ?? null); setMsgId((n) => n + 1); play(sound === 'tap' ? 'speak' : sound);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => { setMessage(null); setNear(null); }, where ? 6000 : 5500);
   }, []);

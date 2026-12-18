@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
 import { uid, useStore } from '../../store';
@@ -6,12 +6,14 @@ import { Icon } from '../../icons';
 import { c, font, s } from '../../ui';
 import { BigBtn, Thumb, useFooter } from '../../sport/kit';
 import { info } from '../../data/liftInfo';
+import { play } from '../../orb/sounds';
 import { ExerciseLog } from '../../types';
 import { useOrb } from '../../orb/OrbContext';
 
 /** Fin de séance : le bilan, les records, et la possibilité de garder une séance libre comme séance type. */
 export default function Bilan({ route, navigation }: any) {
   const { title, minutes, kcal, exercises, records, programId, saved } = route.params as { title: string; minutes: number; kcal: number; exercises: ExerciseLog[]; records: string[]; programId?: string; saved: boolean };
+  useEffect(() => { play('goal'); }, []);
   const { setPrograms } = useStore();
   const { say } = useOrb();
   const [kept, setKept] = useState(false);

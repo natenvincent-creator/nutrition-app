@@ -1,3 +1,4 @@
+# Génère l'identité sonore d'Olos (style Éclat). Usage : python3 scripts/gen-sounds.py assets/sounds
 import numpy as np, wave, sys, os
 SR=32000
 rng=np.random.default_rng(7)
@@ -50,74 +51,96 @@ def save(name,y,peak=0.85,fade=0.02):
     print(name,round(len(y)/SR,2),'s')
 OUT=sys.argv[1]
 def mk(d): return np.zeros(int(SR*d))
-# --- MOTIF OLOS : A4 -> E5 -> C#6 (la majeur, quinte puis tierce montantes), "ignition"
-def motif(at_scale=1.0,notes=('A4','E5','C#6'),gap=0.11,dur=1.4,gains=(.7,.85,1.0)):
-    b=mk(dur)
-    for i,n in enumerate(notes): place(b,bell(f(NOTE[n]),d=dur-i*gap),i*gap*at_scale,gains[i])
+
+base=sys.argv[1]
+
+r=np.random.default_rng(11)
+def ma(x,k): return np.convolve(x,np.ones(k)/k,'same')
+def thump(d=.5,f0=85,f1=42,dec=.14):
+    x=t(d); fr=f1+(f0-f1)*np.exp(-x/.05); y=np.sin(2*np.pi*np.cumsum(fr)/SR)*np.exp(-x/dec)*np.minimum(1,x/.004)
+    return y+0.25*np.sin(2*np.pi*np.cumsum(fr*2)/SR)*np.exp(-x/(dec*.4))
+def breath(d,lo=300,hi=2200,shape='swell'):
+    n=r.standard_normal(int(SR*d)); y=ma(n,max(2,int(SR/hi)))-ma(n,max(3,int(SR/lo)))
+    x=np.linspace(0,1,len(y))
+    e={'swell':np.sin(np.pi*x)**2,'rise':x**2*(1-x)**.3,'fall':(1-x)**2*np.minimum(1,x*40)}[shape]
+    return y*e/ (np.max(np.abs(y))+1e-9)
+def tick(freq=None):
+    freq=freq or r.uniform(3000,6500); x=t(.05)
+    c=np.diff(r.standard_normal(len(x)+1))*np.exp(-x/.0015)*.5
+    return c+np.sin(2*np.pi*freq*x)*np.exp(-x/.012)*.6
+def crackle(d,dens,rise=False,g=.5):
+    b=mk(d)
+    for i in range(int(d*dens)):
+        p=r.random()**(.5 if rise else 1)*d; place(b,tick(),p,g*r.uniform(.3,1))
     return b
-# tap : goutte de verre
-b=mk(.35); place(b,bell(f(NOTE['E6']),.35,.07,.5,.2),0); save('tap',reverb(b,.4,.15))
-# ok : motif court (validation)
-y=motif(1,dur=1.3); save('ok',reverb(y,1.0,.25))
-# warn : deux notes descendantes douces (pas agressif)
-b=mk(1.0); place(b,bell(f(NOTE['E5']),.9,.3,.6,.9),0,.8); place(b,bell(f(NOTE['C5']),.8,.35,.5,1),.16,.9); save('warn',reverb(b,.8,.25))
-# error (nouveau)
-b=mk(.8); place(b,bell(f(NOTE['D5']),.7,.2,.3,1.2),0); place(b,bell(f(NOTE['A3']),.7,.3,.2,1.4),.0,.8); save('error',reverb(b,.6,.2))
-# absorb : tourbillon de particules montant + note finale
-b=mk(1.2)
-for i in range(14):
-    n=[69,73,76,81,85,88][i%6]+ (12 if i>8 else 0)
-    place(b,bell(f(n),.3,.06,.4,.1),0.05+i*0.045,.35+i*.03)
-place(b,shimmer(.6,500,2600,.5),0,.6); place(b,bell(f(NOTE['A5']),.8,.35,.6,.6),0.7,1); save('absorb',reverb(b,.9,.28))
-# scan : faisceau qui balaie
-b=mk(1.5); place(b,shimmer(1.4,400,3200,.5),0,1); place(b,noise_sweep(1.4,500,3000,.25),0,1)
-for i in range(6): place(b,bell(f(81+ [0,4,7,12,7,4][i]),.25,.05,.3,0),0.2+i*.2,.25)
-save('scan',reverb(b,.8,.25))
-# alarm : fin du repos = motif x2, plus lumineux, impossible à rater
-b=mk(2.6); place(b,motif(dur=1.3),0,1); place(b,motif(dur=1.3,notes=('E5','A5','C#6'),gains=(.8,.95,1)),0.9,1); place(b,bell(f(NOTE['A6']),1.0,.5,.7,.1),1.25,.6)
-save('alarm',reverb(b,1.1,.3))
-# logo : signature complète (écran titre / fin d'intro)
-b=mk(3.0); place(b,drone(2.6,f(45),.35),0,1)
-for i,(n,g) in enumerate([('A4',.7),('E5',.8),('C#6',.95)]): place(b,bell(f(NOTE[n]),2.2,.8,1,.8),.6+i*.14,g)
-place(b,bell(f(NOTE['A6']),1.8,.9,1.2,.1),1.05,.7); place(b,shimmer(1.2,900,3800,.3),.6,.5)
-save('logo',reverb(b,1.8,.4))
-# splash : ignition d'Olos (montée sourde -> flash -> motif)
-b=mk(4.2); place(b,drone(2.8,f(33),.5),0,1); place(b,noise_sweep(2.4,200,2400,.35),.2,1)
-place(b,shimmer(1.8,300,4200,.45),.6,1)
-place(b,bell(f(NOTE['A3']),3.0,1.2,.8,1),2.3,.9)
-for i,n in enumerate(['A4','E5','C#6']): place(b,bell(f(NOTE[n]),2.0,.7,1,.8),2.3+i*.16,.9)
-place(b,bell(f(NOTE['A6']),1.6,.8,1.2,0),2.9,.6)
-save('splash',reverb(b,2.0,.4),peak=.8)
-# tab : souffle d'énergie très discret
-b=mk(.5); place(b,noise_sweep(.4,500,1800,.5),0,1); place(b,bell(f(NOTE['A5']),.4,.1,.3,.2),.12,.5); save('tab',reverb(b,.5,.2),peak=.45)
-# water : goutte
-b=mk(.6); x=t(.15); fr=np.linspace(700,1700,len(x)); place(b,np.sin(2*np.pi*np.cumsum(fr)/SR)*np.exp(-x/.04),0,1); place(b,bell(f(NOTE['E6']),.5,.15,.4,0),.1,.4); save('water',reverb(b,.6,.3),peak=.7)
-# meal : repas validé = motif + pétillement
-b=mk(1.6); place(b,motif(dur=1.4,notes=('E5','A5','C#6'),gap=.09),0,1)
-for i in range(8): place(b,bell(f([85,88,93,90][i%4]),.3,.05,.3,0),.35+i*.05,.25)
-save('meal',reverb(b,1.1,.3))
-# set : série terminée (court, satisfaisant)
-b=mk(.9); place(b,bell(f(NOTE['A4']),.5,.15,.6,.8),0,.8); place(b,bell(f(NOTE['E5']),.8,.3,.8,.6),.09,1); save('set',reverb(b,.6,.2))
-# start : début de séance = ignition ascendante
-b=mk(1.8); place(b,shimmer(.7,250,1800,.5),0,1); place(b,drone(1.2,f(45),.3),0,1)
-for i,n in enumerate(['A4','E5','A5']): place(b,bell(f(NOTE[n]),1.2,.5,1,.7),.55+i*.1,.9)
-save('start',reverb(b,1.1,.3))
-# pr : record battu
-b=mk(2.4)
-for i,n in enumerate(['A4','C#5','E5','A5','C#6','E6']): place(b,bell(f(NOTE[n]),1.2,.4,1,.5),i*.08,.6+i*.07)
-place(b,bell(f(NOTE['A6']),1.6,.8,1.2,.2),.6,.8); place(b,shimmer(1.0,1200,4500,.3),.4,.6); save('pr',reverb(b,1.4,.35))
-# badge : médaille
-b=mk(1.8)
-for i,n in enumerate(['E5','A5','C#6']): place(b,bell(f(NOTE[n]),1.3,.5,1.2,.4),i*.12,.8)
-place(b,bell(f(NOTE['E6']),1.4,.7,1.3,0),.45,.9); save('badge',reverb(b,1.2,.3))
-# streak : flamme qui s'allume
-b=mk(1.5); place(b,noise_sweep(.5,300,1500,.4),0,1); place(b,bell(f(NOTE['A4']),1,.4,.8,1),.2,.8); place(b,bell(f(NOTE['E5']),1,.4,.8,.8),.3,.8); place(b,bell(f(NOTE['C#6']),1.1,.5,1,.6),.4,.9)
-save('streak',reverb(b,1,.3))
-# goal : objectif atteint = célébration solaire
-b=mk(4.0); place(b,drone(3.2,f(45),.35),0,1)
-arp=['A4','C#5','E5','A5','C#6','E6','A6']
-for i,n in enumerate(arp): place(b,bell(f(NOTE[n]),2.0,.7,1.1,.7),.15+i*.13,.55+i*.07)
-for i in range(18): place(b,bell(f(NOTE[['E6','A6','C#6','B5'][i%4]]),.4,.07,.4,0),1.1+i*.07,.22)
-place(b,shimmer(1.8,500,5000,.35),.2,.7); place(b,bell(f(NOTE['A3']),3,1.3,.6,1.2),1.1,.8)
-for i,n in enumerate(['A4','E5','C#6']): place(b,bell(f(NOTE[n]),2.2,.9,1.1,.8),1.15+i*.04,.8)
-save('goal',reverb(b,2.2,.42),peak=.85)
+def glow(freq,d,vib=.004,att=.15,dec=None,beat=1.5,glide=None):
+    x=t(d); vf=1+vib*np.sin(2*np.pi*4.6*x)*np.minimum(1,x/.5)
+    fr=freq*vf if glide is None else np.linspace(freq*glide,freq,len(x))*vf
+    ph=2*np.pi*np.cumsum(fr)/SR
+    y=np.sin(ph)+.4*np.sin(2*ph+.5)+.18*np.sin(3*ph)+.5*np.sin(ph*(1+beat/freq))
+    e=np.minimum(1,x/att)*(np.exp(-x/dec) if dec else np.sin(np.pi*np.minimum(1,x/d*.5+.5))**1)
+    return y*e
+
+OUT=base
+import numpy as np
+NOTE.update({'A2':45,'A3':57,'G#3':56,'B3':59})
+def out(n,y,p=.5): save(n,y,peak=p)
+def hb(b,at,g=1,f0=85): place(b,thump(.5,f0,42),at,g); place(b,thump(.5,f0*.9,40),at+.2,g*.7)
+def fm(freq,d,ratio=3.5,idx=3,dec=.3):
+    x=t(d); m=idx*np.exp(-x/(dec*.6)); return np.sin(2*np.pi*freq*x+m*np.sin(2*np.pi*freq*ratio*x))*np.exp(-x/dec)*np.minimum(1,x/.002)
+def growl(d,fr=55,trem=13):
+    x=t(d); ph=2*np.pi*np.cumsum(np.linspace(fr*1.3,fr,len(x)))/SR
+    y=np.tanh(2.2*np.sin(ph))*(0.6+0.4*np.sin(2*np.pi*trem*x)); return y*np.exp(-x/(d*.45))*np.minimum(1,x/.02)
+def rev(y): return y[::-1]
+def plop(d=.25,f0=1100,f1=320):
+    x=t(d); fr=f1+(f0-f1)*np.exp(-x/.04); return np.sin(2*np.pi*np.cumsum(fr)/SR)*np.exp(-x/.07)*np.minimum(1,x/.003)
+def chirp(f0,f1,d=.12,g=1):
+    x=t(d); fr=np.linspace(f0,f1,len(x)); return (np.sin(2*np.pi*np.cumsum(fr)/SR)+.3*np.sin(4*np.pi*np.cumsum(fr)/SR))*np.sin(np.pi*np.linspace(0,1,len(x)))**.7*g
+# 1 lancement / splash / logo : allumage
+b=mk(4.2); hb(b,.2,.6); hb(b,1.0,.8); hb(b,1.8,1.0)
+place(b,breath(2.6,200,1800,'rise'),.2,.5); place(b,crackle(2.6,22,True,.4),.2)
+place(b,glow(f(57),3.2,att=.5),1.9,.5); place(b,glow(f(69),2.6,att=.3,vib=.006),2.1,.55); place(b,glow(f(76),2.2,att=.2,vib=.006),2.35,.4); place(b,crackle(1.2,26,False,.35),2.1)
+L=reverb(b,1.8,.38); out('splash',L,.6); out('logo',L,.6)
+# 2 page
+b=mk(.5); place(b,breath(.28,500,3000),0,.5); place(b,tick(4200),.12,.6); place(b,tick(5600),.2,.4); place(b,thump(.3,70,45,.08),0,.4); out('tab',reverb(b,.4,.18),.28)
+# 3 fier : éruption solaire, éclats métalliques FM qui montent
+b=mk(3.2); hb(b,0,.7)
+for i,n in enumerate([69,73,76,81,85,88]): place(b,fm(f(n),1.6,3.5,2.5,.5),.25+i*.09,.5+.07*i)
+place(b,glow(f(57),2.6,att=.3),.2,.5); place(b,glow(f(69),2.4,att=.25,vib=.007),.3,.4)
+place(b,crackle(1.6,40,False,.35),.5); place(b,breath(1.2,2000,7000,'rise'),0,.25)
+P=reverb(b,1.6,.36); out('proud',P,.6)
+# versions courtes pour badge/pr/streak/goal
+out('badge',reverb(b[:int(SR*1.8)]*np.linspace(1,0,int(SR*1.8)),1,.3),.55); out('pr',reverb(b[:int(SR*1.8)]*np.linspace(1,0,int(SR*1.8)),1,.3),.55)
+# 4 énervé : grondement sec, tremblant, retombe
+b=mk(1.7); place(b,growl(1.2,55,13),0,.9); place(b,growl(1.0,82,17),.0,.4); place(b,thump(.4,90,38,.1),.0,.8); place(b,thump(.4,90,38,.1),.4,.8)
+place(b,crackle(.9,50,False,.5),.05); place(b,chirp(900,300,.35,.25),.1)
+A_=reverb(b,.6,.15); out('warn',A_,.5); out('error',A_,.5)
+# 5 repas : absorption (crépitement inversé qui aspire) puis goutte et lueur
+b=mk(2.0); c=crackle(.6,55,False,.5); place(b,rev(c)*np.linspace(.2,1,len(c)),0)
+place(b,plop(.3,1300,380),.62,.7); place(b,thump(.3,70,44,.08),.62,.5); place(b,glow(f(76),1.2,att=.04,dec=.45,vib=.004),.66,.45)
+M=reverb(b,1,.3); out('meal',M,.5); out('absorb',M,.5)
+# 6 fin de séance : exhale, battements qui ralentissent, résolution
+b=mk(4.4); hb(b,0,1,80); hb(b,.9,.8,70); hb(b,1.9,.55,62); place(b,breath(2.8,200,1500,'fall'),.2,.5)
+for i,n in enumerate([57,64,69,73]): place(b,glow(f(n),2.8,att=.4,vib=.005),1.2+i*.12,.5)
+place(b,crackle(1.8,24,False,.3),2.0); G6=reverb(b,2,.4); out('goal',G6,.6)
+b2=mk(3.0); hb(b2,0,.9,78); hb(b2,.7,.6,66); place(b2,breath(1.8,200,1400,'fall'),.1,.4)
+for i,n in enumerate([57,64,69]): place(b2,glow(f(n),2.0,att=.3,vib=.005),.9+i*.1,.5)
+out('streak',reverb(b2,1.4,.35),.55)
+# 7 réfléchit : traitement de données, micro-pings stepped + geiger
+b=mk(2.4); pn=[81,88,85,93,83,90,86,95,88,81]
+for i,n in enumerate(pn): place(b,fm(f(n),.18,2.1,1.5,.06),.08+i*.13+(i%3)*.02,.25+.15*(i%2))
+place(b,crackle(2.0,14,False,.3),0); place(b,glow(f(52),2.3,att=.9,vib=.012),0,.18)
+T=reverb(b,.8,.28); out('scan',T,.3); out('think',T,.3)
+# 8 parle : mini-syllabes chantées d'Olos
+b=mk(.7); place(b,chirp(520,780,.1,.7),0); place(b,chirp(780,620,.09,.55),.12); place(b,chirp(640,940,.14,.6),.24); place(b,tick(5200),.38,.3)
+out('speak',reverb(b,.35,.12),.28)
+# utilitaires
+b=mk(.3); place(b,tick(4800),0,.7); place(b,thump(.25,80,48,.05),0,.5); out('tap',reverb(b,.3,.1),.28)
+b=mk(1.0); place(b,thump(.3,80,45,.07),0,.6); place(b,glow(f(76),.8,att=.02,dec=.3,vib=.003),.02,.5); place(b,glow(f(81),.7,att=.02,dec=.28),.12,.35); place(b,crackle(.3,20,False,.3),.05); out('ok',reverb(b,.7,.25),.45)
+b=mk(1.4); place(b,thump(.3,80,45,.07),0,.6); place(b,thump(.3,70,44,.07),.15,.5); place(b,glow(f(76),1.0,att=.02,dec=.5),.18,.5); place(b,crackle(.5,22,False,.3),.1); out('set',reverb(b,.7,.25),.45)
+b=mk(2.0); hb(b,0,.9); place(b,breath(1.0,300,2500,'rise'),0,.4); place(b,glow(f(57),1.6,att=.2),.25,.45); place(b,glow(f(69),1.5,att=.15),.45,.5); place(b,crackle(1.0,24,True,.3),.1); out('start',reverb(b,1.1,.3),.5)
+b=mk(1.5); place(b,plop(.25,1500,500),0,.7); place(b,fm(f(88),.7,2.76,1.2,.25),.08,.3); out('water',reverb(b,.8,.28),.45)
+# alarme (fin du repos) : trois pulsations nettes montantes + lueur, impossible à rater mais pas agressif
+b=mk(2.6)
+for i,(n,fr) in enumerate([(69,90),(73,100),(76,110)]): place(b,thump(.4,fr,48,.1),i*.32,.9); place(b,fm(f(n),.9,3.5,2.2,.4),i*.32+.03,.55)
+place(b,glow(f(81),1.6,att=.1,vib=.006),1.0,.5); place(b,crackle(1,30,False,.35),.9); out('alarm',reverb(b,1.1,.3),.6)

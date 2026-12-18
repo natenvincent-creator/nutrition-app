@@ -21,7 +21,7 @@ export function Gamification() {
   }, [ready, meals.length, sessions.length, weighIns.length, water.length]);
   const latest = weightTrend(weighIns).latest;
   useEffect(() => {
-    if (ready && latest != null && latest >= profile.targetKg && settings.goalCelebrated !== profile.targetKg) { setCelebrate(true); hSuccess(); play('goal'); }
+    if (ready && latest != null && latest >= profile.targetKg && settings.goalCelebrated !== profile.targetKg) { setCelebrate(true); hSuccess(); play('proud'); }
   }, [ready, latest, profile.targetKg]);
   const next = (kg: number) => { setProfile({ ...profile, targetKg: profile.targetKg + kg }); setSettings({ ...settings, goalCelebrated: profile.targetKg }); setCelebrate(false); say(kg ? `Nouvel objectif : ${profile.targetKg + kg} kg. On y va.` : 'Objectif reconduit.', 'ok'); };
   return (

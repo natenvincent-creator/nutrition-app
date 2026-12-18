@@ -18,12 +18,13 @@ const src = {
   badge: require('../../assets/sounds/badge.wav'),
   streak: require('../../assets/sounds/streak.wav'),
   goal: require('../../assets/sounds/goal.wav'),
+  proud: require('../../assets/sounds/proud.wav'), speak: require('../../assets/sounds/speak.wav'), think: require('../../assets/sounds/think.wav'),
 };
 export type SoundName = keyof typeof src;
 const cache: Partial<Record<SoundName, ReturnType<typeof createAudioPlayer>>> = {};
 export let soundsOn = true;
 export const setSoundsOn = (v: boolean) => { soundsOn = v; };
-/** Identité sonore d'Olos : motif signature La4-Mi5-Do#6 (la majeur), cloches de verre + souffle solaire. Régénérer : python3 scripts/gen-sounds.py assets/sounds */
+/** Identité sonore d'Olos : style « Éclat » : pulsation grave, souffle organique, crépitements d'instrument, notes tenues vibrantes (aucune cloche). Régénérer : python3 scripts/gen-sounds.py assets/sounds */
 /** Sons doux d'Olos ; silencieux en cas d'échec (jamais bloquant). */
 export function play(n: SoundName, force = false) {
   if (!soundsOn && !force) return;
