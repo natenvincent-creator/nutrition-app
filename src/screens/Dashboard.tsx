@@ -96,29 +96,33 @@ export default function Dashboard({ navigation }: any) {
         })}
       </FluxRail>
 
-      {/* Macros en éprouvettes + eau en réservoir */}
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 2 }}>
-        <Card style={{ flex: 1.45 }} hint={`Protéines : ${Math.round(eaten.protein)} sur ${target.protein} g. C'est la priorité pour la prise de masse.`}>
-          <Label>Macros</Label>
-          <View style={{ flexDirection: 'row', marginTop: 6 }}>
-            <TestTube label="P" value={eaten.protein} target={target.protein} color={c.p} />
-            <TestTube label="G" value={eaten.carbs} target={target.carbs} color={c.g} />
-            <TestTube label="L" value={eaten.fat} target={target.fat} color={c.l} />
-          </View>
-        </Card>
-        <Card accent={c.cyan} style={{ flex: 1 }} hint={ml < settings.waterGoalMl ? `Ton réservoir d'eau est à ${(ml / 1000).toFixed(1).replace('.', ',')} L. Encore ${((settings.waterGoalMl - ml) / 1000).toFixed(1).replace('.', ',')} L avant ce soir.` : 'Hydratation au top aujourd\'hui.'}>
-          <Label color={c.cyan}>Eau</Label>
-          <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 22, letterSpacing: -0.4 }}>{(ml / 1000).toFixed(1).replace('.', ',')} L</Text>
-          <T mute size={11}>sur {(settings.waterGoalMl / 1000).toFixed(1).replace('.', ',')} L</T>
-          <View style={{ alignItems: 'center', marginTop: 8 }}><Reservoir value={ml} target={settings.waterGoalMl} size={64} /></View>
-        </Card>
-      </View>
+      {/* Macros en éprouvettes */}
+      <Card hint={`Protéines : ${Math.round(eaten.protein)} sur ${target.protein} g. C'est la priorité pour la prise de masse.`}>
+        <Label>Macros</Label>
+        <View style={{ flexDirection: 'row', marginTop: 6 }}>
+          <TestTube label="P" value={eaten.protein} target={target.protein} color={c.p} />
+          <TestTube label="G" value={eaten.carbs} target={target.carbs} color={c.g} />
+          <TestTube label="L" value={eaten.fat} target={target.fat} color={c.l} />
+        </View>
+      </Card>
 
-      <Card accent={c.cyan} pad={12}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
-          {[150, 250, 500].map((v) => <Chip key={v} color={c.cyan} label={`+${v} ml`} onPress={() => { play('water'); setWater((p) => [...p, { id: uid(), date: today(), ml: v }]); }} />)}
+      {/* Eau : réservoir + ajout rapide dans la même bulle */}
+      <Card accent={c.cyan} hint={ml < settings.waterGoalMl ? `Ton réservoir d'eau est à ${(ml / 1000).toFixed(1).replace('.', ',')} L. Encore ${((settings.waterGoalMl - ml) / 1000).toFixed(1).replace('.', ',')} L avant ce soir.` : 'Hydratation au top aujourd\'hui.'}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Reservoir value={ml} target={settings.waterGoalMl} size={64} />
+          <View style={{ flex: 1 }}>
+            <Label color={c.cyan}>Eau</Label>
+            <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 22, letterSpacing: -0.4 }}>{(ml / 1000).toFixed(1).replace('.', ',')} L</Text>
+            <T mute size={11}>sur {(settings.waterGoalMl / 1000).toFixed(1).replace('.', ',')} L</T>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 10 }}>
+          {[{ l: 'Verre', ml: 200 }, { l: 'Grand verre', ml: 300 }, { l: 'Bouteille 50 cl', ml: 500 }, { l: 'Grande bouteille 1,5 L', ml: 1500 }].map((v) => <Chip key={v.l} color={c.cyan} label={`+ ${v.l}`} onPress={() => { play('water'); setWater((p) => [...p, { id: uid(), date: today(), ml: v.ml }]); }} />)}
           {ml > 0 && <Chip label="Annuler" onPress={() => setWater((p) => { const i = [...p].reverse().findIndex((x) => x.date === today()); return i < 0 ? p : p.filter((_, j) => j !== p.length - 1 - i); })} />}
         </View>
+      </Card>
+
+      <Card accent={c.cyan} pad={12}>
         {supplements.map((x) => { const taken = suppLogs.some((l) => l.supplementId === x.id && l.date === today()); return (
           <View key={x.id} style={s.row}><T>{x.name}</T><Chip color={c.mint} label={taken ? 'Pris' : 'Marquer pris'} on={taken} onPress={() => { hTap(); setSuppLogs((p) => taken ? p.filter((l) => !(l.supplementId === x.id && l.date === today())) : [...p, { id: uid(), date: today(), supplementId: x.id }]); }} /></View>); })}
       </Card>
