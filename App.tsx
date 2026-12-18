@@ -26,6 +26,8 @@ import Onboarding from './src/screens/Onboarding';
 import OlosPresentation from './src/screens/OlosPresentation';
 import { useStore } from './src/store';
 import { startAutoBackup } from './src/services/cloud';
+import RaccourciSeance from './src/screens/RaccourciSeance';
+import { useHealthSync } from './src/services/useHealthSync';
 import { publishWidgetSnapshot } from './src/widgets/snapshot';
 import Dashboard from './src/screens/Dashboard';
 import Journal from './src/screens/Journal';
@@ -64,6 +66,8 @@ startKeyboard();
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 const nav = createNavigationContainerRef<any>();
+/** Liens profonds (widgets d'écran d'accueil) : holmos://photo, ajouter, scan, dictee, seance, progres, accueil. */
+const LINKING = { prefixes: ['holmos://'], config: { screens: { Tabs: { screens: { Accueil: 'accueil', Photo: 'photo', 'Progrès': 'progres' } }, Ajouter: 'ajouter', Scan: 'scan', 'Dictée': 'dictee', RaccourciSeance: 'seance' } } };
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: 'transparent', card: 'transparent', primary: c.accent, text: c.text, border: 'transparent' } };
 
 // Mises à jour automatiques : à l'ouverture, l'app cherche une nouvelle version et la charge tout de suite.
@@ -112,9 +116,10 @@ function Shell() {
   const live = React.useRef(settings.cloudBackup); live.current = settings.cloudBackup;
   React.useEffect(() => { startAutoBackup(() => live.current); }, []);
   publishWidgetSnapshot(useDay());
+  useHealthSync();
   talk.open = () => { if (nav.getCurrentRoute()?.name !== 'Olos') nav.navigate('Olos'); };
   return (
-    <NavigationContainer navigationInChildEnabled theme={theme} ref={nav} onStateChange={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')}>
+    <NavigationContainer navigationInChildEnabled theme={theme} ref={nav} linking={LINKING} onStateChange={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')}>
       <Stack.Navigator screenLayout={({ children, route }) => (
         <View style={{ flex: 1, backgroundColor: c.bg }}>
           <Backdrop />
@@ -134,6 +139,7 @@ function Shell() {
         <Stack.Screen name="Scan" component={Scan} options={{ title: 'Scanner' }} />
         <Stack.Screen name="Recettes" component={Recettes} options={{ title: 'Recettes' }} />
         <Stack.Screen name="Dictée" component={Dictee} options={{ title: 'Dictée' }} />
+        <Stack.Screen name="RaccourciSeance" component={RaccourciSeance} options={{ headerShown: false, animation: 'none' }} />
         <Stack.Screen name="Séance" component={Seance} options={{ title: '' }} />
         <Stack.Screen name="Carnet" component={Carnet} options={{ title: 'Carnet' }} />
         <Stack.Screen name="SeanceIA" component={SeanceIA} options={{ title: 'Séance Olos' }} />

@@ -86,7 +86,8 @@ export function Splash({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     t.value = withTiming(DURATION, { duration: DURATION * 1000, easing: Easing.linear }, (fin) => { if (fin) { runOnJS(hSuccess)(); runOnJS(onDone)(); } });
   }, []);
-  useAnimatedReaction(() => t.value > 3.6, (on, prev) => { if (on && !prev) runOnJS(play)('scan'); });
+  // La montée sonore démarre à 1,4 s : l'allumage d'Olos (note-signature) tombe sur son apparition (~3,7 s).
+  useAnimatedReaction(() => t.value > 1.4, (on, prev) => { if (on && !prev) runOnJS(play)('splash'); });
   // Olos posé dans son coin : il donne l'énergie, l'accueil s'allume.
   useAnimatedReaction(() => t.value > 6.5, (on, prev) => { if (on && !prev) runOnJS(energize)(); });
 

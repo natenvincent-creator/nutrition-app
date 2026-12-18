@@ -6,6 +6,7 @@ import { hasConfig, isSignedIn, saveConfig, signIn, signOut, syncNow } from '../
 import { ScrollView } from 'react-native';
 import { useStore } from '../store';
 import { bmr, dailyTargets, surplus, tdee } from '../lib/nutrition';
+import { HealthCard } from '../services/useHealthSync';
 import { Btn, Card, H, Input, T, s } from '../ui';
 
 export default function ProfileScreen() {
@@ -24,6 +25,7 @@ export default function ProfileScreen() {
   const fields: [keyof typeof f, string][] = [['age', 'Âge'], ['weightKg', 'Poids (kg)'], ['heightCm', 'Taille (cm)'], ['targetKg', 'Objectif (kg)'], ['gain', 'Prise visée (kg/semaine)']];
   return (
     <ScrollView style={s.screen}>
+      <HealthCard />
       <Card>
         <H>Profil</H>
         {fields.map(([k, label]) => (<React.Fragment key={k}><T mute>{label}</T>

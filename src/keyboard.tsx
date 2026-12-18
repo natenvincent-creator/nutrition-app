@@ -1,5 +1,5 @@
 import React, { forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { Dimensions, Keyboard, Platform, ScrollView, ScrollViewProps, TextInput } from 'react-native';
+import { AppState, Dimensions, Keyboard, Platform, ScrollView, ScrollViewProps, TextInput } from 'react-native';
 import Animated, { Easing, makeMutable, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { NavigationContext } from '@react-navigation/native';
 
@@ -25,6 +25,11 @@ export function startKeyboard() {
   };
   const show = (e: any) => set(Math.round(e?.endCoordinates?.height ?? 0), Platform.OS === 'ios' ? Math.min(400, e?.duration || 250) : 230);
   const hide = (e: any) => set(0, Platform.OS === 'ios' ? Math.min(400, e?.duration || 250) : 180);
+  // Filet de sécurité : si le clavier est fermé mais que la hauteur est restée bloquée (événement de fermeture perdu),
+  // la page garde un grand vide en bas. On remet la hauteur à zéro.
+  const heal = () => { if (kb.value > 0 && !Keyboard.isVisible()) set(0, 120); };
+  AppState.addEventListener('change', (st) => { if (st === 'active') setTimeout(heal, 300); });
+  setInterval(heal, 1500);
   // « Will » arrive avant l'animation du clavier (iOS, et Android récent), « Did » sert de filet de sécurité.
   Keyboard.addListener('keyboardWillShow', show); Keyboard.addListener('keyboardDidShow', show);
   Keyboard.addListener('keyboardWillHide', hide); Keyboard.addListener('keyboardDidHide', hide);

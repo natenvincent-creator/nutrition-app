@@ -1,3 +1,5 @@
+import { play } from '../orb/sounds';
+import { AskOlos } from '../AskOlos';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
@@ -114,7 +116,7 @@ export default function Dashboard({ navigation }: any) {
 
       <Card accent={c.cyan} pad={12}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
-          {[150, 250, 500].map((v) => <Chip key={v} color={c.cyan} label={`+${v} ml`} onPress={() => setWater((p) => [...p, { id: uid(), date: today(), ml: v }])} />)}
+          {[150, 250, 500].map((v) => <Chip key={v} color={c.cyan} label={`+${v} ml`} onPress={() => { play('water'); setWater((p) => [...p, { id: uid(), date: today(), ml: v }]); }} />)}
           {ml > 0 && <Chip label="Annuler" onPress={() => setWater((p) => { const i = [...p].reverse().findIndex((x) => x.date === today()); return i < 0 ? p : p.filter((_, j) => j !== p.length - 1 - i); })} />}
         </View>
         {supplements.map((x) => { const taken = suppLogs.some((l) => l.supplementId === x.id && l.date === today()); return (
@@ -125,7 +127,7 @@ export default function Dashboard({ navigation }: any) {
         <Label color={c.indigo}>Olos te conseille</Label>
         <T>{coachTip(eaten, target)}</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
-          <Chip label="Poser une question à Olos" onPress={() => navigation.navigate('Olos')} />
+          <AskOlos onPress={() => navigation.navigate('Olos')} />
           <Chip label="Menu du restaurant" onPress={() => navigation.navigate('Menu')} />
         </View>
       </Card>

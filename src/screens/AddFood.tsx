@@ -1,3 +1,4 @@
+import { FoodBadge } from '../foodIcons';
 import React, { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
@@ -68,7 +69,7 @@ export default function AddFood({ route, navigation }: any) {
         </Card>)}
       {list.map((f) => (
         <Pressable key={f.id} onPress={() => open(f)} style={[s.card, s.row]}>
-          <View><T>{f.name}</T><T mute>/100 g · P{f.protein} G{f.carbs} L{f.fat}</T></View><T>{f.kcal} kcal</T>
+          <FoodBadge name={f.name} size={38} /><View style={{ flex: 1, marginLeft: 12 }}><T>{f.name}</T><T mute>/100 g · P{f.protein} G{f.carbs} L{f.fat}</T></View><T>{f.kcal} kcal</T>
         </Pressable>))}
       {q.trim().length > 1 && !busy && list.length < 5 && (
         <Card><T>Pas trouvé ? Olos peut estimer les valeurs de « {q.trim()} ».</T><Btn title="Estimer avec Olos" onPress={askOlos} /></Card>)}

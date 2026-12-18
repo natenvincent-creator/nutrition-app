@@ -1,10 +1,12 @@
-# Widgets écran d'accueil (à finaliser côté natif)
+# Widgets d'écran d'accueil et Santé Connect (Android)
 
-État : l'application publie déjà un instantané des données du jour (`src/widgets/snapshot.ts`, clé `widget_snapshot`).
-Il reste la couche native, qui exige un build de développement (hors Expo Go) :
+Cinq widgets, via `react-native-android-widget` (plugin Expo dans app.json, code dans `src/widgets/androidWidgets.tsx`) :
+Poids (courbe de tendance + IMC), Aujourd'hui (calories, macros, eau), Photo, Séance, Raccourcis.
+Les données viennent de l'instantané `widget_snapshot` (AsyncStorage), publié par `src/widgets/snapshot.ts` à chaque changement ; le gestionnaire
+est enregistré dans `index.js` (fonctionne app fermée). Les clics ouvrent l'app par liens profonds `holmos://photo|ajouter|scan|dictee|seance|progres|accueil`
+(voir `LINKING` dans App.tsx ; `seance` passe par l'écran `RaccourciSeance`).
 
-- **iOS** : WidgetKit (SwiftUI) via `@bacons/apple-targets` (target widget + App Group `group.com.holmos.app`). L'instantané doit être écrit dans le `UserDefaults(suiteName:)` de l'App Group (module natif minimal ou `expo-shared-preferences`-like) puis `WidgetCenter.reloadAllTimelines()`.
-- **Android** : `react-native-android-widget` (widget React Native, plugin Expo) lisant l'instantané via SharedPreferences.
-- Alternative : passer à Expo SDK 55 et utiliser `expo-widgets` (non disponible pour SDK 54).
+Santé Connect : `src/services/health.ts` (lecture pas, sommeil, poids ; écriture repas et séances, identifiants stables donc sans doublon),
+`src/services/useHealthSync.tsx` (synchro automatique + carte dans le Profil). Tout est protégé : un ancien APK sans module natif continue de fonctionner.
 
-Widgets prévus : anneau kcal restantes (petit), kcal + 3 macros (moyen), avec la couleur d'humeur d'Olos.
+iOS : non fait (WidgetKit et HealthKit demandent un build Apple).
