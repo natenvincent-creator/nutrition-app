@@ -1,6 +1,6 @@
 import { createAudioPlayer } from 'expo-audio';
 const src = {
-  tap: require('../../assets/sounds/tap.wav'),
+  tap: require('../../assets/sounds/tap.wav'), tab: require('../../assets/sounds/tab.wav'),
   ok: require('../../assets/sounds/ok.wav'),
   warn: require('../../assets/sounds/warn.wav'),
   absorb: require('../../assets/sounds/absorb.wav'),

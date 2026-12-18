@@ -104,8 +104,6 @@ b=mk(4.2); hb(b,.2,.6); hb(b,1.0,.8); hb(b,1.8,1.0)
 place(b,breath(2.6,200,1800,'rise'),.2,.5); place(b,crackle(2.6,22,True,.4),.2)
 place(b,glow(f(57),3.2,att=.5),1.9,.5); place(b,glow(f(69),2.6,att=.3,vib=.006),2.1,.55); place(b,glow(f(76),2.2,att=.2,vib=.006),2.35,.4); place(b,crackle(1.2,26,False,.35),2.1)
 L=reverb(b,1.8,.38); out('splash',L,.6); out('logo',L,.6)
-# 2 page
-b=mk(.5); place(b,breath(.28,500,3000),0,.5); place(b,tick(4200),.12,.6); place(b,tick(5600),.2,.4); place(b,thump(.3,70,45,.08),0,.4); out('tab',reverb(b,.4,.18),.28)
 # 3 fier : éruption solaire, éclats métalliques FM qui montent
 b=mk(3.2); hb(b,0,.7)
 for i,n in enumerate([69,73,76,81,85,88]): place(b,fm(f(n),1.6,3.5,2.5,.5),.25+i*.09,.5+.07*i)
@@ -147,3 +145,7 @@ b=mk(1.5); place(b,plop(.25,1500,500),0,.7); place(b,fm(f(88),.7,2.76,1.2,.25),.
 b=mk(2.6)
 for i,(n,fr) in enumerate([(69,90),(73,100),(76,110)]): place(b,thump(.4,fr,48,.1),i*.32,.9); place(b,fm(f(n),.9,3.5,2.2,.4),i*.32+.03,.55)
 place(b,glow(f(81),1.6,att=.1,vib=.006),1.0,.5); place(b,crackle(1,30,False,.35),.9); out('alarm',reverb(b,1.1,.3),.6)
+
+# 2 page : à peine perceptible (un éclat minuscule, très doux) ; généré en dernier pour ne pas décaler les autres sons
+b=mk(.45); place(b,tick(5400),.02,.5); place(b,breath(.22,900,3500),.0,.12); place(b,fm(f(93),.25,2.1,1.2,.06),.05,.12)
+out('tab',reverb(b,.35,.15),.075)
