@@ -1,7 +1,9 @@
 import 'react-native-url-polyfill/auto';
+import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { vaultGet, vaultSet } from './vault';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { HAS_BACKEND, SUPABASE_ANON, SUPABASE_URL } from '../config';
 import { reloadListeners, saveListeners } from '../db';
 
 /**
@@ -17,10 +19,10 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 const dirty = new Set<string>();
 
 export const saveConfig = (url: string, anonKey: string) => vaultSet(CFG, JSON.stringify({ url: url.trim(), anonKey: anonKey.trim() }));
-export const hasConfig = async () => !!(await vaultGet(CFG));
-async function getClient(): Promise<SupabaseClient | null> {
+export const hasConfig = async () => HAS_BACKEND || !!(await vaultGet(CFG));
+export async function getClient(): Promise<SupabaseClient | null> {
   if (client) return client;
-  const raw = await vaultGet(CFG); if (!raw) return null;
+  const raw = HAS_BACKEND ? JSON.stringify({ url: SUPABASE_URL, anonKey: SUPABASE_ANON }) : await vaultGet(CFG); if (!raw) return null;
   const { url, anonKey } = JSON.parse(raw);
   client = createClient(url, anonKey, { auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } });
   return client;
@@ -63,4 +65,19 @@ export function startAutoBackup(enabled: () => boolean) {
     dirty.add(k); if (timer) clearTimeout(timer);
     timer = setTimeout(() => { const ks = [...dirty]; dirty.clear(); setTimeout(() => push(ks).catch(() => ks.forEach((x) => dirty.add(x))), 0); }, 5000);
   });
+}
+
+/** Suit l'état de connexion : null = en cours de lecture, false = déconnecté, true = connecté. */
+export function useSignedIn(): boolean | null {
+  const [v, setV] = useState<boolean | null>(null);
+  useEffect(() => {
+    let sub: { unsubscribe: () => void } | undefined; let on = true;
+    getClient().then((cl) => {
+      if (!cl) { on && setV(false); return; }
+      cl.auth.getSession().then((r) => on && setV(!!r.data.session));
+      sub = cl.auth.onAuthStateChange((_e, s) => on && setV(!!s)).data.subscription;
+    });
+    return () => { on = false; sub?.unsubscribe(); };
+  }, []);
+  return v;
 }
