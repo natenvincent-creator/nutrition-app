@@ -100,6 +100,7 @@ export default function Training({ navigation }: any) {
           { t: 'Historique', sub: 'Séances et records', i: 'clock', col: c.amber, go: () => navigation.navigate('Carnet', { tab: 'hist' }) },
           { t: 'Cardio et sports', sub: 'Course, vélo, foot…', i: 'run', col: c.mint, go: () => navigation.navigate('Cardio') },
           { t: 'Saisie rapide', sub: 'Séance déjà faite', i: 'edit', col: c.coral, go: () => navigation.navigate('Carnet', { tab: 'quick' }) },
+          { t: 'Compléments', sub: 'Doses, rappels, promos', i: 'pill', col: c.mint, go: () => navigation.navigate('SportSuppl') },
           { t: 'Dicter', sub: 'À la voix', i: 'mic', col: c.indigo, go: () => navigation.navigate('Dictée', { mode: 'seance' }) },
         ].map((x) => (
           <Pressable key={x.t} onPress={() => { hTap(); x.go(); }} style={({ pressed }) => [st.tool, pressed && { opacity: 0.7 }]}>

@@ -27,6 +27,9 @@ const F = [
 const WISP_L = P('M64 108 C57 96 61 84 68 77 C68 88 74 94 72 104 Z');
 const WISP_R = P('M136 106 C143 95 140 84 133 78 C133 88 128 94 130 102 Z');
 const BAND = P('M52 80 Q100 68 148 80 L151 93 Q100 82 49 93 Z');
+const HAT_CROWN = P('M80 88 L84 62 Q100 55 116 62 L120 88 Z');
+const HAT_BRIM = P('M66 88 Q100 98 134 88 Q100 82 66 88 Z');
+const HAT_BAND = P('M81 82 Q100 88 119 82 L120 88 Q100 94 80 88 Z');
 const STRIPE = P('M51 87 Q100 76 149 87');
 const TAIL1 = P('M154 84 Q170 82 184 70 L187 80 Q172 90 155 90 Z');
 const TAIL2 = P('M154 89 Q168 95 178 110 L170 114 Q163 101 153 93 Z');
@@ -46,13 +49,15 @@ export interface OlosArtProps {
   mood?: Mood;
   /** Mode coach (Sport, séance) : bandana + regard déterminé. */
   bandana?: boolean;
+  /** Petit chapeau de commerçant (page Compléments). */
+  hat?: boolean;
   /** 0..1, éclat ponctuel (toucher, changement d'onglet). */
   flash?: SharedValue<number>;
   /** Version réduite des écrans de saisie : flamme et lumière atténuées. */
   dim?: boolean;
 }
 
-export function OlosArt({ size, mood = 'ok', bandana = false, flash, dim = false }: OlosArtProps) {
+export function OlosArt({ size, mood = 'ok', bandana = false, hat = false, flash, dim = false }: OlosArtProps) {
   const m = useSharedValue(MOOD_IDX[mood]);
   const tF = useSharedValue(0), tB = useSharedValue(0), breath = useSharedValue(0), d1 = useSharedValue(0), d2 = useSharedValue(0), d3 = useSharedValue(0), blink = useSharedValue(0), flap = useSharedValue(0), wisp = useSharedValue(0);
   const fallback = useSharedValue(0);
@@ -142,6 +147,12 @@ export function OlosArt({ size, mood = 'ok', bandana = false, flash, dim = false
               <Path path={e} color="#FFFFFF" style="stroke" strokeWidth={1.5} strokeJoin="round" />
             </Group>))}
         </Group>
+        {hat && !bandana && (
+          <Group transform={[{ translateX: 100 }, { translateY: 96 }, { rotate: -0.08 }, { translateX: -100 }, { translateY: -96 }]}>
+            <Path path={HAT_CROWN} color="#F59E0B" />
+            <Path path={HAT_BAND} color="#7C2D12" />
+            <Path path={HAT_BRIM} color="#FCD34D" />
+          </Group>)}
         {bandana && (
           <Group transform={[{ translateX: 100 }, { translateY: 121 }, { scale: 0.7 }, { translateX: -100 }, { translateY: -100 }]}>
             <Path path={BAND} color="#F5F3FF" />
