@@ -9,7 +9,7 @@ const src = {
   error: require('../../assets/sounds/error.wav'),
   logo: require('../../assets/sounds/logo.wav'),
   splash: require('../../assets/sounds/splash.wav'),
-  tab: require('../../assets/sounds/tab.wav'),
+
   water: require('../../assets/sounds/water.wav'),
   meal: require('../../assets/sounds/meal.wav'),
   set: require('../../assets/sounds/set.wav'),
