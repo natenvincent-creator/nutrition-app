@@ -1,3 +1,4 @@
+import { FoodBadge } from '../foodIcons';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
@@ -53,7 +54,7 @@ export default function Journal({ navigation }: any) {
                 renderLeftActions={() => <View style={{ justifyContent: 'center', paddingHorizontal: 16 }}><Icon name="copy" color={c.accentSoft} glow /></View>}
                 onSwipeableOpen={(dir) => { if (dir === 'left') { dup(m); } else { hTap(); removeMeal(m.id); } }}>
                 <Pressable onLongPress={() => setEdit({ id: m.id, v: String(m.grams) })} style={[s.row, { backgroundColor: '#12101c' }]}>
-                  <View style={{ flex: 1 }}><T>{m.name}</T><T mute size={12}>{m.grams} g · P{m.protein} G{m.carbs} L{m.fat}</T></View><T bold>{m.kcal} kcal</T>
+                  <View style={{ marginRight: 10 }}><FoodBadge name={m.name} size={34} /></View><View style={{ flex: 1 }}><T>{m.name}</T><T mute size={12}>{m.grams} g · P{m.protein} G{m.carbs} L{m.fat}</T></View><T bold>{m.kcal} kcal</T>
                 </Pressable>
               </ReanimatedSwipeable>))}
             {edit && items.some((m) => m.id === edit.id) && (
