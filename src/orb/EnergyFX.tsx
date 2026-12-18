@@ -11,8 +11,8 @@ import { FLUID, FluidTarget, currentTargets, useOlosAnchor } from './fluid';
  * et bifurquent vers chaque élément de la page. À l'arrivée : éclaboussure, et l'élément se remplit (voir useReveal).
  */
 const GOO = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 20, -8];
-const DROPS = [9, 7.5, 6.5, 5.5, 4.5, 3.6];
-const GAP = 75;      // ms entre deux gouttes d'un même filet
+const DROPS = [9, 7, 5.5, 4];
+const GAP = 95;      // ms entre deux gouttes d'un même filet
 const TOTAL = 2700;  // durée de l'effet
 
 interface Stream { sx: number; sy: number; cx: number; cy: number; ex: number; ey: number; t0: number; t1: number }
@@ -46,7 +46,7 @@ export function EnergyFX() {
     const t = setTimeout(() => {
       const sx = a.cx + 4, sy = a.cy - 20;
       const list = currentTargets().filter((x: FluidTarget) => x.py > 0 && x.py < a.H)
-        .sort((p, q) => p.delay - q.delay).slice(0, 11);
+        .sort((p, q) => p.delay - q.delay).slice(0, 7);
       setStreams(list.map((x) => ({ sx, sy, cx: sx + (x.px - sx) * 0.12, cy: x.py + (sy - x.py) * 0.12, ex: x.px, ey: x.py, t0: FLUID.launch - 60, t1: x.delay })));
       clock.value = 0;
       clock.value = withTiming(TOTAL, { duration: TOTAL, easing: Easing.linear });
@@ -55,7 +55,7 @@ export function EnergyFX() {
   }, [energy]);
   // Source : Olos se gonfle de fluide juste avant de le libérer.
   const srcR = useDerivedValue(() => interpolate(clock.value, [0, 260, 520, 900], [0, 20, 16, 0], 'clamp'));
-  const layer = useMemo(() => <Paint><Blur blur={6} /><ColorMatrix matrix={GOO} /></Paint>, []);
+  const layer = useMemo(() => <Paint><Blur blur={5} /><ColorMatrix matrix={GOO} /></Paint>, []);
   // Éclat : onde de lumière sur tout l'écran + rayons brefs qui tournent depuis Olos (puis plus rien).
   const maxR = Math.hypot(a.W, a.H) * 1.05;
   const shockR = useDerivedValue(() => 20 + maxR * Math.pow(Math.min(1, clock.value / 1100), 0.7));
@@ -68,7 +68,7 @@ export function EnergyFX() {
         {/* halo diffus sous le fluide */}
         <Group opacity={0.3} color={fluidColor}>
           <BlurMask blur={12} style="normal" />
-          {streams.map((s, j) => DROPS.map((_, i) => <Drop key={`h${j}-${i}`} s={s} i={i} clock={clock} />))}
+          {streams.map((s, j) => <Drop key={`h${j}`} s={s} i={0} scale={1.3} clock={clock} />)}
         </Group>
         {/* corps liquide : les gouttes fusionnent */}
         <Group layer={layer} color={fluidColor}>

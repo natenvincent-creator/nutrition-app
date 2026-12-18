@@ -44,6 +44,16 @@ export const MOOD_IDX: Record<Mood, number> = { ok: 0, late: 1, angry: 2 };
 
 const loop = (v: SharedValue<number>, ms: number, yoyo = false) => { v.value = withRepeat(withTiming(1, { duration: ms, easing: yoyo ? Easing.inOut(Easing.sin) : Easing.linear }), -1, yoyo); };
 
+/** Tache de lumière douce : disque à bord dégradé (rendu bien plus léger qu'un flou). */
+function Blob({ cx, cy, r, color, opacity }: { cx: SharedValue<number>; cy: SharedValue<number>; r: number; color: SharedValue<string> | string; opacity: number }) {
+  const c0 = useDerivedValue(() => vec(cx.value, cy.value));
+  const cols = useDerivedValue(() => {
+    const k: string = typeof color === 'string' ? color : color.value;
+    return [k, k.startsWith('rgba') ? k.replace(/,\s*[\d.]+\)$/, ', 0)') : k + '00'];
+  });
+  return <Circle c={c0} r={r} opacity={opacity}><RadialGradient c={c0} r={r} colors={cols} /></Circle>;
+}
+
 export interface OlosArtProps {
   size: number;
   mood?: Mood;
@@ -128,9 +138,9 @@ export function OlosArt({ size, mood = 'ok', bandana = false, hat = false, flash
         <Group clip={body}>
           <Path path={body} opacity={coreO}><RadialGradient c={vec(93, 112)} r={38} colors={['#FFFFFF99', '#FFFFFF22', '#FFFFFF00']} positions={[0, 0.45, 1]} /></Path>
           {!dim && (<>
-            <Circle cx={p3x} cy={p3y} r={15} color={main} opacity={0.8}><BlurMask blur={5} style="normal" /></Circle>
-            <Circle cx={p1x} cy={p1y} r={14} color={light} opacity={0.55}><BlurMask blur={5} style="normal" /></Circle>
-            <Circle cx={p2x} cy={p2y} r={10} color="#FFFFFF" opacity={0.4}><BlurMask blur={5} style="normal" /></Circle>
+            <Blob cx={p3x} cy={p3y} r={19} color={main} opacity={0.8} />
+            <Blob cx={p1x} cy={p1y} r={18} color={light} opacity={0.55} />
+            <Blob cx={p2x} cy={p2y} r={14} color="#FFFFFF" opacity={0.4} />
           </>)}
         </Group>
         <Path path={body} style="stroke" strokeWidth={1.6}><LinearGradient start={vec(0, 86)} end={vec(0, 158)} colors={rimCols} /></Path>
