@@ -30,6 +30,7 @@ export default function Live({ navigation }: any) {
   const { say } = useOrb();
   const [tips, setTips] = useState(false);
   const [, tick] = useState(0);
+  useEffect(() => { play('start'); }, []);
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
   useEffect(() => { if (!l && navigation.isFocused()) navigation.goBack(); }, [!l]);
   if (!l) return null;
@@ -50,8 +51,8 @@ export default function Live({ navigation }: any) {
     const set = item.sets[i];
     const prevBest = Math.max(0, ...sessions.flatMap((x) => x.exercises.filter((e) => e.exerciseId === item.exerciseId).flatMap((e) => e.sets.map((t) => e1rm(t.weightKg, t.reps)))));
     setItem((it) => ({ ...it, sets: it.sets.map((t, j) => (j === i ? { ...t, done: true } : t)) }));
-    hSuccess(); play('tap');
-    if (prevBest > 0 && e1rm(set.kg, set.reps) > prevBest) say(`Record sur ${item.name} : ${set.kg} kg × ${set.reps}.`, 'ok');
+    hSuccess(); play('set');
+    if (prevBest > 0 && e1rm(set.kg, set.reps) > prevBest) { say(`Record sur ${item.name} : ${set.kg} kg × ${set.reps}.`, 'tap'); play('pr'); }
     const lastOfEx = item.sets.filter((t, j) => !t.done && j !== i).length === 0;
     const lastOfAll = lastOfEx && l.items.every((it, k) => k === l.idx || it.sets.every((t) => t.done));
     if (!lastOfAll) startRest(item.restSec, item.exerciseId);

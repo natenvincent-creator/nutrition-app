@@ -34,7 +34,7 @@ export function OrbProvider({ children }: { children: React.ReactNode }) {
   const routeRef = useRef('Accueil');
   // Chaque changement d'écran : Olos s'illumine et rallume la page.
   const setRoute = useCallback((r: string) => {
-    if (r !== routeRef.current && r !== 'Onboarding') setEnergy((n) => n + 1);
+    if (r !== routeRef.current && r !== 'Onboarding') { setEnergy((n) => n + 1); play('tab'); }
     routeRef.current = r; setRouteRaw(r);
   }, []);
   const [message, setMessage] = useState<string | null>(null);
@@ -75,6 +75,6 @@ export function OrbProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [mood]);
   const fluidColor = mood === 'angry' ? '#F87171' : mood === 'late' ? '#FB923C' : '#A78BFA';
-  const value: OrbCtx = { mood, progress, route, setRoute, message, say, near, msgId, fluidColor, px, py, absorbing, absorb: () => { play('absorb'); setAbsorbing((n) => n + 1); }, energy, energize };
+  const value: OrbCtx = { mood, progress, route, setRoute, message, say, near, msgId, fluidColor, px, py, absorbing, absorb: () => { play('meal'); setAbsorbing((n) => n + 1); }, energy, energize };
   return <C.Provider value={value}>{children}</C.Provider>;
 }
