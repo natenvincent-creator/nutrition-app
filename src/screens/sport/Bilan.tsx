@@ -63,7 +63,7 @@ const st = StyleSheet.create({
   stat: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)' },
   statV: { color: c.text, fontFamily: font.bold, fontSize: 17 },
   statL: { color: c.mute, fontFamily: font.regular, fontSize: 11 },
-  rec: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(251,191,36,0.4)', backgroundColor: 'rgba(251,191,36,0.08)' },
+  rec: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(233,184,114,0.4)', backgroundColor: 'rgba(233,184,114,0.08)' },
   recT: { flex: 1, color: c.text, fontFamily: font.semi, fontSize: 14 },
   row: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)', marginTop: 10 },
   name: { color: c.text, fontFamily: font.semi, fontSize: 14.5 },

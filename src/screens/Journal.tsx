@@ -17,9 +17,9 @@ import { FluxRail } from '../flux';
 /** Fond d'action révélé seulement pendant le glissement (transparent au repos, donc la ligne reste sur le verre de la carte). */
 function SwipeAction({ progress, side, children }: { progress: SharedValue<number>; side: 'left' | 'right'; children: React.ReactNode }) {
   const st = useAnimatedStyle(() => ({ opacity: interpolate(progress.value, [0, 0.25, 1], [0, 0.55, 1], Extrapolation.CLAMP) }));
-  const tint = side === 'left' ? 'rgba(139,92,246,0.18)' : 'rgba(239,68,68,0.16)';
+  const tint = side === 'left' ? 'rgba(155,123,255,0.18)' : 'rgba(240,138,108,0.16)';
   return (
-    <Animated.View style={[{ justifyContent: 'center', paddingHorizontal: 20, borderRadius: 12, backgroundColor: tint, borderWidth: 1, borderColor: side === 'left' ? 'rgba(167,139,250,0.35)' : 'rgba(239,68,68,0.35)', alignItems: 'center', marginVertical: 2 }, st]}>
+    <Animated.View style={[{ justifyContent: 'center', paddingHorizontal: 20, borderRadius: 12, backgroundColor: tint, borderWidth: 1, borderColor: side === 'left' ? 'rgba(201,184,255,0.35)' : 'rgba(240,138,108,0.35)', alignItems: 'center', marginVertical: 2 }, st]}>
       {children}
     </Animated.View>);
 }

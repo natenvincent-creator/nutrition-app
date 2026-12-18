@@ -48,7 +48,7 @@ export default function Capture({ navigation }: any) {
   const switcher = (
     <View style={{ flexDirection: 'row', alignSelf: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 999, padding: 4, borderWidth: 1, borderColor: c.border, marginVertical: 12 }}>
       {MODES.map((m) => { const on = mode === m.id; return (
-        <Pressable key={m.id} onPress={() => { hTap(); setMode(m.id); }} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999, backgroundColor: on ? 'rgba(139,92,246,0.35)' : 'transparent' }}>
+        <Pressable key={m.id} onPress={() => { hTap(); setMode(m.id); }} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999, backgroundColor: on ? 'rgba(155,123,255,0.35)' : 'transparent' }}>
           <Icon name={m.icon} size={17} color={on ? '#fff' : c.mute} glow={on} />
           <Text style={{ color: on ? '#fff' : c.mute, fontFamily: font.semi, fontSize: 13, marginLeft: 6 }}>{m.label}</Text>
         </Pressable>); })}
@@ -79,7 +79,7 @@ export default function Capture({ navigation }: any) {
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }}>
       {switcher}
-      <View style={{ height: 420, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)', backgroundColor: '#000' }}>
+      <View style={{ height: 420, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(201,184,255,0.45)', backgroundColor: '#000' }}>
         {!perm ? null : !perm.granted
           ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}><T mute>Autorise la caméra pour photographier et scanner.</T><Btn title="Autoriser la caméra" onPress={ask} /></View>
           : focused && <CameraView ref={cam} style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }} onBarcodeScanned={mode === 'produit' ? (r) => onCode(r.data) : undefined} />}

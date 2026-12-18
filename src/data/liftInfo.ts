@@ -350,8 +350,8 @@ export const liftGroup = (id: string): Group | undefined => LIFTS.find((l) => l.
 
 /** Illustration et couleur représentatives de chaque groupe musculaire. */
 export const GROUP_LOOK: Record<Group, { pose: Pose; color: string }> = {
-  Pectoraux: { pose: 'bench', color: '#A78BFA' }, Dos: { pose: 'pullup', color: '#22D3EE' }, 'Épaules': { pose: 'ohp', color: '#FBBF24' },
-  Biceps: { pose: 'curl', color: '#F472B6' }, Triceps: { pose: 'triext', color: '#FB7185' }, Jambes: { pose: 'squat', color: '#34D399' }, Abdos: { pose: 'plank', color: '#818CF8' },
+  Pectoraux: { pose: 'bench', color: '#C9B8FF' }, Dos: { pose: 'pullup', color: '#BCD9F5' }, 'Épaules': { pose: 'ohp', color: '#E9B872' },
+  Biceps: { pose: 'curl', color: '#E8A1C4' }, Triceps: { pose: 'triext', color: '#F08A6C' }, Jambes: { pose: 'squat', color: '#8FD9B6' }, Abdos: { pose: 'plank', color: '#818CF8' },
 };
 
 // ───── Exercices créés par l'utilisateur (complétés par Olos), gardés sur le téléphone ─────

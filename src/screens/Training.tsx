@@ -29,16 +29,16 @@ function ShopTeaser({ onPress }: { onPress: () => void }) {
     return () => loop.stop();
   }, [pulse]);
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(251,191,36,0.45)', marginTop: 18, overflow: 'hidden' }, pressed && { opacity: 0.8 }]}>
-      <LinearGradient colors={['rgba(251,191,36,0.16)', 'rgba(139,92,246,0.1)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+    <Pressable onPress={onPress} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(233,184,114,0.45)', marginTop: 18, overflow: 'hidden' }, pressed && { opacity: 0.8 }]}>
+      <LinearGradient colors={['rgba(233,184,114,0.16)', 'rgba(155,123,255,0.1)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View style={{ position: 'absolute', width: 40, height: 40, borderRadius: 13, backgroundColor: c.amber, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.05, 0.4] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.25] }) }] }} />
-        <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(251,191,36,0.55)', backgroundColor: 'rgba(251,191,36,0.14)' }}><Icon name="pill" size={21} color={c.amber} glow /></View>
+        <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(233,184,114,0.55)', backgroundColor: 'rgba(233,184,114,0.14)' }}><Icon name="pill" size={21} color={c.amber} glow /></View>
       </View>
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 15 }}>La boutique d'Olos</Text>
-          <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: 'rgba(251,191,36,0.2)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.6)' }}><Text style={{ color: c.amber, fontFamily: font.semi, fontSize: 9.5, letterSpacing: 1 }}>OFFRES</Text></View>
+          <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: 'rgba(233,184,114,0.2)', borderWidth: 1, borderColor: 'rgba(233,184,114,0.6)' }}><Text style={{ color: c.amber, fontFamily: font.semi, fontSize: 9.5, letterSpacing: 1 }}>OFFRES</Text></View>
         </View>
         <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12 }}>Compléments, doses, rappels et bonnes affaires</Text>
       </View>
@@ -69,7 +69,7 @@ export default function Training({ navigation }: any) {
       {l ? (
         <Pressable onPress={() => { hTap(); navigation.navigate('SportLive'); }}>
           <View style={st.liveBanner}>
-            <LinearGradient colors={['rgba(251,191,36,0.22)', 'rgba(139,92,246,0.18)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={['rgba(233,184,114,0.22)', 'rgba(155,123,255,0.18)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
             <View style={st.liveDot} />
             <View style={{ flex: 1 }}>
               <Text style={st.liveTitle}>Séance en cours · {l.title}</Text>
@@ -154,7 +154,7 @@ const st = StyleSheet.create({
   heroLabel: { color: c.amber, fontFamily: font.medium, fontSize: 13 },
   heroTitle: { color: c.text, fontFamily: font.display, fontSize: 26, marginTop: 2 },
   heroSub: { color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 2 },
-  liveBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(251,191,36,0.45)', marginBottom: 12 },
+  liveBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(233,184,114,0.45)', marginBottom: 12 },
   liveDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.amber, shadowColor: c.amber, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
   liveTitle: { color: c.text, fontFamily: font.bold, fontSize: 15 },
   liveSub: { color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 2 },
@@ -162,7 +162,7 @@ const st = StyleSheet.create({
   stat: { flex: 1, borderRadius: 16, borderWidth: 1, padding: 12, backgroundColor: 'rgba(255,255,255,0.03)' },
   statV: { color: c.text, fontFamily: font.bold, fontSize: 19, marginTop: 6, letterSpacing: -0.3 },
   statL: { color: c.mute, fontFamily: font.regular, fontSize: 11 },
-  empty: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(167,139,250,0.45)' },
+  empty: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(201,184,255,0.45)' },
   emptyT: { flex: 1, color: c.mute, fontFamily: font.regular, fontSize: 13.5, lineHeight: 19 },
   prog: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 20, borderWidth: 1, borderColor: c.border, marginBottom: 10, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.025)' },
   ago: { color: c.mute, fontFamily: font.regular, fontSize: 11.5, alignSelf: 'center', marginBottom: 6 },

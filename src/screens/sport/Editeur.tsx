@@ -51,7 +51,7 @@ export default function Editeur({ route, navigation }: any) {
         {ex.map((e, i) => {
           const on = open === i;
           return (
-            <View key={i} style={[st.card, on && { borderColor: 'rgba(167,139,250,0.5)' }]}>
+            <View key={i} style={[st.card, on && { borderColor: 'rgba(201,184,255,0.5)' }]}>
               <Pressable onPress={() => { hTap(); setOpen(on ? null : i); }} style={st.head}>
                 <Thumb id={e.exerciseId} size={52} />
                 <View style={{ flex: 1, marginLeft: 12 }}>
@@ -101,7 +101,7 @@ const st = StyleSheet.create({
   meta: { color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 },
   grid: { flexDirection: 'row', marginTop: 14 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 14, alignItems: 'center' },
-  add: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', padding: 16, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(167,139,250,0.5)', marginTop: 12 },
+  add: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', padding: 16, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(201,184,255,0.5)', marginTop: 12 },
   addT: { color: c.accentSoft, fontFamily: font.semi, fontSize: 15 },
   footer: { position: 'absolute', left: 16, right: 16, bottom: 28 },
 });

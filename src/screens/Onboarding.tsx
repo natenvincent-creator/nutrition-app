@@ -15,7 +15,9 @@ import { ensurePermission } from '../services/notify';
 import { DIETS, SPORTS } from '../data/sports';
 import { hTap } from '../haptics';
 import { About, Sex } from '../types';
-import { Btn, Chip, Input, Label, T, c, font } from '../ui';
+import { Btn, Chip, Input, Label, PressScale, T, c, font } from '../ui';
+import { SeamNumber } from '../serre';
+import { HAS_BACKEND } from '../config';
 
 const ACT = [['Assis la plupart du temps', 'Études, bureau, peu de marche', 1.35], ['Souvent debout', 'Marche, déplacements, job actif', 1.5], ['Métier physique', 'Chantier, manutention, sport pro', 1.65]] as const;
 const MORPHO = [['ecto', 'Fin', 'Tu as du mal à prendre du poids'], ['meso', 'Athlétique', 'Tu prends du muscle assez facilement'], ['endo', 'Robuste', 'Tu prends vite, muscle comme gras']] as const;
@@ -30,21 +32,22 @@ function Aurora() {
   const x2 = useDerivedValue(() => W * (0.75 - 0.2 * Math.sin(t.value * 2 * Math.PI + 1))), y2 = useDerivedValue(() => H * (0.32 + 0.08 * Math.sin(t.value * 4 * Math.PI)));
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}><Canvas style={StyleSheet.absoluteFill}>
-      <Circle cx={x1} cy={y1} r={W * 0.38} color="#7C3AED" opacity={0.35}><BlurMask blur={70} style="normal" /></Circle>
-      <Circle cx={x2} cy={y2} r={W * 0.3} color="#22D3EE" opacity={0.12}><BlurMask blur={70} style="normal" /></Circle>
+      <Circle cx={x1} cy={y1} r={W * 0.4} color="#7C52FF" opacity={0.3}><BlurMask blur={80} style="normal" /></Circle>
+      <Circle cx={x2} cy={y2} r={W * 0.34} color="#0F5A44" opacity={0.4}><BlurMask blur={80} style="normal" /></Circle>
+      <Circle cx={W * 0.9} cy={H * 0.85} r={W * 0.3} color="#E9A35E" opacity={0.08}><BlurMask blur={80} style="normal" /></Circle>
     </Canvas></View>);
 }
 
 /** Carte d'option sélectionnable (titre + précision). */
 function Option({ title, sub, on, onPress }: { title: string; sub?: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={() => { hTap(); onPress(); }} style={[st.opt, on && st.optOn]}>
+    <PressScale onPress={onPress} style={[st.opt, on && st.optOn] as any}>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>{title}</Text>
+        <Text style={{ color: c.text, fontFamily: font.display, fontSize: 17 }}>{title}</Text>
         {sub ? <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>{sub}</Text> : null}
       </View>
-      <View style={[st.dot, on && { backgroundColor: c.accentSoft, borderColor: c.accentSoft }]} />
-    </Pressable>);
+      <View style={[st.dot, on && { backgroundColor: c.accentSoft, borderColor: c.accentSoft }]}>{on && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.ink }} />}</View>
+    </PressScale>);
 }
 
 /**
@@ -115,35 +118,47 @@ export default function Onboarding() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}><Chip label="Oui" on={ab.trackedBefore === true} onPress={() => setAb({ ...ab, trackedBefore: true })} /><Chip label="Jamais" on={ab.trackedBefore === false} onPress={() => setAb({ ...ab, trackedBefore: false })} /></View>
     </>) },
     { olos: name ? `Tout est prêt, ${name}.` : 'Tout est prêt.', title: 'Ton plan', ok: true, body: (<>
-      <View style={{ alignItems: 'center', marginVertical: 6 }}>
-        <Ring size={150} stroke={12} color={c.accent} value={tg.kcal} target={tg.kcal} label={`${tg.kcal}`} sub="kcal par jour" />
+      <View style={{ alignItems: 'center', marginTop: 4 }}>
+        <Text style={{ color: '#CFC9DE', fontFamily: font.regular, fontSize: 13.5 }}>Calories par jour</Text>
+        <SeamNumber value={tg.kcal.toLocaleString('fr-FR')} size={72} />
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginVertical: 8 }}>
-        {[['Protéines', tg.protein, c.p], ['Glucides', tg.carbs, c.g], ['Lipides', tg.fat, c.l]].map(([l, v, col]) => (
-          <View key={l as string} style={{ alignItems: 'center' }}><Text style={{ color: col as string, fontFamily: font.bold, fontSize: 18 }}>{v as number} g</Text><T mute size={12}>{l}</T></View>))}
+      <View style={{ flexDirection: 'row', marginVertical: 14 }}>
+        {[['Protéines', tg.protein, c.p], ['Glucides', tg.carbs, c.g], ['Lipides', tg.fat, c.l]].map(([l, v, col], i) => (
+          <View key={l as string} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(255,255,255,0.08)' }}>
+            <Text style={{ color: c.text, fontFamily: font.num, fontSize: 26 }}>{v as number}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12 }}> g</Text></Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: col as string }} /><T mute size={12}>{l}</T></View>
+          </View>))}
       </View>
-      <Label>Clé API Claude (optionnel)</Label>
-      <Input placeholder="sk-ant-..." secureTextEntry autoCapitalize="none" value={key} onChangeText={setKey} />
-      <T mute size={12}>Pour l'analyse photo. Elle reste sur ton téléphone, modifiable dans Profil. On te demandera aussi l'autorisation des notifications.</T>
+      {HAS_BACKEND ? <T mute size={12.5}>Tu pourras ajuster ces cibles à tout moment dans ton compte. On te demandera aussi l'autorisation des notifications.</T> : <>
+        <Label>Clé API Claude (optionnel)</Label>
+        <Input placeholder="sk-ant-..." secureTextEntry autoCapitalize="none" value={key} onChangeText={setKey} />
+        <T mute size={12}>Pour l'analyse photo. Elle reste sur ton téléphone, modifiable dans Profil. On te demandera aussi l'autorisation des notifications.</T>
+      </>}
     </>) },
   ];
   const cur = steps[step], last = step === steps.length - 1;
-  const bar = useAnimatedStyle(() => ({}));
   return (
     <View style={[StyleSheet.absoluteFill, { zIndex: 50, backgroundColor: c.bg }]}>
       <Backdrop intensity={1.2} />
       <Aurora />
       <KeyboardLift><View style={{ flex: 1, paddingTop: ins.top + 14 }}>
         <View style={st.progress}>
-          {steps.map((_, i) => <View key={i} style={[st.seg, i <= step && { backgroundColor: c.accentSoft, shadowColor: c.accent, shadowOpacity: 0.9, shadowRadius: 6 }]} />)}
+          <View style={st.track}><Animated.View style={[st.fill, { width: `${((step + 1) / steps.length) * 100}%` }]} /></View>
+          <Text style={st.count}>{step + 1}<Text style={{ color: c.mute }}> / {steps.length}</Text></Text>
         </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-          <View style={{ alignItems: 'center', marginTop: 6 }}>
-            <OlosArt size={step === 0 ? 170 : 118} bandana={step === 5} flash={flash} />
-            <Animated.Text key={`o${step}`} entering={FadeIn.duration(420)} style={st.olos}>{cur.olos}</Animated.Text>
-          </View>
-          <Animated.View key={step} entering={FadeInRight.duration(380).easing(Easing.out(Easing.cubic))} exiting={FadeOutLeft.duration(180)} style={[st.card, bar]}>
-            <Text style={st.title}>{cur.title}</Text>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+          {step === 0 ? (
+            <View style={{ alignItems: 'center', marginTop: 24, marginBottom: 8 }}>
+              <OlosArt size={180} flash={flash} />
+            </View>
+          ) : (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>
+              <OlosArt size={64} bandana={step === 5} flash={flash} />
+              <Animated.Text key={`o${step}`} entering={FadeIn.duration(420)} style={st.olos}>{cur.olos}</Animated.Text>
+            </View>)}
+          <Animated.View key={step} entering={FadeInRight.duration(380).easing(Easing.out(Easing.cubic))} exiting={FadeOutLeft.duration(180)} style={{ marginTop: 14 }}>
+            {step === 0 && <Text style={[st.olos, { textAlign: 'center', marginBottom: 6, flex: 0 }]}>{cur.olos}</Text>}
+            <Text style={[st.title, step === 0 && { textAlign: 'center' }]}>{cur.title}</Text>
             {cur.body}
           </Animated.View>
         </ScrollView>
@@ -156,13 +171,14 @@ export default function Onboarding() {
   );
 }
 const st = StyleSheet.create({
-  progress: { flexDirection: 'row', gap: 5, paddingHorizontal: 20, marginBottom: 6 },
-  seg: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.1)' },
-  olos: { color: c.text, fontFamily: font.semi, fontSize: 17, textAlign: 'center', marginTop: 4, marginBottom: 14, letterSpacing: -0.2 },
-  card: { borderRadius: 24, padding: 18, backgroundColor: 'rgba(20,14,38,0.72)', borderWidth: 1, borderColor: 'rgba(167,139,250,0.25)', shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 0 } },
-  title: { color: c.text, fontFamily: font.bold, fontSize: 24, letterSpacing: -0.5, marginBottom: 12 },
-  opt: { flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.035)', marginBottom: 8 },
-  optOn: { borderColor: c.accentSoft, backgroundColor: 'rgba(139,92,246,0.16)' },
-  dot: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.3)', marginLeft: 10 },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 22, marginBottom: 6 },
+  track: { flex: 1, height: 2, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },
+  fill: { height: 2, borderRadius: 1, backgroundColor: c.accentSoft },
+  count: { color: c.text, fontFamily: font.num, fontSize: 14 },
+  olos: { flex: 1, color: '#E7E2F2', fontFamily: font.regular, fontSize: 15.5, lineHeight: 21 },
+  title: { color: c.text, fontFamily: font.display, fontSize: 32, marginBottom: 16 },
+  opt: { flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', backgroundColor: 'rgba(255,255,255,0.04)', marginBottom: 10 },
+  optOn: { borderColor: 'rgba(201,184,255,0.7)', backgroundColor: 'rgba(155,123,255,0.14)' },
+  dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.3)', marginLeft: 10, alignItems: 'center', justifyContent: 'center' },
   unit: { position: 'absolute', right: 12, top: 17, color: c.mute, fontFamily: font.medium, fontSize: 13 },
 });
