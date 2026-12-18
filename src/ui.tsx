@@ -111,7 +111,7 @@ export const Btn = ({ title, onPress, ghost, small }: { title: string; onPress: 
   const sc = useSharedValue(1);
   const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
   return (
-    <Pressable onPress={() => { hTap(); onPress(); }} onPressIn={() => (sc.value = withSpring(0.96))} onPressOut={() => (sc.value = withSpring(1))}>
+    <Pressable onPress={() => { onPress(); hTap(); }} onPressIn={() => (sc.value = withSpring(0.96))} onPressOut={() => (sc.value = withSpring(1))}>
       <Animated.View style={[s.btn, ghost && s.btnGhost, small && { paddingVertical: 9 }, st]}>
         {!ghost && <LinearGradient colors={['#9B6CFF', '#7C3AED', '#6D28D9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
         {!ghost && <LinearGradient colors={['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)']} style={[StyleSheet.absoluteFill, { bottom: '55%' }]} />}

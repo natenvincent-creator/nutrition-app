@@ -22,7 +22,7 @@ export function TabBar({ state, navigation }: any) {
       {VISIBLE.map((name) => {
         const idx = state.routes.findIndex((r: any) => r.name === name);
         const focused = state.index === idx;
-        const press = () => { hTap(); navigation.navigate(name); };
+        const press = () => { navigation.navigate(name); hTap(); };
         if (name === 'Photo')
           return (
             <Pressable key={name} onPress={press} style={st.center}>

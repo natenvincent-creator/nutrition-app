@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { View, Pressable, Platform, Text } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useAutoUpdate, UpdateBanner } from './src/updates';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { hTick } from './src/haptics';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -89,25 +90,50 @@ function HeaderRight({ nav }: { nav: any }) {
       <Icon name="user" size={24} color={c.accentSoft} glow />
     </Pressable>);
 }
+/** Glisser le doigt à gauche / à droite change d'onglet (Accueil, Journal, Sport, Progrès). Aux extrémités, rien ne se passe.
+ *  La caméra (bouton central) est une action, pas une page : on la saute. */
+const SWIPE_ORDER = ['Accueil', 'Journal', 'Sport', 'Progrès'];
+function SwipeTabs({ navigation, route, children }: { navigation: any; route: any; children: React.ReactNode }) {
+  const go = React.useCallback((dir: 1 | -1) => {
+    const i = SWIPE_ORDER.indexOf(route.name), n = SWIPE_ORDER[i + dir];
+    if (i < 0 || !n) return;
+    hTick(); navigation.navigate(n);
+  }, [navigation, route.name]);
+  const pan = React.useMemo(() => Gesture.Pan().runOnJS(true).activeOffsetX([-28, 28]).failOffsetY([-18, 18])
+    .onEnd((e) => {
+      if (Math.abs(e.translationX) < 60 && Math.abs(e.velocityX) < 700) return;
+      if (Math.abs(e.translationY) > Math.abs(e.translationX)) return;
+      go(e.translationX < 0 ? 1 : -1); // doigt vers la gauche = page à droite
+    }), [go]);
+  return <GestureDetector gesture={pan}><View style={{ flex: 1 }} collapsable={false}>{children}</View></GestureDetector>;
+}
+
 function Tabs() {
   const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
+  // Préchauffage : une fois l'appli au repos, les onglets sont montés l'un après l'autre en arrière-plan,
+  // pour que le premier passage sur chacun soit instantané (au lieu de construire la page au moment du toucher).
+  const [warm, setWarm] = useState(0);
+  React.useEffect(() => {
+    if (warm >= 3) return;
+    const t = setTimeout(() => setWarm((w) => w + 1), warm === 0 ? 3500 : 900);
+    return () => clearTimeout(t);
+  }, [warm]);
   return (
-        <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children, route }) => (
-          <View style={{ flex: 1, backgroundColor: c.bg }}>
-            <Backdrop />
+        <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children, route, navigation }) => (
+          <View style={{ flex: 1 }}>
             <Decor route={route.name} />
             <SourcePool top={headerH} />
-            <View style={{ flex: 1, paddingTop: headerH }}><KeyboardLift>{children}</KeyboardLift></View>
+            <SwipeTabs navigation={navigation} route={route}><View style={{ flex: 1, paddingTop: headerH }}><KeyboardLift>{children}</KeyboardLift></View></SwipeTabs>
           </View>)} screenOptions={{
           sceneStyle: { backgroundColor: 'transparent' }, freezeOnBlur: true, headerTransparent: true,
           headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.bold, fontSize: 18, letterSpacing: -0.3 },
           headerRight: () => <HeaderRight nav={nav} />,
         }}>
           <Tab.Screen name="Accueil" component={Dashboard} options={{ title: '' }} />
-          <Tab.Screen name="Journal" component={Journal} />
+          <Tab.Screen name="Journal" component={Journal} options={{ lazy: warm < 1 }} />
           <Tab.Screen name="Photo" component={Capture} options={{ title: 'Ajouter un repas' }} />
-          <Tab.Screen name="Sport" component={Training} options={{ title: '' }} />
-          <Tab.Screen name="Progrès" component={Progress} />
+          <Tab.Screen name="Sport" component={Training} options={{ title: '', lazy: warm < 2 }} />
+          <Tab.Screen name="Progrès" component={Progress} options={{ lazy: warm < 3 }} />
         </Tab.Navigator>);
 }
 
@@ -189,7 +215,6 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.bg }}>
       <SafeAreaProvider>
-        <Backdrop />
         <StatusBar style="light" />
         <StoreProvider>
           <OrbProvider>

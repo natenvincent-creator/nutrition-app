@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { SharedValue, useSharedValue } from 'react-native-reanimated';
 import { useDay } from '../lib/day';
 import { behindLine, sportNudge } from '../services/coach';
@@ -76,6 +76,10 @@ export function OrbProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [mood]);
   const fluidColor = mood === 'angry' ? '#F87171' : mood === 'late' ? '#FB923C' : '#A78BFA';
-  const value: OrbCtx = { mood, progress, route, setRoute, message, say, near, msgId, fluidColor, px, py, absorbing, absorb: () => { play('meal'); setAbsorbing((n) => n + 1); }, energy, energize };
+  const absorb = useCallback(() => { play('meal'); setAbsorbing((n) => n + 1); }, []);
+  // Valeur mémorisée : sans cela, chaque re-rendu du fournisseur (ex. à chaque modification des données)
+  // re-rendait TOUTES les cartes et tous les écrans qui lisent Olos, d'où les saccades.
+  const value: OrbCtx = useMemo(() => ({ mood, progress, route, setRoute, message, say, near, msgId, fluidColor, px, py, absorbing, absorb, energy, energize }),
+    [mood, progress, route, setRoute, message, say, near, msgId, fluidColor, px, py, absorbing, absorb, energy, energize]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }
