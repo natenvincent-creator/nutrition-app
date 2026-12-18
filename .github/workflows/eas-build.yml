@@ -20,6 +20,12 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
       - run: eas build --profile preview --platform android --non-interactive --wait --json > build.json || (cat build.json; exit 1)
+      - name: Journal d'erreur Gradle (si échec)
+        if: failure()
+        run: |
+          ID=$(node -e "const b=require('./build.json');console.log((Array.isArray(b)?b[0]:b).id)")
+          eas build:view "$ID" --json > view.json || true
+          for u in $(node -e "const v=require('./view.json');(v.logFiles||[]).forEach(x=>console.log(x))"); do curl -s "$u" | grep -E '"msg"|"phase"' | tail -400 | grep -iE "error|e: |FAILED|What went wrong|Could not|not found|unresolved|duplicate" | head -60; done
       - name: Lien de la nouvelle app
         run: |
           URL=$(node -e "const b=require('./build.json');console.log((Array.isArray(b)?b[0]:b).artifacts.buildUrl)")
