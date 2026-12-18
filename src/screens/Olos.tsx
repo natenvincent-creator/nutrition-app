@@ -9,12 +9,14 @@ import { hTap } from '../haptics';
 import { useKeyboardOpen } from '../keyboard';
 import { Btn, Card, Chip, Input, T, c, s } from '../ui';
 
+const SUPPL_IDEAS = ['La créatine, vraiment utile ?', 'Quand prendre ma whey ?', 'Quels compléments sont inutiles ?', 'Comment repérer un produit de qualité ?'];
 const IDEAS = ['Pourquoi je ne prends pas de poids ?', 'Comment prendre de la masse ?', 'Que manger ce soir pour mes protéines ?', 'Je progresse bien en muscu ?'];
 
 /** Conversation avec Olos : il répond avec tes chiffres (calories, poids, séances). Conseils généraux, pas un avis médical. */
-export default function OlosChat() {
+export default function OlosChat({ route }: any) {
   const st = useStore();
-  const [msgs, setMsgs] = useState<ChatMsg[]>([{ role: 'olos', text: "Pose-moi ta question : nutrition, prise de masse, entraînement. Je réponds avec tes propres données." }]);
+  const suppl = route?.params?.topic === 'suppl';
+  const [msgs, setMsgs] = useState<ChatMsg[]>([{ role: 'olos', text: suppl ? "Bienvenue dans ma boutique ! Une question sur un complément : utilité, dose, moment de prise, qualité ?" : "Pose-moi ta question : nutrition, prise de masse, entraînement. Je réponds avec tes propres données." }]);
   const [q, setQ] = useState(''), [busy, setBusy] = useState(false), [rec, setRec] = useState(false);
   const typing = useKeyboardOpen();
   const scroll = useRef<any>(null);
@@ -22,7 +24,7 @@ export default function OlosChat() {
     const t = text.trim(); if (!t || busy) return;
     const next: ChatMsg[] = [...msgs, { role: 'user', text: t }];
     setMsgs(next); setQ(''); setBusy(true);
-    try { const a = await askOlos(next, buildContext(st)); setMsgs([...next, { role: 'olos', text: a || '...' }]); }
+    try { const a = await askOlos(next, buildContext(st) + (suppl ? `\nCompléments suivis : ${st.supplements.map((x) => `${x.name} (${x.dose || 'dose non précisée'}, ${x.doses ?? 1}/j)`).join(', ') || 'aucun'}` : ''), suppl ? 'suppl' : undefined); setMsgs([...next, { role: 'olos', text: a || '...' }]); }
     catch (e: any) { setMsgs([...next, { role: 'olos', text: e.message }]); }
     setBusy(false); setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 100);
   };
@@ -38,7 +40,7 @@ export default function OlosChat() {
             <Card glow={m.role === 'olos'} style={{ maxWidth: '88%' }}><T color={m.role === 'user' ? c.accentSoft : c.text}>{m.text}</T></Card>
           </View>))}
         {busy && <T mute>Olos réfléchit...</T>}
-        {msgs.length === 1 && <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{IDEAS.map((x) => <Chip key={x} label={x} onPress={() => send(x)} />)}</View>}
+        {msgs.length === 1 && <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{(suppl ? SUPPL_IDEAS : IDEAS).map((x) => <Chip key={x} label={x} onPress={() => send(x)} />)}</View>}
       </ScrollView>
       <View style={{ padding: 12, paddingBottom: typing ? 12 : 96 }}>
         <Input value={q} onChangeText={setQ} placeholder="Ta question à Olos" returnKeyType="send" onSubmitEditing={() => send()} />

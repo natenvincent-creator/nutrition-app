@@ -26,6 +26,7 @@ export function Olos() {
   const a = useOlosAnchor();
   const compact = INPUT_ROUTES.includes(route) || route === 'Profil';
   const coach = COACH_ROUTES.includes(route);
+  const merchant = route === 'SportSuppl';
   const flash = useSharedValue(0);
   const pop = useSharedValue(1);
   const tx = useSharedValue(0), ty = useSharedValue(0), tilt = useSharedValue(0);
@@ -110,6 +111,7 @@ export function Olos() {
     if (coach && !wasCoach.current && route === 'Sport') say('Bandana serré. On va chercher la séance.', 'ok');
     wasCoach.current = coach;
   }, [coach, route]);
+  useEffect(() => { if (merchant) say('Bienvenue dans ma boutique. Ici, on ne rate aucune dose.', 'ok'); }, [merchant]);
 
   const tap = () => {
     hTap(); if (mood !== 'ok') hWarn();
@@ -144,7 +146,7 @@ export function Olos() {
     <Animated.View pointerEvents="none" style={[st0.base, { left: a.cx - 34, top: a.top + OLOS_SIZE * 0.76 }, baseLift]}><OlosBase /></Animated.View>
     <Animated.View pointerEvents="box-none" style={[st0.wrap, { left: a.left, top: a.top, width: a.size, height: a.size }, move]}>
       <Animated.View style={[{ width: a.size, height: a.size, opacity: compact ? 0.8 : 1, transformOrigin: 'left bottom' } as any, st]}>
-        <OlosArt size={a.size} mood={mood} bandana={coach} flash={flash} dim={compact} />
+        <OlosArt size={a.size} mood={mood} bandana={coach} hat={merchant} flash={flash} dim={compact} />
       </Animated.View>
       <Pressable onPress={tap} accessibilityLabel="Parler à Olos" style={st0.hit} />
     </Animated.View>

@@ -39,6 +39,7 @@ import Workouts from './src/screens/Workouts';
 import Training from './src/screens/Training';
 import Carnet from './src/screens/Carnet';
 import SeanceIA from './src/screens/SeanceIA';
+import Suppl from './src/screens/Supplements';
 import OlosChat from './src/screens/Olos';
 import MenuResto from './src/screens/MenuResto';
 import { talk } from './src/orb/talk';
@@ -163,6 +164,7 @@ function Shell() {
         <Stack.Screen name="SportEditeur" component={Editeur} options={{ title: 'Nouvelle séance' }} />
         <Stack.Screen name="SportBiblio" component={Biblio} options={{ title: 'Exercices' }} />
         <Stack.Screen name="SportExercice" component={Exercice} options={{ title: 'Exercice' }} />
+        <Stack.Screen name="SportSuppl" component={Suppl} options={{ title: 'Compléments' }} />
         <Stack.Screen name="SportNouvelExo" component={NouvelExo} options={{ title: 'Créer un exercice' }} />
         <Stack.Screen name="SportLive" component={LiveScreen} options={{ headerShown: false, animation: 'slide_from_bottom', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />
         <Stack.Screen name="SportBilan" component={Bilan} options={{ title: 'Bilan', headerBackVisible: false, gestureEnabled: false, animation: 'fade' }} />
