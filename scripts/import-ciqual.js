@@ -4,7 +4,7 @@
 const XLSX = require('xlsx'), fs = require('fs');
 const file = process.argv[2]; if (!file) { console.error('Fichier Ciqual manquant'); process.exit(1); }
 const rows = XLSX.utils.sheet_to_json(XLSX.readFile(file).Sheets[XLSX.readFile(file).SheetNames[0]], { defval: '' });
-const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 const headers = Object.keys(rows[0] || {});
 const col = (...starts) => headers.find((h) => starts.some((s) => norm(h).startsWith(norm(s))));
 const C = { code: col('alim_code'), nom: col('alim_nom_fr'), kcal: headers.find((h) => norm(h).startsWith('energie') && norm(h).includes('kcal') && norm(h).includes('1169')) || headers.find((h) => norm(h).startsWith('energie') && norm(h).includes('kcal')), prot: col('proteines, n x 6.25 (g', 'proteines, n x 6,25 (g'), gluc: col('glucides (g'), lip: col('lipides (g'),
