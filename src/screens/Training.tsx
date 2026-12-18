@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useStore } from '../store';
@@ -15,6 +15,36 @@ import { estMinutes, fmt, startLive, useLive } from '../sport/live';
 
 const groupsOf = (p: Program) => Array.from(new Set(p.exercises.map((e) => liftGroup(e.exerciseId)).filter(Boolean))) as Group[];
 const daysAgo = (d?: string) => { if (!d) return null; const n = Math.round((Date.now() - new Date(d).getTime()) / 864e5); return n <= 0 ? "aujourd'hui" : n === 1 ? 'hier' : `il y a ${n} j`; };
+
+/** Rappel discret de la boutique : même taille qu'avant, mais l'icône respire et une pastille « Offres » attire l'œil. */
+function ShopTeaser({ onPress }: { onPress: () => void }) {
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 0, duration: 1400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(251,191,36,0.45)', marginTop: 18, overflow: 'hidden' }, pressed && { opacity: 0.8 }]}>
+      <LinearGradient colors={['rgba(251,191,36,0.16)', 'rgba(139,92,246,0.1)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+        <Animated.View style={{ position: 'absolute', width: 40, height: 40, borderRadius: 13, backgroundColor: c.amber, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.05, 0.4] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.25] }) }] }} />
+        <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(251,191,36,0.55)', backgroundColor: 'rgba(251,191,36,0.14)' }}><Icon name="pill" size={21} color={c.amber} glow /></View>
+      </View>
+      <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 15 }}>La boutique d'Olos</Text>
+          <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: 'rgba(251,191,36,0.2)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.6)' }}><Text style={{ color: c.amber, fontFamily: font.semi, fontSize: 9.5, letterSpacing: 1 }}>OFFRES</Text></View>
+        </View>
+        <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12 }}>Compléments, doses, rappels et bonnes affaires</Text>
+      </View>
+      <Icon name="chevron" size={18} color={c.text} />
+    </Pressable>
+  );
+}
 
 /** Onglet Sport : démarrer vite, retrouver ses séances enregistrées, accéder aux outils. */
 export default function Training({ navigation }: any) {
@@ -47,9 +77,9 @@ export default function Training({ navigation }: any) {
             <Icon name="chevron" size={20} color={c.text} />
           </View>
         </Pressable>) : (
-        <Card glow pad={18}>
+        <Card glow pad={20}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Thumb id={next?.exercises[0]?.exerciseId} pose={next ? undefined : 'squat'} size={72} />
+            <Thumb id={next?.exercises[0]?.exerciseId} pose={next ? undefined : 'squat'} size={84} />
             <View style={{ flex: 1 }}>
               <Text style={st.heroLabel}>{next ? 'Séance du jour' : 'Commence ici'}</Text>
               <Text style={st.heroTitle}>{next ? next.name : 'Ta première séance'}</Text>
@@ -57,7 +87,7 @@ export default function Training({ navigation }: any) {
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
-            <BigBtn style={{ flex: 1.4 }} icon="play" title={next ? 'Lancer' : 'Créer'} onPress={() => (next ? launch(next) : navigation.navigate('SportEditeur'))} />
+            <BigBtn style={{ flex: 1.4 }} icon="play" title={next ? 'Lancer ma séance' : 'Créer'} onPress={() => (next ? launch(next) : navigation.navigate('SportEditeur'))} />
             <BigBtn style={{ flex: 1 }} ghost title="Séance libre" onPress={() => { startLive('Séance libre', [], sessions); navigation.navigate('SportLive'); }} />
           </View>
         </Card>)}
@@ -70,17 +100,17 @@ export default function Training({ navigation }: any) {
           </View>))}
       </View>
 
-      <Pressable onPress={() => { hTap(); navigation.navigate('SportSuppl'); }} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(251,191,36,0.5)', marginTop: 12, overflow: 'hidden' }, pressed && { opacity: 0.8 }]}>
-        <LinearGradient colors={['rgba(251,191,36,0.2)', 'rgba(139,92,246,0.14)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        <View style={{ width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(251,191,36,0.5)', backgroundColor: 'rgba(251,191,36,0.12)' }}><Icon name="pill" size={24} color={c.amber} glow /></View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 17 }}>La boutique d'Olos</Text>
-          <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5 }}>Compléments, doses, rappels et bonnes affaires</Text>
-        </View>
-        <Icon name="chevron" size={20} color={c.text} />
-      </Pressable>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+        {[{ t: 'Créer une séance', sub: 'Choisis tes exercices', i: 'plus', col: c.accentSoft, go: () => navigation.navigate('SportEditeur') },
+          { t: 'Créer avec Olos', sub: 'Séance sur mesure', i: 'sparkle', col: c.amber, go: () => navigation.navigate('SeanceIA') }].map((x) => (
+          <Pressable key={x.t} onPress={() => { hTap(); x.go(); }} style={({ pressed }) => [st.create, { borderColor: `${x.col}66` }, pressed && { opacity: 0.75 }]}>
+            <LinearGradient colors={[`${x.col}2A`, 'rgba(255,255,255,0.02)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+            <View style={[st.createIcon, { borderColor: `${x.col}77`, backgroundColor: `${x.col}1F` }]}><Icon name={x.i as IconName} size={24} color={x.col} glow /></View>
+            <Text style={st.createT}>{x.t}</Text><Text style={st.toolS}>{x.sub}</Text>
+          </Pressable>))}
+      </View>
 
-      <SectionHead title="Mes séances" action="+ Créer" onAction={() => navigation.navigate('SportEditeur')} />
+      <SectionHead title="Mes séances" />
       {programs.length === 0 && (
         <Pressable onPress={() => navigation.navigate('SportEditeur')} style={st.empty}>
           <Icon name="plus" size={22} color={c.accentSoft} />
@@ -105,7 +135,6 @@ export default function Training({ navigation }: any) {
       <SectionHead title="Outils" />
       <View style={st.tools}>
         {[
-          { t: 'Créer avec Olos', sub: 'Séance sur mesure', i: 'sparkle', col: c.accentSoft, go: () => navigation.navigate('SeanceIA') },
           { t: 'Exercices', sub: 'Illustrations et astuces', i: 'grid', col: c.cyan, go: () => navigation.navigate('SportBiblio') },
           { t: 'Historique', sub: 'Séances et records', i: 'clock', col: c.amber, go: () => navigation.navigate('Carnet', { tab: 'hist' }) },
           { t: 'Cardio et sports', sub: 'Course, vélo, foot…', i: 'run', col: c.mint, go: () => navigation.navigate('Cardio') },
@@ -117,6 +146,8 @@ export default function Training({ navigation }: any) {
             <Text style={st.toolT}>{x.t}</Text><Text style={st.toolS}>{x.sub}</Text>
           </Pressable>))}
       </View>
+
+      <ShopTeaser onPress={() => { hTap(); navigation.navigate('SportSuppl'); }} />
     </ScrollView>
   );
 }
@@ -125,7 +156,7 @@ const st = StyleSheet.create({
   kicker: { color: c.amber, fontFamily: font.semi, fontSize: 11, letterSpacing: 2, marginTop: 4 },
   title: { color: c.text, fontFamily: font.bold, fontSize: 28, letterSpacing: -0.6, marginBottom: 14 },
   heroLabel: { color: c.accentSoft, fontFamily: font.semi, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
-  heroTitle: { color: c.text, fontFamily: font.bold, fontSize: 22, letterSpacing: -0.4, marginTop: 2 },
+  heroTitle: { color: c.text, fontFamily: font.bold, fontSize: 25, letterSpacing: -0.4, marginTop: 2 },
   heroSub: { color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 2 },
   liveBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(251,191,36,0.45)', marginBottom: 12 },
   liveDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.amber, shadowColor: c.amber, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
@@ -141,6 +172,9 @@ const st = StyleSheet.create({
   ago: { color: c.mute, fontFamily: font.regular, fontSize: 11.5, alignSelf: 'center', marginBottom: 6 },
   progName: { color: c.text, fontFamily: font.bold, fontSize: 16.5, letterSpacing: -0.2 },
   progSub: { color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 },
+  create: { flex: 1, padding: 14, borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
+  createIcon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, marginBottom: 12 },
+  createT: { color: c.text, fontFamily: font.bold, fontSize: 16, letterSpacing: -0.2 },
   tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tool: { width: '31%', flexGrow: 1, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)' },
   toolIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, marginBottom: 10 },
