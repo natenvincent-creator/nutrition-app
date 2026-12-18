@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle
 import { BlurView } from 'expo-blur';
 import Svg, { Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { Easing, interpolate, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, SharedValue, interpolate, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { hTap } from './haptics';
 import { useOrb } from './orb/OrbContext';
 import { FLUID, arrivalMs, fluidPoint, fluidTargets, newFluidId, useOlosAnchor } from './orb/fluid';
@@ -64,6 +64,26 @@ export function useReveal(opts?: { color?: string; hint?: string; fkey?: string;
   return { ref, style, flash, liquid, v, onLayout: () => {} };
 }
 
+/** Les chiffres défilent jusqu'à leur valeur pendant qu'Olos remplit l'élément (de `from` à `to` de v). */
+export function useCountUp(value: number, v: SharedValue<number>, from = 0.45, to = 1) {
+  const [shown, setShown] = useState(0);
+  useAnimatedReaction(() => {
+    const t = Math.max(0, Math.min(1, (v.value - from) / (to - from)));
+    return Math.round(value * (1 - Math.pow(1 - t, 3)));
+  }, (x, prev) => { if (x !== prev) runOnJS(setShown)(x); }, [value]);
+  return shown;
+}
+
+/** Retour tactile commun : léger enfoncement ressort + vibration discrète. */
+export const PressScale = ({ children, onPress, style, scale = 0.975 }: { children: React.ReactNode; onPress: () => void; style?: ViewStyle; scale?: number }) => {
+  const sc = useSharedValue(1);
+  const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
+  return (
+    <Pressable onPress={() => { hTap(); onPress(); }} onPressIn={() => (sc.value = withSpring(scale, { damping: 18, stiffness: 420 }))} onPressOut={() => (sc.value = withSpring(1, { damping: 14, stiffness: 300 }))}>
+      <Animated.View style={[style, st]}>{children}</Animated.View>
+    </Pressable>);
+};
+
 /** Le liquide d'Olos qui remplit un élément de bas en haut (surface lumineuse + corps translucide). */
 export const Liquid = ({ style, color, radius = 22 }: { style: any; color: string; radius?: number }) => (
   <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, borderBottomLeftRadius: radius, borderBottomRightRadius: radius, overflow: 'hidden' }, style]}>
@@ -78,7 +98,7 @@ const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
  * Carte en verre dépoli, construite par Olos : quand son fluide arrive, il trace d'abord le contour de la carte
  * (deux traits qui partent du bord gauche et se rejoignent à droite), puis le verre se remplit, puis le contenu apparaît.
  */
-export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16 }: { children: React.ReactNode; style?: ViewStyle; glow?: boolean; accent?: string; hint?: string; fkey?: string; pad?: number }) => {
+export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line }: { children: React.ReactNode; style?: ViewStyle; glow?: boolean; accent?: string; hint?: string; fkey?: string; pad?: number; line?: boolean }) => {
   const orb = useOrb() as ReturnType<typeof useOrb> | null;
   const fluid = orb?.fluidColor ?? c.accentSoft;
   const r = useReveal({ color: accent, hint, fkey });
@@ -91,6 +111,19 @@ export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16 }: { 
   const trace = useAnimatedProps(() => ({ strokeDashoffset: L * (1 - cl(r.v.value / 0.55)), strokeOpacity: 1 - cl((r.v.value - 0.85) / 0.15) }));
   const frame = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.42) / 0.3) }));
   const content = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.6) / 0.4), transform: [{ translateY: 6 * (1 - cl((r.v.value - 0.6) / 0.4)) }] }));
+  const lineTrace = useAnimatedProps(() => ({ strokeDashoffset: Math.max(1, w) * (1 - cl(r.v.value / 0.6)), strokeOpacity: 0.85 * (1 - cl((r.v.value - 0.75) / 0.25)) }));
+  if (line) {
+    // Variante « filet » : pas de boîte, Olos trace un simple filet au-dessus du contenu, qui reste visible.
+    return (
+      <View ref={r.ref} collapsable={false} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (Math.abs(width - w) > 1 || Math.abs(height - h) > 1) setSz({ w: width, h: height }); }} style={[{ marginBottom: 0 }, style]}>
+        {w > 0 && (
+          <Svg pointerEvents="none" width={w} height={2} style={{ position: 'absolute', top: 0, left: 0 }}>
+            <Path d={`M0 0.5 H${w}`} stroke="rgba(255,255,255,0.08)" strokeWidth={1} />
+            <APath d={`M0 0.5 H${w}`} stroke={fluid} strokeWidth={1.2} strokeDasharray={`${w} ${w}`} animatedProps={lineTrace} />
+          </Svg>)}
+        <Animated.View style={[{ paddingVertical: pad, paddingHorizontal: 0 }, content]}>{children}</Animated.View>
+      </View>);
+  }
   return (
     <View ref={r.ref} collapsable={false} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (Math.abs(width - w) > 1 || Math.abs(height - h) > 1) setSz({ w: width, h: height }); }}
       style={[s.cardShell, glow && { shadowColor: accent ?? c.accent, shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } }, style]}>
@@ -125,9 +158,9 @@ export const Btn = ({ title, onPress, ghost, small }: { title: string; onPress: 
     </Pressable>);
 };
 export const Chip = ({ label, on, onPress, color }: { label: string; on?: boolean; onPress: () => void; color?: string }) => (
-  <Pressable onPress={() => { hTap(); onPress(); }} style={[s.chip, on && { backgroundColor: `${color ?? c.accentSoft}26`, borderColor: `${color ?? c.accentSoft}99` }]}>
+  <PressScale scale={0.94} onPress={onPress} style={[s.chip, on && { backgroundColor: `${color ?? c.accentSoft}26`, borderColor: `${color ?? c.accentSoft}99` }] as any}>
     <Text style={{ color: on ? '#fff' : '#B3AEC3', fontFamily: font.medium, fontSize: 13 }}>{label}</Text>
-  </Pressable>);
+  </PressScale>);
 export const Input = (p: TextInputProps) => {
   const [f, setF] = useState(false);
   return <TextInput placeholderTextColor={c.mute} {...p} onFocus={(e) => { setF(true); p.onFocus?.(e); }} onBlur={(e) => { setF(false); p.onBlur?.(e); }} style={[s.input, f && { borderColor: `${c.accentSoft}88`, backgroundColor: 'rgba(201,184,255,0.06)' }, p.style]} />;

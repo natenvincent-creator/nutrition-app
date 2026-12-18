@@ -160,7 +160,7 @@ function Shell() {
         freezeOnBlur: true,
         headerTransparent: true, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal',
         headerStyle: { backgroundColor: 'rgba(9,8,12,0.78)' }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 18 },
-        contentStyle: { backgroundColor: 'transparent', paddingTop: headerH }, animation: 'slide_from_right', animationDuration: 260,
+        contentStyle: { backgroundColor: 'transparent', paddingTop: headerH }, animation: 'fade_from_bottom', animationDuration: 320,
       }}>
         <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
         <Stack.Screen name="Connexion" component={Auth} options={{ title: 'Connexion' }} />

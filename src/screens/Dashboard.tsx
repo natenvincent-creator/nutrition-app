@@ -6,10 +6,9 @@ import { KScroll as ScrollView } from '../keyboard';
 import { MICROS, sum, sumMicros, today } from '../lib/nutrition';
 import { useDay } from '../lib/day';
 import { coachTip } from '../services/coach';
-import { Bar, Card, Chip, Label, T, c, font, s, useReveal } from '../ui';
-import { SerreRoof } from '../serre';
-import { EnergyCapsule } from '../capsule';
-import { FluxRail, LiquidGauge, Reservoir, TestTube } from '../flux';
+import { Bar, Card, Chip, Label, PressScale, T, c, font, s } from '../ui';
+import { MacroLine, SerreDome } from '../dome';
+import { FluxRail, LiquidGauge, Reservoir } from '../flux';
 import { useStore, uid } from '../store';
 import { streak, waterOn } from '../lib/progress';
 import { hTap } from '../haptics';
@@ -36,12 +35,9 @@ export default function Dashboard({ navigation }: any) {
   const perSlot = { kcal: target.kcal / Math.max(1, slots.length), protein: target.protein / Math.max(1, slots.length) };
   const nextSlot = slots.find((x) => !todays.some((m) => m.meal === x.id));
   const pLeft = Math.max(0, target.protein - eaten.protein);
-  const roof = useReveal({ dur: 1400, point: (x, y, w, h) => ({ x: x + w * 0.2, y: y + h * 0.6 }) });
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }}>
-      {/* Le toit de la serre : lumière de l'heure, une vitre allumée par sixième de journée remplie */}
-      <View ref={roof.ref} collapsable={false}><SerreRoof progress={eaten.kcal / Math.max(1, target.kcal)} v={roof.v} height={118} /></View>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 16, marginTop: -34 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 4, marginTop: 10 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13.5 }}>{date.charAt(0).toUpperCase() + date.slice(1)}</Text>
           <Text style={{ color: c.text, fontFamily: font.display, fontSize: 29, marginTop: 2 }}>{greeting(now.getHours())}{name ? `, ${name}` : ''}</Text>
@@ -52,15 +48,20 @@ export default function Dashboard({ navigation }: any) {
         </View>
       </View>
 
-      {/* Calories : la capsule d'énergie se remplit au fil des repas, la fente du grand chiffre s'allume */}
-      <Card glow accent={c.accent} pad={0} fkey="energy" hint={left > 0 ? `Encore ${n(left)} kcal à aller chercher aujourd'hui. Le sport t'en a offert ${burned}.` : 'Objectif calories atteint. Garde le cap sur les protéines.'}>
-        <EnergyCapsule left={left} eaten={eaten.kcal} target={target.kcal} burned={burned} />
-      </Card>
+      {/* La serre : Olos trace le dôme, pose le verre et allume l'arc des calories consommées */}
+      <SerreDome left={left} eaten={eaten.kcal} target={target.kcal} burned={burned} />
+
+      {/* Macronutriments lus comme un instrument */}
+      <MacroLine items={[
+        { label: 'Protéines', value: eaten.protein, target: target.protein, color: c.p },
+        { label: 'Glucides', value: eaten.carbs, target: target.carbs, color: c.g },
+        { label: 'Lipides', value: eaten.fat, target: target.fat, color: c.l },
+      ]} />
 
       {/* La journée sur le canal d'Olos */}
       <View style={[s.row, { marginTop: 10, marginBottom: 4 }]}>
-        <Label>Repas du jour</Label>
-        <T mute size={12}>{todays.length} aliment{todays.length > 1 ? 's' : ''}</T>
+        <Text style={{ color: c.text, fontFamily: font.display, fontSize: 20 }}>Repas du jour</Text>
+        <T mute size={12.5}>{todays.length} aliment{todays.length > 1 ? 's' : ''}</T>
       </View>
       <FluxRail>
         {slots.map((slot, i) => {
@@ -69,31 +70,24 @@ export default function Dashboard({ navigation }: any) {
           const col = SLOT_COLORS[i % SLOT_COLORS.length];
           const empty = !items.length;
           return (
-            <Pressable key={slot.id} onPress={() => { hTap(); navigation.navigate(empty ? 'Photo' : 'Journal'); }}>
-              <Card accent={col} pad={14} hint={empty && slot.id === nextSlot?.id ? `${slot.name} : vise environ ${Math.round(Math.min(pLeft, perSlot.protein * 1.2))} g de protéines pour rester dans le rythme.` : undefined}>
+            <PressScale key={slot.id} onPress={() => navigation.navigate(empty ? 'Photo' : 'Journal')}>
+              <Card line pad={13} hint={empty && slot.id === nextSlot?.id ? `${slot.name} : vise environ ${Math.round(Math.min(pLeft, perSlot.protein * 1.2))} g de protéines pour rester dans le rythme.` : undefined}>
                 <View style={s.row}>
-                  <Text style={{ color: c.text, fontFamily: font.medium, fontSize: 16 }}>{slot.name}</Text>
-                  {empty ? <Icon name="plus" size={18} color={c.accentSoft} /> : <Text style={{ color: c.text, fontFamily: font.display, fontSize: 15.5 }}>{n(t.kcal)}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12 }}> kcal</Text></Text>}
+                  <Text style={{ color: empty ? '#B3AEC3' : c.text, fontFamily: font.display, fontSize: 17.5 }}>{slot.name}</Text>
+                  {empty
+                    ? <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={15} color={c.accentSoft} /></View>
+                    : <Text style={{ color: c.text, fontFamily: font.num, fontSize: 24 }}>{n(t.kcal)}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11.5 }}> kcal</Text></Text>}
                 </View>
                 <T mute size={12.5}>{empty
                   ? (slot.id === nextSlot?.id ? `À venir · vise ~${Math.round(perSlot.kcal)} kcal, ${Math.round(Math.min(pLeft, perSlot.protein * 1.2))} g de P` : 'À venir')
                   : `${items.slice(0, 2).map((m) => m.name).join(', ')}${items.length > 2 ? ` +${items.length - 2}` : ''} · P ${Math.round(t.protein)} g`}</T>
-                <View style={{ marginTop: 8 }}><LiquidGauge value={t.kcal} target={perSlot.kcal} color={col} height={6} /></View>
+                {!empty && <View style={{ marginTop: 8, width: '46%' }}><LiquidGauge value={t.kcal} target={perSlot.kcal} color={col} height={3} /></View>}
               </Card>
-            </Pressable>);
+            </PressScale>);
         })}
       </FluxRail>
 
-      {/* Macros en éprouvettes */}
-      <Card hint={`Protéines : ${Math.round(eaten.protein)} sur ${target.protein} g. C'est la priorité pour la prise de masse.`}>
-        <Label>Macronutriments</Label>
-        <View style={{ flexDirection: 'row', marginTop: 6 }}>
-          <TestTube label="P" value={eaten.protein} target={target.protein} color={c.p} />
-          <TestTube label="G" value={eaten.carbs} target={target.carbs} color={c.g} />
-          <TestTube label="L" value={eaten.fat} target={target.fat} color={c.l} />
-        </View>
-      </Card>
-
+      <View style={{ height: 14 }} />
       {/* Eau : réservoir + ajout rapide dans la même bulle */}
       <Card accent={c.cyan} hint={ml < settings.waterGoalMl ? `Ton réservoir d'eau est à ${(ml / 1000).toFixed(1).replace('.', ',')} L. Encore ${((settings.waterGoalMl - ml) / 1000).toFixed(1).replace('.', ',')} L avant ce soir.` : 'Hydratation au top aujourd\'hui.'}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>

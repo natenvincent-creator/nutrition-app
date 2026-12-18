@@ -5,7 +5,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useStore } from '../store';
 import { hTap } from '../haptics';
 import { Icon, IconName } from '../icons';
-import { Card, c, font, s } from '../ui';
+import { c, font, s } from '../ui';
+import { Reactor, StatLine } from '../dome';
 import { Program } from '../types';
 import { GROUP_LOOK, liftGroup } from '../data/liftInfo';
 import { Group } from '../data/exercises';
@@ -48,7 +49,7 @@ function ShopTeaser({ onPress }: { onPress: () => void }) {
 
 /** Onglet Sport : démarrer vite, retrouver ses séances enregistrées, accéder aux outils. */
 export default function Training({ navigation }: any) {
-  const { sessions, programs } = useStore();
+  const { sessions, programs, profile } = useStore();
   const l = useLive();
   const lastDone = (p: Program) => sessions.slice().reverse().find((x) => x.title === p.name)?.date;
   // Séance suggérée : celle faite il y a le plus longtemps (rotation naturelle Push / Pull / Jambes…).
@@ -56,13 +57,14 @@ export default function Training({ navigation }: any) {
   const week = useMemo(() => {
     const since = Date.now() - 7 * 864e5;
     const w = sessions.filter((x) => new Date(x.date).getTime() >= since);
-    return { n: w.length, vol: w.reduce((t, x) => t + volume(x), 0), min: w.reduce((t, x) => t + x.minutes, 0) };
+    return { n: w.length, vol: w.reduce((t, x) => t + volume(x), 0), min: w.reduce((t, x) => t + x.minutes, 0), kcal: w.reduce((t, x) => t + (x.kcal || 0), 0) };
   }, [sessions]);
   const launch = (p: Program) => { if (!l) startLive(p.name, p.exercises, sessions, p.id); navigation.navigate('SportLive'); };
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
       <Text style={st.title}>Prêt à t'entraîner</Text>
+      <Reactor done={week.n} goal={profile.about?.sessionsPerWeek ?? 4} />
 
       {l ? (
         <Pressable onPress={() => { hTap(); navigation.navigate('SportLive'); }}>
@@ -76,28 +78,21 @@ export default function Training({ navigation }: any) {
             <Icon name="chevron" size={20} color={c.text} />
           </View>
         </Pressable>) : (
-        <Card glow pad={20}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Thumb id={next?.exercises[0]?.exerciseId} pose={next ? undefined : 'squat'} size={84} />
-            <View style={{ flex: 1 }}>
-              <Text style={st.heroLabel}>{next ? 'Séance du jour' : 'Commence ici'}</Text>
-              <Text style={st.heroTitle}>{next ? next.name : 'Ta première séance'}</Text>
-              <Text style={st.heroSub}>{next ? `${next.exercises.length} exercices · ~${estMinutes(next.exercises)} min` : 'Crée-la en une minute, ou lance une séance libre.'}</Text>
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
-            <BigBtn style={{ flex: 1.4 }} icon="play" title={next ? 'Lancer ma séance' : 'Créer'} onPress={() => (next ? launch(next) : navigation.navigate('SportEditeur'))} />
+        <View style={{ marginBottom: 26 }}>
+          <Text style={st.heroLabel}>{next ? 'Séance du jour' : 'Commence ici'}</Text>
+          <Text style={st.heroTitle}>{next ? next.name : 'Ta première séance'}</Text>
+          <Text style={st.heroSub}>{next ? `${next.exercises.length} exercices · ~${estMinutes(next.exercises)} min` : 'Crée-la en une minute, ou lance une séance libre.'}</Text>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+            <BigBtn style={{ flex: 1.4 }} color="#FFF1DE" icon="play" title={next ? 'Lancer ma séance' : 'Créer'} onPress={() => (next ? launch(next) : navigation.navigate('SportEditeur'))} />
             <BigBtn style={{ flex: 1 }} ghost title="Séance libre" onPress={() => { startLive('Séance libre', [], sessions); navigation.navigate('SportLive'); }} />
           </View>
-        </Card>)}
+        </View>)}
 
-      <View style={st.stats}>
-        {[{ v: String(week.n), l: 'séances / 7 j', col: c.accentSoft, i: 'dumbbell' }, { v: week.vol >= 1000 ? `${(week.vol / 1000).toFixed(1)} t` : `${week.vol} kg`, l: 'volume / 7 j', col: c.cyan, i: 'chart' }, { v: `${week.min}`, l: 'minutes / 7 j', col: c.amber, i: 'clock' }].map((x) => (
-          <View key={x.l} style={[st.stat, { borderColor: `${x.col}33` }]}>
-            <Icon name={x.i as IconName} size={16} color={x.col} />
-            <Text style={st.statV}>{x.v}</Text><Text style={st.statL}>{x.l}</Text>
-          </View>))}
-      </View>
+      <StatLine items={[
+        { v: week.vol >= 1000 ? (week.vol / 1000).toFixed(1).replace('.', ',') : String(Math.round(week.vol)), u: week.vol >= 1000 ? 't' : 'kg', l: 'Volume' },
+        { v: String(week.min), u: 'min', l: 'Durée' },
+        { v: Math.round(week.kcal).toLocaleString('fr-FR'), u: 'kcal', l: 'Dépensées' },
+      ]} />
 
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
         {[{ t: 'Créer une séance', sub: 'Choisis tes exercices', i: 'plus', col: c.accentSoft, go: () => navigation.navigate('SportEditeur') },
@@ -153,9 +148,9 @@ export default function Training({ navigation }: any) {
 
 const st = StyleSheet.create({
   kicker: { color: c.amber, fontFamily: font.semi, fontSize: 11, letterSpacing: 2, marginTop: 4 },
-  title: { color: c.text, fontFamily: font.bold, fontSize: 28, letterSpacing: -0.6, marginBottom: 14 },
-  heroLabel: { color: c.accentSoft, fontFamily: font.medium, fontSize: 13 },
-  heroTitle: { color: c.text, fontFamily: font.bold, fontSize: 25, letterSpacing: -0.4, marginTop: 2 },
+  title: { color: c.text, fontFamily: font.display, fontSize: 28, marginTop: 6, marginBottom: 4 },
+  heroLabel: { color: c.amber, fontFamily: font.medium, fontSize: 13 },
+  heroTitle: { color: c.text, fontFamily: font.display, fontSize: 26, marginTop: 2 },
   heroSub: { color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 2 },
   liveBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(251,191,36,0.45)', marginBottom: 12 },
   liveDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.amber, shadowColor: c.amber, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
