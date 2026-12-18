@@ -18,7 +18,12 @@
       "permissions": [
         "CAMERA",
         "USE_BIOMETRIC",
-        "POST_NOTIFICATIONS"
+        "POST_NOTIFICATIONS",
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_SLEEP",
+        "android.permission.health.READ_WEIGHT",
+        "android.permission.health.WRITE_NUTRITION",
+        "android.permission.health.WRITE_EXERCISE"
       ],
       "package": "com.holmos.app",
       "adaptiveIcon": {
@@ -45,6 +50,78 @@
         "expo-local-authentication",
         {
           "faceIDPermission": "Protéger tes photos corporelles."
+        }
+      ],
+      "react-native-health-connect",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 36,
+            "minSdkVersion": 26
+          }
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "HolmosPoids",
+              "label": "Holmos · Poids",
+              "description": "Courbe de tendance du poids et IMC",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "HolmosJour",
+              "label": "Holmos · Aujourd'hui",
+              "description": "Calories, macros et eau du jour",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "HolmosPhoto",
+              "label": "Holmos · Photo",
+              "description": "Photographier un repas",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "none",
+              "updatePeriodMillis": 0
+            },
+            {
+              "name": "HolmosSeance",
+              "label": "Holmos · Séance",
+              "description": "Lancer une séance de musculation",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "none",
+              "updatePeriodMillis": 0
+            },
+            {
+              "name": "HolmosLanceur",
+              "label": "Holmos · Raccourcis",
+              "description": "Photo, aliment, scan, voix, séance",
+              "minWidth": "250dp",
+              "minHeight": "70dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal",
+              "updatePeriodMillis": 0
+            }
+          ]
         }
       ]
     ],
