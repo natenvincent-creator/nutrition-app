@@ -120,3 +120,19 @@ export function useAccountName(): string | null {
   }, []);
   return n;
 }
+
+/** Infos du compte connecté (e-mail, nom d'utilisateur, date de création), ou null si déconnecté. */
+export function useAccountInfo(): { email: string; username: string; since: string } | null {
+  const [n, setN] = useState<{ email: string; username: string; since: string } | null>(null);
+  useEffect(() => {
+    let on = true;
+    const read = async () => {
+      const cl = await getClient(); const u = (await cl?.auth.getSession())?.data.session?.user as any;
+      on && setN(u && !u.is_anonymous ? { email: String(u.email ?? ''), username: String(u.user_metadata?.username ?? ''), since: String(u.created_at ?? '') } : null);
+    };
+    read();
+    getClient().then((cl) => { const sub = cl?.auth.onAuthStateChange(() => { read(); }).data.subscription; if (!on) sub?.unsubscribe(); });
+    return () => { on = false; };
+  }, []);
+  return n;
+}
