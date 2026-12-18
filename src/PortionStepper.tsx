@@ -11,7 +11,7 @@ const Round = ({ label, onPress }: { label: string; onPress: () => void }) => (
     <T bold size={22}>{label}</T></Pressable>);
 
 /** Quantité en unités naturelles (tranches, œufs, bols…) avec − / +, unités alternatives et bascule vers les grammes. Partagé par la saisie manuelle et la correction après photo. */
-export function PortionStepper({ food, grams, onChange, unitGrams }: { food: Pick<Food, 'id' | 'portions'>; grams: number; onChange: (g: number) => void; unitGrams?: number }) {
+export function PortionStepper({ food, grams, onChange, unitGrams }: { food: Pick<Food, 'id' | 'portions' | 'name'>; grams: number; onChange: (g: number) => void; unitGrams?: number }) {
   const units = unitsFor(food).map((x, i) => (i === 0 && unitGrams ? { ...x, grams: unitGrams } : x));
   const [ui, setUi] = useState(0);
   const [inG, setInG] = useState(false);

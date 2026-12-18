@@ -1,8 +1,9 @@
 import { Food, Portion } from '../types';
 import { FOODS } from '../data/foods';
+import { ruleUnits } from '../data/unitRules';
 
 /** Unité naturelle : « 1 tranche », « 2 œufs »… `grams` = poids moyen d'une unité. `step` = pas du compteur. */
-export interface Unit { label: string; plural: string; grams: number; step?: number }
+export interface Unit { label: string; plural: string; grams: number; step?: number; dq?: number }
 /** Question de précision : une option peut changer d'aliment (pain complet/blanc) ou le poids de l'unité (petit/gros œuf). */
 export interface Question { id: string; title: string; options: { label: string; foodId?: string; unitGrams?: number }[]; defaultIndex?: number }
 export interface QuickSpec { id: string; name: string; keywords?: string[]; foodId: string; units: Unit[]; questions?: Question[]; defaultQty?: number }
@@ -29,7 +30,7 @@ export const QUICK: QuickSpec[] = [
     questions: [{ id: 'type', title: 'Quelle viande ?', options: [{ label: 'Haché 5 %', foodId: 'buf-hache-5-cuit', unitGrams: 125 }, { label: 'Haché 15 %', foodId: 'buf-hache-15-cuit', unitGrams: 125 }, { label: 'Steak', foodId: 'steak-de-buf-cuit', unitGrams: 150 }] }] },
   { id: 'poisson', name: 'Poisson', foodId: 'saumon-cuit', units: [u('pavé', 'pavés', 130, 1)], defaultQty: 1,
     questions: [{ id: 'type', title: 'Quel poisson ?', options: [{ label: 'Saumon', foodId: 'saumon-cuit' }, { label: 'Cabillaud', foodId: 'cabillaud-cuit' }, { label: 'Thon (boîte)', foodId: 'thon-au-naturel', unitGrams: 110 }] }] },
-  { id: 'jambon', name: 'Jambon', foodId: 'jambon-blanc', units: [u('tranche', 'tranches', 40, 1)], defaultQty: 2 },
+  { id: 'jambon', name: 'Jambon', foodId: 'jambon-blanc', units: [u('tranche', 'tranches', 30, 1)], defaultQty: 2 },
   { id: 'yaourt', name: 'Yaourt / laitage', keywords: ['skyr', 'fromage blanc'], foodId: 'yaourt-nature', units: [u('pot', 'pots', 125, 1)], defaultQty: 1,
     questions: [{ id: 'type', title: 'Lequel ?', options: [{ label: 'Nature', foodId: 'yaourt-nature', unitGrams: 125 }, { label: 'Grec', foodId: 'yaourt-grec', unitGrams: 150 }, { label: 'Skyr', foodId: 'skyr', unitGrams: 150 }, { label: 'Fromage blanc 0 %', foodId: 'fromage-blanc-0', unitGrams: 100 }] }] },
   { id: 'lait', name: 'Lait', foodId: 'lait-demi-ecreme', units: [u('verre', 'verres', 250, 0.5)], defaultQty: 1,
@@ -58,16 +59,24 @@ export const quickFor = (q: string) => {
 const byId = (id: string) => FOODS.find((f) => f.id === id);
 export const specFor = (id: string) => QUICK.find((s) => s.id === id) ?? QUICK.find((s) => s.foodId === id || s.questions?.some((q) => q.options.some((o) => o.foodId === id)));
 
-/** Unités proposées pour un aliment : celles du « quick spec » si elles existent, sinon ses portions, sinon 100 g. */
-export function unitsFor(food: Pick<Food, 'id' | 'portions'>): Unit[] {
+/** Une portion « générique » (« 1 portion », 100 g) n'apprend rien à l'utilisateur : on lui préfère une unité naturelle déduite du nom. */
+const isGeneric = (p: Portion) => /^(1 )?portion$/i.test(p.label.trim());
+
+/** Unités proposées pour un aliment, par priorité : « quick spec » (œuf, pain…), portions précises connues (enseignes, produits scannés), règles par type d'aliment, portion générique, puis 100 g. */
+export function unitsFor(food: Pick<Food, 'id' | 'portions'> & { name?: string }): Unit[] {
   const spec = specFor(food.id);
   if (spec) {
     const opt = spec.questions?.flatMap((q) => q.options).find((o) => o.foodId === food.id);
     const base = spec.units.map((x, i) => (i === 0 && opt?.unitGrams ? { ...x, grams: opt.unitGrams } : x));
     return base;
   }
-  const ps: Portion[] = food.portions?.length ? food.portions : [{ label: '1 portion', grams: 100 }];
-  return ps.map((p) => { const m = /^(\d+)\s+(.+)$/.exec(p.label); const nm = m ? m[2] : p.label; return { label: nm, plural: nm, grams: p.grams, step: p.grams < 80 ? 1 : 0.5 }; });
+  const ps: Portion[] = food.portions ?? [];
+  const specific = ps.filter((p) => !isGeneric(p));
+  const fromPortions = (list: Portion[]): Unit[] => list.map((p) => { const m = /^(\d+)\s+(.+)$/.exec(p.label); const nm = m ? m[2] : p.label; return { label: nm, plural: nm, grams: p.grams, step: p.grams < 80 ? 1 : 0.5 }; });
+  if (specific.length) return fromPortions(specific);
+  const byName = ruleUnits(food.name);
+  if (byName) return byName;
+  return fromPortions(ps.length ? ps : [{ label: '1 portion', grams: 100 }]);
 }
 export const unitStep = (un: Unit) => un.step ?? (un.grams <= 60 ? 1 : 0.5);
 export const fmtQty = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
