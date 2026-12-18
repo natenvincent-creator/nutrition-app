@@ -14,6 +14,7 @@ import { Ring } from '../../Ring';
 import { Icon } from '../../icons';
 import { BigBtn, IconBtn, Pill, SectionHead, Stepper, Thumb } from '../../sport/kit';
 import { Area, DeltaRow, Dots, Hypno, Kicker, Sub, Title, k } from '../../progress/kit';
+import { SleepDial } from '../../progress/SleepDial';
 import { hSuccess } from '../../haptics';
 import * as Updates from 'expo-updates';
 import { play } from '../../orb/sounds';
@@ -43,10 +44,7 @@ export function SommeilPage() {
         <View style={{ flexDirection: 'row', marginBottom: 12 }}>
           <Chip label="Cette nuit" on={day === 'today'} onPress={() => setDay('today')} /><Chip label="La nuit d'avant" on={day === 'yest'} onPress={() => setDay('yest')} />
         </View>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Stepper label="Couché à" value={bed} step={15} min={0} max={1425} format={hhmm} onChange={setBed} />
-          <Stepper label="Réveillé à" value={wake} step={15} min={0} max={1425} format={hhmm} onChange={setWake} />
-        </View>
+        <SleepDial bed={bed} wake={wake} onChange={(b, w) => { setBed(b); setWake(w); }} />
         <View style={{ alignItems: 'center', marginVertical: 18 }}>
           <Ring value={score} target={100} size={170} stroke={11} color={c.indigo} label={dur(h)} sub={`score ${score}/100`} hint="Ta nuit" />
         </View>
