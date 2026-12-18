@@ -27,7 +27,12 @@ export function startKeyboard() {
   const hide = (e: any) => set(0, Platform.OS === 'ios' ? Math.min(400, e?.duration || 250) : 180);
   // Filet de sécurité : si le clavier est fermé mais que la hauteur est restée bloquée (événement de fermeture perdu),
   // la page garde un grand vide en bas. On remet la hauteur à zéro.
-  const heal = () => { if (kb.value > 0 && !Keyboard.isVisible()) set(0, 120); };
+  const heal = () => {
+    if (kb.value <= 0 && !open) return;
+    // Aucun champ de saisie actif => le clavier est forcément fermé, même si l'événement de fermeture s'est perdu.
+    const focused = (TextInput as any).State?.currentlyFocusedInput?.();
+    if (!focused || !Keyboard.isVisible()) set(0, 120);
+  };
   AppState.addEventListener('change', (st) => { if (st === 'active') setTimeout(heal, 300); });
   setInterval(heal, 1500);
   // « Will » arrive avant l'animation du clavier (iOS, et Android récent), « Did » sert de filet de sécurité.
