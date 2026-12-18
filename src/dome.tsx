@@ -107,7 +107,7 @@ export function SerreDome({ left, eaten, target, burned }: { left: number; eaten
 export function MacroLine({ items }: { items: { label: string; value: number; target: number; color: string }[] }) {
   const r = useReveal({ dur: 900 });
   return (
-    <View ref={r.ref} collapsable={false} style={{ flexDirection: 'row', marginBottom: 22 }}>
+    <View ref={r.ref} collapsable={false} style={{ flexDirection: 'row' }}>
       {items.map((m, i) => <MacroCol key={m.label} m={m} v={r.v} first={i === 0} />)}
     </View>);
 }
@@ -176,7 +176,7 @@ export function StatLine({ items }: { items: { v: string; u?: string; l: string 
   const r = useReveal({ dur: 800 });
   const st = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.2) / 0.6) }));
   return (
-    <Animated.View ref={r.ref} collapsable={false} style={[{ flexDirection: 'row', marginBottom: 18 }, st]}>
+    <Animated.View ref={r.ref} collapsable={false} style={[{ flexDirection: 'row' }, st]}>
       {items.map((x, i) => (
         <View key={x.l} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(255,255,255,0.08)' }}>
           <Text style={{ color: c.text, fontFamily: font.num, fontSize: 23 }}>{x.v}{x.u ? <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11.5 }}> {x.u}</Text> : null}</Text>

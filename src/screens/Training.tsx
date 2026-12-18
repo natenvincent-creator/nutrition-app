@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useStore } from '../store';
 import { hTap } from '../haptics';
 import { Icon, IconName } from '../icons';
-import { c, font, s } from '../ui';
+import { Card, c, font, s } from '../ui';
 import { Reactor, StatLine } from '../dome';
 import { Program } from '../types';
 import { GROUP_LOOK, liftGroup } from '../data/liftInfo';
@@ -78,7 +78,7 @@ export default function Training({ navigation }: any) {
             <Icon name="chevron" size={20} color={c.text} />
           </View>
         </Pressable>) : (
-        <View style={{ marginBottom: 26 }}>
+        <Card glow accent={c.amber} pad={18}>
           <Text style={st.heroLabel}>{next ? 'Séance du jour' : 'Commence ici'}</Text>
           <Text style={st.heroTitle}>{next ? next.name : 'Ta première séance'}</Text>
           <Text style={st.heroSub}>{next ? `${next.exercises.length} exercices · ~${estMinutes(next.exercises)} min` : 'Crée-la en une minute, ou lance une séance libre.'}</Text>
@@ -86,13 +86,15 @@ export default function Training({ navigation }: any) {
             <BigBtn style={{ flex: 1.4 }} color="#FFF1DE" icon="play" title={next ? 'Lancer ma séance' : 'Créer'} onPress={() => (next ? launch(next) : navigation.navigate('SportEditeur'))} />
             <BigBtn style={{ flex: 1 }} ghost title="Séance libre" onPress={() => { startLive('Séance libre', [], sessions); navigation.navigate('SportLive'); }} />
           </View>
-        </View>)}
+        </Card>)}
 
+      <Card pad={14}>
       <StatLine items={[
         { v: week.vol >= 1000 ? (week.vol / 1000).toFixed(1).replace('.', ',') : String(Math.round(week.vol)), u: week.vol >= 1000 ? 't' : 'kg', l: 'Volume' },
         { v: String(week.min), u: 'min', l: 'Durée' },
         { v: Math.round(week.kcal).toLocaleString('fr-FR'), u: 'kcal', l: 'Dépensées' },
       ]} />
+      </Card>
 
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
         {[{ t: 'Créer une séance', sub: 'Choisis tes exercices', i: 'plus', col: c.accentSoft, go: () => navigation.navigate('SportEditeur') },

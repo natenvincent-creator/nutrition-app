@@ -30,6 +30,10 @@ export function Backdrop({ intensity = 1 }: { intensity?: number }) {
       <Circle cx={W * d.lightX} cy={H * d.lightY} r={W * 0.6} color={d.light} opacity={0.2 * k}><BlurMask blur={100} style="normal" /></Circle>
       <Circle cx={W * (1 - d.lightX)} cy={H * 0.02} r={W * 0.45} color={d.second} opacity={0.2 * k}><BlurMask blur={90} style="normal" /></Circle>
       <Circle cx={W * 0.05} cy={H * 0.95} r={W * 0.5} color="#7C52FF" opacity={0.14 * k}><BlurMask blur={100} style="normal" /></Circle>
+      {/* reflets vert profond de la jungle, comme une lumière filtrée par les feuilles */}
+      <Circle cx={W * 0.92} cy={H * 0.62} r={W * 0.48} color="#0F5A44" opacity={0.42}><BlurMask blur={110} style="normal" /></Circle>
+      <Circle cx={W * 0.1} cy={H * 0.36} r={W * 0.36} color="#0C4A3A" opacity={0.34} ><BlurMask blur={100} style="normal" /></Circle>
+      <Circle cx={W * 0.55} cy={H * 1.02} r={W * 0.5} color="#145C49" opacity={0.3}><BlurMask blur={110} style="normal" /></Circle>
       <Circle cx={W * 0.9} cy={H * 0.7} r={W * 0.3} color="#8FD9B6" opacity={0.05 * k}><BlurMask blur={90} style="normal" /></Circle>
     </Canvas></View>
   );

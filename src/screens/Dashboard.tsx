@@ -51,12 +51,14 @@ export default function Dashboard({ navigation }: any) {
       {/* La serre : Olos trace le dôme, pose le verre et allume l'arc des calories consommées */}
       <SerreDome left={left} eaten={eaten.kcal} target={target.kcal} burned={burned} />
 
-      {/* Macronutriments lus comme un instrument */}
+      {/* Macronutriments : bloc en verre, colonnes séparées par des filets */}
+      <Card hint={`Protéines : ${Math.round(eaten.protein)} sur ${target.protein} g. C'est la priorité pour la prise de masse.`}>
       <MacroLine items={[
         { label: 'Protéines', value: eaten.protein, target: target.protein, color: c.p },
         { label: 'Glucides', value: eaten.carbs, target: target.carbs, color: c.g },
         { label: 'Lipides', value: eaten.fat, target: target.fat, color: c.l },
       ]} />
+      </Card>
 
       {/* La journée sur le canal d'Olos */}
       <View style={[s.row, { marginTop: 10, marginBottom: 4 }]}>
@@ -71,7 +73,7 @@ export default function Dashboard({ navigation }: any) {
           const empty = !items.length;
           return (
             <PressScale key={slot.id} onPress={() => navigation.navigate(empty ? 'Photo' : 'Journal')}>
-              <Card line pad={13} hint={empty && slot.id === nextSlot?.id ? `${slot.name} : vise environ ${Math.round(Math.min(pLeft, perSlot.protein * 1.2))} g de protéines pour rester dans le rythme.` : undefined}>
+              <Card accent={col} pad={14} hint={empty && slot.id === nextSlot?.id ? `${slot.name} : vise environ ${Math.round(Math.min(pLeft, perSlot.protein * 1.2))} g de protéines pour rester dans le rythme.` : undefined}>
                 <View style={s.row}>
                   <Text style={{ color: empty ? '#B3AEC3' : c.text, fontFamily: font.display, fontSize: 17.5 }}>{slot.name}</Text>
                   {empty
@@ -81,7 +83,7 @@ export default function Dashboard({ navigation }: any) {
                 <T mute size={12.5}>{empty
                   ? (slot.id === nextSlot?.id ? `À venir · vise ~${Math.round(perSlot.kcal)} kcal, ${Math.round(Math.min(pLeft, perSlot.protein * 1.2))} g de P` : 'À venir')
                   : `${items.slice(0, 2).map((m) => m.name).join(', ')}${items.length > 2 ? ` +${items.length - 2}` : ''} · P ${Math.round(t.protein)} g`}</T>
-                {!empty && <View style={{ marginTop: 8, width: '46%' }}><LiquidGauge value={t.kcal} target={perSlot.kcal} color={col} height={3} /></View>}
+                <View style={{ marginTop: 9 }}><LiquidGauge value={t.kcal} target={perSlot.kcal} color={col} height={6} /></View>
               </Card>
             </PressScale>);
         })}
