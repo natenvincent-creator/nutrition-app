@@ -23,6 +23,9 @@ import { Backdrop, Decor } from './src/Backdrop';
 import { Gamification } from './src/Gamification';
 import { useSmartNotifications } from './src/services/smart';
 import Onboarding from './src/screens/Onboarding';
+import Auth from './src/screens/Auth';
+import { useSignedIn } from './src/services/cloud';
+import { HAS_BACKEND } from './src/config';
 import OlosPresentation from './src/screens/OlosPresentation';
 import { useStore } from './src/store';
 import { startAutoBackup } from './src/services/cloud';
@@ -109,6 +112,8 @@ function Tabs() {
 function Shell() {
   const { setRoute } = useOrb();
   const { ready, settings, setSettings } = useStore();
+  const signedIn = useSignedIn();
+  const needAuth = HAS_BACKEND && signedIn === false;
   // En-tête transparent : le décor passe dessous, le contenu commence sous l'en-tête.
   const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
   useSmartNotifications();
@@ -168,7 +173,8 @@ function Shell() {
       <Gamification />
       {/* Olos se présente une fois (avant le profil au premier lancement, ou une fois après la mise à jour) */}
       {ready && !settings.olosPresented && <OlosPresentation onDone={() => setSettings({ ...settings, olosPresented: true })} />}
-      {ready && settings.olosPresented && !settings.onboarded && <Onboarding />}
+      {ready && settings.olosPresented && needAuth && <Auth />}
+      {ready && settings.olosPresented && !needAuth && !settings.onboarded && <Onboarding />}
       <Olos />
     </NavigationContainer>
   );

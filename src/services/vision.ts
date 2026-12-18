@@ -3,11 +3,14 @@ import { AUTO_ADD_CONFIDENCE, matchFood } from '../lib/nutrition';
 import { allFoods, loadFoodCache, rememberFoods, searchFoods } from '../lib/foodSearch';
 import { searchOff } from './openFoodFacts';
 import { getApiKey } from './secrets';
+import { HAS_BACKEND, SUPABASE_URL, SUPABASE_ANON } from '../config';
+import { getClient } from './cloud';
 
 export interface AnalyzedItem extends DetectedItem { confidence: number; box?: [number, number, number, number]; food: Food | null } // box = x,y,w,h normalisés 0..1
 export interface PhotoAnalysis { items: AnalyzedItem[]; confidence: number; autoAdd: boolean }
 
-const MODEL = 'claude-sonnet-5-5';
+// Modèle rapide et économique par défaut ; Sonnet seulement quand la requête contient une image (photo de plat).
+const MODEL_FAST = 'claude-haiku-5-5', MODEL_VISION = 'claude-sonnet-5-5';
 const PROMPT = `Tu analyses la photo d'un repas. Réponds UNIQUEMENT par un JSON, sans texte autour :
 {"items":[{"name":"nom d'aliment simple en français (ex. riz blanc cuit, blanc de poulet cuit)","grams":nombre estimé en grammes,"confidence":0..1,"box":[x,y,largeur,hauteur]}]}
 box = rectangle approximatif de l'aliment dans l'image, valeurs normalisées 0..1. Un élément par aliment distinct (sauce, huile visible incluses). Ne donne AUCUNE valeur nutritionnelle.`;
@@ -15,14 +18,30 @@ box = rectangle approximatif de l'aliment dans l'image, valeurs normalisées 0..
 /** Appel Claude vision (clé de l'utilisateur) : détecte aliments + grammes. Les valeurs nutritionnelles viennent ensuite des bases, jamais du modèle. */
 /** Appel Claude (clé de l'utilisateur, stockée en trousseau) ; retourne le premier objet JSON de la réponse. */
 export async function claudeText(content: any[], maxTokens = 800, system?: string): Promise<string> {
-  const key = await getApiKey();
-  if (!key) throw new Error("Ajoute ta clé API Claude dans Profil > Clé API.");
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, ...(system ? { system } : {}), messages: [{ role: 'user', content }] }),
-  });
-  if (!r.ok) throw new Error(r.status === 401 ? 'Clé API refusée (401).' : `Erreur API Claude (${r.status}).`);
+  const hasImage = content.some((b) => b?.type === 'image');
+  const messages = [{ role: 'user', content }];
+  let r: Response;
+  if (HAS_BACKEND) {
+    // Production : proxy Supabase (clé Claude côté serveur, quota par utilisateur).
+    const session = (await (await getClient())?.auth.getSession())?.data.session;
+    if (!session) throw new Error('Connecte-toi pour utiliser Olos.');
+    r = await fetch(`${SUPABASE_URL}/functions/v1/ai`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON },
+      body: JSON.stringify({ max_tokens: maxTokens, ...(system ? { system } : {}), messages }),
+    });
+    if (!r.ok) { const e = await r.json().catch(() => null); throw new Error(e?.error || `Erreur IA (${r.status}).`); }
+  } else {
+    // Secours : clé personnelle de l'utilisateur, stockée dans le trousseau.
+    const key = await getApiKey();
+    if (!key) throw new Error("Ajoute ta clé API Claude dans Profil > Clé API.");
+    r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: hasImage ? MODEL_VISION : MODEL_FAST, max_tokens: maxTokens, ...(system ? { system } : {}), messages }),
+    });
+    if (!r.ok) throw new Error(r.status === 401 ? 'Clé API refusée (401).' : `Erreur API Claude (${r.status}).`);
+  }
   const j = await r.json();
   return j.content?.find((b: any) => b.type === 'text')?.text ?? '';
 }
