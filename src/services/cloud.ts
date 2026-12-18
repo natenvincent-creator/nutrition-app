@@ -104,3 +104,19 @@ export function useSignedIn(): boolean | null {
   }, []);
   return v;
 }
+
+/** Nom affiché du compte connecté (nom d'utilisateur, sinon début de l'e-mail), ou null. */
+export function useAccountName(): string | null {
+  const [n, setN] = useState<string | null>(null);
+  useEffect(() => {
+    let on = true;
+    const read = async () => {
+      const cl = await getClient(); const u = (await cl?.auth.getSession())?.data.session?.user as any;
+      on && setN(u && !u.is_anonymous ? (u.user_metadata?.username || String(u.email ?? '').split('@')[0] || 'Compte') : null);
+    };
+    read();
+    getClient().then((cl) => { const sub = cl?.auth.onAuthStateChange(() => { read(); }).data.subscription; if (!on) sub?.unsubscribe(); });
+    return () => { on = false; };
+  }, []);
+  return n;
+}

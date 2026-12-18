@@ -24,7 +24,7 @@ import { Gamification } from './src/Gamification';
 import { useSmartNotifications } from './src/services/smart';
 import Onboarding from './src/screens/Onboarding';
 import Auth from './src/screens/Auth';
-import { useSignedIn } from './src/services/cloud';
+import { useSignedIn, useAccountName } from './src/services/cloud';
 import { HAS_BACKEND } from './src/config';
 import OlosPresentation from './src/screens/OlosPresentation';
 import { useStore } from './src/store';
@@ -78,11 +78,16 @@ const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: 'transp
 /** En haut à droite : « Se connecter » tant qu'on n'a pas de compte, puis l'accès au profil. */
 function HeaderRight({ nav }: { nav: any }) {
   const signedIn = useSignedIn();
+  const name = useAccountName();
   if (HAS_BACKEND && signedIn === false) return (
     <Pressable onPress={() => nav.navigate('Connexion')} style={{ marginRight: 14, paddingVertical: 7, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: c.accentSoft, backgroundColor: 'rgba(139,92,246,0.2)' }}>
       <Text style={{ color: '#fff', fontFamily: font.semi, fontSize: 13 }}>Se connecter</Text>
     </Pressable>);
-  return <Pressable onPress={() => nav.navigate('Profil')} style={{ marginRight: 16 }}><Icon name="user" size={24} color={c.accentSoft} glow /></Pressable>;
+  return (
+    <Pressable onPress={() => nav.navigate('Profil')} style={{ marginRight: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      {!!name && <Text numberOfLines={1} style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 12, maxWidth: 90 }}>{name}</Text>}
+      <Icon name="user" size={24} color={c.accentSoft} glow />
+    </Pressable>);
 }
 function Tabs() {
   const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
