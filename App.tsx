@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Pressable, Platform } from 'react-native';
+import { View, Pressable, Platform, Text } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Updates from 'expo-updates';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -87,6 +87,15 @@ function useAutoUpdate() {
 }
 
 // Les 5 onglets. Toutes les autres pages s'ouvrent PAR-DESSUS (pile), le retour ramène exactement où on était.
+/** En haut à droite : « Se connecter » tant qu'on n'a pas de compte, puis l'accès au profil. */
+function HeaderRight({ nav }: { nav: any }) {
+  const signedIn = useSignedIn();
+  if (HAS_BACKEND && signedIn === false) return (
+    <Pressable onPress={() => nav.navigate('Connexion')} style={{ marginRight: 14, paddingVertical: 7, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: c.accentSoft, backgroundColor: 'rgba(139,92,246,0.2)' }}>
+      <Text style={{ color: '#fff', fontFamily: font.semi, fontSize: 13 }}>Se connecter</Text>
+    </Pressable>);
+  return <Pressable onPress={() => nav.navigate('Profil')} style={{ marginRight: 16 }}><Icon name="user" size={24} color={c.accentSoft} glow /></Pressable>;
+}
 function Tabs() {
   const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
   return (
@@ -99,7 +108,7 @@ function Tabs() {
           </View>)} screenOptions={{
           sceneStyle: { backgroundColor: 'transparent' }, freezeOnBlur: true, headerTransparent: true,
           headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.bold, fontSize: 18, letterSpacing: -0.3 },
-          headerRight: () => <Pressable onPress={() => nav.navigate('Profil')} style={{ marginRight: 16 }}><Icon name="user" size={24} color={c.accentSoft} glow /></Pressable>,
+          headerRight: () => <HeaderRight nav={nav} />,
         }}>
           <Tab.Screen name="Accueil" component={Dashboard} options={{ title: '' }} />
           <Tab.Screen name="Journal" component={Journal} />
@@ -112,8 +121,6 @@ function Tabs() {
 function Shell() {
   const { setRoute } = useOrb();
   const { ready, settings, setSettings } = useStore();
-  const signedIn = useSignedIn();
-  const needAuth = HAS_BACKEND && signedIn === false;
   // En-tête transparent : le décor passe dessous, le contenu commence sous l'en-tête.
   const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
   useSmartNotifications();
@@ -136,6 +143,7 @@ function Shell() {
         contentStyle: { backgroundColor: 'transparent', paddingTop: headerH }, animation: 'slide_from_right', animationDuration: 260,
       }}>
         <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
+        <Stack.Screen name="Connexion" component={Auth} options={{ title: 'Connexion' }} />
         <Stack.Screen name="Profil" component={ProfileScreen} options={{ title: 'Profil' }} />
         <Stack.Screen name="Ajouter" component={AddFood} options={{ title: 'Ajouter un aliment' }} />
         <Stack.Screen name="Analyse" component={Analyse} options={{ title: 'Analyse' }} />
@@ -173,8 +181,7 @@ function Shell() {
       <Gamification />
       {/* Olos se présente une fois (avant le profil au premier lancement, ou une fois après la mise à jour) */}
       {ready && !settings.olosPresented && <OlosPresentation onDone={() => setSettings({ ...settings, olosPresented: true })} />}
-      {ready && settings.olosPresented && needAuth && <Auth />}
-      {ready && settings.olosPresented && !needAuth && !settings.onboarded && <Onboarding />}
+      {ready && settings.olosPresented && !settings.onboarded && <Onboarding />}
       <Olos />
     </NavigationContainer>
   );
