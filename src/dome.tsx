@@ -184,3 +184,97 @@ export function StatLine({ items }: { items: { v: string; u?: string; l: string 
         </View>))}
     </Animated.View>);
 }
+
+/**
+ * Le Journal : la course du soleil sur la journée. Olos trace l'arc de l'aube à la nuit, chaque repas est une
+ * étape qui s'allume quand il est rempli ; le total du jour défile au centre.
+ */
+export function DayArc({ total, target, steps }: { total: number; target: number; steps: { name: string; kcal: number }[] }) {
+  const [w, setW] = useState(0);
+  const r = useReveal({ color: c.accent, dur: 1500, point: (x, y, ww, hh) => ({ x: x + 20, y: y + hh - 20 }) });
+  const shown = useCountUp(total, r.v, 0.4, 1);
+  const H = 214, pad = 26, base = 186, top = 26;
+  const d = w ? `M${pad} ${base} C${pad + (w - 2 * pad) * 0.18} ${top - 10} ${w - pad - (w - 2 * pad) * 0.18} ${top - 10} ${w - pad} ${base}` : '';
+  const L = useMemo(() => (w ? pathLen(d) : 1), [w]);
+  const pct = Math.min(1, target ? total / target : 0);
+  const draw = useAnimatedProps(() => ({ strokeDashoffset: L * (1 - cl(r.v.value / 0.6)) }));
+  const lit = useAnimatedProps(() => ({ strokeDashoffset: L * (1 - Math.max(0.01, pct) * cl((r.v.value - 0.35) / 0.65)) }));
+  const txt = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.3) / 0.5) }));
+  // position des étapes sur la courbe (Bézier cubique)
+  const at = (t: number) => {
+    const x0 = pad, x1 = pad + (w - 2 * pad) * 0.18, x2 = w - pad - (w - 2 * pad) * 0.18, x3 = w - pad, y0 = base, y1 = top - 10, y2 = top - 10, y3 = base, u = 1 - t;
+    return { x: u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3, y: u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3 };
+  };
+  const N = steps.length;
+  return (
+    <View ref={r.ref} collapsable={false} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: H, marginBottom: 8 }}>
+      {w > 0 && (
+        <Svg width={w} height={H} style={{ position: 'absolute' }}>
+          <Defs>
+            <SvgLinear id="sunp" x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor="#F2A6C0" /><Stop offset="0.5" stopColor="#FFF0D6" /><Stop offset="0.8" stopColor="#E9A35E" /><Stop offset="1" stopColor="#8E6BFF" />
+            </SvgLinear>
+          </Defs>
+          <Rect x={pad - 6} y={base + 0.5} width={w - 2 * pad + 12} height={1} fill="#FFFFFF" opacity={0.12} />
+          <APath d={d} stroke="#FFFFFF" strokeOpacity={0.14} strokeWidth={1} strokeDasharray={`${L} ${L}`} fill="none" animatedProps={draw} />
+          <APath d={d} stroke="url(#sunp)" strokeOpacity={0.35} strokeWidth={10} strokeLinecap="round" strokeDasharray={`${L} ${L}`} fill="none" animatedProps={lit} />
+          <APath d={d} stroke="url(#sunp)" strokeWidth={3} strokeLinecap="round" strokeDasharray={`${L} ${L}`} fill="none" animatedProps={lit} />
+        </Svg>)}
+      {w > 0 && steps.map((st, i) => {
+        const p = at(N > 1 ? 0.08 + (0.84 * i) / (N - 1) : 0.5);
+        return <Step key={i} x={p.x} y={p.y} on={st.kcal > 0} v={r.v} delay={0.3 + (0.6 * i) / Math.max(1, N)} name={st.name} above={p.y < base - 70} />;
+      })}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 104, alignItems: 'center' }, txt]}>
+        <Text style={{ color: '#CFC9DE', fontFamily: font.regular, fontSize: 13 }}>Total du jour</Text>
+        <Text style={{ color: c.text, fontFamily: font.num, fontSize: 52, lineHeight: 60 }}>{n(shown)}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 14 }}> kcal</Text></Text>
+        <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5 }}>objectif {n(target)}</Text>
+      </Animated.View>
+    </View>);
+}
+function Step({ x, y, on, v, delay, name, above }: { x: number; y: number; on: boolean; v: any; delay: number; name: string; above: boolean }) {
+  const st = useAnimatedStyle(() => { const t = cl((v.value - delay) / 0.25); return { opacity: t, transform: [{ scale: 0.4 + 0.6 * t + (on ? 0.25 * Math.sin(Math.PI * t) : 0) }] }; });
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x - 40, top: above ? y - 25 : y - 7, width: 80, alignItems: 'center', flexDirection: above ? 'column-reverse' : 'column' }, st]}>
+      <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: 1.2, borderColor: on ? '#FFF4E2' : 'rgba(255,255,255,0.35)', backgroundColor: on ? '#FFF0D6' : '#0D0A14', shadowColor: '#FFD9A0', shadowOpacity: on ? 1 : 0, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } }} />
+      <Text numberOfLines={1} style={{ color: on ? '#E7E2F2' : c.mute, fontFamily: font.regular, fontSize: 11, marginTop: above ? 0 : 5, marginBottom: above ? 5 : 0 }}>{name}</Text>
+    </Animated.View>);
+}
+
+/**
+ * Progrès : la règle graduée du labo, du poids de départ à l'objectif. Olos balaie la règle, le curseur
+ * glisse jusqu'au poids actuel et le chiffre défile.
+ */
+export function WeightRule({ start, now, target }: { start: number; now: number; target: number }) {
+  const [w, setW] = useState(0);
+  const r = useReveal({ color: c.accent, dur: 1500, point: (x, y, ww, hh) => ({ x: x + 16, y: y + hh - 18 }) });
+  const lo = Math.floor(Math.min(start, target, now) - 1), hi = Math.ceil(Math.max(start, target, now) + 1);
+  const X = (kg: number) => 8 + ((kg - lo) / Math.max(1, hi - lo)) * (w - 16);
+  const shown = useCountUp(Math.round(now * 10), r.v, 0.35, 1);
+  const H = 150, y0 = 108;
+  const ticks: number[] = []; for (let t = lo; t <= hi + 0.001; t += 0.5) ticks.push(t);
+  const x0 = w ? X(start) : 0, dx = w ? X(now) - X(start) : 0;
+  const fillSt = useAnimatedStyle(() => ({ width: Math.max(0, dx * cl((r.v.value - 0.35) / 0.65)) }));
+  const cursor = useAnimatedStyle(() => ({ transform: [{ translateX: x0 + dx * cl((r.v.value - 0.35) / 0.65) - 7 }], opacity: cl((r.v.value - 0.25) / 0.2) }));
+  const scale = useAnimatedStyle(() => ({ opacity: cl(r.v.value / 0.4) }));
+  return (
+    <View ref={r.ref} collapsable={false} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: H }}>
+      <View style={{ alignItems: 'flex-start' }}>
+        <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13 }}>Poids actuel</Text>
+        <Text style={{ color: c.text, fontFamily: font.num, fontSize: 54, lineHeight: 62 }}>{(shown / 10).toFixed(1).replace('.', ',')}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 15 }}> kg</Text></Text>
+      </View>
+      {w > 0 && (<>
+        <Animated.View style={[{ position: 'absolute', left: 0, top: y0 - 14, width: w, height: 40 }, scale]}>
+          <Svg width={w} height={40}>
+            {ticks.map((t) => { const major = Math.abs(t - Math.round(t)) < 0.01 && Math.round(t) % 2 === 0; return <Path key={t} d={`M${X(t)} ${major ? 4 : 9} V14`} stroke="#FFFFFF" strokeOpacity={major ? 0.4 : 0.18} strokeWidth={1} />; })}
+            <Path d={`M${X(target)} 0 V20`} stroke={c.amber} strokeWidth={1.5} />
+          </Svg>
+          {ticks.filter((t) => Math.abs(t - Math.round(t)) < 0.01 && Math.round(t) % 2 === 0).map((t) => (
+            <Text key={t} style={{ position: 'absolute', left: X(t) - 14, width: 28, textAlign: 'center', top: 22, color: c.mute, fontFamily: font.displayLight, fontSize: 10 }}>{t}</Text>))}
+        </Animated.View>
+        <View style={{ position: 'absolute', left: X(start), top: y0, height: 3, width: Math.max(1, X(target) - X(start)), borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.08)' }} />
+        <Animated.View style={[{ position: 'absolute', left: X(start), top: y0, height: 3, borderRadius: 2, backgroundColor: c.accentSoft, shadowColor: c.accent, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }, fillSt]} />
+        <Animated.View style={[{ position: 'absolute', left: 0, top: y0 - 5.5, width: 14, height: 14, borderRadius: 7, backgroundColor: '#F2EDFF', borderWidth: 3, borderColor: '#2A1F45', shadowColor: c.accent, shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } }, cursor]} />
+        <Text style={{ position: 'absolute', right: 0, top: 0, color: c.amber, fontFamily: font.medium, fontSize: 12.5 }}>Objectif {String(target).replace('.', ',')} kg</Text>
+      </>)}
+    </View>);
+}

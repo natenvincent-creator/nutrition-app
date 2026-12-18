@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop, Text as SText } from 'react-native-svg';
 import { LinearGradient as LG } from 'expo-linear-gradient';
 import { Icon, IconName } from '../icons';
-import { c, font } from '../ui';
+import { PressScale, c, font } from '../ui';
 import { hTap, hTick } from '../haptics';
 import { BMI_ZONES, PHASE_LOOK, Phase, bmiZone, fnum } from '../lib/suivi';
 
@@ -89,13 +89,12 @@ export function Dots({ value, onChange, color = c.accentSoft, low = 'Bas', high 
 /** Tuile du tableau de bord : icône, titre, chiffre clé. */
 export function HubTile({ icon, title, value, sub, color, onPress, wide }: { icon: IconName; title: string; value: string; sub?: string; color: string; onPress: () => void; wide?: boolean }) {
   return (
-    <Pressable onPress={() => { hTap(); onPress(); }} style={({ pressed }) => [k.tile, { borderColor: `${color}40`, width: wide ? '100%' : '48.5%', transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
-      <LG colors={[`${color}2A`, 'rgba(255,255,255,0.02)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={[k.tileIcon, { borderColor: `${color}55`, backgroundColor: `${color}18` }]}><Icon name={icon} size={20} color={color} glow /></View>
-      <Text style={k.tileTitle}>{title}</Text>
+    <PressScale morph={color} onPress={onPress} outer={{ width: wide ? '100%' : '48.5%', marginBottom: 10 }} style={[k.tile, { borderColor: `${color}40`, width: '100%', marginBottom: 0 }] as any}>
+      <LG colors={[`${color}18`, 'rgba(255,255,255,0.02)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}><Icon name={icon} size={18} color={color} /><Text style={k.tileTitle}>{title}</Text></View>
       <Text style={k.tileValue} numberOfLines={1}>{value}</Text>
       {sub ? <Text style={k.tileSub} numberOfLines={2}>{sub}</Text> : null}
-    </Pressable>);
+    </PressScale>);
 }
 
 /** Ligne de comparaison « cette semaine / la précédente » avec flèche colorée. */
@@ -127,8 +126,8 @@ export const k = StyleSheet.create({
   dot: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.04)', alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 0 } },
   tile: { borderRadius: 22, borderWidth: 1, padding: 14, marginBottom: 12, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.03)' },
   tileIcon: { width: 38, height: 38, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  tileTitle: { color: c.mute, fontFamily: font.medium, fontSize: 12, letterSpacing: 0.4 },
-  tileValue: { color: c.text, fontFamily: font.bold, fontSize: 21, marginTop: 2 },
+  tileTitle: { color: c.mute, fontFamily: font.medium, fontSize: 12.5 },
+  tileValue: { color: c.text, fontFamily: font.display, fontSize: 20, marginTop: 0 },
   tileSub: { color: c.mute, fontFamily: font.regular, fontSize: 11.5, marginTop: 2, lineHeight: 16 },
   deltaRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
   deltaLabel: { flex: 1, color: c.text, fontFamily: font.medium, fontSize: 14 },

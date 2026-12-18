@@ -1,6 +1,6 @@
 import { FoodBadge } from '../foodIcons';
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
@@ -8,7 +8,9 @@ import { useStore } from '../store';
 import { sum, today } from '../lib/nutrition';
 import { hSuccess, hTap } from '../haptics';
 import { Icon } from '../icons';
-import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
+import { Btn, Card, H, Input, PressScale, T, c, font, s } from '../ui';
+import { DayArc } from '../dome';
+import { useDay } from '../lib/day';
 import { MealEntry } from '../types';
 import { FluxRail } from '../flux';
 
@@ -31,6 +33,7 @@ export default function Journal({ navigation }: any) {
   const [day, setDay] = useState(today());
   const [edit, setEdit] = useState<{ id: string; v: string } | null>(null);
   const [rename, setRename] = useState<{ id: string; v: string } | null>(null);
+  const { target } = useDay();
   const list = meals.filter((m) => m.date === day);
   const dup = (m: MealEntry) => { const { id, ...rest } = m; addMeal({ ...rest, date: today() }); hSuccess(); };
   const copyYesterday = (slotId: string) => meals.filter((m) => m.date === shift(day, -1) && m.meal === slotId).forEach((m) => { const { id, ...rest } = m; addMeal({ ...rest, date: day }); });
@@ -39,24 +42,25 @@ export default function Journal({ navigation }: any) {
   const move = (i: number, d: number) => { const n = [...slots]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; setSlots(n); hTap(); };
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }}>
-      <View style={[s.row, { marginBottom: 8 }]}>
-        <Pressable onPress={() => setDay(shift(day, -1))}><T color={c.accentSoft}>‹ Veille</T></Pressable>
-        <T bold>{day === today() ? "Aujourd'hui" : new Date(day + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} · {Math.round(tot.kcal)} kcal</T>
-        <Pressable onPress={() => day < today() && setDay(shift(day, 1))}><T color={c.accentSoft}>Suite ›</T></Pressable>
+      <View style={[s.row, { marginBottom: 2, marginTop: 4 }]}>
+        <PressScale onPress={() => setDay(shift(day, -1))} style={st.navBtn}><View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="chevron" size={16} color={c.text} /></View></PressScale>
+        <Text style={{ color: c.text, fontFamily: font.display, fontSize: 21 }}>{day === today() ? "Aujourd'hui" : (() => { const t = new Date(day + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); })()}</Text>
+        <PressScale onPress={() => day < today() && setDay(shift(day, 1))} style={[st.navBtn, day >= today() && { opacity: 0.3 }] as any}><Icon name="chevron" size={16} color={c.text} /></PressScale>
       </View>
+      <DayArc key={day} total={tot.kcal} target={target.kcal} steps={slots.map((x) => ({ name: x.name, kcal: sum(list.filter((m) => m.meal === x.id)).kcal }))} />
       <FluxRail>
       {slots.map((slot, i) => {
         const items = list.filter((m) => m.meal === slot.id);
-        const st = sum(items);
+        const ss = sum(items);
         return (
           <Card key={slot.id}>
             <View style={s.row}>
               {rename?.id === slot.id
                 ? <Input style={{ flex: 1 }} value={rename.v} autoFocus onChangeText={(v) => setRename({ id: slot.id, v })} onSubmitEditing={() => { setSlots((p) => p.map((x) => (x.id === slot.id ? { ...x, name: rename.v || x.name } : x))); setRename(null); }} />
                 : <Pressable onLongPress={() => setRename({ id: slot.id, v: slot.name })}><H>{slot.name}</H></Pressable>}
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <T mute>{Math.round(st.kcal)} kcal  </T>
-                <Pressable onPress={() => navigation.navigate('Ajouter', { meal: slot.id })} hitSlop={10}><Icon name="plus" size={22} color={c.accentSoft} glow /></Pressable>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Text style={{ color: c.text, fontFamily: font.num, fontSize: 22 }}>{Math.round(ss.kcal)}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11.5 }}> kcal</Text></Text>
+                <PressScale scale={0.9} onPress={() => navigation.navigate('Ajouter', { meal: slot.id })} style={st.add}><Icon name="plus" size={16} color={c.accentSoft} /></PressScale>
               </View>
             </View>
             {items.map((m, idx) => (
@@ -65,7 +69,7 @@ export default function Journal({ navigation }: any) {
                 renderLeftActions={(p) => <SwipeAction progress={p} side="left"><Icon name="copy" color={c.accentSoft} glow /></SwipeAction>}
                 onSwipeableOpen={(dir) => { if (dir === 'left') { dup(m); } else { hTap(); removeMeal(m.id); } }}>
                 <Pressable onLongPress={() => setEdit({ id: m.id, v: String(m.grams) })} style={[s.row, { borderTopWidth: idx ? 1 : 0, borderTopColor: 'rgba(255,255,255,0.07)', paddingVertical: 8 }]}>
-                  <View style={{ marginRight: 10 }}><FoodBadge name={m.name} size={34} /></View><View style={{ flex: 1 }}><T>{m.name}</T><T mute size={12}>{m.grams} g · P{m.protein} G{m.carbs} L{m.fat}</T></View><T bold>{m.kcal} kcal</T>
+                  <View style={{ marginRight: 10 }}><FoodBadge name={m.name} size={34} /></View><View style={{ flex: 1 }}><T>{m.name}</T><T mute size={12}>{m.grams} g · P{m.protein} G{m.carbs} L{m.fat}</T></View><Text style={{ color: c.text, fontFamily: font.num, fontSize: 17 }}>{m.kcal}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11 }}> kcal</Text></Text>
                 </Pressable>
               </ReanimatedSwipeable>))}
             {edit && items.some((m) => m.id === edit.id) && (
@@ -73,10 +77,12 @@ export default function Journal({ navigation }: any) {
                 <Input style={{ flex: 1 }} keyboardType="numeric" value={edit.v} onChangeText={(v) => setEdit({ id: edit.id, v })} />
                 <Btn small title="OK" onPress={() => { const m = items.find((x) => x.id === edit.id); if (m && +edit.v > 0) regram(m, +edit.v); setEdit(null); }} />
               </View>)}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', marginTop: 6 }}>
-              <Chip label="Dupliquer la veille" onPress={() => copyYesterday(slot.id)} />
-              <Chip label="↑" onPress={() => move(i, -1)} /><Chip label="↓" onPress={() => move(i, 1)} />
-              <Chip label="Supprimer le repas" onPress={() => removeSlot(slot.id)} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' }}>
+              <Pressable hitSlop={8} onPress={() => { hTap(); copyYesterday(slot.id); }}><Text style={st.act}>Dupliquer la veille</Text></Pressable>
+              <View style={{ flex: 1 }} />
+              <Pressable hitSlop={8} onPress={() => move(i, -1)} accessibilityLabel="Monter"><Text style={st.act}>↑</Text></Pressable>
+              <Pressable hitSlop={8} onPress={() => move(i, 1)} accessibilityLabel="Descendre"><Text style={st.act}>↓</Text></Pressable>
+              <Pressable hitSlop={8} onPress={() => { hTap(); removeSlot(slot.id); }}><Text style={[st.act, { color: '#C98C7E' }]}>Supprimer</Text></Pressable>
             </View>
           </Card>);
       })}
@@ -90,3 +96,9 @@ export default function Journal({ navigation }: any) {
     </ScrollView>
   );
 }
+
+const st = StyleSheet.create({
+  navBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.03)' },
+  add: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: 'rgba(201,184,255,0.4)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(201,184,255,0.08)' },
+  act: { color: '#A7A1B8', fontFamily: font.medium, fontSize: 12.5 },
+});

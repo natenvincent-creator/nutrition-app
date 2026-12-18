@@ -72,7 +72,7 @@ export default function Dashboard({ navigation }: any) {
           const col = SLOT_COLORS[i % SLOT_COLORS.length];
           const empty = !items.length;
           return (
-            <PressScale key={slot.id} onPress={() => navigation.navigate(empty ? 'Photo' : 'Journal')}>
+            <PressScale key={slot.id} morph={col} onPress={() => navigation.navigate(empty ? 'Photo' : 'Journal')}>
               <Card accent={col} pad={14} hint={empty && slot.id === nextSlot?.id ? `${slot.name} : vise environ ${Math.round(Math.min(pLeft, perSlot.protein * 1.2))} g de protéines pour rester dans le rythme.` : undefined}>
                 <View style={s.row}>
                   <Text style={{ color: empty ? '#B3AEC3' : c.text, fontFamily: font.display, fontSize: 17.5 }}>{slot.name}</Text>

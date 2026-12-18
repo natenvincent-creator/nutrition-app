@@ -54,7 +54,7 @@ function Doors({ onOpen, onDone }: { onOpen: () => void; onDone: () => void }) {
       <Door side="l" /><Door side="r" />
       <View pointerEvents="none" style={{ position: 'absolute', top: H * 0.2, left: 0, right: 0, alignItems: 'center' }}>
         <View style={{ paddingVertical: 10, paddingHorizontal: 22, borderRadius: 8, borderWidth: 1, borderColor: AMBER, backgroundColor: '#0B0816', transform: [{ rotate: '-2deg' }] }}>
-          <Text style={{ color: AMBER, fontFamily: font.bold, fontSize: 18, letterSpacing: 4 }}>BOUTIQUE D'OLOS</Text>
+          <Text style={{ color: AMBER, fontFamily: font.display, fontSize: 22 }}>Boutique d'Olos</Text>
         </View>
       </View>
     </Animated.View>);
@@ -100,7 +100,7 @@ export default function Supplements({ navigation }: any) {
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
         <View style={{ alignItems: 'center', marginTop: 6, marginBottom: 14 }}>
           <View style={{ paddingVertical: 8, paddingHorizontal: 20, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(251,191,36,0.55)', backgroundColor: 'rgba(11,8,22,0.85)', transform: [{ rotate: '-1.5deg' }] }}>
-            <Text style={{ color: AMBER, fontFamily: font.bold, fontSize: 17, letterSpacing: 3 }}>BOUTIQUE D'OLOS</Text>
+            <Text style={{ color: AMBER, fontFamily: font.display, fontSize: 20 }}>Boutique d'Olos</Text>
           </View>
           <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12, marginTop: 8 }}>Compléments · doses · bonnes affaires</Text>
         </View>
@@ -110,7 +110,7 @@ export default function Supplements({ navigation }: any) {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <Ring value={taken} target={Math.max(1, totalDoses)} size={96} stroke={7} color={totalDoses && taken >= totalDoses ? c.mint : AMBER} label={`${taken}/${totalDoses}`} sub="doses" />
             <View style={{ flex: 1 }}>
-              <Text style={{ color: AMBER, fontFamily: font.semi, fontSize: 11, letterSpacing: 1.2 }}>L'ÉTAGÈRE DU JOUR</Text>
+              <Text style={{ color: AMBER, fontFamily: font.medium, fontSize: 12.5 }}>L'étagère du jour</Text>
               <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 18, marginTop: 2 }}>{!totalDoses ? 'Étagère vide' : taken >= totalDoses ? 'Tout est pris, bravo !' : `${totalDoses - taken} dose${totalDoses - taken > 1 ? 's' : ''} à prendre`}</Text>
               <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>Appuie sur « Prendre » quand c'est fait.</Text>
             </View>

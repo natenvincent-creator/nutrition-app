@@ -44,7 +44,7 @@ export default function Editeur({ route, navigation }: any) {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <Text style={st.label}>NOM DE LA SÉANCE</Text>
+        <Text style={st.label}>Nom de la séance</Text>
         <Input placeholder="Push, Pull, Jambes, Haut du corps…" value={name} onChangeText={setName} style={{ fontSize: 17, fontFamily: font.semi }} />
         {ex.length > 0 && <Text style={st.summary}>{ex.length} exercices · {ex.reduce((t, e) => t + e.sets, 0)} séries · ~{estMinutes(ex)} min</Text>}
 
@@ -93,7 +93,7 @@ export default function Editeur({ route, navigation }: any) {
 }
 
 const st = StyleSheet.create({
-  label: { color: c.mute, fontFamily: font.semi, fontSize: 11, letterSpacing: 1.4, marginBottom: 4 },
+  label: { color: c.mute, fontFamily: font.medium, fontSize: 12.5, marginBottom: 4 },
   summary: { color: c.accentSoft, fontFamily: font.medium, fontSize: 13, marginTop: 6, marginBottom: 4 },
   card: { borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)', padding: 10, marginTop: 10 },
   head: { flexDirection: 'row', alignItems: 'center' },

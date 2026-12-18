@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Easing, SharedValue, interpolate, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { hTap } from './haptics';
+import { morphFrom } from './morph';
 import { useOrb } from './orb/OrbContext';
 import { FLUID, arrivalMs, fluidPoint, fluidTargets, newFluidId, useOlosAnchor } from './orb/fluid';
 
@@ -75,12 +76,13 @@ export function useCountUp(value: number, v: SharedValue<number>, from = 0.45, t
 }
 
 /** Retour tactile commun : léger enfoncement ressort + vibration discrète. */
-export const PressScale = ({ children, onPress, style, scale = 0.975 }: { children: React.ReactNode; onPress: () => void; style?: ViewStyle; scale?: number }) => {
+export const PressScale = ({ children, onPress, style, scale = 0.975, morph, outer }: { children: React.ReactNode; onPress: () => void; style?: ViewStyle; scale?: number; morph?: string; outer?: ViewStyle }) => {
   const sc = useSharedValue(1);
+  const ref = useRef<any>(null);
   const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
   return (
-    <Pressable onPress={() => { hTap(); onPress(); }} onPressIn={() => (sc.value = withSpring(scale, { damping: 18, stiffness: 420 }))} onPressOut={() => (sc.value = withSpring(1, { damping: 14, stiffness: 300 }))}>
-      <Animated.View style={[style, st]}>{children}</Animated.View>
+    <Pressable style={outer} onPress={() => { hTap(); if (morph) morphFrom(ref.current, morph, onPress); else onPress(); }} onPressIn={() => (sc.value = withSpring(scale, { damping: 18, stiffness: 420 }))} onPressOut={() => (sc.value = withSpring(1, { damping: 14, stiffness: 300 }))}>
+      <Animated.View ref={ref} collapsable={false} style={[style, st]}>{children}</Animated.View>
     </Pressable>);
 };
 

@@ -15,6 +15,7 @@ import { Icon } from './src/icons';
 import { TabBar } from './src/TabBar';
 import { useDay } from './src/lib/day';
 import { OrbProvider, useOrb } from './src/orb/OrbContext';
+import { MorphLayer } from './src/morph';
 import { Olos } from './src/orb/Orb';
 import { Splash } from './src/orb/Splash';
 import { AbsorbFX } from './src/orb/AbsorbFX';
@@ -201,6 +202,7 @@ function Shell() {
       <AbsorbFX />
       <Gamification />
       <UpdateBanner />
+      <MorphLayer />
       {/* Olos se présente une fois (avant le profil au premier lancement, ou une fois après la mise à jour) */}
       {ready && !settings.olosPresented && <OlosPresentation onDone={() => setSettings({ ...settings, olosPresented: true })} />}
       {ready && settings.olosPresented && !settings.onboarded && <Onboarding />}

@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useStore } from '../store';
 import { hTap } from '../haptics';
 import { Icon, IconName } from '../icons';
-import { Card, c, font, s } from '../ui';
+import { Card, PressScale, c, font, s } from '../ui';
 import { Reactor, StatLine } from '../dome';
 import { Program } from '../types';
 import { GROUP_LOOK, liftGroup } from '../data/liftInfo';
@@ -99,11 +99,11 @@ export default function Training({ navigation }: any) {
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
         {[{ t: 'Créer une séance', sub: 'Choisis tes exercices', i: 'plus', col: c.accentSoft, go: () => navigation.navigate('SportEditeur') },
           { t: 'Créer avec Olos', sub: 'Séance sur mesure', i: 'sparkle', col: c.amber, go: () => navigation.navigate('SeanceIA') }].map((x) => (
-          <Pressable key={x.t} onPress={() => { hTap(); x.go(); }} style={({ pressed }) => [st.create, { borderColor: `${x.col}66` }, pressed && { opacity: 0.75 }]}>
-            <LinearGradient colors={[`${x.col}2A`, 'rgba(255,255,255,0.02)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-            <View style={[st.createIcon, { borderColor: `${x.col}77`, backgroundColor: `${x.col}1F` }]}><Icon name={x.i as IconName} size={24} color={x.col} glow /></View>
+          <PressScale key={x.t} morph={x.col} onPress={x.go} outer={{ flex: 1 }} style={[st.create, { borderColor: `${x.col}55` }] as any}>
+            <LinearGradient colors={[`${x.col}1A`, 'rgba(255,255,255,0.02)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+            <View style={st.createIcon}><Icon name={x.i as IconName} size={26} color={x.col} /></View>
             <Text style={st.createT}>{x.t}</Text><Text style={st.toolS}>{x.sub}</Text>
-          </Pressable>))}
+          </PressScale>))}
       </View>
 
       <SectionHead title="Mes séances" />
@@ -116,7 +116,7 @@ export default function Training({ navigation }: any) {
         const gs = groupsOf(p), col = groupColor(p.exercises[0]?.exerciseId ?? '');
         const sets = p.exercises.reduce((t, e) => t + e.sets, 0);
         return (
-          <Pressable key={p.id} onPress={() => { hTap(); navigation.navigate('SportProgramme', { id: p.id }); }} style={({ pressed }) => [st.prog, pressed && { opacity: 0.75 }]}>
+          <PressScale key={p.id} morph={col} onPress={() => navigation.navigate('SportProgramme', { id: p.id })} style={st.prog}>
             <LinearGradient colors={[`${col}1C`, 'rgba(255,255,255,0.02)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
             <Thumb id={p.exercises[0]?.exerciseId} size={62} />
             <View style={{ flex: 1, marginLeft: 12 }}>
@@ -125,7 +125,7 @@ export default function Training({ navigation }: any) {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>{gs.slice(0, 2).map((g) => <Pill key={g} text={g} color={GROUP_LOOK[g].color} />)}{lastDone(p) ? <Text style={st.ago}>{daysAgo(lastDone(p))}</Text> : null}</View>
             </View>
             <IconBtn name="play" tint={c.accent} onPress={() => launch(p)} label={`Lancer ${p.name}`} />
-          </Pressable>);
+          </PressScale>);
       })}
 
       <SectionHead title="Outils" />
@@ -137,10 +137,10 @@ export default function Training({ navigation }: any) {
           { t: 'Saisie rapide', sub: 'Séance déjà faite', i: 'edit', col: c.coral, go: () => navigation.navigate('Carnet', { tab: 'quick' }) },
           { t: 'Dicter', sub: 'À la voix', i: 'mic', col: c.indigo, go: () => navigation.navigate('Dictée', { mode: 'seance' }) },
         ].map((x) => (
-          <Pressable key={x.t} onPress={() => { hTap(); x.go(); }} style={({ pressed }) => [st.tool, pressed && { opacity: 0.7 }]}>
-            <View style={[st.toolIcon, { backgroundColor: `${x.col}1A`, borderColor: `${x.col}44` }]}><Icon name={x.i as IconName} size={20} color={x.col} /></View>
+          <PressScale key={x.t} morph={x.col} onPress={x.go} outer={{ width: '31%', flexGrow: 1 }} style={[st.tool, { width: '100%' }] as any}>
+            <View style={st.toolIcon}><Icon name={x.i as IconName} size={21} color={x.col} /></View>
             <Text style={st.toolT}>{x.t}</Text><Text style={st.toolS}>{x.sub}</Text>
-          </Pressable>))}
+          </PressScale>))}
       </View>
 
       <ShopTeaser onPress={() => { hTap(); navigation.navigate('SportSuppl'); }} />
@@ -169,11 +169,11 @@ const st = StyleSheet.create({
   progName: { color: c.text, fontFamily: font.bold, fontSize: 16.5, letterSpacing: -0.2 },
   progSub: { color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 },
   create: { flex: 1, padding: 14, borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
-  createIcon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, marginBottom: 12 },
-  createT: { color: c.text, fontFamily: font.bold, fontSize: 16, letterSpacing: -0.2 },
+  createIcon: { marginBottom: 14 },
+  createT: { color: c.text, fontFamily: font.display, fontSize: 17 },
   tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tool: { width: '31%', flexGrow: 1, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)' },
-  toolIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, marginBottom: 10 },
+  toolIcon: { marginBottom: 10 },
   toolT: { color: c.text, fontFamily: font.semi, fontSize: 13.5 },
   toolS: { color: c.mute, fontFamily: font.regular, fontSize: 11.5, marginTop: 2 },
 });
