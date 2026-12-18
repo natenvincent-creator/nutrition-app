@@ -88,6 +88,10 @@ export default function Supplements({ navigation }: any) {
       </Card>
 
       <SectionHead title="Bonnes affaires" />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 }}>
+        {SUPPL_CATALOG.map((k) => <Chip key={k.key} label={`Promos ${k.name.split(' ')[0].toLowerCase()}`} color={c.amber} onPress={() => Linking.openURL(`https://www.dealabs.com/search?q=${encodeURIComponent(k.key === 'creatine' ? 'creatine' : k.key === 'whey' ? 'whey' : k.name.split(' ')[0])}`).catch(() => {})} />)}
+      </View>
+      <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11.5, marginBottom: 10 }}>Dealabs : promos vérifiées par la communauté, mises à jour en continu.</Text>
       <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginBottom: 10 }}>
         {offers.live ? `Prix relevés chez des marques reconnues${offers.updatedAt ? ` · mis à jour le ${fdate(offers.updatedAt)}` : ''}. Vérifie le prix sur le site avant d'acheter.` : 'Marques reconnues. Les prix et promos s’afficheront ici dès que le flux des marques sera branché : aucun prix n’est inventé.'}
       </Text>
