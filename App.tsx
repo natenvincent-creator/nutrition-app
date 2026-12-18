@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { StoreProvider } from './src/store';
 import { c, font } from './src/ui';
@@ -41,15 +42,29 @@ import QuickPortion from './src/screens/QuickPortion';
 import Dictee from './src/screens/Dictee';
 import Seance from './src/screens/Seance';
 import Scan from './src/screens/Scan';
+import Produit from './src/screens/Produit';
 import Recettes from './src/screens/Recettes';
 import Capture from './src/screens/Capture';
 import Progress from './src/screens/Progress';
+import { CorpsPage, PhotosPage, PoidsPage } from './src/screens/progress/Pages1';
+import { BilanPage, ForcePage, NutritionPage, SommeilPage, SupplPage } from './src/screens/progress/Pages2';
 import ProfileScreen from './src/screens/ProfileScreen';
+import Programme from './src/screens/sport/Programme';
+import Editeur from './src/screens/sport/Editeur';
+import Biblio from './src/screens/sport/Biblio';
+import Exercice from './src/screens/sport/Exercice';
+import LiveScreen from './src/screens/sport/Live';
+import Bilan from './src/screens/sport/Bilan';
+import NouvelExo from './src/screens/sport/NouvelExo';
+import { LiveTicker } from './src/sport/kit';
+import { KeyboardLift, startKeyboard } from './src/keyboard';
+
+startKeyboard();
 
 const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator();
 const nav = createNavigationContainerRef<any>();
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: 'transparent', card: 'transparent', primary: c.accent, text: c.text, border: 'transparent' } };
-const hidden = { tabBarButton: () => null }; // écrans accessibles sans onglet
 
 // Mises à jour automatiques : à l'ouverture, l'app cherche une nouvelle version et la charge tout de suite.
 function useAutoUpdate() {
@@ -58,10 +73,33 @@ function useAutoUpdate() {
     (async () => {
       try {
         const r = await Updates.checkForUpdateAsync();
-        if (r.isAvailable) { await Updates.fetchUpdateAsync(); await Updates.reloadAsync(); }
+        if (r.isAvailable) await Updates.fetchUpdateAsync(); // appliquée au prochain lancement : un rechargement en plein milieu relançait l'intro
       } catch { /* hors connexion : on garde la version installée */ }
     })();
   }, []);
+}
+
+// Les 5 onglets. Toutes les autres pages s'ouvrent PAR-DESSUS (pile), le retour ramène exactement où on était.
+function Tabs() {
+  const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
+  return (
+        <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children, route }) => (
+          <View style={{ flex: 1, backgroundColor: c.bg }}>
+            <Backdrop />
+            <Decor route={route.name} />
+            <SourcePool top={headerH} />
+            <View style={{ flex: 1, paddingTop: headerH }}><KeyboardLift>{children}</KeyboardLift></View>
+          </View>)} screenOptions={{
+          sceneStyle: { backgroundColor: 'transparent' }, freezeOnBlur: true, headerTransparent: true,
+          headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.bold, fontSize: 18, letterSpacing: -0.3 },
+          headerRight: () => <Pressable onPress={() => nav.navigate('Profil')} style={{ marginRight: 16 }}><Icon name="user" size={24} color={c.accentSoft} glow /></Pressable>,
+        }}>
+          <Tab.Screen name="Accueil" component={Dashboard} options={{ title: '' }} />
+          <Tab.Screen name="Journal" component={Journal} />
+          <Tab.Screen name="Photo" component={Capture} options={{ title: 'Ajouter un repas' }} />
+          <Tab.Screen name="Sport" component={Training} options={{ title: '' }} />
+          <Tab.Screen name="Progrès" component={Progress} />
+        </Tab.Navigator>);
 }
 
 function Shell() {
@@ -76,37 +114,49 @@ function Shell() {
   publishWidgetSnapshot(useDay());
   talk.open = () => { if (nav.getCurrentRoute()?.name !== 'Olos') nav.navigate('Olos'); };
   return (
-    <NavigationContainer theme={theme} ref={nav} onStateChange={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')}>
-      <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children, route }) => (
+    <NavigationContainer navigationInChildEnabled theme={theme} ref={nav} onStateChange={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')}>
+      <Stack.Navigator screenLayout={({ children, route }) => (
         <View style={{ flex: 1, backgroundColor: c.bg }}>
           <Backdrop />
-          <Decor route={route.name} />
-          <SourcePool top={headerH} />
-          <View style={{ flex: 1, paddingTop: headerH }}>{children}</View>
+          <View style={{ flex: 1 }}>{route.name === 'Tabs' ? children : <KeyboardLift>{children}</KeyboardLift>}</View>
         </View>)} screenOptions={{
-        sceneStyle: { backgroundColor: 'transparent' }, headerTransparent: true,
-        headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.bold, fontSize: 18, letterSpacing: -0.3 },
-        headerRight: () => <Pressable onPress={() => nav.navigate('Profil')} style={{ marginRight: 16 }}><Icon name="user" size={24} color={c.accentSoft} glow /></Pressable>,
+        freezeOnBlur: true,
+        headerTransparent: true, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal',
+        headerStyle: { backgroundColor: 'rgba(7,6,12,0.72)' }, headerTitleStyle: { color: c.text, fontFamily: font.bold, fontSize: 17 },
+        contentStyle: { backgroundColor: 'transparent', paddingTop: headerH }, animation: 'slide_from_right', animationDuration: 260,
       }}>
-        <Tab.Screen name="Accueil" component={Dashboard} options={{ title: '' }} />
-        <Tab.Screen name="Journal" component={Journal} />
-        <Tab.Screen name="Photo" component={Capture} options={{ title: 'Ajouter un repas' }} />
-        <Tab.Screen name="Sport" component={Training} />
-        <Tab.Screen name="Progrès" component={Progress} />
-        <Tab.Screen name="Profil" component={ProfileScreen} options={hidden} />
-        <Tab.Screen name="Ajouter" component={AddFood} options={hidden} />
-        <Tab.Screen name="Analyse" component={Analyse} options={hidden} />
-        <Tab.Screen name="Portion" component={QuickPortion} options={hidden} />
-        <Tab.Screen name="Scan" component={Scan} options={{ ...hidden, title: 'Scanner' }} />
-        <Tab.Screen name="Recettes" component={Recettes} options={hidden} />
-        <Tab.Screen name="Dictée" component={Dictee} options={hidden} />
-        <Tab.Screen name="Séance" component={Seance} options={hidden} />
-        <Tab.Screen name="Carnet" component={Carnet} options={{ ...hidden, title: 'Carnet' }} />
-        <Tab.Screen name="SeanceIA" component={SeanceIA} options={{ ...hidden, title: 'Séance Olos' }} />
-        <Tab.Screen name="Olos" component={OlosChat} options={{ ...hidden, title: 'Olos' }} />
-        <Tab.Screen name="Menu" component={MenuResto} options={{ ...hidden, title: 'Menu du restaurant' }} />
-        <Tab.Screen name="Cardio" component={Workouts} options={{ ...hidden, title: 'Cardio et sport' }} />
-      </Tab.Navigator>
+        <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
+        <Stack.Screen name="Profil" component={ProfileScreen} options={{ title: 'Profil' }} />
+        <Stack.Screen name="Ajouter" component={AddFood} options={{ title: 'Ajouter un aliment' }} />
+        <Stack.Screen name="Analyse" component={Analyse} options={{ title: 'Analyse' }} />
+        <Stack.Screen name="Portion" component={QuickPortion} options={{ title: 'Portion' }} />
+        <Stack.Screen name="Produit" component={Produit} options={{ title: 'Analyse du produit' }} />
+        <Stack.Screen name="Scan" component={Scan} options={{ title: 'Scanner' }} />
+        <Stack.Screen name="Recettes" component={Recettes} options={{ title: 'Recettes' }} />
+        <Stack.Screen name="Dictée" component={Dictee} options={{ title: 'Dictée' }} />
+        <Stack.Screen name="Séance" component={Seance} options={{ title: '' }} />
+        <Stack.Screen name="Carnet" component={Carnet} options={{ title: 'Carnet' }} />
+        <Stack.Screen name="SeanceIA" component={SeanceIA} options={{ title: 'Séance Olos' }} />
+        <Stack.Screen name="Olos" component={OlosChat} options={{ title: 'Olos' }} />
+        <Stack.Screen name="Menu" component={MenuResto} options={{ title: 'Menu du restaurant' }} />
+        <Stack.Screen name="Cardio" component={Workouts} options={{ title: 'Cardio et sport' }} />
+        <Stack.Screen name="ProgPoids" component={PoidsPage} options={{ title: 'Poids' }} />
+        <Stack.Screen name="ProgCorps" component={CorpsPage} options={{ title: 'Corps' }} />
+        <Stack.Screen name="ProgPhotos" component={PhotosPage} options={{ title: 'Photos' }} />
+        <Stack.Screen name="ProgSommeil" component={SommeilPage} options={{ title: 'Sommeil' }} />
+        <Stack.Screen name="ProgNutrition" component={NutritionPage} options={{ title: 'Nutrition' }} />
+        <Stack.Screen name="ProgForce" component={ForcePage} options={{ title: 'Force' }} />
+        <Stack.Screen name="ProgSuppl" component={SupplPage} options={{ title: 'Compléments' }} />
+        <Stack.Screen name="ProgBilan" component={BilanPage} options={{ title: 'Bilan' }} />
+        <Stack.Screen name="SportProgramme" component={Programme} options={{ title: 'Séance' }} />
+        <Stack.Screen name="SportEditeur" component={Editeur} options={{ title: 'Nouvelle séance' }} />
+        <Stack.Screen name="SportBiblio" component={Biblio} options={{ title: 'Exercices' }} />
+        <Stack.Screen name="SportExercice" component={Exercice} options={{ title: 'Exercice' }} />
+        <Stack.Screen name="SportNouvelExo" component={NouvelExo} options={{ title: 'Créer un exercice' }} />
+        <Stack.Screen name="SportLive" component={LiveScreen} options={{ headerShown: false, animation: 'slide_from_bottom', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />
+        <Stack.Screen name="SportBilan" component={Bilan} options={{ title: 'Bilan', headerBackVisible: false, gestureEnabled: false, animation: 'fade' }} />
+      </Stack.Navigator>
+      <LiveTicker />
       <EnergyFX />
       <AbsorbFX />
       <Gamification />

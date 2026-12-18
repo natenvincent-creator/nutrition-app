@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useStore } from '../store';
 import { dailyTargets, sum, today } from './nutrition';
 import { Mood } from '../orb/types';
@@ -12,11 +13,13 @@ export const moodFor = (progress: number, hour: number): Mood => {
 export function useDay() {
   const { profile, meals, workouts, sessions } = useStore();
   const d = today();
-  const burned = workouts.filter((w) => w.date === d).reduce((a, w) => a + w.kcal, 0) + sessions.filter((x) => x.date === d).reduce((a, x) => a + x.kcal, 0);
-  const target = dailyTargets(profile, burned);
-  const todays = meals.filter((m) => m.date === d);
-  const eaten = sum(todays);
-  const progress = target.kcal ? eaten.kcal / target.kcal : 0;
   const hour = new Date().getHours();
-  return { target, eaten, burned, todays, progress, mood: moodFor(progress, hour) };
+  return useMemo(() => {
+    const burned = workouts.filter((w) => w.date === d).reduce((a, w) => a + w.kcal, 0) + sessions.filter((x) => x.date === d).reduce((a, x) => a + x.kcal, 0);
+    const target = dailyTargets(profile, burned);
+    const todays = meals.filter((m) => m.date === d);
+    const eaten = sum(todays);
+    const progress = target.kcal ? eaten.kcal / target.kcal : 0;
+    return { target, eaten, burned, todays, progress, mood: moodFor(progress, hour) };
+  }, [profile, meals, workouts, sessions, d, hour]);
 }
