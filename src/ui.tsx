@@ -149,8 +149,8 @@ export const Tile = ({ value, label, color, icon, hint }: { value: string; label
     <Animated.View ref={r.ref} collapsable={false} style={[s.tile, r.style]}>
       <Liquid style={r.liquid} color={color} radius={18} />
       <LinearGradient colors={[`${color}2E`, `${color}08`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{icon}<Text style={[s.label, { color, marginBottom: 0 }]}>{label}</Text></View>
-      <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 20, marginTop: 6, letterSpacing: -0.3 }}>{value}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{icon}<Text numberOfLines={1} style={[s.label, { color, marginBottom: 0 }]}>{label}</Text></View>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: c.text, fontFamily: font.bold, fontSize: 20, marginTop: 6, letterSpacing: -0.3 }}>{value}</Text>
     </Animated.View>);
 };
 export const s = StyleSheet.create({
