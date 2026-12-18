@@ -82,7 +82,8 @@ export function Olos() {
         if (!away.current) {
           const hints = currentTargets().filter((x) => x.hint);
           if (hints.length && Math.random() < 0.65) {
-            const t = await measureTarget(hints[Math.floor(Math.random() * hints.length)]);
+            const ask = hints.find((x) => x.key === 'ask'); // le bouton « Demander à Olos » : visite privilégiée
+            const t = await measureTarget(ask && Math.random() < 0.4 ? ask : hints[Math.floor(Math.random() * hints.length)]);
             if (t && t.y > 60 && t.y < a.H - 140 && t.hint) say(t.hint, 'tap', t);
           } else {
             // petit tour sans parler : il monte un peu, regarde, et revient
