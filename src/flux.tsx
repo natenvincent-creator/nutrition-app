@@ -51,7 +51,8 @@ export function TestTube({ value, target, color, label, unit = 'g', height = 96 
         <View style={fx.glass} />
       </View>
       <Text style={[fx.tubeLabel, { color }]}>{label}</Text>
-      <Text style={fx.tubeVal}>{Math.round(value)}<Text style={{ color: c.mute }}> / {target} {unit}</Text></Text>
+      <Text style={fx.tubeVal}>{Math.round(value)}</Text>
+      <Text numberOfLines={1} style={[fx.tubeVal, { color: c.mute, fontSize: 11 }]}>/ {target} {unit}</Text>
     </View>);
 }
 
