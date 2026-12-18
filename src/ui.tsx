@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { NavigationContext } from '@react-navigation/native';
+import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { BlurView } from 'expo-blur';
 import Svg, { Path } from 'react-native-svg';
@@ -109,8 +109,26 @@ export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line
   const dn = `M0.75 ${m} V${h - R} Q0.75 ${h - 0.75} ${R} ${h - 0.75} H${w - R} Q${w - 0.75} ${h - 0.75} ${w - 0.75} ${h - R} V${m}`;
   const L = Math.max(1, m - R + (w - 2 * R) + m - R + 2 * 1.6 * R);
   const trace = useAnimatedProps(() => ({ strokeDashoffset: L * (1 - cl(r.v.value / 0.55)), strokeOpacity: 1 - cl((r.v.value - 0.85) / 0.15) }));
-  const frame = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.42) / 0.3) }));
-  const content = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.6) / 0.4), transform: [{ translateY: 6 * (1 - cl((r.v.value - 0.6) / 0.4)) }] }));
+  // Chaque page a sa façon d'être construite par Olos :
+  // accueil = sève qui trace le contour ; Journal = le verre se remplit de liquide ; Sport = allumage du réacteur ;
+  // Progrès = balayage de laboratoire de haut en bas.
+  const route = useContext(NavigationRouteContext)?.name ?? '';
+  const mode: 'trace' | 'liquid' | 'ignite' | 'scan' = route === 'Journal' ? 'liquid' : route.startsWith('Sport') || route === 'Carnet' || route === 'Cardio' ? 'ignite' : route === 'Progrès' ? 'scan' : 'trace';
+  const M = mode === 'liquid' ? 0 : mode === 'ignite' ? 1 : mode === 'scan' ? 2 : 3;
+  const frame = useAnimatedStyle(() => {
+    const v = r.v.value;
+    if (M === 0) return { opacity: 0.35 + 0.65 * cl((v - 0.55) / 0.3) };
+    if (M === 1) { const t = cl((v - 0.2) / 0.5), e = 1 - Math.pow(1 - t, 3); return { opacity: t, transform: [{ scaleX: 0.9 + 0.1 * e }, { scaleY: 0.96 + 0.04 * e }] }; }
+    if (M === 2) return { opacity: 1 };
+    return { opacity: cl((v - 0.42) / 0.3) };
+  });
+  const scanClip = useAnimatedStyle(() => ({ height: M === 2 ? Math.max(0, h * cl(r.v.value / 0.75)) : h }));
+  const scanBar = useAnimatedStyle(() => ({ opacity: M === 2 ? Math.sin(Math.PI * cl(r.v.value / 0.8)) : 0, transform: [{ translateY: h * cl(r.v.value / 0.75) - 1 }] }));
+  const ignite = useAnimatedStyle(() => ({ opacity: M === 1 ? 0.9 * Math.sin(Math.PI * cl((r.v.value - 0.2) / 0.7)) : 0 }));
+  const content = useAnimatedStyle(() => {
+    const a = M === 2 ? 0.35 : M === 0 ? 0.62 : 0.55, t = cl((r.v.value - a) / (1 - a));
+    return { opacity: t, transform: [{ translateY: (M === 1 ? 0 : 6) * (1 - t) }, { scale: M === 1 ? 0.98 + 0.02 * t : 1 }] };
+  });
   const lineTrace = useAnimatedProps(() => ({ strokeDashoffset: Math.max(1, w) * (1 - cl(r.v.value / 0.6)), strokeOpacity: 0.85 * (1 - cl((r.v.value - 0.75) / 0.25)) }));
   if (line) {
     // Variante « filet » : pas de boîte, Olos trace un simple filet au-dessus du contenu, qui reste visible.
@@ -127,13 +145,21 @@ export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line
   return (
     <View ref={r.ref} collapsable={false} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (Math.abs(width - w) > 1 || Math.abs(height - h) > 1) setSz({ w: width, h: height }); }}
       style={[s.cardShell, glow && { shadowColor: accent ?? c.accent, shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } }, style]}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.cardFrame, glow && { borderColor: `${accent ?? c.accent}66` }, frame]}>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, overflow: 'hidden', borderRadius: 24 }, scanClip]}>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: h }, s.cardFrame, glow && { borderColor: `${accent ?? c.accent}66` }, frame]}>
         <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
         {/* Verre teinté : la couleur du bloc colore légèrement la matière, reflet clair en haut, plus sombre en bas. */}
         <LinearGradient colors={accent || glow ? [`${tint}${glow ? '33' : '1F'}`, 'rgba(255,255,255,0.025)', `${tint}0D`] : ['rgba(255,255,255,0.085)', 'rgba(255,255,255,0.025)', 'rgba(255,255,255,0.015)']} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={StyleSheet.absoluteFill} />
         <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.topLine} />
+        {/* Journal : le liquide d'Olos monte dans le verre puis s'efface en laissant le bloc allumé */}
+        {M === 0 && <Liquid style={r.liquid} color={fluid} radius={24} />}
       </Animated.View>
-      {w > 0 && (
+      </Animated.View>
+      {/* Sport : l'allumage, un liseré incandescent qui s'embrase puis retombe */}
+      {M === 1 && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 24, borderWidth: 1.5, borderColor: fluid, shadowColor: fluid, shadowOpacity: 1, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } }, ignite]} />}
+      {/* Progrès : la ligne de balayage du labo */}
+      {M === 2 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -4, right: -4, top: 0, height: 2, borderRadius: 1, backgroundColor: '#F2EDFF', shadowColor: fluid, shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } }, scanBar]} />}
+      {M === 3 && w > 0 && (
         <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
           {[up, dn].map((d, i) => <APath key={i} d={d} stroke={fluid} strokeWidth={1.5} strokeLinecap="round" fill="none" strokeDasharray={`${L} ${L}`} animatedProps={trace} />)}
         </Svg>)}
