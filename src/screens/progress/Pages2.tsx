@@ -15,6 +15,8 @@ import { Icon } from '../../icons';
 import { BigBtn, IconBtn, Pill, SectionHead, Stepper, Thumb } from '../../sport/kit';
 import { Area, DeltaRow, Dots, Hypno, Kicker, Sub, Title, k } from '../../progress/kit';
 import { hSuccess } from '../../haptics';
+import * as Updates from 'expo-updates';
+import { play } from '../../orb/sounds';
 
 const Scr = ({ children }: { children: React.ReactNode }) => <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>;
 
@@ -223,7 +225,9 @@ export function BilanPage() {
           <View key={key} style={[k.deltaRow, { justifyContent: 'space-between' }]}><Text style={k.deltaLabel}>{l}</Text><Chip label={settings.notifications[key] ? 'Activé' : 'Désactivé'} on={settings.notifications[key]} onPress={() => setSettings({ ...settings, notifications: { ...settings.notifications, [key]: !settings.notifications[key] } })} /></View>))}
         <View style={{ height: 12 }} />
         <Stepper label="Objectif d'eau" value={settings.waterGoalMl} step={250} min={1000} max={6000} format={(v) => `${v} ml`} onChange={(v) => setSettings({ ...settings, waterGoalMl: v })} />
-        <View style={[k.deltaRow, { justifyContent: 'space-between', borderBottomWidth: 0 }]}><Text style={k.deltaLabel}>Sons d'Olos</Text><Chip label={settings.sounds ? 'Activés' : 'Coupés'} on={settings.sounds} onPress={() => setSettings({ ...settings, sounds: !settings.sounds })} /></View>
+        <View style={[k.deltaRow, { justifyContent: 'space-between', borderBottomWidth: 0 }]}><Text style={k.deltaLabel}>Sons d'Olos</Text><Chip label={settings.sounds ? 'Activés' : 'Coupés'} on={settings.sounds} onPress={() => { if (!settings.sounds) play('proud', true); setSettings({ ...settings, sounds: !settings.sounds }); }} /></View>
+        <View style={[k.deltaRow, { justifyContent: 'space-between', borderBottomWidth: 0 }]}><Text style={k.deltaLabel}>Tester un son</Text><Chip label="Écouter" onPress={() => play('proud', true)} /></View>
+        <Text style={k.mute}>Version de l'appli : {Updates.updateId ? Updates.updateId.slice(0, 8) : 'intégrée (APK)'}</Text>
         <View style={[k.deltaRow, { justifyContent: 'space-between', borderBottomWidth: 0 }]}><Text style={k.deltaLabel}>Suggestions IA discrètes</Text><Chip label={settings.aiSuggestions ? 'Activées' : 'Coupées'} on={settings.aiSuggestions} onPress={() => setSettings({ ...settings, aiSuggestions: !settings.aiSuggestions })} /></View>
         <Text style={k.mute}>Ajustements de calories acceptés : {adjustments.filter((a) => a.accepted).length}</Text>
       </Card>
