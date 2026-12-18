@@ -1,4 +1,6 @@
-import { createAudioPlayer } from 'expo-audio';
+import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+// Les sons d'Olos se superposent à la musique de fond (YouTube Music, Spotify…) sans la couper ni baisser son volume.
+setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
 const src = {
   tap: require('../../assets/sounds/tap.wav'), tab: require('../../assets/sounds/tab.wav'),
   ok: require('../../assets/sounds/ok.wav'),
