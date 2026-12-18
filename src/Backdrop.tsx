@@ -10,23 +10,27 @@ import { KITCHEN_SVG } from './kitchenDecor';
 import { LAB_SVG } from './labDecor';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { BlurMask, Canvas, Circle, LinearGradient, Rect, vec } from '@shopify/react-native-skia';
-import { c } from './ui';
+import { useDaylight } from './serre';
+import { useDay } from './lib/day';
 
 /**
- * Décor de fond premium : nuit profonde + halos colorés très diffus (violet, indigo, touche de cyan et de rose).
- * Statique : aucun coût d'animation.
+ * Fond de la serre : la lumière suit l'heure (aube rosée, jour franc, crépuscule ambré, nuit violette) et
+ * s'intensifie à mesure que la journée se remplit. Statique entre deux changements : aucun coût d'animation.
  */
 export function Backdrop({ intensity = 1 }: { intensity?: number }) {
   const { width: W, height: H } = useWindowDimensions();
+  const d = useDaylight();
+  const { progress } = useDay();
+  const k = intensity * (0.7 + 0.5 * Math.min(1, progress));
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}><Canvas style={StyleSheet.absoluteFill}>
       <Rect x={0} y={0} width={W} height={H}>
-        <LinearGradient start={vec(0, 0)} end={vec(0, H)} colors={['#120A26', c.bg, '#05040A']} positions={[0, 0.5, 1]} />
+        <LinearGradient start={vec(0, 0)} end={vec(0, H)} colors={d.sky} positions={[0, 0.5, 1]} />
       </Rect>
-      <Circle cx={W * 0.15} cy={H * 0.04} r={W * 0.55} color="#7C3AED" opacity={0.32 * intensity}><BlurMask blur={90} style="normal" /></Circle>
-      <Circle cx={W * 0.95} cy={H * 0.12} r={W * 0.42} color="#4F46E5" opacity={0.22 * intensity}><BlurMask blur={90} style="normal" /></Circle>
-      <Circle cx={W * 0.7} cy={H * 0.02} r={W * 0.2} color="#22D3EE" opacity={0.1 * intensity}><BlurMask blur={60} style="normal" /></Circle>
-      <Circle cx={W * 0.05} cy={H * 0.92} r={W * 0.45} color="#A21CAF" opacity={0.12 * intensity}><BlurMask blur={100} style="normal" /></Circle>
+      <Circle cx={W * d.lightX} cy={H * d.lightY} r={W * 0.6} color={d.light} opacity={0.2 * k}><BlurMask blur={100} style="normal" /></Circle>
+      <Circle cx={W * (1 - d.lightX)} cy={H * 0.02} r={W * 0.45} color={d.second} opacity={0.2 * k}><BlurMask blur={90} style="normal" /></Circle>
+      <Circle cx={W * 0.05} cy={H * 0.95} r={W * 0.5} color="#7C52FF" opacity={0.14 * k}><BlurMask blur={100} style="normal" /></Circle>
+      <Circle cx={W * 0.9} cy={H * 0.7} r={W * 0.3} color="#8FD9B6" opacity={0.05 * k}><BlurMask blur={90} style="normal" /></Circle>
     </Canvas></View>
   );
 }
@@ -61,7 +65,7 @@ export function Decor({ route }: { route?: string }) {
       {sport && (
         <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
           {[70, 104, 142, 186].map((r, i) => (
-            <SvgCircle key={r} cx={a.cx} cy={a.cy + 6} r={r} fill="none" stroke="#FBBF24" strokeOpacity={0.3 - i * 0.055} strokeWidth={1} strokeDasharray={i % 2 ? '2 6' : '6 10'} />))}
+            <SvgCircle key={r} cx={a.cx} cy={a.cy + 6} r={r} fill="none" stroke="#E9B872" strokeOpacity={0.3 - i * 0.055} strokeWidth={1} strokeDasharray={i % 2 ? '2 6' : '6 10'} />))}
         </Svg>)}
     </View>
   );

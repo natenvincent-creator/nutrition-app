@@ -121,7 +121,7 @@ export const Row = ({ children, style }: { children: React.ReactNode; style?: an
 
 export const k = StyleSheet.create({
   mute: { color: c.mute, fontFamily: font.regular, fontSize: 12 },
-  kicker: { color: c.accentSoft, fontFamily: font.semi, fontSize: 12, letterSpacing: 2.4, marginTop: 6 },
+  kicker: { color: c.mute, fontFamily: font.medium, fontSize: 13, marginTop: 6 },
   title: { color: c.text, fontFamily: font.bold, fontSize: 28, marginBottom: 10 },
   sub: { color: c.mute, fontFamily: font.regular, fontSize: 13, lineHeight: 19 },
   dot: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.04)', alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 0 } },

@@ -62,7 +62,6 @@ export default function Training({ navigation }: any) {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
-      <Text style={st.kicker}>MUSCULATION</Text>
       <Text style={st.title}>Prêt à t'entraîner</Text>
 
       {l ? (
@@ -155,7 +154,7 @@ export default function Training({ navigation }: any) {
 const st = StyleSheet.create({
   kicker: { color: c.amber, fontFamily: font.semi, fontSize: 11, letterSpacing: 2, marginTop: 4 },
   title: { color: c.text, fontFamily: font.bold, fontSize: 28, letterSpacing: -0.6, marginBottom: 14 },
-  heroLabel: { color: c.accentSoft, fontFamily: font.semi, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
+  heroLabel: { color: c.accentSoft, fontFamily: font.medium, fontSize: 13 },
   heroTitle: { color: c.text, fontFamily: font.bold, fontSize: 25, letterSpacing: -0.4, marginTop: 2 },
   heroSub: { color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 2 },
   liveBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(251,191,36,0.45)', marginBottom: 12 },

@@ -197,6 +197,6 @@ const sh2 = StyleSheet.create({
   counter: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(251,191,36,0.5)', marginTop: 16, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 22, marginBottom: 8 },
   headT: { color: c.text, fontFamily: font.bold, fontSize: 18, letterSpacing: -0.3 },
-  small: { color: c.mute, fontFamily: font.semi, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', marginTop: 14, marginBottom: 4 },
+  small: { color: c.mute, fontFamily: font.medium, fontSize: 12.5, marginTop: 14, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 2 },
 });

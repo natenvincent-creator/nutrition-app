@@ -8,7 +8,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { useFonts, Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from '@expo-google-fonts/geist';
 import { StoreProvider } from './src/store';
 import { c, font } from './src/ui';
 import { Icon } from './src/icons';
@@ -81,13 +81,14 @@ function HeaderRight({ nav }: { nav: any }) {
   const signedIn = useSignedIn();
   const name = useAccountName();
   if (HAS_BACKEND && signedIn === false) return (
-    <Pressable onPress={() => nav.navigate('Connexion')} style={{ marginRight: 14, paddingVertical: 7, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: c.accentSoft, backgroundColor: 'rgba(139,92,246,0.2)' }}>
-      <Text style={{ color: '#fff', fontFamily: font.semi, fontSize: 13 }}>Se connecter</Text>
+    <Pressable onPress={() => nav.navigate('Connexion')} style={{ marginRight: 14, paddingVertical: 7, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: 'rgba(255,255,255,0.05)' }}>
+      <Text style={{ color: c.text, fontFamily: font.medium, fontSize: 13 }}>Se connecter</Text>
     </Pressable>);
   return (
     <Pressable onPress={() => nav.navigate('Profil')} style={{ marginRight: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      {!!name && <Text numberOfLines={1} style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 12, maxWidth: 90 }}>{name}</Text>}
-      <Icon name="user" size={24} color={c.accentSoft} glow />
+      <View style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.04)', alignItems: 'center', justifyContent: 'center' }}>
+        {name ? <Text style={{ color: c.text, fontFamily: font.display, fontSize: 15 }}>{name.trim().charAt(0).toUpperCase()}</Text> : <Icon name="user" size={18} color={c.text} />}
+      </View>
     </Pressable>);
 }
 /** Glisser le doigt à gauche / à droite change d'onglet (Accueil, Journal, Sport, Progrès). Aux extrémités, rien ne se passe.
@@ -126,7 +127,7 @@ function Tabs() {
             <SwipeTabs navigation={navigation} route={route}><View style={{ flex: 1, paddingTop: headerH }}><KeyboardLift>{children}</KeyboardLift></View></SwipeTabs>
           </View>)} screenOptions={{
           sceneStyle: { backgroundColor: 'transparent' }, freezeOnBlur: true, headerTransparent: true,
-          headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.bold, fontSize: 18, letterSpacing: -0.3 },
+          headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 20 },
           headerRight: () => <HeaderRight nav={nav} />,
         }}>
           <Tab.Screen name="Accueil" component={Dashboard} options={{ title: '' }} />
@@ -158,7 +159,7 @@ function Shell() {
         </View>)} screenOptions={{
         freezeOnBlur: true,
         headerTransparent: true, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal',
-        headerStyle: { backgroundColor: 'rgba(7,6,12,0.72)' }, headerTitleStyle: { color: c.text, fontFamily: font.bold, fontSize: 17 },
+        headerStyle: { backgroundColor: 'rgba(9,8,12,0.78)' }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 18 },
         contentStyle: { backgroundColor: 'transparent', paddingTop: headerH }, animation: 'slide_from_right', animationDuration: 260,
       }}>
         <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
@@ -209,7 +210,14 @@ function Shell() {
 }
 
 export default function App() {
-  const [fontsOk] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  const [fontsOk] = useFonts({
+    Geist_400Regular, Geist_500Medium, Geist_600SemiBold,
+    // Police maison Holmos (titres et chiffres), générée par scripts/gen-font.py
+    'HolmosDisplay-Medium': require('./assets/fonts/HolmosDisplay-Medium.ttf'),
+    'HolmosDisplay-Light': require('./assets/fonts/HolmosDisplay-Light.ttf'),
+    'HolmosLumen-Light': require('./assets/fonts/HolmosLumen-Light.ttf'),
+    'HolmosLumen-Medium': require('./assets/fonts/HolmosLumen-Medium.ttf'),
+  });
   const [splash, setSplash] = useState(true);
   if (!fontsOk) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   return (

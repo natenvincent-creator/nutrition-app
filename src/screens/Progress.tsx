@@ -40,14 +40,13 @@ export default function Progress({ navigation }: any) {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
-      <Kicker>PROGRÈS</Kicker>
       <Title>Ton profil</Title>
 
       <Card glow pad={18}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <Ring value={g.pct * 100} target={100} size={132} stroke={9} color={c.accent} label={`${fnum(g.nowKg)} kg`} sub={`vers ${fnum(g.targetKg, 0)} kg`} hint="Ton objectif de poids" />
           <View style={{ flex: 1, gap: 6 }}>
-            <Text style={{ color: c.mute, fontFamily: font.medium, fontSize: 12, letterSpacing: 1 }}>OBJECTIF {fnum(g.targetKg, 0)} KG</Text>
+            <Text style={{ color: c.mute, fontFamily: font.medium, fontSize: 12.5 }}>Objectif {fnum(g.targetKg, 0)} kg</Text>
             <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 22 }}>{Math.abs(g.leftKg) < 0.1 ? 'Atteint !' : `Encore ${fnum(Math.abs(g.leftKg))} kg`}</Text>
             {g.etaDate ? <Text style={k.sub}>Arrivée estimée vers le {frDate(g.etaDate, { day: 'numeric', month: 'long' })} ({g.etaWeeks} sem.)</Text> : null}
             <Pill text={tr.label} color={tr.color} style={{ alignSelf: 'flex-start' }} />

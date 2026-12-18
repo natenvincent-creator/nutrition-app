@@ -57,10 +57,10 @@ export const Pill = ({ text, color = c.accentSoft, style }: { text: string; colo
 /** Grand bouton principal en dégradé (actions de la séance). */
 export const BigBtn = ({ title, icon, onPress, color = c.accent, ghost, style }: { title: string; icon?: IconName; onPress: () => void; color?: string; ghost?: boolean; style?: ViewStyle }) => (
   <Pressable onPress={() => { hTap(); onPress(); }} style={({ pressed }) => [k.big, ghost && { backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: c.border, shadowOpacity: 0 }, { shadowColor: color, transform: [{ scale: pressed ? 0.97 : 1 }] }, style]}>
-    {!ghost && <LinearGradient colors={color === c.accent ? ['#A27BFF', '#7C3AED', '#5B21B6'] : [color, `${color}CC`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
-    {!ghost && <LinearGradient colors={['rgba(255,255,255,0.25)', 'rgba(255,255,255,0)']} style={[StyleSheet.absoluteFill, { bottom: '55%' }]} />}
-    {icon ? <Icon name={icon} size={20} color="#fff" stroke={2} /> : null}
-    <Text style={k.bigText}>{title}</Text>
+    {/* Bouton principal mat et clair (la lumière violette est réservée à Olos) ; couleur pleine pour les autres tons. */}
+    {!ghost && <View style={[StyleSheet.absoluteFill, { backgroundColor: color === c.accent ? c.light : color }]} />}
+    {icon ? <Icon name={icon} size={20} color={ghost ? c.text : c.ink} stroke={1.8} /> : null}
+    <Text style={[k.bigText, { color: ghost ? c.text : c.ink }]}>{title}</Text>
   </Pressable>);
 
 // ───── Minuteur de repos ─────
@@ -108,17 +108,17 @@ export function LiveTicker() {
 export const k = StyleSheet.create({
   thumb: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, backgroundColor: 'rgba(255,255,255,0.03)' },
   iconBtn: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: c.border },
-  stepLabel: { color: c.mute, fontFamily: font.semi, fontSize: 10.5, letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 6 },
+  stepLabel: { color: c.mute, fontFamily: font.medium, fontSize: 12.5, marginBottom: 6 },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch', backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 999, borderWidth: 1, borderColor: c.border, padding: 3 },
   stepBtn: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)' },
   stepVal: { color: c.text, fontFamily: font.bold, fontSize: 17, letterSpacing: -0.3, flexShrink: 1, textAlign: 'center', paddingHorizontal: 4 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, marginBottom: 10 },
-  sectionTitle: { color: c.text, fontFamily: font.bold, fontSize: 17, letterSpacing: -0.3 },
+  sectionTitle: { color: c.text, fontFamily: font.display, fontSize: 19 },
   sectionAction: { color: c.accentSoft, fontFamily: font.semi, fontSize: 13.5 },
   pill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, borderWidth: 1, marginRight: 6, marginBottom: 6 },
   pillText: { fontFamily: font.semi, fontSize: 11.5 },
-  big: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 18, paddingVertical: 17, overflow: 'hidden', shadowOpacity: 0.55, shadowRadius: 16, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
-  bigText: { color: '#fff', fontFamily: font.bold, fontSize: 16, letterSpacing: 0.1 },
+  big: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 18, paddingVertical: 17, overflow: 'hidden', shadowOpacity: 0 },
+  bigText: { color: c.ink, fontFamily: font.medium, fontSize: 16 },
 });
 
 /** Barre d'action en bas de page, à droite d'Olos (qui reste chez lui en bas à gauche). */
