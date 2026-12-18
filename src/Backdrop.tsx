@@ -6,6 +6,8 @@ import { useOrb } from './orb/OrbContext';
 import { useOlosAnchor } from './orb/fluid';
 import { DECOR_SVG } from './decor';
 import { GYM_SVG } from './sport/gymDecor';
+import { KITCHEN_SVG } from './kitchenDecor';
+import { LAB_SVG } from './labDecor';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { BlurMask, Canvas, Circle, LinearGradient, Rect, vec } from '@shopify/react-native-skia';
 import { c } from './ui';
@@ -50,7 +52,7 @@ export function Decor({ route }: { route?: string }) {
   }, [energy]);
   const st = useAnimatedStyle(() => ({ opacity: lit.value }));
   const sport = ['Sport', 'Séance', 'SeanceIA', 'Carnet', 'Cardio'].includes(route ?? '');
-  const xml = useMemo(() => (sport ? GYM_SVG : DECOR_SVG), [sport]);
+  const xml = useMemo(() => (sport ? GYM_SVG : route === 'Journal' ? KITCHEN_SVG : route === 'Progrès' ? LAB_SVG : DECOR_SVG), [sport, route]);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, st]}>
