@@ -7,6 +7,7 @@ import { ScrollView } from 'react-native';
 import { useStore } from '../store';
 import { bmr, dailyTargets, surplus, tdee } from '../lib/nutrition';
 import { HealthCard } from '../services/useHealthSync';
+import { HAS_BACKEND } from '../config';
 import { Btn, Card, H, Input, T, s } from '../ui';
 
 export default function ProfileScreen() {
@@ -39,18 +40,20 @@ export default function ProfileScreen() {
         <T>Surplus : +{surplus(profile)} kcal/j</T>
         <T>Cible : {t.kcal} kcal · P{t.protein} G{t.carbs} L{t.fat}</T>
       </Card>
-      <Card>
+      {!HAS_BACKEND && <Card>
         <H>Clé API Claude</H>
         <T mute>{hasKey ? 'Une clé est enregistrée (trousseau sécurisé de l’appareil).' : 'Colle ta clé pour activer l’analyse photo. Elle reste sur ton téléphone.'}</T>
         <Input placeholder="sk-ant-..." secureTextEntry autoCapitalize="none" autoCorrect={false} value={key} onChangeText={setKey} />
         <Btn title="Enregistrer la clé" onPress={async () => { await setApiKey(key); setKey(''); setHasKey(!!key.trim()); Alert.alert('Clé', key.trim() ? 'Clé enregistrée.' : 'Clé supprimée.'); }} />
-      </Card>
+      </Card>}
       <Card>
-        <H>Sauvegarde cloud (Supabase)</H>
-        <T mute>État : {cloud}. Optionnel : crée un projet Supabase, exécute docs/supabase.sql, puis colle l'URL et la clé « anon ».</T>
+        <H>{HAS_BACKEND ? 'Compte et sauvegarde' : 'Sauvegarde cloud (Supabase)'}</H>
+        <T mute>{HAS_BACKEND ? `État : ${cloud}. Ton compte donne accès à Olos et sauvegarde tes données.` : `État : ${cloud}. Optionnel : crée un projet Supabase, exécute docs/supabase.sql, puis colle l'URL et la clé « anon ».`}</T>
+        {!HAS_BACKEND && <>
         <Input placeholder="URL du projet" autoCapitalize="none" value={cl.url} onChangeText={(v) => setCl({ ...cl, url: v })} />
         <Input placeholder="Clé anon" autoCapitalize="none" secureTextEntry value={cl.anon} onChangeText={(v) => setCl({ ...cl, anon: v })} />
         <Btn ghost title="Enregistrer la configuration" onPress={() => run(async () => { await saveConfig(cl.url, cl.anon); return 'Configuration enregistrée.'; })} />
+        </>}
         <Input placeholder="E-mail" autoCapitalize="none" keyboardType="email-address" value={cl.email} onChangeText={(v) => setCl({ ...cl, email: v })} />
         <Input placeholder="Mot de passe" secureTextEntry value={cl.pw} onChangeText={(v) => setCl({ ...cl, pw: v })} />
         <Btn title="Se connecter" onPress={() => run(async () => { await signIn(cl.email, cl.pw); })} />
