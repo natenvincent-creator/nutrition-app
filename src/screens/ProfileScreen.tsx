@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
+import * as Updates from 'expo-updates';
 import { getApiKey, setApiKey } from '../services/secrets';
 import { CIQUAL_ATTRIBUTION } from '../data/ciqual';
 import { hasConfig, isSignedIn, saveConfig, signIn, signOut, syncNow } from '../services/cloud';
@@ -65,6 +66,7 @@ export default function ProfileScreen() {
       <Card>
         <H>À propos</H>
         <T mute>Holmos · Olos, ton coach.</T>
+        <T mute size={11}>Version de l'appli : {Updates.updateId ? Updates.updateId.slice(0, 8) : 'intégrée (APK)'}</T>
         <T mute size={12}>{CIQUAL_ATTRIBUTION} (licence ouverte Etalab 2.0).</T>
         <T mute size={12}>Données produits : Open Food Facts (openfoodfacts.org), base collaborative sous licence ODbL ; contenus sous licence DbCL.</T>
         <T mute size={12}>Valeurs MET : Compendium of Physical Activities. Les valeurs des chaînes de restauration sont approximatives.</T>
