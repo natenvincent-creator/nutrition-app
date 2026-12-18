@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useStore } from '../store';
 import { sum, today } from '../lib/nutrition';
 import { hSuccess, hTap } from '../haptics';
@@ -10,6 +11,16 @@ import { Icon } from '../icons';
 import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
 import { MealEntry } from '../types';
 import { FluxRail } from '../flux';
+
+/** Fond d'action révélé seulement pendant le glissement (transparent au repos, donc la ligne reste sur le verre de la carte). */
+function SwipeAction({ progress, side, children }: { progress: SharedValue<number>; side: 'left' | 'right'; children: React.ReactNode }) {
+  const st = useAnimatedStyle(() => ({ opacity: interpolate(progress.value, [0, 0.25, 1], [0, 0.55, 1], Extrapolation.CLAMP) }));
+  const tint = side === 'left' ? 'rgba(139,92,246,0.18)' : 'rgba(239,68,68,0.16)';
+  return (
+    <Animated.View style={[{ justifyContent: 'center', paddingHorizontal: 20, borderRadius: 12, backgroundColor: tint, borderWidth: 1, borderColor: side === 'left' ? 'rgba(167,139,250,0.35)' : 'rgba(239,68,68,0.35)', alignItems: 'center', marginVertical: 2 }, st]}>
+      {children}
+    </Animated.View>);
+}
 
 const shift = (d: string, n: number) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 
@@ -48,12 +59,12 @@ export default function Journal({ navigation }: any) {
                 <Pressable onPress={() => navigation.navigate('Ajouter', { meal: slot.id })} hitSlop={10}><Icon name="plus" size={22} color={c.accentSoft} glow /></Pressable>
               </View>
             </View>
-            {items.map((m) => (
+            {items.map((m, idx) => (
               <ReanimatedSwipeable key={m.id} overshootLeft={false} overshootRight={false}
-                renderRightActions={() => <View style={{ justifyContent: 'center', paddingHorizontal: 16 }}><Icon name="trash" color={c.bad} /></View>}
-                renderLeftActions={() => <View style={{ justifyContent: 'center', paddingHorizontal: 16 }}><Icon name="copy" color={c.accentSoft} glow /></View>}
+                renderRightActions={(p) => <SwipeAction progress={p} side="right"><Icon name="trash" color={c.bad} /></SwipeAction>}
+                renderLeftActions={(p) => <SwipeAction progress={p} side="left"><Icon name="copy" color={c.accentSoft} glow /></SwipeAction>}
                 onSwipeableOpen={(dir) => { if (dir === 'left') { dup(m); } else { hTap(); removeMeal(m.id); } }}>
-                <Pressable onLongPress={() => setEdit({ id: m.id, v: String(m.grams) })} style={[s.row, { backgroundColor: '#12101c' }]}>
+                <Pressable onLongPress={() => setEdit({ id: m.id, v: String(m.grams) })} style={[s.row, { borderTopWidth: idx ? 1 : 0, borderTopColor: 'rgba(255,255,255,0.07)', paddingVertical: 8 }]}>
                   <View style={{ marginRight: 10 }}><FoodBadge name={m.name} size={34} /></View><View style={{ flex: 1 }}><T>{m.name}</T><T mute size={12}>{m.grams} g · P{m.protein} G{m.carbs} L{m.fat}</T></View><T bold>{m.kcal} kcal</T>
                 </Pressable>
               </ReanimatedSwipeable>))}
@@ -62,7 +73,7 @@ export default function Journal({ navigation }: any) {
                 <Input style={{ flex: 1 }} keyboardType="numeric" value={edit.v} onChangeText={(v) => setEdit({ id: edit.id, v })} />
                 <Btn small title="OK" onPress={() => { const m = items.find((x) => x.id === edit.id); if (m && +edit.v > 0) regram(m, +edit.v); setEdit(null); }} />
               </View>)}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', marginTop: 6 }}>
               <Chip label="Dupliquer la veille" onPress={() => copyYesterday(slot.id)} />
               <Chip label="↑" onPress={() => move(i, -1)} /><Chip label="↓" onPress={() => move(i, 1)} />
               <Chip label="Supprimer le repas" onPress={() => removeSlot(slot.id)} />
