@@ -112,7 +112,6 @@ export function Olos() {
     if (coach && !wasCoach.current && route === 'Sport') say('Bandana serré. On va chercher la séance.', 'ok');
     wasCoach.current = coach;
   }, [coach, route]);
-  useEffect(() => { if (merchant) say('Bienvenue dans ma boutique. Ici, on ne rate aucune dose.', 'ok'); }, [merchant]);
 
   const tap = () => {
     hTap(); if (mood !== 'ok') hWarn();

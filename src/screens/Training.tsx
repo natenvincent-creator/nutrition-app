@@ -70,6 +70,16 @@ export default function Training({ navigation }: any) {
           </View>))}
       </View>
 
+      <Pressable onPress={() => { hTap(); navigation.navigate('SportSuppl'); }} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(251,191,36,0.5)', marginTop: 12, overflow: 'hidden' }, pressed && { opacity: 0.8 }]}>
+        <LinearGradient colors={['rgba(251,191,36,0.2)', 'rgba(139,92,246,0.14)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <View style={{ width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(251,191,36,0.5)', backgroundColor: 'rgba(251,191,36,0.12)' }}><Icon name="pill" size={24} color={c.amber} glow /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 17 }}>La boutique d'Olos</Text>
+          <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5 }}>Compléments, doses, rappels et bonnes affaires</Text>
+        </View>
+        <Icon name="chevron" size={20} color={c.text} />
+      </Pressable>
+
       <SectionHead title="Mes séances" action="+ Créer" onAction={() => navigation.navigate('SportEditeur')} />
       {programs.length === 0 && (
         <Pressable onPress={() => navigation.navigate('SportEditeur')} style={st.empty}>
@@ -100,7 +110,6 @@ export default function Training({ navigation }: any) {
           { t: 'Historique', sub: 'Séances et records', i: 'clock', col: c.amber, go: () => navigation.navigate('Carnet', { tab: 'hist' }) },
           { t: 'Cardio et sports', sub: 'Course, vélo, foot…', i: 'run', col: c.mint, go: () => navigation.navigate('Cardio') },
           { t: 'Saisie rapide', sub: 'Séance déjà faite', i: 'edit', col: c.coral, go: () => navigation.navigate('Carnet', { tab: 'quick' }) },
-          { t: 'Compléments', sub: 'Doses, rappels, promos', i: 'pill', col: c.mint, go: () => navigation.navigate('SportSuppl') },
           { t: 'Dicter', sub: 'À la voix', i: 'mic', col: c.indigo, go: () => navigation.navigate('Dictée', { mode: 'seance' }) },
         ].map((x) => (
           <Pressable key={x.t} onPress={() => { hTap(); x.go(); }} style={({ pressed }) => [st.tool, pressed && { opacity: 0.7 }]}>

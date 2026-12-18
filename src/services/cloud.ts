@@ -97,8 +97,8 @@ export function useSignedIn(): boolean | null {
     let sub: { unsubscribe: () => void } | undefined; let on = true;
     getClient().then((cl) => {
       if (!cl) { on && setV(false); return; }
-      cl.auth.getSession().then((r) => on && setV(!!r.data.session));
-      sub = cl.auth.onAuthStateChange((_e, s) => on && setV(!!s)).data.subscription;
+      cl.auth.getSession().then((r) => on && setV(!!r.data.session && !(r.data.session.user as any)?.is_anonymous));
+      sub = cl.auth.onAuthStateChange((_e, s) => on && setV(!!s && !(s.user as any)?.is_anonymous)).data.subscription;
     });
     return () => { on = false; sub?.unsubscribe(); };
   }, []);
