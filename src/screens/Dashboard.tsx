@@ -1,4 +1,5 @@
 import { play } from '../orb/sounds';
+import { AskOlos } from '../AskOlos';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
@@ -126,7 +127,7 @@ export default function Dashboard({ navigation }: any) {
         <Label color={c.indigo}>Olos te conseille</Label>
         <T>{coachTip(eaten, target)}</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
-          <Chip label="Poser une question à Olos" onPress={() => navigation.navigate('Olos')} />
+          <AskOlos onPress={() => navigation.navigate('Olos')} />
           <Chip label="Menu du restaurant" onPress={() => navigation.navigate('Menu')} />
         </View>
       </Card>

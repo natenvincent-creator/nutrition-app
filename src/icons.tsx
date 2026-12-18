@@ -46,7 +46,8 @@ const P: Record<IconName, string[]> = {
   run: ['M14 5a1.6 1.6 0 100-3.2A1.6 1.6 0 0014 5z', 'M6 21l4-6 3 2 1 4', 'M10 15l1-6 4 3 3 1', 'M11 9L7 10l-2 3'],
   timer: ['M12 21a8 8 0 100-16 8 8 0 000 16z', 'M12 9v4l2 2', 'M10 2h4M19 6l1.5-1.5'],
   grid: ['M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
-  sparkle: ['M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', 'M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z'],
+  // Symbole d'Olos (remplace l'étoile générique) : corps-flamme organique, deux yeux ovales, deux petites volutes.
+  sparkle: ['M12 3c.8 2.6 5.8 5 5.8 10.2a5.8 5.8 0 01-11.6 0C6.2 8 11.2 5.6 12 3z', 'M9.7 12.2v2M14.3 12.2v2', 'M4.5 9.5c-.2 1.4.2 2.4 1 3.2M19.5 9.5c.2 1.4-.2 2.4-1 3.2'],
   minus: ['M5 12h14'],
   stop: ['M6 6h12v12H6z'],
   moon: ['M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z'],
