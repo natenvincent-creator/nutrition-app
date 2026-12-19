@@ -124,7 +124,7 @@ export const k = StyleSheet.create({
   title: { color: c.text, fontFamily: font.bold, fontSize: 28, marginBottom: 10 },
   sub: { color: c.mute, fontFamily: font.regular, fontSize: 13, lineHeight: 19 },
   dot: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.04)', alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 0 } },
-  tile: { borderRadius: 22, borderWidth: 1, padding: 14, marginBottom: 12, overflow: 'hidden', backgroundColor: 'rgba(12,14,14,0.88)' },
+  tile: { borderRadius: 22, borderWidth: 1, padding: 14, marginBottom: 12, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.03)' },
   tileIcon: { width: 38, height: 38, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   tileTitle: { color: c.mute, fontFamily: font.medium, fontSize: 12.5 },
   tileValue: { color: c.text, fontFamily: font.display, fontSize: 20, marginTop: 0 },

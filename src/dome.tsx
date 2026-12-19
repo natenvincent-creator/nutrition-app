@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { c, font, Counted, useCountUp, useReveal } from './ui';
+import { c, font, useCountUp, useReveal } from './ui';
 import { SeamNumber, useDaylight } from './serre';
 
 const APath = Animated.createAnimatedComponent(Path);
@@ -49,6 +49,7 @@ export function SerreDome({ left, eaten, target, burned }: { left: number; eaten
   const pct = Math.min(1, target ? eaten / target : 0);
   const Lo = useMemo(() => pathLen(OUTER), []), La = useMemo(() => pathLen(ARC), []);
   const k = w / VW, h = VH * k;
+  const shown = useCountUp(left, r.v, 0.45, 1);
 
   const outer = useAnimatedProps(() => ({ strokeDashoffset: Lo * (1 - cl(r.v.value / 0.45)) }));
   const glass = useAnimatedProps(() => ({ opacity: cl((r.v.value - 0.3) / 0.35) }));
@@ -95,7 +96,7 @@ export function SerreDome({ left, eaten, target, burned }: { left: number; eaten
         </Svg>)}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: (h || 260) * 0.36, alignItems: 'center' }, text]}>
         <Text style={{ color: '#CFC9DE', fontFamily: font.regular, fontSize: 13.5 }}>Calories restantes</Text>
-        <Counted value={left} v={r.v} from={0.45} to={1}>{(shown) => (<SeamNumber value={n(shown)} size={Math.round(84 * Math.min(1.1, (k || 1)))} v={r.v} />)}</Counted>
+        <SeamNumber value={n(shown)} size={Math.round(84 * Math.min(1.1, (k || 1)))} v={r.v} />
         <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 4 }}>{n(eaten)} consommées · objectif {n(target)}</Text>
         {burned > 0 && <Text style={{ color: c.amber, fontFamily: font.medium, fontSize: 12.5, marginTop: 3 }}>+{n(burned)} kcal grâce au sport</Text>}
       </Animated.View>
@@ -139,6 +140,7 @@ export function Reactor({ done, goal }: { done: number; goal: number }) {
   const prog = useAnimatedProps(() => ({ strokeDashoffset: Lc * (1 - Math.max(0.01, pct) * cl((r.v.value - 0.45) / 0.55)) }));
   const core = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.35) / 0.5), transform: [{ scale: 0.92 + 0.08 * cl((r.v.value - 0.35) / 0.5) }] }));
   const S = 300;
+  const shown = useCountUp(done, r.v, 0.45, 1);
   return (
     <View ref={r.ref} collapsable={false} style={{ height: S - 20, alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
       <Svg width={S} height={S} viewBox="-150 -150 300 300" style={{ position: 'absolute' }}>
@@ -163,7 +165,7 @@ export function Reactor({ done, goal }: { done: number; goal: number }) {
       </Svg>
       <Animated.View style={[{ alignItems: 'center' }, core]}>
         <Text style={{ color: '#D9CFC2', fontFamily: font.regular, fontSize: 13 }}>Cette semaine</Text>
-        <Counted value={done} v={r.v} from={0.45} to={1}>{(shown) => (<Text style={{ color: '#FBF3E8', fontFamily: font.num, fontSize: 76, lineHeight: 86, textShadowColor: 'rgba(233,163,94,0.55)', textShadowRadius: 18 }}>{shown}<Text style={{ fontSize: 32, color: '#C9A87A' }}>/{goal}</Text></Text>)}</Counted>
+        <Text style={{ color: '#FBF3E8', fontFamily: font.num, fontSize: 76, lineHeight: 86, textShadowColor: 'rgba(233,163,94,0.55)', textShadowRadius: 18 }}>{shown}<Text style={{ fontSize: 32, color: '#C9A87A' }}>/{goal}</Text></Text>
         <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13 }}>séances</Text>
       </Animated.View>
     </View>);
@@ -190,6 +192,7 @@ export function StatLine({ items }: { items: { v: string; u?: string; l: string 
 export function DayArc({ total, target, steps }: { total: number; target: number; steps: { name: string; kcal: number }[] }) {
   const [w, setW] = useState(0);
   const r = useReveal({ color: c.accent, dur: 1500, point: (x, y, ww, hh) => ({ x: x + 20, y: y + hh - 20 }) });
+  const shown = useCountUp(total, r.v, 0.4, 1);
   const H = 214, pad = 26, base = 186, top = 26;
   const d = w ? `M${pad} ${base} C${pad + (w - 2 * pad) * 0.18} ${top - 10} ${w - pad - (w - 2 * pad) * 0.18} ${top - 10} ${w - pad} ${base}` : '';
   const L = useMemo(() => (w ? pathLen(d) : 1), [w]);
@@ -223,7 +226,7 @@ export function DayArc({ total, target, steps }: { total: number; target: number
       })}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 104, alignItems: 'center' }, txt]}>
         <Text style={{ color: '#CFC9DE', fontFamily: font.regular, fontSize: 13 }}>Total du jour</Text>
-        <Counted value={total} v={r.v} from={0.4} to={1}>{(shown) => (<Text style={{ color: c.text, fontFamily: font.num, fontSize: 52, lineHeight: 60 }}>{n(shown)}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 14 }}> kcal</Text></Text>)}</Counted>
+        <Text style={{ color: c.text, fontFamily: font.num, fontSize: 52, lineHeight: 60 }}>{n(shown)}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 14 }}> kcal</Text></Text>
         <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5 }}>objectif {n(target)}</Text>
       </Animated.View>
     </View>);
@@ -246,6 +249,7 @@ export function WeightRule({ start, now, target }: { start: number; now: number;
   const r = useReveal({ color: c.accent, dur: 1500, point: (x, y, ww, hh) => ({ x: x + 16, y: y + hh - 18 }) });
   const lo = Math.floor(Math.min(start, target, now) - 1), hi = Math.ceil(Math.max(start, target, now) + 1);
   const X = (kg: number) => 8 + ((kg - lo) / Math.max(1, hi - lo)) * (w - 16);
+  const shown = useCountUp(Math.round(now * 10), r.v, 0.35, 1);
   const H = 150, y0 = 108;
   const ticks: number[] = []; for (let t = lo; t <= hi + 0.001; t += 0.5) ticks.push(t);
   const x0 = w ? X(start) : 0, dx = w ? X(now) - X(start) : 0;
@@ -256,7 +260,7 @@ export function WeightRule({ start, now, target }: { start: number; now: number;
     <View ref={r.ref} collapsable={false} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: H }}>
       <View style={{ alignItems: 'flex-start' }}>
         <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13 }}>Poids actuel</Text>
-        <Counted value={Math.round(now * 10)} v={r.v} from={0.35} to={1}>{(shown) => (<Text style={{ color: c.text, fontFamily: font.num, fontSize: 54, lineHeight: 62 }}>{(shown / 10).toFixed(1).replace('.', ',')}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 15 }}> kg</Text></Text>)}</Counted>
+        <Text style={{ color: c.text, fontFamily: font.num, fontSize: 54, lineHeight: 62 }}>{(shown / 10).toFixed(1).replace('.', ',')}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 15 }}> kg</Text></Text>
       </View>
       {w > 0 && (<>
         <Animated.View style={[{ position: 'absolute', left: 0, top: y0 - 14, width: w, height: 40 }, scale]}>
