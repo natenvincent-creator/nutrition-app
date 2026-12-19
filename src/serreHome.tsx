@@ -23,9 +23,6 @@ const Scene = memo(({ w, h }: { w: number; h: number }) => <SvgXml xml={SERRE_HO
  * Accueil « Serre vivante » : l'éclat solaire flotte dans la cloche de verre. Olos y envoie sa sève, qui monte
  * jusqu'au niveau des calories consommées ; le chiffre des calories restantes s'allume dans la lumière.
  */
-/** Position de la cloche à l'écran (pour que l'intro se termine exactement sur l'accueil). */
-export const homeAnchor: { y?: number } = {};
-
 export function SerreHome({ left, eaten, target, burned }: { left: number; eaten: number; target: number; burned: number }) {
   const { width: W } = useWindowDimensions();
   const k = W / 390, H = VB_H * k;
@@ -43,7 +40,7 @@ export function SerreHome({ left, eaten, target, burned }: { left: number; eaten
   const Y = (y: number) => (y - VB_Y) * k;
 
   return (
-    <View ref={r.ref} collapsable={false} onLayout={() => r.ref.current?.measureInWindow?.((_x: number, y: number) => { if (y > 0) homeAnchor.y = y; })} style={{ width: W, height: H, marginHorizontal: -16, marginBottom: 4 }}>
+    <View ref={r.ref} collapsable={false} style={{ width: W, height: H, marginHorizontal: -16, marginBottom: 4 }}>
       {/* le décor complet (serre + paillasse) passe derrière les fioles et les repas */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: VB_FULL * k }}><Scene w={W} h={VB_FULL * k} /></View>
       <Sway items={SERRE_HOME_SWAY} k={k} W={W} H={VB_FULL * k} y0={VB_Y} v={r.v} at={0.25} />

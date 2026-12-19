@@ -18,7 +18,7 @@ import { useDay } from './src/lib/day';
 import { OrbProvider, useOrb } from './src/orb/OrbContext';
 import { MorphLayer } from './src/morph';
 import { Olos } from './src/orb/Orb';
-import { SplashSerre } from './src/orb/SplashSerre';
+import { Splash } from './src/orb/Splash';
 import { AbsorbFX } from './src/orb/AbsorbFX';
 import { EnergyFX } from './src/orb/EnergyFX';
 import { SourcePool } from './src/orb/SourcePool';
@@ -239,7 +239,7 @@ export default function App() {
         <StoreProvider>
           <OrbProvider>
             <Shell />
-            {splash && <SplashSerre onDone={() => setSplash(false)} />}
+            {splash && <Splash onDone={() => setSplash(false)} />}
           </OrbProvider>
         </StoreProvider>
       </SafeAreaProvider>
