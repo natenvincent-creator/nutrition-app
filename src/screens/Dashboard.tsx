@@ -7,7 +7,7 @@ import { MICROS, sum, sumMicros, today } from '../lib/nutrition';
 import { useDay } from '../lib/day';
 import { coachTip } from '../services/coach';
 import { Bar, Card, Chip, Label, PressScale, T, c, font, s } from '../ui';
-import { MacroLine, SerreDome } from '../dome';
+import { SerreHome, SpecimenTag, VialRack } from '../serreHome';
 import { FluxRail, LiquidGauge, Reservoir } from '../flux';
 import { useStore, uid } from '../store';
 import { streak, waterOn } from '../lib/progress';
@@ -48,17 +48,16 @@ export default function Dashboard({ navigation }: any) {
         </View>
       </View>
 
-      {/* La serre : Olos trace le dôme, pose le verre et allume l'arc des calories consommées */}
-      <SerreDome left={left} eaten={eaten.kcal} target={target.kcal} burned={burned} />
+      {/* La serre : l'éclat dans sa cloche, la sève d'Olos monte au niveau des calories consommées */}
+      <SerreHome left={left} eaten={eaten.kcal} target={target.kcal} burned={burned} />
 
-      {/* Macronutriments : bloc en verre, colonnes séparées par des filets */}
-      <Card hint={`Protéines : ${Math.round(eaten.protein)} sur ${target.protein} g. C'est la priorité pour la prise de masse.`}>
-      <MacroLine items={[
-        { label: 'Protéines', value: eaten.protein, target: target.protein, color: c.p },
-        { label: 'Glucides', value: eaten.carbs, target: target.carbs, color: c.g },
-        { label: 'Lipides', value: eaten.fat, target: target.fat, color: c.l },
+      {/* Les fioles : macronutriments et eau (toucher la fiole d'eau = un verre) */}
+      <VialRack items={[
+        { label: 'Protéines', value: eaten.protein, target: target.protein, unit: 'g', color: '#B9A3FF' },
+        { label: 'Glucides', value: eaten.carbs, target: target.carbs, unit: 'g', color: '#E9B872' },
+        { label: 'Lipides', value: eaten.fat, target: target.fat, unit: 'g', color: '#8FD9B6' },
+        { label: 'Eau', value: ml / 1000, target: settings.waterGoalMl / 1000, unit: 'L', color: '#BCD9F5', fmt: (v) => v.toFixed(1).replace('.', ','), onPress: () => { play('water'); setWater((p) => [...p, { id: uid(), date: today(), ml: 250 }]); } },
       ]} />
-      </Card>
 
       {/* La journée sur le canal d'Olos */}
       <View style={[s.row, { marginTop: 10, marginBottom: 4 }]}>
@@ -72,20 +71,11 @@ export default function Dashboard({ navigation }: any) {
           const col = SLOT_COLORS[i % SLOT_COLORS.length];
           const empty = !items.length;
           return (
-            <PressScale key={slot.id} morph={col} onPress={() => navigation.navigate(empty ? 'Photo' : 'Journal')}>
-              <Card accent={col} pad={14} hint={empty && slot.id === nextSlot?.id ? `${slot.name} : vise environ ${Math.round(Math.min(pLeft, perSlot.protein * 1.2))} g de protéines pour rester dans le rythme.` : undefined}>
-                <View style={s.row}>
-                  <Text style={{ color: empty ? '#B3AEC3' : c.text, fontFamily: font.display, fontSize: 17.5 }}>{slot.name}</Text>
-                  {empty
-                    ? <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={15} color={c.accentSoft} /></View>
-                    : <Text style={{ color: c.text, fontFamily: font.num, fontSize: 24 }}>{n(t.kcal)}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11.5 }}> kcal</Text></Text>}
-                </View>
-                <T mute size={12.5}>{empty
-                  ? (slot.id === nextSlot?.id ? `À venir · vise ~${Math.round(perSlot.kcal)} kcal, ${Math.round(Math.min(pLeft, perSlot.protein * 1.2))} g de P` : 'À venir')
-                  : `${items.slice(0, 2).map((m) => m.name).join(', ')}${items.length > 2 ? ` +${items.length - 2}` : ''} · P ${Math.round(t.protein)} g`}</T>
-                <View style={{ marginTop: 9 }}><LiquidGauge value={t.kcal} target={perSlot.kcal} color={col} height={6} /></View>
-              </Card>
-            </PressScale>);
+            <SpecimenTag key={slot.id} index={i + 1} title={slot.name} empty={empty} kcal={t.kcal} accent={col} morph={col}
+              onPress={() => navigation.navigate(empty ? 'Photo' : 'Journal')}
+              sub={empty
+                ? (slot.id === nextSlot?.id ? `À venir · vise ~${Math.round(perSlot.kcal)} kcal, ${Math.round(Math.min(pLeft, perSlot.protein * 1.2))} g de protéines` : 'À venir')
+                : `${items.slice(0, 2).map((m) => m.name).join(', ')}${items.length > 2 ? ` +${items.length - 2}` : ''}`} />);
         })}
       </FluxRail>
 

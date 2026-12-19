@@ -1,0 +1,130 @@
+import React, { memo } from 'react';
+import { Text, View, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedProps, useAnimatedStyle } from 'react-native-reanimated';
+import Svg, { ClipPath, Defs, LinearGradient as SvgLinear, Path, Rect, Stop, SvgXml } from 'react-native-svg';
+import { c, font, useCountUp, useReveal, PressScale } from './ui';
+import { SeamNumber } from './serre';
+import { SERRE_HOME_SVG } from './scenes/serreHome';
+
+const ARect = Animated.createAnimatedComponent(Rect);
+const APath = Animated.createAnimatedComponent(Path);
+const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
+const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
+
+// Repère du dessin : 390 de large, on affiche la bande y = 80 → 464 (cloche + socle).
+const VB_Y = 80, VB_H = 384, VB_FULL = 764, FLOOR = 406, TOP = 256;
+const DOME = 'M60 406 L60 264 C60 162 122 98 195 98 C268 98 330 162 330 264 L330 406Z';
+
+/** Le dessin fixe (lourd) n'est analysé qu'une fois par taille. */
+const Scene = memo(({ w, h }: { w: number; h: number }) => <SvgXml xml={SERRE_HOME_SVG} width={w} height={h} />);
+
+/**
+ * Accueil « Serre vivante » : l'éclat solaire flotte dans la cloche de verre. Olos y envoie sa sève, qui monte
+ * jusqu'au niveau des calories consommées ; le chiffre des calories restantes s'allume dans la lumière.
+ */
+export function SerreHome({ left, eaten, target, burned }: { left: number; eaten: number; target: number; burned: number }) {
+  const { width: W } = useWindowDimensions();
+  const k = W / 390, H = VB_H * k;
+  const r = useReveal({ color: c.accent, dur: 1900, point: (x, y, ww, hh) => ({ x: x + 60 * k, y: y + hh - 40 * k }) });
+  const pct = Math.min(1, target ? eaten / target : 0);
+  const level = Math.max(10, (FLOOR - TOP) * pct);
+  const shown = useCountUp(left, r.v, 0.5, 1);
+
+  const sap = useAnimatedProps(() => { const h = level * cl(r.v.value / 0.85); return { y: FLOOR - h, height: h + 2 }; });
+  const surface = useAnimatedProps(() => {
+    const y = FLOOR - level * cl(r.v.value / 0.85);
+    return { d: `M60 ${y} C110 ${y - 5} 150 ${y + 5} 195 ${y} S290 ${y - 6} 330 ${y}`, opacity: r.v.value > 0.02 ? 1 : 0 };
+  });
+  const text = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.45) / 0.4), transform: [{ translateY: 8 * (1 - cl((r.v.value - 0.45) / 0.4)) }] }));
+  const flash = useAnimatedStyle(() => ({ opacity: 0.9 * Math.sin(Math.PI * cl((r.v.value - 0.05) / 0.5)) }));
+  const Y = (y: number) => (y - VB_Y) * k;
+
+  return (
+    <View ref={r.ref} collapsable={false} style={{ width: W, height: H, marginHorizontal: -16, marginBottom: 4 }}>
+      {/* le décor complet (serre + paillasse) passe derrière les fioles et les repas */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: VB_FULL * k }}><Scene w={W} h={VB_FULL * k} /></View>
+      {/* la sève d'Olos (= calories consommées) */}
+      <Svg width={W} height={H} viewBox={`0 ${VB_Y} 390 ${VB_H}`} style={{ position: 'absolute' }} pointerEvents="none">
+        <Defs>
+          <ClipPath id="dome"><Path d={DOME} /></ClipPath>
+          <SvgLinear id="sapg" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#CDBEFF" stopOpacity={0.85} /><Stop offset="0.15" stopColor="#8A6BF0" stopOpacity={0.62} /><Stop offset="1" stopColor="#2A1868" stopOpacity={0.75} />
+          </SvgLinear>
+        </Defs>
+        <ARect clipPath="url(#dome)" x={60} width={270} fill="url(#sapg)" animatedProps={sap} />
+        <APath clipPath="url(#dome)" stroke="#EFE8FF" strokeWidth={1.2} fill="none" animatedProps={surface} />
+      </Svg>
+      {/* éclair de l'éclat quand la sève arrive */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: W / 2 - 60 * k, top: Y(234) - 60 * k, width: 120 * k, height: 120 * k, borderRadius: 60 * k, backgroundColor: 'rgba(226,216,255,0.22)', shadowColor: '#C9B8FF', shadowOpacity: 1, shadowRadius: 30 }, flash]} />
+      {/* le chiffre, dans la lumière de la cloche */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: Y(292), alignItems: 'center' }, text]}>
+        <Text style={{ color: '#E9E2FF', fontFamily: font.regular, fontSize: 12.5, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 8 }}>Calories restantes</Text>
+        <SeamNumber value={n(shown)} size={Math.round(66 * Math.min(1.1, k))} v={r.v} />
+      </Animated.View>
+      {/* plaque gravée du socle */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 88 * k, width: 214 * k, top: Y(418), height: 26 * k, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#E3DAFF', fontFamily: font.regular, fontSize: 11 }}>{n(eaten)} consommées · objectif {n(target)}</Text>
+      </View>
+      {burned > 0 && <Text style={{ position: 'absolute', alignSelf: 'center', top: Y(452), color: c.amber, fontFamily: font.medium, fontSize: 12 }}>+{n(burned)} kcal grâce au sport</Text>}
+    </View>);
+}
+
+type VialItem = { label: string; value: number; target: number; unit: string; color: string; fmt?: (v: number) => string; onPress?: () => void };
+
+/** Les fioles sur leur support : Olos les remplit à l'arrivée de sa sève. */
+export function VialRack({ items }: { items: VialItem[] }) {
+  const r = useReveal({ dur: 1200 });
+  return (
+    <View ref={r.ref} collapsable={false} style={{ marginBottom: 22 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 4 }}>
+        {items.map((it, i) => <Vial key={it.label} it={it} v={r.v} delay={0.12 * i} />)}
+      </View>
+      {/* support en acier */}
+      <View style={{ height: 5, borderRadius: 3, marginTop: -2, marginHorizontal: 2, backgroundColor: '#5E5A70', borderTopWidth: 1, borderTopColor: '#CFCADF' }} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginTop: 10 }}>
+        {items.map((it) => (
+          <View key={it.label} style={{ width: 80, alignItems: 'center' }}>
+            <Text style={{ color: '#A9B4AE', fontFamily: font.regular, fontSize: 11.5 }}>{it.label}</Text>
+            <Text style={{ color: c.text, fontFamily: font.num, fontSize: 21, marginTop: 1 }}>{it.fmt ? it.fmt(it.value) : Math.round(it.value)}</Text>
+            <Text style={{ color: '#7F8A85', fontFamily: font.regular, fontSize: 10.5 }}>/ {it.fmt ? it.fmt(it.target) : it.target} {it.unit}</Text>
+          </View>))}
+      </View>
+    </View>);
+}
+function Vial({ it, v, delay }: { it: VialItem; v: any; delay: number }) {
+  const pct = Math.min(1, it.target ? it.value / it.target : 0);
+  const fill = useAnimatedStyle(() => ({ height: `${100 * Math.max(0.04, pct) * cl((v.value - 0.2 - delay) / 0.6)}%` }));
+  const body = (
+    <View style={{ width: 80, alignItems: 'center' }}>
+      <View style={{ width: 26, height: 8, borderRadius: 2, backgroundColor: '#8C86A6', borderTopWidth: 1, borderTopColor: '#E6E1F5' }} />
+      <View style={{ width: 20, height: 64, marginTop: -1, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(232,242,255,0.38)', backgroundColor: 'rgba(255,255,255,0.05)', overflow: 'hidden', justifyContent: 'flex-end' }}>
+        <Animated.View style={[{ width: '100%', backgroundColor: it.color, opacity: 0.9, borderTopWidth: 1.5, borderTopColor: '#FFFFFF' }, fill]} />
+        <View style={{ position: 'absolute', left: 3, top: 6, bottom: 10, width: 2, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.35)' }} />
+      </View>
+    </View>);
+  return it.onPress ? <PressScale scale={0.93} onPress={it.onPress}>{body}</PressScale> : body;
+}
+
+/** Étiquette de spécimen (un repas) : numéro, nom, détail, calories. */
+export function SpecimenTag({ index, title, sub, kcal, empty, accent = '#9B7BFF', onPress, morph }: { index: number; title: string; sub: string; kcal?: number; empty?: boolean; accent?: string; onPress: () => void; morph?: string }) {
+  const r = useReveal({ color: accent, dur: 900, point: (x, y, w, h) => ({ x: x + 2, y: y + h / 2 }) });
+  const bar = useAnimatedStyle(() => ({ transform: [{ scaleY: cl(r.v.value / 0.5) }] }));
+  const body = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.3) / 0.5), transform: [{ translateX: 6 * (1 - cl((r.v.value - 0.3) / 0.5)) }] }));
+  return (
+    <PressScale morph={morph} onPress={onPress} style={{ marginBottom: 10 }}>
+      <View ref={r.ref} collapsable={false} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 14, borderTopLeftRadius: 6, borderBottomLeftRadius: 6, borderTopRightRadius: 18, borderBottomRightRadius: 18, backgroundColor: 'rgba(18,16,26,0.9)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.16)', opacity: empty ? 0.75 : 1 }}>
+        <Animated.View style={[{ position: 'absolute', left: -1, top: -1, bottom: -1, width: 3, borderTopLeftRadius: 6, borderBottomLeftRadius: 6, backgroundColor: accent }, bar]} />
+        <View style={{ position: 'absolute', left: -4, top: '50%', marginTop: -4, width: 8, height: 8, borderRadius: 4, backgroundColor: '#EDE5FF', shadowColor: accent, shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } }} />
+        <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }, body]}>
+          <Text style={{ color: '#B9A3FF', fontFamily: font.num, fontSize: 13, width: 20 }}>{String(index).padStart(2, '0')}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.text, fontFamily: font.display, fontSize: 16.5 }}>{title}</Text>
+            <Text numberOfLines={1} style={{ color: '#8C9590', fontFamily: font.regular, fontSize: 12, marginTop: 1 }}>{sub}</Text>
+          </View>
+          {empty
+            ? <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: c.accentSoft, fontSize: 16, lineHeight: 18 }}>+</Text></View>
+            : <Text style={{ color: c.text, fontFamily: font.num, fontSize: 22 }}>{n(kcal ?? 0)}<Text style={{ color: '#8C9590', fontFamily: font.regular, fontSize: 10.5 }}> kcal</Text></Text>}
+        </Animated.View>
+      </View>
+    </PressScale>);
+}
