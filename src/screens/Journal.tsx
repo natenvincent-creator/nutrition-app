@@ -1,5 +1,5 @@
 import { FoodBadge } from '../foodIcons';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -40,6 +40,13 @@ export default function Journal({ navigation }: any) {
   const copyYesterday = (slotId: string) => meals.filter((m) => m.date === shift(day, -1) && m.meal === slotId).forEach((m) => { const { id, ...rest } = m; addMeal({ ...rest, date: day }); });
   const regram = (m: MealEntry, g: number) => { const k = g / (m.grams || 1); updateMeal(m.id, { grams: g, kcal: Math.round(m.kcal * k), protein: +(m.protein * k).toFixed(1), carbs: +(m.carbs * k).toFixed(1), fat: +(m.fat * k).toFixed(1) }); };
   const tot = sum(list);
+  // aliments récents (distincts), à glisser d'un geste dans un bocal
+  const recent = useMemo(() => {
+    const seen = new Set<string>(); const out: MealEntry[] = [];
+    for (const m of [...meals].reverse().sort((a, b) => b.date.localeCompare(a.date))) { const k = m.name.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(m); } if (out.length >= 4) break; }
+    return out;
+  }, [meals]);
+  const dropRecent = (slotId: string, key: string) => { const m = recent.find((x) => x.id === key); if (!m) return; const { id, ...rest } = m; addMeal({ ...rest, date: day, meal: slotId as any }); };
   const move = (i: number, d: number) => { const n = [...slots]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; setSlots(n); hTap(); };
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }}>
@@ -48,7 +55,7 @@ export default function Journal({ navigation }: any) {
         <Text style={{ color: c.text, fontFamily: font.display, fontSize: 21 }}>{day === today() ? "Aujourd'hui" : (() => { const t = new Date(day + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); })()}</Text>
         <PressScale onPress={() => day < today() && setDay(shift(day, 1))} style={[st.navBtn, day >= today() && { opacity: 0.3 }] as any}><Icon name="chevron" size={16} color={c.text} /></PressScale>
       </View>
-      <SerreJournal key={day} total={tot.kcal} target={target.kcal} onJar={(id) => navigation.navigate('Ajouter', { meal: id })} jars={slots.map((x, i) => ({ id: x.id, name: x.name, color: JAR_COLORS[i % JAR_COLORS.length], kcal: sum(list.filter((m) => m.meal === x.id)).kcal }))} />
+      <SerreJournal key={day} recent={recent.map((m) => ({ key: m.id, name: m.name, kcal: m.kcal }))} onDrop={dropRecent} total={tot.kcal} target={target.kcal} onJar={(id) => navigation.navigate('Ajouter', { meal: id })} jars={slots.map((x, i) => ({ id: x.id, name: x.name, color: JAR_COLORS[i % JAR_COLORS.length], kcal: sum(list.filter((m) => m.meal === x.id)).kcal }))} />
       <FluxRail>
       {slots.map((slot, i) => {
         const items = list.filter((m) => m.meal === slot.id);

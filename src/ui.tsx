@@ -152,7 +152,10 @@ export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line
         <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
         {/* Verre teinté : la couleur du bloc colore légèrement la matière, reflet clair en haut, plus sombre en bas. */}
         <LinearGradient colors={accent || glow ? [`${tint}${glow ? '33' : '1F'}`, 'rgba(255,255,255,0.025)', `${tint}0D`] : ['rgba(255,255,255,0.085)', 'rgba(255,255,255,0.025)', 'rgba(255,255,255,0.015)']} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={StyleSheet.absoluteFill} />
-        <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.topLine} />
+        {/* Vitre de la serre : reflet vert de la jungle en bas, cornière d'acier et rivets en haut */}
+        <LinearGradient colors={['rgba(15,90,68,0)', 'rgba(15,90,68,0.12)']} start={{ x: 0, y: 0.45 }} end={{ x: 0.3, y: 1 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['rgba(207,202,223,0)', 'rgba(207,202,223,0.5)', 'rgba(207,202,223,0.12)', 'rgba(207,202,223,0)']} locations={[0, 0.18, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.topLine} />
+        <View style={[s.rivet, { left: 11 }]} /><View style={[s.rivet, { right: 11 }]} />
         {/* Journal : le liquide d'Olos monte dans le verre puis s'efface en laissant le bloc allumé */}
         {M === 0 && <Liquid style={r.liquid} color={fluid} radius={24} />}
       </Animated.View>
@@ -223,8 +226,9 @@ export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: 'transparent', paddingHorizontal: 16, paddingTop: 8 },
   card: { borderRadius: 24, overflow: 'hidden', marginBottom: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
   cardShell: { borderRadius: 24, marginBottom: 12 },
+  rivet: { position: 'absolute', top: 9, width: 3.5, height: 3.5, borderRadius: 2, backgroundColor: 'rgba(207,202,223,0.45)', borderTopWidth: 0.5, borderTopColor: '#F2EEFA' },
   cardFrame: { borderRadius: 24, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.02)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },
-  topLine: { position: 'absolute', top: 0, left: 18, right: 18, height: 1 },
+  topLine: { position: 'absolute', top: 0, left: 18, right: 18, height: 1.5 },
   glow: { shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, borderColor: 'rgba(201,184,255,0.3)' },
   h: { color: c.text, fontSize: 20, fontFamily: font.display, marginBottom: 8 },
   label: { color: c.mute, fontSize: 12.5, fontFamily: font.medium, marginBottom: 6 },

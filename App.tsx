@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Pressable, Platform, Text } from 'react-native';
+import { View, Pressable, Platform, Text, Easing, Dimensions } from 'react-native';
+const SCREEN_W = Dimensions.get('window').width;
 import { StatusBar } from 'expo-status-bar';
 import { useAutoUpdate, UpdateBanner } from './src/updates';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -82,8 +83,11 @@ function HeaderRight({ nav }: { nav: any }) {
   const signedIn = useSignedIn();
   const name = useAccountName();
   if (HAS_BACKEND && signedIn === false) return (
-    <Pressable onPress={() => nav.navigate('Connexion')} style={{ marginRight: 14, paddingVertical: 7, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: 'rgba(255,255,255,0.05)' }}>
-      <Text style={{ color: c.text, fontFamily: font.medium, fontSize: 13 }}>Se connecter</Text>
+    <Pressable accessibilityLabel="Se connecter" onPress={() => nav.navigate('Connexion')} style={{ marginRight: 14 }}>
+      <View style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(207,202,223,0.28)', backgroundColor: 'rgba(255,255,255,0.04)', alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="user" size={17} color={c.text} />
+        <View style={{ position: 'absolute', right: -1, top: -1, width: 9, height: 9, borderRadius: 5, backgroundColor: c.accentSoft, borderWidth: 1.5, borderColor: '#07060A' }} />
+      </View>
     </Pressable>);
   return (
     <Pressable onPress={() => nav.navigate('Profil')} style={{ marginRight: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -128,6 +132,12 @@ function Tabs() {
             <SwipeTabs navigation={navigation} route={route}><View style={{ flex: 1, paddingTop: headerH }}><KeyboardLift>{children}</KeyboardLift></View></SwipeTabs>
           </View>)} screenOptions={{
           sceneStyle: { backgroundColor: 'transparent' }, freezeOnBlur: true, headerTransparent: true,
+          // On traverse la serre : la page glisse dans le sens de l'onglet, comme une caméra qui passe d'une pièce à l'autre.
+          animation: 'shift', transitionSpec: { animation: 'timing', config: { duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1) } },
+          sceneStyleInterpolator: ({ current }: any) => ({ sceneStyle: {
+            opacity: current.progress.interpolate({ inputRange: [-1, -0.5, 0, 0.5, 1], outputRange: [0, 0.4, 1, 0.4, 0] }),
+            transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-SCREEN_W * 0.35, 0, SCREEN_W * 0.35] }) }],
+          } }),
           headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 20 },
           headerRight: () => <HeaderRight nav={nav} />,
         }}>

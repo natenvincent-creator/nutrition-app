@@ -5,6 +5,7 @@ import Svg, { ClipPath, Defs, LinearGradient as SvgLinear, Path, Rect, Stop, Svg
 import { c, font, useCountUp, useReveal, PressScale } from './ui';
 import { SeamNumber } from './serre';
 import { SERRE_HOME_SVG } from './scenes/serreHome';
+import { DaylightWash } from './serrePages';
 
 const ARect = Animated.createAnimatedComponent(Rect);
 const APath = Animated.createAnimatedComponent(Path);
@@ -43,6 +44,7 @@ export function SerreHome({ left, eaten, target, burned }: { left: number; eaten
     <View ref={r.ref} collapsable={false} style={{ width: W, height: H, marginHorizontal: -16, marginBottom: 4 }}>
       {/* le décor complet (serre + paillasse) passe derrière les fioles et les repas */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: VB_FULL * k }}><Scene w={W} h={VB_FULL * k} /></View>
+      <DaylightWash height={H * 0.85} />
       {/* la sève d'Olos (= calories consommées) */}
       <Svg width={W} height={H} viewBox={`0 ${VB_Y} 390 ${VB_H}`} style={{ position: 'absolute' }} pointerEvents="none">
         <Defs>
