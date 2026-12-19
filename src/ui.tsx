@@ -40,7 +40,7 @@ export function useReveal(opts?: { color?: string; hint?: string; fkey?: string;
   const v = useSharedValue(0);
   const o = useRef(opts); o.current = opts;
   useEffect(() => {
-    if (quick) { v.value = 1; return; } // pages de saisie : rien à attendre, tout est visible tout de suite
+    if (quick) { v.value = 0; v.value = withDelay(40, withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) })); return; } // pages de saisie : apparition très rapide, sans attendre le fluide d'Olos
     if (!energy) { const t = setTimeout(() => { v.value = withTiming(1, { duration: 400 }); }, 4500); return () => clearTimeout(t); }
     if (nav && !nav.isFocused()) { if (v.value === 0) v.value = 1; return; }
     v.value = 0;
