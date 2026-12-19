@@ -1,3 +1,4 @@
+import { startLiveNotif } from './src/sport/liveNotif';
 import Marche from './src/screens/sport/Marche';
 import React, { useState } from 'react';
 import { View, Pressable, Platform, Text, Easing, Dimensions } from 'react-native';
@@ -161,6 +162,7 @@ function Shell() {
   React.useEffect(() => { startAutoBackup(() => live.current); }, []);
   publishWidgetSnapshot(useDay());
   useHealthSync();
+  React.useEffect(() => { startLiveNotif(); }, []);
   talk.open = () => { if (nav.getCurrentRoute()?.name !== 'Olos') nav.navigate('Olos'); };
   return (
     <NavigationContainer navigationInChildEnabled theme={theme} ref={nav} linking={LINKING} onStateChange={() => { setRoute(nav.getCurrentRoute()?.name ?? 'Accueil'); onNavDepth(nav.getRootState()?.routes?.length ?? 1); }}>
