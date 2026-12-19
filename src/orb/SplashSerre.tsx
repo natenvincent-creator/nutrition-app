@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Animated, { Easing, interpolate, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Defs, G, LinearGradient as SvgLinear, Path, RadialGradient, Stop, SvgXml } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient as SvgLinear, Path, RadialGradient, Stop, SvgXml } from 'react-native-svg';
 import { hSuccess } from '../haptics';
 import { play } from './sounds';
 import { font } from '../ui';
@@ -32,7 +32,6 @@ const KEEP = [1, 2, 4, 5];
 
 const APath = Animated.createAnimatedComponent(Path);
 const ACircle = Animated.createAnimatedComponent(Circle);
-const AG = Animated.createAnimatedComponent(G);
 const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
 const seg = (t: number, a: number, b: number) => { 'worklet'; return cl((t - a) / (b - a)); };
 const E = (x: number) => { 'worklet'; return 1 - Math.pow(1 - x, 3); };
@@ -62,7 +61,8 @@ function Intro({ short, onDone }: { short: boolean; onDone: () => void }) {
   const p = useDerivedValue(() => t.value / END);
 
   // 1. chute de l'éclat + flash au choc
-  const fall = useAnimatedProps(() => { const f = E(seg(t.value, 0.4, 1.4)); return { transform: `translate(195 ${80 + 154 * f}) rotate(${200 * f})`, opacity: t.value < 3.7 ? 1 : 0 } as any; });
+  // natif : pas de transform en chaîne sur un groupe SVG (Reanimated la rejette et l'app plante) ; on anime une vue
+  const fall = useAnimatedStyle(() => { const f = E(seg(t.value, 0.4, 1.4)); return { opacity: t.value < 3.7 ? 1 : 0, transform: [{ translateY: 154 * f * k }, { rotate: `${200 * f}deg` }] }; });
   const trail = useAnimatedProps(() => { const f = E(seg(t.value, 0.4, 1.4)), y = 80 + 154 * f; return { d: `M195 ${Math.max(80, y - 140 * (1 - seg(t.value, 1.2, 1.6)))} L195 ${y}`, strokeOpacity: 1 - seg(t.value, 1.4, 1.7) }; });
   const flash = useAnimatedProps(() => { const fl = seg(t.value, 1.4, 2.2); return { r: 10 + 300 * E(fl), opacity: fl > 0 && fl < 1 ? 1 - fl : 0 }; });
   // le monde : entrevu au flash, puis posé
@@ -108,15 +108,18 @@ function Intro({ short, onDone }: { short: boolean; onDone: () => void }) {
         <APath d={DOME} fill="none" stroke="#FFF1DA" strokeWidth={2} strokeLinecap="round" strokeDasharray={`${DL} ${DL}`} animatedProps={frame} />
         {ARMS.map((d, i) => <APath key={i} d={d} fill="none" stroke="#E9E2FF" strokeWidth={1} strokeDasharray="400 400" animatedProps={arms[i]} />)}
         <APath d={DOME} fill="none" stroke="#FFFFFF" strokeWidth={3.4} strokeLinecap="round" strokeDasharray={`26 ${DL + 26}`} animatedProps={head} />
-        {!short && <APath stroke="url(#itrail)" strokeWidth={3} strokeLinecap="round" animatedProps={trail} />}
-        {!short && (
-          <AG animatedProps={fall}>
+        {!short && <APath d="M195 80 L195 80" stroke="url(#itrail)" strokeWidth={3} strokeLinecap="round" animatedProps={trail} />}
+        {/* l'éclat qui tombe est dessiné hors de ce SVG (vue animée, plus bas) */}
+        <ACircle cx={195} cy={234} fill="url(#iflash)" animatedProps={flash} />
+      </Svg>
+      {!short && (
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: W / 2 - 40 * k, top: Y(80) - 40 * k, width: 80 * k, height: 80 * k }, fall]}>
+          <Svg width={80 * k} height={80 * k} viewBox="-40 -40 80 80">
             <Circle r={40} fill="#C9B8FF" opacity={0.25} />
             <Path d="M0 -34 L13 -8 L9 22 L0 34 L-10 20 L-13 -6Z" fill="#7C5CE6" /><Path d="M0 -34 L13 -8 L0 0Z" fill="#E9E2FF" /><Path d="M0 -34 L-13 -6 L0 0Z" fill="#B9A3FF" />
             <Path d="M13 -8 L9 22 L0 0Z" fill="#6A4BD6" /><Path d="M0 0 L9 22 L0 34 L-10 20Z" fill="#5B3BCF" />
-          </AG>)}
-        <ACircle cx={195} cy={234} fill="url(#iflash)" animatedProps={flash} />
-      </Svg>
+          </Svg>
+        </Animated.View>)}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: Y(560) }, name]}>
         <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
           <View style={{ flexDirection: 'row' }} onLayout={(e) => setRow({ x: (W - e.nativeEvent.layout.width) / 2, w: e.nativeEvent.layout.width })}>
@@ -135,8 +138,15 @@ function Intro({ short, onDone }: { short: boolean; onDone: () => void }) {
 function Letter({ l, i, t }: { l: string; i: number; t: any }) {
   const keep = KEEP.includes(i);
   const st = useAnimatedStyle(() => {
-    const lt = seg(t.value, 4.6 + i * 0.27, 4.9 + i * 0.27), off = keep ? 0 : seg(t.value, 7.0, 7.8), lit = keep ? seg(t.value, 7.0, 7.8) : 0;
-    return { opacity: lt * (1 - off * 0.88), textShadowRadius: 18 * lit };
+    const lt = seg(t.value, 4.6 + i * 0.27, 4.9 + i * 0.27), off = keep ? 0 : seg(t.value, 7.0, 7.8);
+    return { opacity: lt * (1 - off * 0.88) };
   });
-  return <Animated.Text style={[{ fontFamily: font.display, fontSize: 46, letterSpacing: 8, color: '#EDE6FF', textShadowColor: 'rgba(201,184,255,0.9)', textShadowOffset: { width: 0, height: 0 } }, st]}>{l}</Animated.Text>;
+  // la lueur des lettres d'OLOS : une copie à ombre fixe dont seule l'opacité s'anime (pas de textShadow animé en natif)
+  const glow = useAnimatedStyle(() => ({ opacity: keep ? seg(t.value, 7.0, 7.8) : 0 }));
+  const base = { fontFamily: font.display, fontSize: 46, letterSpacing: 8, color: '#EDE6FF' } as const;
+  return (
+    <View>
+      <Animated.Text style={[base, st]}>{l}</Animated.Text>
+      {keep && <Animated.Text style={[base, { position: 'absolute', left: 0, top: 0, textShadowColor: 'rgba(201,184,255,0.9)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 18 }, glow]}>{l}</Animated.Text>}
+    </View>);
 }
