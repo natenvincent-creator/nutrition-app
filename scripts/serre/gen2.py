@@ -88,6 +88,8 @@ def vine(x,y,L,rnd,light,dark):
         out.append(f'<path d="M{px:.1f} {py:.1f} C{px+s*l*0.2:.1f} {py-l*0.5:.1f} {ex:.1f} {ey-l*0.6:.1f} {ex:.1f} {ey:.1f} C{ex-s*l*0.3:.1f} {ey+l*0.3:.1f} {px:.1f} {py+l*0.3:.1f} {px:.1f} {py:.1f}Z" fill="url(#{gidn})"/>')
     return ''.join(defs),''.join(out)
 
+DOMECLIP='<clipPath id="domeS"><path d="M60 406 L60 264 C60 162 122 98 195 98 C268 98 330 162 330 264 L330 406Z"/></clipPath>'
+SWAY=[]  # plantes exportées à part pour bouger dans l'app : (defs, svg, pivot x, pivot y)
 def scene2(app=False):
     rnd=random.Random(5); D=[]; O=[]
     D.append('''
@@ -130,9 +132,13 @@ def scene2(app=False):
     inner=[]
     inner.append('<rect x="60" y="96" width="270" height="320" fill="#060A09" opacity=".5"/>')
     for (x,y,L,a,c) in ((78,406,150,-78,0.3),(96,406,118,-62,0.45),(312,406,130,-104,-0.4),(286,406,104,-122,-0.3),(150,406,84,-86,0.2)):
-        d,o=frond(x,y,L,a,'#4FA582','#0B1B15',rnd,c); D.append(d); inner.append(o)
+        d,o=frond(x,y,L,a,'#4FA582','#0B1B15',rnd,c)
+        if app: SWAY.append((d+DOMECLIP,'<g clip-path="url(#domeS)">'+o+'</g>',x,y))
+        else: D.append(d); inner.append(o)
     for (cx,cy,s,a) in ((104,406,92,-118),(292,406,86,-58)):
-        d,o=monstera(cx,cy,s,a,'#3E9A74','#0A1B14','#7FD3AE',rnd); D.append(d); inner.append(o)
+        d,o=monstera(cx,cy,s,a,'#3E9A74','#0A1B14','#7FD3AE',rnd)
+        if app: SWAY.append((d+DOMECLIP,'<g clip-path="url(#domeS)">'+o+'</g>',cx,cy))
+        else: D.append(d); inner.append(o)
     # sève (= calories consommées) au pied de la cloche
     if not app: inner.append('<rect x="60" y="370" width="270" height="40" fill="url(#sap)"/>')
     if not app:
@@ -167,7 +173,9 @@ def scene2(app=False):
     for (x,y,r) in ((52,382,1.4),(338,352,1.2),(24,300,1.0),(362,420,1.3),(118,500,1.0)):
         O.append(f'<circle cx="{x}" cy="{y}" r="{r*4}" fill="#B6F5D8" opacity=".12" filter="url(#b2)"/><circle cx="{x}" cy="{y}" r="{r}" fill="#D8FFEE" opacity=".85"/>')
     # liane qui tombe en haut à gauche, devant la cloche
-    d,o=vine(30,-10,260,rnd,'#2E6A54','#08120E'); D.append(d); O.append(o)
+    d,o=vine(30,-10,260,rnd,'#2E6A54','#08120E')
+    if app: SWAY.append((d,o,30,-10))
+    else: D.append(d); O.append(o)
     # premier plan : grande monstera en bas à gauche + fougère en bas à droite, dans l'ombre (contre-jour)
     d,o=monstera(-30,700,210,-38,'#183B2E','#030605','#2A5444',rnd,torn=1); D.append(d); O.append(o)
     d,o=frond(420,760,190,-150,'#163128','#030605',rnd,0.4); D.append(d); O.append(o)

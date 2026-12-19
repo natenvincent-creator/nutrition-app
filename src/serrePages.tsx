@@ -1,15 +1,15 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
-import Animated, { runOnJS, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, SharedValue, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { hSuccess, hTap } from './haptics';
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient as SvgLinear, Path, Rect, Stop, SvgXml } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop, SvgXml } from 'react-native-svg';
 import { c, font, useCountUp, useReveal } from './ui';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDaylight } from './serre';
-import { SERRE_JOURNAL_SVG } from './scenes/serreJournal';
-import { SERRE_SPORT_SVG } from './scenes/serreSport';
-import { SERRE_PROGRES_SVG } from './scenes/serreProgres';
+import { SERRE_JOURNAL_SVG, SERRE_JOURNAL_SWAY } from './scenes/serreJournal';
+import { SERRE_SPORT_SVG, SERRE_SPORT_SWAY } from './scenes/serreSport';
+import { SERRE_PROGRES_SVG, SERRE_PROGRES_SWAY } from './scenes/serreProgres';
 
 const ARect = Animated.createAnimatedComponent(Rect);
 const APath = Animated.createAnimatedComponent(Path);
@@ -29,14 +29,43 @@ export function DaylightWash({ height }: { height: number }) {
   return <LinearGradient pointerEvents="none" colors={[`${d.light}38`, `${d.light}12`, `${d.light}00`]} locations={[0, 0.4, 1]} start={{ x: d.lightX, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, height }} />;
 }
 
+type SwayItem = { x: number; y: number; xml: string };
+
+/** Une plante qui frémit une fois quand la lumière d'Olos arrive, puis s'immobilise (pas d'effet en boucle). */
+function Plant({ it, i, k, W, H, y0, t }: { it: SwayItem; i: number; k: number; W: number; H: number; y0: number; t: SharedValue<number> }) {
+  const amp = (i % 2 ? -1 : 1) * (2.2 + (i % 3) * 0.9), ph = 0.6 * i;
+  const dx = it.x * k - W / 2, dy = (it.y - y0) * k - H / 2;
+  const st = useAnimatedStyle(() => {
+    const s = t.value * 3.2;
+    const a = t.value <= 0 || t.value >= 1 ? 0 : amp * Math.exp(-s * 1.4) * Math.sin(s * 7 + ph) * Math.min(1, s * 4);
+    return { transform: [{ translateX: dx }, { translateY: dy }, { rotate: `${a}deg` }, { translateX: -dx }, { translateY: -dy }] };
+  });
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: W, height: H }, st]}><Scene xml={it.xml} w={W} h={H} /></Animated.View>;
+}
+export function Sway({ items, k, W, H, y0, v, at = 0.3 }: { items: SwayItem[]; k: number; W: number; H: number; y0: number; v: SharedValue<number>; at?: number }) {
+  const t = useSharedValue(0);
+  useAnimatedReaction(() => v.value >= at, (on, was) => { if (on && !was) { t.value = 0; t.value = withTiming(1, { duration: 2600, easing: Easing.linear }); } });
+  return <>{items.map((it, i) => <Plant key={i} it={it} i={i} k={k} W={W} H={H} y0={y0} t={t} />)}</>;
+}
+
+/** La serre s'éclaire avec la journée : plus tu as mangé, plus la lumière de l'éclat porte loin. */
+export function DayGlow({ cx, cy, pct, v }: { cx: number; cy: number; pct: number; v: SharedValue<number> }) {
+  const st = useAnimatedStyle(() => ({ opacity: (0.08 + 0.5 * Math.min(1, pct)) * Math.min(1, Math.max(0, (v.value - 0.2) / 0.6)) }));
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: cx - 260, top: cy - 260, width: 520, height: 520 }, st]}>
+      <Svg width={520} height={520}><Defs><RadialGradient id="dglow" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#E6DBFF" stopOpacity={0.55} /><Stop offset="0.35" stopColor="#9B7BFF" stopOpacity={0.22} /><Stop offset="1" stopColor="#9B7BFF" stopOpacity={0} /></RadialGradient></Defs><Circle cx={260} cy={260} r={260} fill="url(#dglow)" /></Svg>
+    </Animated.View>);
+}
+
 /** Cadre commun : le décor passe en plein écran derrière la page, la bande [y0, y0+band] sert de héros. */
-function Stage({ xml, y0, band, full, rref, children }: { xml: string; y0: number; band: number; full: number; rref: any; children: (k: number, Y: (y: number) => number, W: number) => React.ReactNode }) {
+function Stage({ xml, y0, band, full, rref, sway, v, children }: { xml: string; y0: number; band: number; full: number; rref: any; sway?: SwayItem[]; v?: SharedValue<number>; children: (k: number, Y: (y: number) => number, W: number) => React.ReactNode }) {
   const { width: W } = useWindowDimensions();
   const k = W / 390;
   const Y = (y: number) => (y - y0) * k;
   return (
     <View ref={rref} collapsable={false} style={{ width: W, height: band * k, marginHorizontal: -16, marginBottom: 6 }}>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: full * k }}><Scene xml={xml} w={W} h={full * k} /></View>
+      {sway && v && <Sway items={sway} k={k} W={W} H={full * k} y0={y0} v={v} />}
       <DaylightWash height={band * k * 0.8} />
       {children(k, Y, W)}
     </View>);
@@ -68,11 +97,12 @@ export function SerreJournal({ total, target, jars, onJar, recent = [], onDrop }
   const text = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.25) / 0.4) }));
   const band = recent.length ? 545 : 400;
   return (
-    <Stage xml={SERRE_JOURNAL_SVG} y0={70} band={band} full={490} rref={r.ref}>
+    <Stage xml={SERRE_JOURNAL_SVG} y0={70} band={band} full={490} rref={r.ref} sway={SERRE_JOURNAL_SWAY} v={r.v}>
       {(k, Y, W) => {
         const hit = (ax: number, ay: number) => { const x = ax - org.current.x, y = ay - org.current.y; return list.findIndex((_, i) => Math.abs(x / k - jx(i)) < jw / 2 + 14 && y > Y(JAR_Y - 30) && y < Y(JAR_Y + JAR_H + 50)); };
         const locate = () => r.ref.current?.measureInWindow?.((x: number, y: number) => { org.current = { x, y }; });
         return (<>
+          <DayGlow cx={195 * k} cy={Y(160)} pct={target ? total / target : 0} v={r.v} />
           <Svg width={W} height={400 * k} viewBox="0 70 390 400" style={{ position: 'absolute' }} pointerEvents="none">
             <Defs><SapGrad id="jsap" />{list.map((j, i) => <ClipPath key={j.id} id={`jc${i}`}><Rect x={jx(i) - jw / 2} y={JAR_Y} width={jw} height={JAR_H} rx={12} /></ClipPath>)}</Defs>
             {list.map((j, i) => <JarShape key={j.id} i={i} x={jx(i)} w={jw} pct={Math.min(1, per ? j.kcal / per : 0)} color={j.color} v={r.v} hot={hover === i} />)}
@@ -191,7 +221,7 @@ export function SerreSport({ done, goal }: { done: number; goal: number }) {
   const text = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.35) / 0.4) }));
   const ignite = useAnimatedStyle(() => ({ opacity: 0.8 * Math.sin(Math.PI * cl((r.v.value - 0.1) / 0.6)) }));
   return (
-    <Stage xml={SERRE_SPORT_SVG} y0={60} band={392} full={500} rref={r.ref}>
+    <Stage xml={SERRE_SPORT_SVG} y0={60} band={392} full={500} rref={r.ref} sway={SERRE_SPORT_SWAY} v={r.v}>
       {(k, Y, W) => (<>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: W / 2 - 110 * k, top: Y(RY) - 110 * k, width: 220 * k, height: 220 * k, borderRadius: 110 * k, backgroundColor: 'rgba(233,184,114,0.10)', shadowColor: '#E9B872', shadowOpacity: 1, shadowRadius: 40 }, ignite]} />
         <Svg width={W} height={392 * k} viewBox="0 60 390 392" style={{ position: 'absolute' }} pointerEvents="none">
@@ -223,7 +253,7 @@ export function SerreProgres({ start, now, target, children }: { start: number; 
   const dot2 = useAnimatedProps(() => ({ cy: CY + CH - lvl * cl((r.v.value - 0.15) / 0.7) - 18, opacity: cl((r.v.value - 0.2) / 0.3) }));
   const text = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.3) / 0.4), transform: [{ translateX: 8 * (1 - cl((r.v.value - 0.3) / 0.4)) }] }));
   return (
-    <Stage xml={SERRE_PROGRES_SVG} y0={90} band={350} full={470} rref={r.ref}>
+    <Stage xml={SERRE_PROGRES_SVG} y0={90} band={350} full={470} rref={r.ref} sway={SERRE_PROGRES_SWAY} v={r.v}>
       {(k, Y, W) => (<>
         <Svg width={W} height={350 * k} viewBox="0 90 390 350" style={{ position: 'absolute' }} pointerEvents="none">
           <Defs><SapGrad id="psap" /><ClipPath id="pcol"><Rect x={CX + 2} y={CY + 2} width={36} height={CH - 4} rx={18} /></ClipPath></Defs>
