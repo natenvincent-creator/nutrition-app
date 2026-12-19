@@ -64,7 +64,7 @@ const st = StyleSheet.create({
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.035)' },
   chipT: { color: c.mute, fontFamily: font.medium, fontSize: 13 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  cell: { padding: 7, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)' },
+  cell: { padding: 7, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)' },
   name: { color: c.text, fontFamily: font.semi, fontSize: 12.5, marginTop: 7, minHeight: 32, lineHeight: 16 },
   group: { fontFamily: font.medium, fontSize: 10.5, marginTop: 2 },
   check: { position: 'absolute', top: 11, right: 11, width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.4)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.3)' },

@@ -72,7 +72,7 @@ const st = StyleSheet.create({
   chipT: { color: c.mute, fontFamily: font.medium, fontSize: 13 },
   busy: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', marginTop: 22 },
   busyT: { color: c.accentSoft, fontFamily: font.medium },
-  card: { marginTop: 18, padding: 16, borderRadius: 22, borderWidth: 1, backgroundColor: 'rgba(12,14,14,0.88)' },
+  card: { marginTop: 18, padding: 16, borderRadius: 22, borderWidth: 1, backgroundColor: 'rgba(255,255,255,0.03)' },
   name: { color: c.text, fontFamily: font.bold, fontSize: 20, marginTop: 6 },
   muscles: { color: c.text, fontFamily: font.medium, fontSize: 14, marginTop: 4 },
   tip: { flex: 1, color: c.text, fontFamily: font.regular, fontSize: 13.5, lineHeight: 19 },
