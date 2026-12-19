@@ -12,6 +12,7 @@ import { Bar, Delta, Head, QuickRow, Row, h } from '../hubKit';
 import { RecoveryMap, recColor, recText } from '../sport/RecoveryMap';
 import { lastPerf, programGroups, programTrend, recentRecords, recovery, setsByGroup, totals, weekDays, weekStart, weekStreak } from '../lib/training';
 import { fnum, frDate } from '../lib/suivi';
+import { MarcheCard } from './sport/Marche';
 import { estMinutes, fmt, startLive, useLive } from '../sport/live';
 
 const daysAgo = (d?: string) => { if (!d) return null; const n = Math.round((Date.now() - new Date(d).getTime()) / 864e5); return n <= 0 ? "aujourd'hui" : n === 1 ? 'hier' : `il y a ${n} j`; };
@@ -123,6 +124,8 @@ export default function Training({ navigation }: any) {
           { label: 'Cardio', icon: 'run', onPress: nav('Cardio') },
         ]} />
       </Card>
+
+      <MarcheCard onOpen={nav('SportMarche')} onSetup={nav('Profil')} />
 
       <Head title="Récupération" badge="Nouveau" />
       <Card pad={14}>
