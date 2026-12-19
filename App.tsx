@@ -16,7 +16,7 @@ import { Icon } from './src/icons';
 import { TabBar } from './src/TabBar';
 import { useDay } from './src/lib/day';
 import { OrbProvider, useOrb } from './src/orb/OrbContext';
-import { MorphLayer } from './src/morph';
+import { MorphLayer, noteTouch, onNavDepth } from './src/morph';
 import { Olos } from './src/orb/Orb';
 import { SplashSerre } from './src/orb/SplashSerre';
 import { AbsorbFX } from './src/orb/AbsorbFX';
@@ -162,7 +162,8 @@ function Shell() {
   useHealthSync();
   talk.open = () => { if (nav.getCurrentRoute()?.name !== 'Olos') nav.navigate('Olos'); };
   return (
-    <NavigationContainer navigationInChildEnabled theme={theme} ref={nav} linking={LINKING} onStateChange={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')}>
+    <NavigationContainer navigationInChildEnabled theme={theme} ref={nav} linking={LINKING} onStateChange={() => { setRoute(nav.getCurrentRoute()?.name ?? 'Accueil'); onNavDepth(nav.getRootState()?.routes?.length ?? 1); }}>
+      <View style={{ flex: 1 }} onStartShouldSetResponderCapture={(e) => { noteTouch(e.nativeEvent.pageX, e.nativeEvent.pageY); return false; }}>
       <Stack.Navigator screenLayout={({ children, route }) => (
         <View style={{ flex: 1, backgroundColor: c.bg }}>
           <Backdrop />
@@ -207,6 +208,7 @@ function Shell() {
         <Stack.Screen name="SportLive" component={LiveScreen} options={{ headerShown: false, animation: 'slide_from_bottom', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />
         <Stack.Screen name="SportBilan" component={Bilan} options={{ title: 'Bilan', headerBackVisible: false, gestureEnabled: false, animation: 'fade' }} />
       </Stack.Navigator>
+      </View>
       <LiveTicker />
       <EnergyFX />
       <AbsorbFX />

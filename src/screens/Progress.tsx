@@ -1,97 +1,187 @@
 import React, { useMemo, useState } from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import { useStore, uid } from '../store';
-import { today } from '../lib/nutrition';
+import { dailyTargets, today } from '../lib/nutrition';
 import { Card, c, font, s } from '../ui';
 import { SerreProgres } from '../serrePages';
-import { Ring } from '../Ring';
-import { Icon } from '../icons';
-import { BigBtn, Pill, SectionHead, Stepper } from '../sport/kit';
-import { Area, BmiBar, HubTile, Kicker, Title, k } from '../progress/kit';
-import { TRACK_TEXT, bmi, bmiZone, dur, fnum, frDate, goalInfo, prevEnd, scoreLook, sleepHours, weekScore, weekStats } from '../lib/suivi';
+import { BigBtn, Pill, Stepper } from '../sport/kit';
+import { Area } from '../progress/kit';
+import { TRACK_TEXT, bmi, bmiZone, dur, fnum, frDate, goalInfo, prevEnd, scoreLook, sleepHours, strengthRecords, weekScore, weekStats, weekTips } from '../lib/suivi';
 import { weightTrend } from '../lib/progress';
 import { compositions } from '../lib/bodyfat';
-import { strengthRecords } from '../lib/suivi';
 import { hSuccess } from '../haptics';
 import { useOrb } from '../orb/OrbContext';
+import { Bar, Delta, Head, QuickRow, Row, Seg, h } from '../hubKit';
 
-/** Onglet Progrès : tableau de bord du profil (poids, objectif, score, IMC) + accès aux pages de suivi. */
+type Period = '7' | '30' | '90' | 'all';
+const PERIODS: { v: Period; l: string }[] = [{ v: '7', l: '7 j' }, { v: '30', l: '30 j' }, { v: '90', l: '3 mois' }, { v: 'all', l: 'Tout' }];
+const dayShift = (d: string, n: number) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+
+/** Onglet Progrès : actions en haut, période au choix, chiffres clés avec leur évolution, courbe, régularité, score, force, mensurations. */
 export default function Progress({ navigation }: any) {
   const { profile, setProfile, weighIns, setWeighIns, meals, sessions, measures, checkins, supplements, suppLogs } = useStore();
   const { say } = useOrb();
   const { width } = useWindowDimensions();
+  const [period, setPeriod] = useState<Period>('30');
+  const [weighOpen, setWeighOpen] = useState(false);
   const g = useMemo(() => goalInfo(profile, weighIns), [profile, weighIns]);
   const [kg, setKg] = useState(Math.round(g.nowKg * 10) / 10);
-  const wk = useMemo(() => weekStats(today(), meals, sessions, checkins), [meals, sessions, checkins]);
-  const score = weekScore(wk, profile, g), look = scoreLook(score.total), tr = TRACK_TEXT[g.onTrack];
-  const b = bmi(g.nowKg, profile.heightCm), bz = bmiZone(b);
+  const go = (r: string) => () => navigation.navigate(r);
+  const td = today();
+  const firstDate = [...weighIns.map((w) => w.date), ...meals.map((m) => m.date)].sort()[0] ?? td;
+  const from = period === 'all' ? firstDate : dayShift(td, -Number(period));
+
+  // chiffres clés et leur évolution sur la période
+  const series = useMemo(() => weightTrend(weighIns).series, [weighIns]);
+  const inP = series.filter((p) => p.date >= from);
+  const before = series.filter((p) => p.date <= from).pop() ?? inP[0];
+  const dWeight = before && inP.length ? g.nowKg - before.t : null;
   const weightAt = (d: string) => (weighIns.filter((x) => x.date <= d).sort((a, z) => z.date.localeCompare(a.date))[0] ?? weighIns[0])?.weightKg ?? profile.weightKg;
   const comp = compositions(profile, measures, weightAt), lastComp = comp[comp.length - 1];
+  const compFrom = comp.filter((x) => x.date <= from).pop() ?? comp[0];
+  const wk = useMemo(() => weekStats(td, meals, sessions, checkins), [meals, sessions, checkins, td]);
+  const pw = useMemo(() => weekStats(prevEnd(), meals, sessions, checkins), [meals, sessions, checkins]);
+  const score = weekScore(wk, profile, g), prevScore = weekScore(pw, profile, g), look = scoreLook(score.total), tr = TRACK_TEXT[g.onTrack];
+  const tip = weekTips(wk, pw, profile, g).find((t) => !t.good);
+  const b = bmi(g.nowKg, profile.heightCm), bz = bmiZone(b);
+  const recs = strengthRecords(sessions).slice(0, 3);
   const night = checkins.slice().sort((a, z) => z.date.localeCompare(a.date)).find((x) => sleepHours(x) != null);
-  const recs = strengthRecords(sessions);
-  const nSupp = supplements.filter((x) => suppLogs.some((l) => l.supplementId === x.id && l.date === today())).length;
+  const nSupp = supplements.filter((x) => suppLogs.some((l) => l.supplementId === x.id && l.date === td)).length;
   const photos = measures.filter((m) => m.photoUri).length;
 
+  // régularité : chaque jour des 5 dernières semaines, objectif calorique atteint ou non
+  const kTarget = dailyTargets(profile).kcal;
+  const cal = useMemo(() => {
+    const start = new Date(td + 'T12:00:00'); const dow = (start.getDay() + 6) % 7;
+    const first = dayShift(td, -dow - 28);
+    return Array.from({ length: 35 }, (_, i) => {
+      const d = dayShift(first, i); if (d > td) return { d, k: 'future' as const };
+      const kcal = meals.filter((m) => m.date === d).reduce((a, m) => a + m.kcal, 0);
+      const r = kcal / kTarget;
+      return { d, k: !kcal ? 'none' as const : Math.abs(1 - r) <= 0.1 ? 'ok' as const : Math.abs(1 - r) <= 0.2 ? 'near' as const : 'far' as const };
+    });
+  }, [meals, kTarget, td]);
+  const okDays = cal.filter((x) => x.k === 'ok').length, countDays = cal.filter((x) => x.k !== 'future').length;
+  const CAL = { ok: 'rgba(143,217,182,0.6)', near: 'rgba(233,184,114,0.55)', far: 'rgba(240,138,108,0.55)', none: 'rgba(255,255,255,0.05)', future: 'transparent' };
+
+  // mensurations : dernière mesure comparée au début de la période
+  const ms = measures.slice().sort((a, z) => a.date.localeCompare(z.date));
+  const lastM = ms[ms.length - 1], fromM = ms.filter((m) => m.date <= from).pop() ?? ms[0];
+  const mRows = lastM ? ([['Bras', 'armCm'], ['Poitrine', 'chestCm'], ['Taille', 'waistCm'], ['Cuisse', 'thighCm']] as const).filter(([, key]) => lastM[key] != null) : [];
+
   const weigh = () => {
-    setWeighIns((p) => [...p.filter((x) => x.date !== today()), { id: uid(), date: today(), weightKg: kg }]);
-    setProfile({ ...profile, weightKg: kg }); hSuccess(); say(`Pesée enregistrée : ${fnum(kg)} kg.`, 'ok');
+    setWeighIns((p) => [...p.filter((x) => x.date !== td), { id: uid(), date: td, weightKg: kg }]);
+    setProfile({ ...profile, weightKg: kg }); hSuccess(); setWeighOpen(false); say(`Pesée enregistrée : ${fnum(kg)} kg.`, 'ok');
   };
-  const go = (r: string) => () => navigation.navigate(r);
+
+  const Metric = ({ l, v, u, d, onPress }: { l: string; v: string; u?: string; d?: React.ReactNode; onPress?: () => void }) => (
+    <View style={st.metric}>
+      <Text style={h.muted}>{l}</Text>
+      <Text style={st.mv}>{v}{u ? <Text style={st.mu}>{u}</Text> : null}</Text>
+      {d ?? <Text style={[h.muted, { fontSize: 11.5 }]}> </Text>}
+    </View>);
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
-
       <SerreProgres start={g.startKg} now={g.nowKg} target={g.targetKg}>
         <Text style={{ color: c.text, fontFamily: font.display, fontSize: 17, marginTop: 8 }}>{Math.abs(g.leftKg) < 0.1 ? 'Objectif atteint' : `Encore ${fnum(Math.abs(g.leftKg))} kg`}</Text>
         <View style={{ flexDirection: 'row', marginTop: 8 }}><Pill text={tr.label} color={tr.color} /></View>
       </SerreProgres>
-      <Card glow pad={18}>
-        {g.etaDate ? <Text style={k.sub}>Arrivée estimée vers le {frDate(g.etaDate, { day: 'numeric', month: 'long' })} ({g.etaWeeks} sem.)</Text> : null}
-        <Text style={[k.sub, { marginTop: 12 }]}>{tr.text}</Text>
-        <View style={{ height: 1, backgroundColor: c.border, marginVertical: 14 }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Stepper value={kg} onChange={setKg} step={0.1} min={30} max={250} format={(v) => `${fnum(v)} kg`} />
-          <BigBtn style={{ flex: 1 }} icon="scale" title="Me peser" onPress={weigh} />
-        </View>
+
+      <Card pad={14}>
+        <QuickRow color={c.accentSoft} items={[
+          { label: 'Me peser', icon: 'scale', onPress: () => setWeighOpen((x) => !x) },
+          { label: 'Mesures', icon: 'ruler', onPress: go('ProgCorps') },
+          { label: 'Photo', icon: 'image', onPress: go('ProgPhotos') },
+          { label: 'Ma nuit', icon: 'moon', onPress: go('ProgSommeil') },
+          { label: 'Compléments', icon: 'pill', onPress: go('ProgSuppl') },
+        ]} />
+        {weighOpen ? (
+          <View style={st.weigh}>
+            <Stepper value={kg} onChange={setKg} step={0.1} min={30} max={250} format={(v) => `${fnum(v)} kg`} />
+            <BigBtn style={{ flex: 1 }} icon="check" title="Enregistrer" onPress={weigh} />
+          </View>) : null}
       </Card>
 
-      <Card pad={16} accent={look.color} hint="Score de la semaine">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Ring value={score.total} target={100} size={84} stroke={7} color={look.color} label={String(score.total)} sub="/100" />
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 17 }}>{look.label}</Text>
-            <Text style={k.sub}>Ton score des 7 derniers jours : calories, protéines, séances, sommeil et poids.</Text>
-          </View>
-        </View>
-        <BigBtn ghost style={{ marginTop: 12 }} icon="chart" title="Voir mon bilan et mes conseils" onPress={go('ProgBilan')} />
-      </Card>
+      <Seg value={period} options={PERIODS} onChange={setPeriod} />
 
-      <SectionHead title="Mon suivi" />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-        <HubTile icon="scale" title="Poids" value={`${fnum(g.nowKg)} kg`} sub={g.rate != null ? `${g.rate >= 0 ? '+' : ''}${fnum(g.rate, 2)} kg / semaine` : 'Courbe et tendance'} color={c.accentSoft} onPress={go('ProgPoids')} />
-        <HubTile icon="ruler" title="Corps" value={lastComp ? `${fnum(lastComp.fatPct)} % gras` : 'Mensurations'} sub={lastComp ? `Masse maigre ${fnum(lastComp.leanKg)} kg` : 'Taille, cou, bras…'} color={c.cyan} onPress={go('ProgCorps')} />
-        <HubTile icon="moon" title="Sommeil" value={night ? dur(sleepHours(night)!) : 'À renseigner'} sub={night ? `Dernière nuit · ${frDate(night.date)}` : 'Nuit, humeur, énergie'} color={c.indigo} onPress={go('ProgSommeil')} />
-        <HubTile icon="flame" title="Nutrition" value={wk.days ? `${wk.kcal} kcal/j` : 'Aucune saisie'} sub={wk.days ? `Moyenne 7 j · P${wk.protein} g` : 'Calories et macros'} color={c.orange} onPress={go('ProgNutrition')} />
-        <HubTile icon="trophy" title="Force" value={recs[0] ? `${Math.round(recs[0].best1rm)} kg` : 'Records'} sub={recs[0] ? `${recs[0].name} (1RM est.)` : 'Tes meilleures charges'} color={c.amber} onPress={go('ProgForce')} />
-        <HubTile icon="image" title="Photos" value={`${photos} photo${photos > 1 ? 's' : ''}`} sub="Avant / après, protégées" color={c.coral} onPress={go('ProgPhotos')} />
-        <HubTile icon="pill" title="Compléments" value={supplements.length ? `${nSupp}/${supplements.length} pris` : 'Aucun'} sub="Rappels et suivi du jour" color={c.mint} onPress={go('ProgSuppl')} />
-        <HubTile icon="settings" title="Réglages suivi" value="Eau, rappels" sub="Notifications, sons" color={c.mute} onPress={go('ProgBilan')} />
+      <View style={st.grid}>
+        <Metric l="Poids" v={fnum(g.nowKg)} u=" kg" d={<Delta v={dWeight} unit=" kg" good={g.targetKg >= g.startKg ? 'up' : 'down'} />} />
+        <Metric l="Rythme" v={g.rate != null ? `${g.rate >= 0 ? '+' : ''}${fnum(g.rate, 1)}` : '–'} u=" kg/sem" d={<Text style={[h.muted, { fontSize: 11.5, color: tr.color }]}>visé {profile.gainKgPerWeek >= 0 ? '+' : ''}{fnum(profile.gainKgPerWeek, 2)}</Text>} />
+        <Metric l="Masse maigre" v={lastComp ? fnum(lastComp.leanKg) : '–'} u={lastComp ? ' kg' : ''} d={lastComp && compFrom ? <Delta v={lastComp.leanKg - compFrom.leanKg} unit=" kg" /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Mensurations</Text>} />
+        <Metric l="Masse grasse" v={lastComp ? fnum(lastComp.fatPct) : '–'} u={lastComp ? ' %' : ''} d={lastComp && compFrom ? <Delta v={lastComp.fatPct - compFrom.fatPct} unit=" pt" good="down" /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Mensurations</Text>} />
+        <Metric l="IMC" v={fnum(b)} d={<Text style={[h.muted, { fontSize: 11.5, color: bz.color }]}>{bz.label}</Text>} />
+        <Metric l="Score" v={String(score.total)} u="/100" d={<Delta v={score.total - prevScore.total} digits={0} />} />
       </View>
 
       <Card pad={16}>
-        <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Courbe de poids</Text>
-        <Area pts={weightTrend(weighIns).series.slice(-30).map((p) => ({ label: frDate(p.date), v: p.t }))} width={width - 64} height={170} target={g.targetKg} unit=" kg" id="hub" />
+        <View style={st.between}><Text style={st.cardT}>Poids et tendance</Text>{g.etaDate ? <Text style={h.muted}>Arrivée vers {frDate(g.etaDate, { month: 'long', year: 'numeric' })}</Text> : null}</View>
+        <Area pts={(inP.length >= 2 ? inP : series.slice(-2)).map((p) => ({ label: frDate(p.date), v: p.t }))} width={width - 64} height={160} target={g.targetKg} unit=" kg" id="hub" />
+        <Text style={[h.muted, { marginTop: 6 }]}>{tr.text}</Text>
       </Card>
 
-      <Card pad={16}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Indice de masse corporelle</Text>
-          <Pill text={bz.label} color={bz.color} />
+      <Head title="Régularité" badge="Nouveau" action={`Objectif calorique : ${okDays} / ${countDays} j`} />
+      <Card pad={14}>
+        <View style={st.calHead}>{'LMMJVSD'.split('').map((x, i) => <Text key={i} style={st.calL}>{x}</Text>)}</View>
+        <View style={st.cal}>{cal.map((x) => <View key={x.d} style={[st.calD, { backgroundColor: CAL[x.k] }, x.d === td && st.calToday]} />)}</View>
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: 10 }}>
+          {[['Atteint', CAL.ok], ['Proche', CAL.near], ['Loin', CAL.far], ['Rien noté', 'rgba(255,255,255,0.12)']].map(([l, col]) => (
+            <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: col }} /><Text style={[h.muted, { fontSize: 11.5 }]}>{l}</Text></View>))}
         </View>
-        <BmiBar value={b} goal={bmi(profile.targetKg, profile.heightCm)} width={width - 32 - 32} />
-        <Text style={k.sub}>IMC {fnum(b)} aujourd'hui, {fnum(bmi(profile.targetKg, profile.heightCm))} à l'objectif. L'IMC ne distingue pas le muscle du gras : en prise de masse il grimpe, c'est normal. Regarde aussi ta masse grasse.</Text>
+      </Card>
+
+      <Head title="Score de la semaine" action="Bilan et conseils" onAction={go('ProgBilan')} />
+      <Card pad={14} accent={look.color}>
+        <View style={[st.between, { marginBottom: 8 }]}><Text style={[st.cardT, { color: look.color }]}>{look.label}</Text><Text style={st.big}>{score.total}<Text style={st.mu}>/100</Text></Text></View>
+        {score.parts.map((p) => (
+          <View key={p.label} style={st.setRow}>
+            <Text style={st.setL}>{p.label}</Text>
+            <View style={{ flex: 1 }}><Bar pct={p.got / p.max} color={p.got / p.max >= 0.75 ? c.mint : p.got / p.max >= 0.45 ? c.accentSoft : c.amber} /></View>
+            <Text style={st.setN}>{p.got}/{p.max}</Text>
+          </View>))}
+        {tip ? <Text style={st.tip}>À faire : {tip.text}</Text> : null}
+      </Card>
+
+      {recs.length ? (<>
+        <Head title="Force" action="Tout voir" onAction={go('ProgForce')} />
+        <Card pad={14}>
+          {recs.map((r, i) => <Row key={r.id} first={i === 0} color={c.amber} title={r.name} sub={`1RM estimé · ${frDate(r.lastDate)}`} right={`${fnum(r.best1rm)} kg`} rightSub={<Delta v={r.best1rm - r.first1rm} unit=" kg" />} onPress={go('ProgForce')} />)}
+        </Card></>) : null}
+
+      {mRows.length ? (<>
+        <Head title="Mensurations" action="Tout voir" onAction={go('ProgCorps')} />
+        <Card pad={14}>
+          {mRows.map(([l, key], i) => <Row key={l} first={i === 0} color={c.cyan} title={l} right={`${fnum(lastM![key]!)} cm`} rightSub={fromM && fromM[key] != null && fromM !== lastM ? <Delta v={lastM![key]! - fromM[key]!} unit=" cm" good={key === 'waistCm' ? 'none' : 'up'} /> : undefined} />)}
+        </Card></>) : null}
+
+      <Card pad={14}>
+        <Row first title="Sommeil" sub={night ? `Dernière nuit · ${dur(sleepHours(night)!)}` : 'Nuit, humeur, énergie'} color={c.indigo} onPress={go('ProgSommeil')} />
+        <Row title="Nutrition détaillée" sub={wk.days ? `Moyenne 7 j · ${wk.kcal} kcal · P${wk.protein} g` : 'Calories et macronutriments'} color={c.orange} onPress={go('ProgNutrition')} />
+        <Row title="Photos avant / après" sub={`${photos} photo${photos > 1 ? 's' : ''}, protégées`} color={c.coral} onPress={go('ProgPhotos')} />
+        <Row title="Compléments" sub={supplements.length ? `${nSupp} / ${supplements.length} pris aujourd'hui` : 'Rappels et suivi du jour'} color={c.mint} onPress={go('ProgSuppl')} />
+        <Row title="Bilan et réglages du suivi" sub="Conseils, eau, rappels" onPress={go('ProgBilan')} />
       </Card>
     </ScrollView>
   );
 }
+
+const st = StyleSheet.create({
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardT: { color: c.text, fontFamily: font.semi, fontSize: 15 },
+  weigh: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.09)' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8, marginBottom: 12 },
+  metric: { width: '32%', padding: 11, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.075)', backgroundColor: c.card },
+  mv: { color: c.text, fontFamily: font.num, fontSize: 23, marginVertical: 3 },
+  mu: { color: c.mute, fontFamily: font.regular, fontSize: 11 },
+  big: { color: c.text, fontFamily: font.num, fontSize: 26 },
+  calHead: { flexDirection: 'row', marginBottom: 6 },
+  calL: { flex: 1, textAlign: 'center', color: c.mute, fontFamily: font.regular, fontSize: 11 },
+  cal: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 5 },
+  calD: { width: '13%', marginHorizontal: '0.64%', aspectRatio: 1, borderRadius: 6 },
+  calToday: { borderWidth: 1.5, borderColor: c.accentSoft },
+  setRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 },
+  setL: { width: 104, color: c.text, fontFamily: font.regular, fontSize: 12.5 },
+  setN: { width: 38, textAlign: 'right', color: c.mute, fontFamily: font.regular, fontSize: 12 },
+  tip: { color: '#C9C3DA', fontFamily: font.regular, fontSize: 13, lineHeight: 19, marginTop: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.09)' },
+});
