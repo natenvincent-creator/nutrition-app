@@ -1,21 +1,27 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { NavigationContext } from '@react-navigation/native';
+import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle, useWindowDimensions } from 'react-native';
-import { BlurView } from 'expo-blur';
 import Svg, { Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { Easing, interpolate, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, SharedValue, interpolate, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { hTap } from './haptics';
+import { morphFrom } from './morph';
 import { useOrb } from './orb/OrbContext';
 import { FLUID, arrivalMs, fluidPoint, fluidTargets, newFluidId, useOlosAnchor } from './orb/fluid';
 
 export const c = {
-  bg: '#07060C', card: 'rgba(255,255,255,0.055)', border: 'rgba(255,255,255,0.09)', text: '#F4F3FA', mute: '#9A97B0',
-  accent: '#8B5CF6', accentSoft: '#A78BFA', p: '#60A5FA', g: '#FBBF24', l: '#F472B6', ok: '#34D399', warn: '#F59E0B', bad: '#EF4444',
-  // accents secondaires : l'interface n'est plus seulement violette
-  cyan: '#22D3EE', mint: '#34D399', amber: '#FBBF24', coral: '#FB7185', orange: '#FB923C', indigo: '#818CF8',
+  // Palette « serre » : nuit de serre, verre, lueur d'Olos, ambre solaire, sève, rosée, braise. Plus aucune couleur de kit.
+  bg: '#09080C', card: 'rgba(255,255,255,0.06)', border: 'rgba(255,255,255,0.08)', text: '#F2F0F7', mute: '#948FA6',
+  accent: '#9B7BFF', accentSoft: '#C9B8FF', p: '#C9B8FF', g: '#E9B872', l: '#8FD9B6', ok: '#8FD9B6', warn: '#E9B872', bad: '#F08A6C',
+  cyan: '#BCD9F5', mint: '#8FD9B6', amber: '#E9B872', coral: '#F08A6C', orange: '#E9A35E', indigo: '#B9A3FF',
+  /** Texte sur fond clair (bouton principal). */
+  ink: '#150F22', light: '#EFE8FF',
 };
-export const font = { regular: 'Inter_400Regular', medium: 'Inter_500Medium', semi: 'Inter_600SemiBold', bold: 'Inter_700Bold' };
+/** Geist pour les textes courants ; police maison Holmos pour les titres et les chiffres (dessinée pour l'app, scripts/gen-font.py). */
+export const font = {
+  regular: 'Geist_400Regular', medium: 'Geist_500Medium', semi: 'Geist_600SemiBold', bold: 'HolmosDisplay-Medium',
+  display: 'HolmosDisplay-Medium', displayLight: 'HolmosDisplay-Light', num: 'HolmosLumen-Light', numMedium: 'HolmosLumen-Medium',
+};
 
 /**
  * Fluide d'Olos : à chaque « énergie » (changement d'onglet, fin de l'intro), l'élément s'inscrit comme cible,
@@ -58,6 +64,27 @@ export function useReveal(opts?: { color?: string; hint?: string; fkey?: string;
   return { ref, style, flash, liquid, v, onLayout: () => {} };
 }
 
+/** Les chiffres défilent jusqu'à leur valeur pendant qu'Olos remplit l'élément (de `from` à `to` de v). */
+export function useCountUp(value: number, v: SharedValue<number>, from = 0.45, to = 1) {
+  const [shown, setShown] = useState(0);
+  useAnimatedReaction(() => {
+    const t = Math.max(0, Math.min(1, (v.value - from) / (to - from)));
+    return Math.round(value * (1 - Math.pow(1 - t, 3)));
+  }, (x, prev) => { if (x !== prev) runOnJS(setShown)(x); }, [value]);
+  return shown;
+}
+
+/** Retour tactile commun : léger enfoncement ressort + vibration discrète. */
+export const PressScale = ({ children, onPress, style, scale = 0.975, morph, outer }: { children: React.ReactNode; onPress: () => void; style?: ViewStyle; scale?: number; morph?: string; outer?: ViewStyle }) => {
+  const sc = useSharedValue(1);
+  const ref = useRef<any>(null);
+  const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
+  return (
+    <Pressable style={outer} onPress={() => { hTap(); if (morph) morphFrom(ref.current, morph, onPress); else onPress(); }} onPressIn={() => (sc.value = withSpring(scale, { damping: 18, stiffness: 420 }))} onPressOut={() => (sc.value = withSpring(1, { damping: 14, stiffness: 300 }))}>
+      <Animated.View ref={ref} collapsable={false} style={[style, st]}>{children}</Animated.View>
+    </Pressable>);
+};
+
 /** Le liquide d'Olos qui remplit un élément de bas en haut (surface lumineuse + corps translucide). */
 export const Liquid = ({ style, color, radius = 22 }: { style: any; color: string; radius?: number }) => (
   <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, borderBottomLeftRadius: radius, borderBottomRightRadius: radius, overflow: 'hidden' }, style]}>
@@ -69,35 +96,96 @@ const APath = Animated.createAnimatedComponent(Path);
 const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
 
 /**
- * Carte en verre dépoli, construite par Olos : quand son fluide arrive, il trace d'abord le contour de la carte
- * (deux traits qui partent du bord gauche et se rejoignent à droite), puis le verre se remplit, puis le contenu apparaît.
+ * Une ligne écrite par Olos : un point de lumière passe de gauche à droite et dépose la ligne derrière lui.
+ * `at` = moment (0 → 1) où la ligne commence à s'écrire dans la construction de la carte.
  */
-export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16 }: { children: React.ReactNode; style?: ViewStyle; glow?: boolean; accent?: string; hint?: string; fkey?: string; pad?: number }) => {
+export const Writ = ({ v, at, span = 0.24, color, children }: { v: SharedValue<number>; at: number; span?: number; color: string; children: React.ReactNode }) => {
+  const [w, setW] = useState(0);
+  const clip = useAnimatedStyle(() => { const t = cl((v.value - at) / span); return { width: w * (1 - Math.pow(1 - t, 2)) }; });
+  // la tête : un éclat à facettes qui file, suivi d'une traînée chaude
+  const head = useAnimatedStyle(() => {
+    const t = cl((v.value - at) / span), e = 1 - Math.pow(1 - t, 2);
+    return { opacity: t > 0 && t < 1 ? 1 : 0, transform: [{ translateX: w * e - 4 }, { rotate: `${45 + 360 * t}deg` }, { scale: 0.8 + 0.5 * Math.sin(Math.PI * t) }] };
+  });
+  const trail = useAnimatedStyle(() => {
+    const t = cl((v.value - at) / span), e = 1 - Math.pow(1 - t, 2);
+    return { opacity: t > 0 && t < 1 ? 0.9 : 0, width: Math.min(46, w * e), transform: [{ translateX: w * e - Math.min(46, w * e) }] };
+  });
+  // flash quand l'éclat arrive au bout de la ligne
+  const flash = useAnimatedStyle(() => { const f = cl((v.value - at - span * 0.92) / 0.08); return { opacity: f > 0 && f < 1 ? 1 - f : 0, transform: [{ scale: 0.4 + 1.6 * f }] }; });
+  return (
+    <View onLayout={(e) => { const x = e.nativeEvent.layout.width; if (Math.abs(x - w) > 1) setW(x); }}>
+      {w === 0 ? <View style={{ opacity: 0 }}>{children}</View> : (
+        <>
+          <Animated.View style={[{ overflow: 'hidden' }, clip]}><View style={{ width: w }}>{children}</View></Animated.View>
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: '50%', marginTop: -1, height: 2, borderRadius: 1 }, trail]}>
+            <LinearGradient colors={[`${color}00`, `${color}AA`, '#FFF4DE']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+          </Animated.View>
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: '50%', marginTop: -4, width: 8, height: 8, borderRadius: 1.5, backgroundColor: '#FFFAF0', shadowColor: '#FFD9A0', shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } }, head]} />
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: -9, top: '50%', marginTop: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: `${color}55`, borderWidth: 1, borderColor: '#FFF1D6' }, flash]} />
+        </>)}
+    </View>);
+};
+
+/**
+ * Carte construite par Olos, élément par élément : son fluide trace d'abord le contour (deux traits qui partent
+ * du bord gauche, côté Olos, et se rejoignent à droite), le fond se pose, puis il écrit chaque ligne l'une après
+ * l'autre. Sport : le contour s'embrase à la fin ; Progrès : une ligne de balayage suit l'écriture.
+ */
+export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line }: { children: React.ReactNode; style?: ViewStyle; glow?: boolean; accent?: string; hint?: string; fkey?: string; pad?: number; line?: boolean }) => {
   const orb = useOrb() as ReturnType<typeof useOrb> | null;
   const fluid = orb?.fluidColor ?? c.accentSoft;
-  const r = useReveal({ color: accent, hint, fkey });
-  const tint = accent ?? c.accentSoft;
+  const items = React.Children.toArray(children);
+  const r = useReveal({ color: accent, hint, fkey, dur: 1900 + 200 * Math.min(8, items.length) });
   const [sz, setSz] = useState({ w: 0, h: 0 });
-  const R = 22, w = sz.w, h = sz.h, m = h / 2;
+  const R = 20, w = sz.w, h = sz.h, m = h / 2;
   const up = `M0.75 ${m} V${R} Q0.75 0.75 ${R} 0.75 H${w - R} Q${w - 0.75} 0.75 ${w - 0.75} ${R} V${m}`;
   const dn = `M0.75 ${m} V${h - R} Q0.75 ${h - 0.75} ${R} ${h - 0.75} H${w - R} Q${w - 0.75} ${h - 0.75} ${w - 0.75} ${h - R} V${m}`;
   const L = Math.max(1, m - R + (w - 2 * R) + m - R + 2 * 1.6 * R);
-  const trace = useAnimatedProps(() => ({ strokeDashoffset: L * (1 - cl(r.v.value / 0.55)), strokeOpacity: 1 - cl((r.v.value - 0.85) / 0.15) }));
-  const frame = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.42) / 0.3) }));
-  const content = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.6) / 0.4), transform: [{ translateY: 6 * (1 - cl((r.v.value - 0.6) / 0.4)) }] }));
+  const route = useContext(NavigationRouteContext)?.name ?? '';
+  const M = route.startsWith('Sport') || route === 'Carnet' || route === 'Cardio' ? 1 : route === 'Progrès' ? 2 : 3;
+  const trace = useAnimatedProps(() => ({ strokeDashoffset: L * (1 - cl(r.v.value / 0.3)), strokeOpacity: 1 - cl((r.v.value - 0.8) / 0.2) }));
+  // tête de comète : un court segment éclatant qui file devant le trait
+  const headA = useAnimatedProps(() => { const p = cl(r.v.value / 0.3); return { strokeDashoffset: 22 - p * L, strokeOpacity: p > 0 && p < 1 ? 1 : 0 }; });
+  const headB = useAnimatedProps(() => { const p = cl(r.v.value / 0.3); return { strokeDashoffset: 22 - p * L, strokeOpacity: p > 0 && p < 1 ? 1 : 0 }; });
+  const glowA = useAnimatedProps(() => { const p = cl(r.v.value / 0.3); return { strokeDashoffset: 40 - p * L, strokeOpacity: p > 0 && p < 1 ? 0.45 : 0 }; });
+  const glowB = useAnimatedProps(() => { const p = cl(r.v.value / 0.3); return { strokeDashoffset: 40 - p * L, strokeOpacity: p > 0 && p < 1 ? 0.45 : 0 }; });
+  const burst = useAnimatedStyle(() => { const f = cl((r.v.value - 0.27) / 0.12); return { opacity: f > 0 && f < 1 ? 1 - f : 0, transform: [{ scale: 0.3 + 2.2 * f }] }; });
+  const trace2 = useAnimatedProps(() => ({ strokeDashoffset: L * (1 - cl(r.v.value / 0.3)), strokeOpacity: 1 - cl((r.v.value - 0.8) / 0.2) }));
+  const body = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.18) / 0.2) }));
+  const ignite = useAnimatedStyle(() => ({ opacity: M === 1 ? 0.85 * Math.sin(Math.PI * cl((r.v.value - 0.7) / 0.3)) : 0 }));
+  const scanBar = useAnimatedStyle(() => ({ opacity: M === 2 ? Math.sin(Math.PI * cl((r.v.value - 0.3) / 0.7)) : 0, transform: [{ translateY: h * cl((r.v.value - 0.3) / 0.7) - 1 }] }));
+  const n = items.length, span = 0.26;
+  const at = (i: number) => 0.3 + (0.7 - span) * (n > 1 ? i / (n - 1) : 0);
+  const lines = items.map((ch, i) => <Writ key={i} v={r.v} at={at(i)} span={span} color={accent ?? fluid}>{ch}</Writ>);
+  const onLayout = (e: any) => { const { width, height } = e.nativeEvent.layout; if (Math.abs(width - w) > 1 || Math.abs(height - h) > 1) setSz({ w: width, h: height }); };
+  const lineTrace = useAnimatedProps(() => ({ strokeDashoffset: Math.max(1, w) * (1 - cl(r.v.value / 0.3)), strokeOpacity: 0.85 * (1 - cl((r.v.value - 0.75) / 0.25)) }));
+  if (line) {
+    return (
+      <View ref={r.ref} collapsable={false} onLayout={onLayout} style={[{ marginBottom: 0 }, style]}>
+        {w > 0 && (
+          <Svg pointerEvents="none" width={w} height={2} style={{ position: 'absolute', top: 0, left: 0 }}>
+            <Path d={`M0 0.5 H${w}`} stroke="rgba(255,255,255,0.08)" strokeWidth={1} />
+            <APath d={`M0 0.5 H${w}`} stroke={fluid} strokeWidth={1.2} strokeDasharray={`${w} ${w}`} animatedProps={lineTrace} />
+          </Svg>)}
+        <View style={{ paddingVertical: pad }}>{lines}</View>
+      </View>);
+  }
   return (
-    <View ref={r.ref} collapsable={false} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (Math.abs(width - w) > 1 || Math.abs(height - h) > 1) setSz({ w: width, h: height }); }}
-      style={[s.cardShell, glow && { shadowColor: accent ?? c.accent, shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } }, style]}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.cardFrame, glow && { borderColor: `${accent ?? c.accent}66` }, frame]}>
-        <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
-        <LinearGradient colors={glow ? [`${accent ?? c.accent}26`, 'rgba(255,255,255,0.02)'] : ['rgba(255,255,255,0.06)', 'rgba(255,255,255,0.015)']} style={StyleSheet.absoluteFill} />
-        <LinearGradient colors={['transparent', `${tint}AA`, 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.topLine} />
-      </Animated.View>
+    <View ref={r.ref} collapsable={false} onLayout={onLayout} style={[s.cardShell, style]}>
+      {/* fond mat : pas de flou ni de reflet, une matière sobre posée par Olos */}
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.cardFrame, glow && { borderColor: `${accent ?? c.accent}55`, backgroundColor: `${accent ?? c.accent}12` }, body]} />
+      {M === 1 && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: R, borderWidth: 1.5, borderColor: c.amber, shadowColor: c.amber, shadowOpacity: 1, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } }, ignite]} />}
       {w > 0 && (
         <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
-          {[up, dn].map((d, i) => <APath key={i} d={d} stroke={fluid} strokeWidth={1.5} strokeLinecap="round" fill="none" strokeDasharray={`${L} ${L}`} animatedProps={trace} />)}
+          {[up, dn].map((d, i) => <APath key={i} d={d} stroke={accent ?? fluid} strokeWidth={1.5} strokeLinecap="round" fill="none" strokeDasharray={`${L} ${L}`} animatedProps={i ? trace2 : trace} />)}
+          {[up, dn].map((d, i) => <APath key={`g${i}`} d={d} stroke={accent ?? fluid} strokeWidth={7} strokeLinecap="round" fill="none" strokeDasharray={`40 ${L + 40}`} animatedProps={i ? glowB : glowA} />)}
+          {[up, dn].map((d, i) => <APath key={`h${i}`} d={d} stroke="#FFF6E4" strokeWidth={2.6} strokeLinecap="round" fill="none" strokeDasharray={`22 ${L + 22}`} animatedProps={i ? headB : headA} />)}
         </Svg>)}
-      <Animated.View style={[{ padding: pad }, content]}>{children}</Animated.View>
+      {/* les deux traits se rejoignent : l'éclat s'allume */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: -14, top: h / 2 - 14, width: 28, height: 28, borderRadius: 14, backgroundColor: `${accent ?? fluid}44`, borderWidth: 1.2, borderColor: '#FFF1D6', shadowColor: '#FFD9A0', shadowOpacity: 1, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } }, burst]} />
+      {M === 2 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -4, right: -4, top: 0, height: 2, borderRadius: 1, backgroundColor: '#F2EDFF', shadowColor: fluid, shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } }, scanBar]} />}
+      <View style={{ padding: pad }}>{lines}</View>
     </View>);
 };
 export const H = ({ children }: { children: React.ReactNode }) => <Text style={s.h}>{children}</Text>;
@@ -113,19 +201,17 @@ export const Btn = ({ title, onPress, ghost, small }: { title: string; onPress: 
   return (
     <Pressable onPress={() => { onPress(); hTap(); }} onPressIn={() => (sc.value = withSpring(0.96))} onPressOut={() => (sc.value = withSpring(1))}>
       <Animated.View style={[s.btn, ghost && s.btnGhost, small && { paddingVertical: 9 }, st]}>
-        {!ghost && <LinearGradient colors={['#9B6CFF', '#7C3AED', '#6D28D9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
-        {!ghost && <LinearGradient colors={['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)']} style={[StyleSheet.absoluteFill, { bottom: '55%' }]} />}
-        <Text style={{ color: '#FFFFFF', fontFamily: font.semi, fontSize: small ? 13 : 15, letterSpacing: 0.2 }}>{title}</Text>
+        <Text style={{ color: ghost ? c.text : c.ink, fontFamily: font.medium, fontSize: small ? 13.5 : 15.5 }}>{title}</Text>
       </Animated.View>
     </Pressable>);
 };
 export const Chip = ({ label, on, onPress, color }: { label: string; on?: boolean; onPress: () => void; color?: string }) => (
-  <Pressable onPress={() => { hTap(); onPress(); }} style={[s.chip, on && { backgroundColor: `${color ?? c.accent}33`, borderColor: color ?? c.accentSoft }]}>
-    <Text style={{ color: on ? '#fff' : c.mute, fontFamily: font.medium, fontSize: 13 }}>{label}</Text>
-  </Pressable>);
+  <PressScale scale={0.94} onPress={onPress} style={[s.chip, on && { backgroundColor: `${color ?? c.accentSoft}26`, borderColor: `${color ?? c.accentSoft}99` }] as any}>
+    <Text style={{ color: on ? '#fff' : '#B3AEC3', fontFamily: font.medium, fontSize: 13 }}>{label}</Text>
+  </PressScale>);
 export const Input = (p: TextInputProps) => {
   const [f, setF] = useState(false);
-  return <TextInput placeholderTextColor={c.mute} {...p} onFocus={(e) => { setF(true); p.onFocus?.(e); }} onBlur={(e) => { setF(false); p.onBlur?.(e); }} style={[s.input, f && { borderColor: c.accentSoft, backgroundColor: 'rgba(139,92,246,0.08)' }, p.style]} />;
+  return <TextInput placeholderTextColor={c.mute} {...p} onFocus={(e) => { setF(true); p.onFocus?.(e); }} onBlur={(e) => { setF(false); p.onBlur?.(e); }} style={[s.input, f && { borderColor: `${c.accentSoft}88`, backgroundColor: 'rgba(201,184,255,0.06)' }, p.style]} />;
 };
 /** Jauge lumineuse : se remplit quand Olos donne l'énergie. */
 export const Bar = ({ label, value, target, color }: { label: string; value: number; target: number; color: string }) => {
@@ -148,25 +234,26 @@ export const Tile = ({ value, label, color, icon, hint }: { value: string; label
   return (
     <Animated.View ref={r.ref} collapsable={false} style={[s.tile, r.style]}>
       <Liquid style={r.liquid} color={color} radius={18} />
-      <LinearGradient colors={[`${color}2E`, `${color}08`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{icon}<Text numberOfLines={1} style={[s.label, { color, marginBottom: 0 }]}>{label}</Text></View>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: c.text, fontFamily: font.bold, fontSize: 20, marginTop: 6, letterSpacing: -0.3 }}>{value}</Text>
+      <LinearGradient colors={[`${color}24`, `${color}06`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{icon}<Text numberOfLines={1} style={[s.label, { color: c.mute, marginBottom: 0 }]}>{label}</Text></View>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: c.text, fontFamily: font.display, fontSize: 21, marginTop: 6 }}>{value}</Text>
     </Animated.View>);
 };
 export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: 'transparent', paddingHorizontal: 16, paddingTop: 8 },
-  card: { borderRadius: 22, overflow: 'hidden', marginBottom: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
-  cardShell: { borderRadius: 22, marginBottom: 12 },
-  cardFrame: { borderRadius: 22, overflow: 'hidden', backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
-  topLine: { position: 'absolute', top: 0, left: 24, right: 24, height: 1 },
-  glow: { shadowColor: c.accent, shadowOpacity: 0.5, shadowRadius: 20, shadowOffset: { width: 0, height: 0 }, borderColor: 'rgba(139,92,246,0.4)' },
-  h: { color: c.text, fontSize: 19, fontFamily: font.bold, marginBottom: 8, letterSpacing: -0.3 },
-  label: { color: c.mute, fontSize: 11, fontFamily: font.semi, letterSpacing: 1.4, textTransform: 'uppercase', marginBottom: 6 },
-  btn: { borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center', marginVertical: 5, overflow: 'hidden', backgroundColor: c.accent, shadowColor: c.accent, shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 3 } },
-  btnGhost: { backgroundColor: 'rgba(139,92,246,0.12)', borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)', shadowOpacity: 0 },
-  chip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.035)', marginRight: 6, marginBottom: 6 },
-  chipOn: { backgroundColor: 'rgba(139,92,246,0.2)', borderColor: c.accentSoft },
-  input: { backgroundColor: 'rgba(255,255,255,0.045)', color: c.text, borderRadius: 13, padding: 13, marginVertical: 4, borderWidth: 1, borderColor: c.border, fontFamily: font.regular },
+  card: { borderRadius: 24, overflow: 'hidden', marginBottom: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
+  cardShell: { borderRadius: 20, marginBottom: 12 },
+  rivet: { position: 'absolute', top: 9, width: 3.5, height: 3.5, borderRadius: 2, backgroundColor: 'rgba(207,202,223,0.45)', borderTopWidth: 0.5, borderTopColor: '#F2EEFA' },
+  cardFrame: { borderRadius: 20, backgroundColor: 'rgba(12,14,14,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.075)' },
+  topLine: { position: 'absolute', top: 0, left: 18, right: 18, height: 1.5 },
+  glow: { shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, borderColor: 'rgba(201,184,255,0.3)' },
+  h: { color: c.text, fontSize: 20, fontFamily: font.display, marginBottom: 8 },
+  label: { color: c.mute, fontSize: 12.5, fontFamily: font.medium, marginBottom: 6 },
+  btn: { borderRadius: 16, paddingVertical: 15, paddingHorizontal: 18, alignItems: 'center', marginVertical: 5, overflow: 'hidden', backgroundColor: c.light },
+  btnGhost: { backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.03)', marginRight: 6, marginBottom: 6 },
+  chipOn: { backgroundColor: 'rgba(201,184,255,0.15)', borderColor: 'rgba(201,184,255,0.6)' },
+  input: { backgroundColor: 'rgba(255,255,255,0.045)', color: c.text, borderRadius: 14, padding: 13, marginVertical: 4, borderWidth: 1, borderColor: c.border, fontFamily: font.regular },
   track: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.07)', marginTop: 5, overflow: 'hidden' },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
   tile: { flex: 1, borderRadius: 18, padding: 12, overflow: 'hidden', borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)' },

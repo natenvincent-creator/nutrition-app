@@ -42,11 +42,11 @@ export default function NouvelExo({ route, navigation }: any) {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled">
-        <Text style={st.label}>NOM</Text>
+        <Text style={st.label}>Nom</Text>
         <Input placeholder="Ex. Développé couché Smith, Pompes archer…" value={name} onChangeText={(v) => { setName(v); setDraft(null); }} />
-        <Text style={st.label}>EN QUELQUES MOTS (facultatif)</Text>
+        <Text style={st.label}>En quelques mots (facultatif)</Text>
         <Input placeholder="Ex. à la machine Smith, banc plat, prise large" value={desc} onChangeText={(v) => { setDesc(v); setDraft(null); }} multiline style={{ minHeight: 70, textAlignVertical: 'top' }} />
-        <Text style={st.label}>MUSCLE PRINCIPAL</Text>
+        <Text style={st.label}>Muscle principal</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {GROUPS.map((g) => <Pressable key={g} onPress={() => { hTap(); setGroup(g); setDraft((d) => (d ? { ...d, group: g } : d)); }} style={[st.chip, (draft?.group ?? group) === g && { backgroundColor: `${GROUP_LOOK[g].color}26`, borderColor: GROUP_LOOK[g].color }]}><Text style={[st.chipT, (draft?.group ?? group) === g && { color: '#fff' }]}>{g}</Text></Pressable>)}
         </View>
@@ -67,7 +67,7 @@ export default function NouvelExo({ route, navigation }: any) {
 }
 
 const st = StyleSheet.create({
-  label: { color: c.mute, fontFamily: font.semi, fontSize: 11, letterSpacing: 1.4, marginTop: 14, marginBottom: 4 },
+  label: { color: c.mute, fontFamily: font.medium, fontSize: 12.5, marginTop: 14, marginBottom: 4 },
   chip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: c.border, marginRight: 6, marginBottom: 6 },
   chipT: { color: c.mute, fontFamily: font.medium, fontSize: 13 },
   busy: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', marginTop: 22 },

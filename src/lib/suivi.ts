@@ -5,8 +5,8 @@ import { dayShift, lastDays, macroAvg, weightTrend } from './progress';
 // ───── IMC ─────
 export const bmi = (kg: number, cm: number) => (cm > 0 ? kg / Math.pow(cm / 100, 2) : 0);
 export const BMI_ZONES = [
-  { to: 18.5, label: 'Maigreur', color: '#60A5FA' }, { to: 25, label: 'Normal', color: '#34D399' },
-  { to: 30, label: 'Surpoids', color: '#FBBF24' }, { to: 40, label: 'Obésité', color: '#FB7185' },
+  { to: 18.5, label: 'Maigreur', color: '#A9C8F0' }, { to: 25, label: 'Normal', color: '#8FD9B6' },
+  { to: 30, label: 'Surpoids', color: '#E9B872' }, { to: 40, label: 'Obésité', color: '#F08A6C' },
 ];
 export const bmiZone = (v: number) => BMI_ZONES.find((z) => v < z.to) ?? BMI_ZONES[3];
 
@@ -28,11 +28,11 @@ export function goalInfo(profile: Profile, weighIns: WeighIn[]): GoalInfo {
   return { startKg, nowKg, targetKg, pct, leftKg, etaDate: etaWeeks ? d.toISOString().slice(0, 10) : null, etaWeeks, rate, onTrack };
 }
 export const TRACK_TEXT: Record<GoalInfo['onTrack'], { label: string; color: string; text: string }> = {
-  ok: { label: 'En bonne voie', color: '#34D399', text: 'Ton rythme est pile dans la cible. Continue comme ça.' },
-  slow: { label: 'Un peu lent', color: '#FBBF24', text: 'Tu progresses, mais moins vite que prévu : ajoute environ 150 à 200 kcal par jour.' },
-  fast: { label: 'Un peu rapide', color: '#FB923C', text: 'Tu prends vite : une partie risque d\'être du gras. Réduis de 100 à 150 kcal par jour.' },
-  wrong: { label: 'À corriger', color: '#FB7185', text: 'Ton poids ne monte pas, ou baisse. Mange davantage et vérifie que tu notes bien tout.' },
-  unknown: { label: 'Pas assez de données', color: '#9A97B0', text: 'Pèse-toi au moins deux fois à une semaine d\'écart pour voir ta tendance.' },
+  ok: { label: 'En bonne voie', color: '#8FD9B6', text: 'Ton rythme est pile dans la cible. Continue comme ça.' },
+  slow: { label: 'Un peu lent', color: '#E9B872', text: 'Tu progresses, mais moins vite que prévu : ajoute environ 150 à 200 kcal par jour.' },
+  fast: { label: 'Un peu rapide', color: '#E9A35E', text: 'Tu prends vite : une partie risque d\'être du gras. Réduis de 100 à 150 kcal par jour.' },
+  wrong: { label: 'À corriger', color: '#F08A6C', text: 'Ton poids ne monte pas, ou baisse. Mange davantage et vérifie que tu notes bien tout.' },
+  unknown: { label: 'Pas assez de données', color: '#948FA6', text: 'Pèse-toi au moins deux fois à une semaine d\'écart pour voir ta tendance.' },
 };
 export const frDate = (d: string, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', o);
 export const fnum = (n: number, d = 1) => String(Math.round(n * 10 ** d) / 10 ** d).replace('.', ',');
@@ -52,7 +52,7 @@ export function sleepScore(c: CheckIn): number | null {
   return Math.round(d + q + b);
 }
 export type Phase = 'light' | 'deep' | 'rem';
-export const PHASE_LOOK: Record<Phase, { label: string; color: string }> = { light: { label: 'Léger', color: '#818CF8' }, deep: { label: 'Profond', color: '#8B5CF6' }, rem: { label: 'Paradoxal', color: '#22D3EE' } };
+export const PHASE_LOOK: Record<Phase, { label: string; color: string }> = { light: { label: 'Léger', color: '#818CF8' }, deep: { label: 'Profond', color: '#9B7BFF' }, rem: { label: 'Paradoxal', color: '#BCD9F5' } };
 /** Estimation par cycles de 90 min (le sommeil profond domine en début de nuit, le paradoxal en fin). Ce n'est PAS une mesure. */
 export function sleepPhases(hours: number) {
   const n = Math.max(1, Math.round((hours * 60) / 90)), L = (hours * 60) / n;
@@ -89,7 +89,7 @@ export function weekScore(w: WeekStats, profile: Profile, g: GoalInfo): { total:
   ].map((p) => ({ ...p, got: Math.round(p.got) }));
   return { total: parts.reduce((a, p) => a + p.got, 0), parts };
 }
-export const scoreLook = (n: number) => (n >= 80 ? { label: 'Semaine solide', color: '#34D399' } : n >= 60 ? { label: 'Bonne semaine', color: '#A78BFA' } : n >= 40 ? { label: 'À relancer', color: '#FBBF24' } : { label: 'Semaine difficile', color: '#FB7185' });
+export const scoreLook = (n: number) => (n >= 80 ? { label: 'Semaine solide', color: '#8FD9B6' } : n >= 60 ? { label: 'Bonne semaine', color: '#C9B8FF' } : n >= 40 ? { label: 'À relancer', color: '#E9B872' } : { label: 'Semaine difficile', color: '#F08A6C' });
 
 export interface Tip { good: boolean; text: string }
 /** Conseils concrets pour la semaine suivante, d'après les chiffres (règles simples, sans IA). */

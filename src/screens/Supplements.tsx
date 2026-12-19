@@ -19,7 +19,7 @@ import { BigBtn, IconBtn, Pill } from '../sport/kit';
 import { Card, Chip, Input, c, font, s } from '../ui';
 import { Supplement } from '../types';
 
-const AMBER = '#FBBF24', WOOD = '#1A1224';
+const AMBER = '#E9B872', WOOD = '#1A1224';
 const dosesOf = (x: Supplement) => Math.max(1, x.doses ?? 1);
 const fdate = (d?: string) => { if (!d) return ''; const t = new Date(d); return isNaN(+t) ? '' : t.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
@@ -41,9 +41,9 @@ function Doors({ onOpen, onDone }: { onOpen: () => void; onDone: () => void }) {
   const light = useAnimatedStyle(() => ({ opacity: glow.value * (1 - k.value * 0.9) }));
   const fade = useAnimatedStyle(() => ({ opacity: k.value > 0.97 ? 0 : 1 }));
   const Door = ({ side }: { side: 'l' | 'r' }) => (
-    <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, width: W / 2 + 1, backgroundColor: WOOD, borderColor: 'rgba(251,191,36,0.35)', borderWidth: 1, [side === 'l' ? 'left' : 'right']: 0, overflow: 'hidden' }, side === 'l' ? left : right]}>
+    <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, width: W / 2 + 1, backgroundColor: WOOD, borderColor: 'rgba(233,184,114,0.35)', borderWidth: 1, [side === 'l' ? 'left' : 'right']: 0, overflow: 'hidden' }, side === 'l' ? left : right]}>
       {[0.12, 0.3, 0.5, 0.7, 0.88].map((p) => <View key={p} style={{ position: 'absolute', left: `${p * 100}%`, top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(196,181,253,0.18)' }} />)}
-      {[0.2, 0.55, 0.8].map((p) => <View key={p} style={{ position: 'absolute', top: `${p * 100}%`, left: 0, right: 0, height: 10, backgroundColor: 'rgba(0,0,0,0.35)', borderTopWidth: 1, borderColor: 'rgba(251,191,36,0.25)' }} />)}
+      {[0.2, 0.55, 0.8].map((p) => <View key={p} style={{ position: 'absolute', top: `${p * 100}%`, left: 0, right: 0, height: 10, backgroundColor: 'rgba(0,0,0,0.35)', borderTopWidth: 1, borderColor: 'rgba(233,184,114,0.25)' }} />)}
       <View style={{ position: 'absolute', [side === 'l' ? 'right' : 'left']: 14, top: H * 0.48, width: 10, height: 56, borderRadius: 5, backgroundColor: AMBER, opacity: 0.8 }} />
       <LinearGradient colors={['rgba(0,0,0,0.45)', 'transparent', 'rgba(0,0,0,0.45)']} style={StyleSheet.absoluteFill} />
     </Animated.View>);
@@ -54,7 +54,7 @@ function Doors({ onOpen, onDone }: { onOpen: () => void; onDone: () => void }) {
       <Door side="l" /><Door side="r" />
       <View pointerEvents="none" style={{ position: 'absolute', top: H * 0.2, left: 0, right: 0, alignItems: 'center' }}>
         <View style={{ paddingVertical: 10, paddingHorizontal: 22, borderRadius: 8, borderWidth: 1, borderColor: AMBER, backgroundColor: '#0B0816', transform: [{ rotate: '-2deg' }] }}>
-          <Text style={{ color: AMBER, fontFamily: font.bold, fontSize: 18, letterSpacing: 4 }}>BOUTIQUE D'OLOS</Text>
+          <Text style={{ color: AMBER, fontFamily: font.display, fontSize: 22 }}>Boutique d'Olos</Text>
         </View>
       </View>
     </Animated.View>);
@@ -99,8 +99,8 @@ export default function Supplements({ navigation }: any) {
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.9 }]}><SvgXml xml={SHOP_SVG} width={W} height={H} preserveAspectRatio="xMidYMid slice" /></View>
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
         <View style={{ alignItems: 'center', marginTop: 6, marginBottom: 14 }}>
-          <View style={{ paddingVertical: 8, paddingHorizontal: 20, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(251,191,36,0.55)', backgroundColor: 'rgba(11,8,22,0.85)', transform: [{ rotate: '-1.5deg' }] }}>
-            <Text style={{ color: AMBER, fontFamily: font.bold, fontSize: 17, letterSpacing: 3 }}>BOUTIQUE D'OLOS</Text>
+          <View style={{ paddingVertical: 8, paddingHorizontal: 20, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(233,184,114,0.55)', backgroundColor: 'rgba(11,8,22,0.85)', transform: [{ rotate: '-1.5deg' }] }}>
+            <Text style={{ color: AMBER, fontFamily: font.display, fontSize: 20 }}>Boutique d'Olos</Text>
           </View>
           <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12, marginTop: 8 }}>Compléments · doses · bonnes affaires</Text>
         </View>
@@ -110,7 +110,7 @@ export default function Supplements({ navigation }: any) {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <Ring value={taken} target={Math.max(1, totalDoses)} size={96} stroke={7} color={totalDoses && taken >= totalDoses ? c.mint : AMBER} label={`${taken}/${totalDoses}`} sub="doses" />
             <View style={{ flex: 1 }}>
-              <Text style={{ color: AMBER, fontFamily: font.semi, fontSize: 11, letterSpacing: 1.2 }}>L'ÉTAGÈRE DU JOUR</Text>
+              <Text style={{ color: AMBER, fontFamily: font.medium, fontSize: 12.5 }}>L'étagère du jour</Text>
               <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 18, marginTop: 2 }}>{!totalDoses ? 'Étagère vide' : taken >= totalDoses ? 'Tout est pris, bravo !' : `${totalDoses - taken} dose${totalDoses - taken > 1 ? 's' : ''} à prendre`}</Text>
               <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>Appuie sur « Prendre » quand c'est fait.</Text>
             </View>
@@ -120,7 +120,7 @@ export default function Supplements({ navigation }: any) {
         {sorted.map((x) => {
           const n = count(x.id), max = dosesOf(x), full = n >= max, m = minOf(x.reminderTime), due = !full && m != null && m <= nowMin();
           return (
-            <View key={x.id} style={[sh2.item, due && { borderColor: AMBER, backgroundColor: 'rgba(251,191,36,0.07)' }, full && { borderColor: 'rgba(52,211,153,0.45)' }]}>
+            <View key={x.id} style={[sh2.item, due && { borderColor: AMBER, backgroundColor: 'rgba(233,184,114,0.07)' }, full && { borderColor: 'rgba(52,211,153,0.45)' }]}>
               <Ring value={n} target={max} size={68} stroke={5} color={full ? c.mint : c.accentSoft} label={full ? '✓' : `${n}/${max}`} intensity={full ? 1 : 0.6} />
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text numberOfLines={1} style={{ color: c.text, fontFamily: font.semi, fontSize: 15.5 }}>{x.name}</Text>
@@ -136,7 +136,7 @@ export default function Supplements({ navigation }: any) {
 
         {/* Comptoir : poser une question à Olos le marchand */}
         <Pressable onPress={() => { hTap(); navigation.navigate('Olos', { topic: 'suppl' }); }} style={({ pressed }) => [sh2.counter, pressed && { opacity: 0.8 }]}>
-          <LinearGradient colors={['rgba(251,191,36,0.2)', 'rgba(139,92,246,0.16)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={['rgba(233,184,114,0.2)', 'rgba(155,123,255,0.16)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
           <Icon name="sparkle" size={22} color={AMBER} glow />
           <View style={{ flex: 1 }}>
             <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 15.5 }}>Demander au marchand Olos</Text>
@@ -194,9 +194,9 @@ export default function Supplements({ navigation }: any) {
 const sh2 = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 20, borderWidth: 1, borderColor: c.border, marginTop: 10, backgroundColor: 'rgba(15,11,26,0.78)' },
   btn: { minWidth: 86, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, alignItems: 'center' },
-  counter: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(251,191,36,0.5)', marginTop: 16, overflow: 'hidden' },
+  counter: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(233,184,114,0.5)', marginTop: 16, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 22, marginBottom: 8 },
   headT: { color: c.text, fontFamily: font.bold, fontSize: 18, letterSpacing: -0.3 },
-  small: { color: c.mute, fontFamily: font.semi, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', marginTop: 14, marginBottom: 4 },
+  small: { color: c.mute, fontFamily: font.medium, fontSize: 12.5, marginTop: 14, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 2 },
 });

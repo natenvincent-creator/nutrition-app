@@ -25,7 +25,7 @@ export default function Auth() {
     } catch (e: any) { setMsg({ t: String(e?.message ?? e), bad: true }); } finally { setBusy(false); }
   };
   const tab = (label: string, on: boolean, v: boolean) => (
-    <Pressable onPress={() => { hTap(); setCreate(v); setMsg(null); }} style={{ flex: 1, paddingVertical: 11, borderRadius: 12, alignItems: 'center', backgroundColor: on ? 'rgba(139,92,246,0.28)' : 'transparent', borderWidth: 1, borderColor: on ? c.accentSoft : 'transparent' }}>
+    <Pressable onPress={() => { hTap(); setCreate(v); setMsg(null); }} style={{ flex: 1, paddingVertical: 11, borderRadius: 12, alignItems: 'center', backgroundColor: on ? 'rgba(155,123,255,0.28)' : 'transparent', borderWidth: 1, borderColor: on ? c.accentSoft : 'transparent' }}>
       <Text style={{ color: on ? '#fff' : c.mute, fontFamily: font.semi, fontSize: 14 }}>{label}</Text>
     </Pressable>);
   return (

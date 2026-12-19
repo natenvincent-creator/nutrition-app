@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Pressable, Platform, Text } from 'react-native';
+import { View, Pressable, Platform, Text, Easing, Dimensions } from 'react-native';
+const SCREEN_W = Dimensions.get('window').width;
 import { StatusBar } from 'expo-status-bar';
 import { useAutoUpdate, UpdateBanner } from './src/updates';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -8,13 +9,14 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { useFonts, Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from '@expo-google-fonts/geist';
 import { StoreProvider } from './src/store';
 import { c, font } from './src/ui';
 import { Icon } from './src/icons';
 import { TabBar } from './src/TabBar';
 import { useDay } from './src/lib/day';
 import { OrbProvider, useOrb } from './src/orb/OrbContext';
+import { MorphLayer } from './src/morph';
 import { Olos } from './src/orb/Orb';
 import { Splash } from './src/orb/Splash';
 import { AbsorbFX } from './src/orb/AbsorbFX';
@@ -72,7 +74,7 @@ const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 const nav = createNavigationContainerRef<any>();
 /** Liens profonds (widgets d'écran d'accueil) : holmos://photo, ajouter, scan, dictee, seance, progres, accueil. */
-const LINKING = { prefixes: ['holmos://'], config: { screens: { Tabs: { screens: { Accueil: 'accueil', Photo: 'photo', 'Progrès': 'progres' } }, Ajouter: 'ajouter', Scan: 'scan', 'Dictée': 'dictee', RaccourciSeance: 'seance' } } };
+const LINKING = { prefixes: ['holmos://'], config: { screens: { Tabs: { screens: { Accueil: 'accueil', Photo: 'photo', 'Progrès': 'progres' } }, Ajouter: 'ajouter', Profil: 'profil', Scan: 'scan', 'Dictée': 'dictee', RaccourciSeance: 'seance' } } };
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: 'transparent', card: 'transparent', primary: c.accent, text: c.text, border: 'transparent' } };
 
 // Les 5 onglets. Toutes les autres pages s'ouvrent PAR-DESSUS (pile), le retour ramène exactement où on était.
@@ -81,13 +83,17 @@ function HeaderRight({ nav }: { nav: any }) {
   const signedIn = useSignedIn();
   const name = useAccountName();
   if (HAS_BACKEND && signedIn === false) return (
-    <Pressable onPress={() => nav.navigate('Connexion')} style={{ marginRight: 14, paddingVertical: 7, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: c.accentSoft, backgroundColor: 'rgba(139,92,246,0.2)' }}>
-      <Text style={{ color: '#fff', fontFamily: font.semi, fontSize: 13 }}>Se connecter</Text>
+    <Pressable accessibilityLabel="Se connecter" onPress={() => nav.navigate('Connexion')} style={{ marginRight: 14 }}>
+      <View style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(207,202,223,0.28)', backgroundColor: 'rgba(255,255,255,0.04)', alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="user" size={17} color={c.text} />
+        <View style={{ position: 'absolute', right: -1, top: -1, width: 9, height: 9, borderRadius: 5, backgroundColor: c.accentSoft, borderWidth: 1.5, borderColor: '#07060A' }} />
+      </View>
     </Pressable>);
   return (
     <Pressable onPress={() => nav.navigate('Profil')} style={{ marginRight: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      {!!name && <Text numberOfLines={1} style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 12, maxWidth: 90 }}>{name}</Text>}
-      <Icon name="user" size={24} color={c.accentSoft} glow />
+      <View style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.04)', alignItems: 'center', justifyContent: 'center' }}>
+        {name ? <Text style={{ color: c.text, fontFamily: font.display, fontSize: 15 }}>{name.trim().charAt(0).toUpperCase()}</Text> : <Icon name="user" size={18} color={c.text} />}
+      </View>
     </Pressable>);
 }
 /** Glisser le doigt à gauche / à droite change d'onglet (Accueil, Journal, Sport, Progrès). Aux extrémités, rien ne se passe.
@@ -126,7 +132,13 @@ function Tabs() {
             <SwipeTabs navigation={navigation} route={route}><View style={{ flex: 1, paddingTop: headerH }}><KeyboardLift>{children}</KeyboardLift></View></SwipeTabs>
           </View>)} screenOptions={{
           sceneStyle: { backgroundColor: 'transparent' }, freezeOnBlur: true, headerTransparent: true,
-          headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.bold, fontSize: 18, letterSpacing: -0.3 },
+          // On traverse la serre : la page glisse dans le sens de l'onglet, comme une caméra qui passe d'une pièce à l'autre.
+          animation: 'shift', transitionSpec: { animation: 'timing', config: { duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1) } },
+          sceneStyleInterpolator: ({ current }: any) => ({ sceneStyle: {
+            opacity: current.progress.interpolate({ inputRange: [-1, -0.5, 0, 0.5, 1], outputRange: [0, 0.4, 1, 0.4, 0] }),
+            transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-SCREEN_W * 0.35, 0, SCREEN_W * 0.35] }) }],
+          } }),
+          headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 20 },
           headerRight: () => <HeaderRight nav={nav} />,
         }}>
           <Tab.Screen name="Accueil" component={Dashboard} options={{ title: '' }} />
@@ -158,12 +170,12 @@ function Shell() {
         </View>)} screenOptions={{
         freezeOnBlur: true,
         headerTransparent: true, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal',
-        headerStyle: { backgroundColor: 'rgba(7,6,12,0.72)' }, headerTitleStyle: { color: c.text, fontFamily: font.bold, fontSize: 17 },
-        contentStyle: { backgroundColor: 'transparent', paddingTop: headerH }, animation: 'slide_from_right', animationDuration: 260,
+        headerStyle: { backgroundColor: 'rgba(9,8,12,0.78)' }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 18 },
+        contentStyle: { backgroundColor: 'transparent', paddingTop: headerH }, animation: 'fade_from_bottom', animationDuration: 320,
       }}>
         <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
         <Stack.Screen name="Connexion" component={Auth} options={{ title: 'Connexion' }} />
-        <Stack.Screen name="Profil" component={ProfileScreen} options={{ title: 'Profil' }} />
+        <Stack.Screen name="Profil" component={ProfileScreen} options={{ title: 'Mon compte' }} />
         <Stack.Screen name="Ajouter" component={AddFood} options={{ title: 'Ajouter un aliment' }} />
         <Stack.Screen name="Analyse" component={Analyse} options={{ title: 'Analyse' }} />
         <Stack.Screen name="Portion" component={QuickPortion} options={{ title: 'Portion' }} />
@@ -200,6 +212,7 @@ function Shell() {
       <AbsorbFX />
       <Gamification />
       <UpdateBanner />
+      <MorphLayer />
       {/* Olos se présente une fois (avant le profil au premier lancement, ou une fois après la mise à jour) */}
       {ready && !settings.olosPresented && <OlosPresentation onDone={() => setSettings({ ...settings, olosPresented: true })} />}
       {ready && settings.olosPresented && !settings.onboarded && <Onboarding />}
@@ -209,7 +222,14 @@ function Shell() {
 }
 
 export default function App() {
-  const [fontsOk] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  const [fontsOk] = useFonts({
+    Geist_400Regular, Geist_500Medium, Geist_600SemiBold,
+    // Police maison Holmos (titres et chiffres), générée par scripts/gen-font.py
+    'HolmosDisplay-Medium': require('./assets/fonts/HolmosDisplay-Medium.ttf'),
+    'HolmosDisplay-Light': require('./assets/fonts/HolmosDisplay-Light.ttf'),
+    'HolmosLumen-Light': require('./assets/fonts/HolmosLumen-Light.ttf'),
+    'HolmosLumen-Medium': require('./assets/fonts/HolmosLumen-Medium.ttf'),
+  });
   const [splash, setSplash] = useState(true);
   if (!fontsOk) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   return (

@@ -1,51 +1,53 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BlurView } from 'expo-blur';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from './icons';
-import { c, font } from './ui';
+import { c } from './ui';
 import { hTap } from './haptics';
 import { useKeyboardOpen } from './keyboard';
 
 const ICONS: Record<string, IconName> = { Accueil: 'home', Journal: 'book', Photo: 'scanner', Sport: 'dumbbell', 'Progrès': 'chart' };
 const VISIBLE = ['Accueil', 'Journal', 'Photo', 'Sport', 'Progrès'];
 
-/** Barre du bas : 5 onglets, bouton central (caméra) en relief lumineux. */
+/** Barre du bas : 5 onglets sans libellé (accessibles), fond qui se fond dans la page, bouton central = l'objectif d'Olos. */
 export function TabBar({ state, navigation }: any) {
   const ins = useSafeAreaInsets();
   const typing = useKeyboardOpen();
   // Pendant la saisie, la barre s'efface : le contenu prend toute la place au-dessus du clavier.
   return (
     <View style={[st.wrap, typing && { display: 'none' }, { paddingBottom: Math.max(ins.bottom, 8) }]}>
-      <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
+      <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.88)', 'rgba(9,8,12,0.97)']} locations={[0, 0.45, 1]} style={[StyleSheet.absoluteFill, { top: -26 }]} />
       {VISIBLE.map((name) => {
         const idx = state.routes.findIndex((r: any) => r.name === name);
         const focused = state.index === idx;
         const press = () => { navigation.navigate(name); hTap(); };
         if (name === 'Photo')
           return (
-            <Pressable key={name} onPress={press} style={st.center}>
-              <View style={st.centerBtn}>
-                <LinearGradient colors={['#A78BFA', '#7C3AED', '#5B21B6']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 31 }]} />
-                <LinearGradient colors={['rgba(255,255,255,0.35)', 'rgba(255,255,255,0)']} style={{ position: 'absolute', top: 2, left: 8, right: 8, height: 26, borderRadius: 20 }} />
-                <View style={{ zIndex: 2 }}><Icon name="scanner" size={30} color="#fff" /></View>
-              </View>
+            <Pressable key={name} onPress={press} style={st.center} accessibilityRole="button" accessibilityLabel="Photo d'un repas">
+              {({ pressed }) => (
+                <View style={[st.lens, pressed && { transform: [{ scale: 0.94 }] }]}>
+                  <View style={st.lensRing} />
+                  <View style={[st.lensGlow, pressed && { opacity: 0.6 }]} />
+                  <View style={st.lensCore} />
+                </View>)}
             </Pressable>);
         return (
-          <Pressable key={name} onPress={press} style={st.tab}>
-            {focused && <LinearGradient colors={['rgba(167,139,250,0)', 'rgba(167,139,250,0.9)', 'rgba(167,139,250,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={st.active} />}
-            <Icon name={ICONS[name]} size={23} color={focused ? c.accentSoft : c.mute} glow={focused} />
-            <Text style={{ color: focused ? c.accentSoft : c.mute, fontSize: 10.5, marginTop: 3, fontFamily: font.medium }}>{name}</Text>
+          <Pressable key={name} onPress={press} style={st.tab} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: focused }}>
+            <Icon name={ICONS[name]} size={23} color={focused ? '#FFFFFF' : '#7E7992'} stroke={1.5} />
+            <View style={[st.dot, { opacity: focused ? 1 : 0 }]} />
           </Pressable>);
       })}
     </View>
   );
 }
 const st = StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'flex-end', paddingTop: 8, borderTopWidth: 1, borderTopColor: 'rgba(167,139,250,0.14)', backgroundColor: 'rgba(8,6,16,0.72)' },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 4 },
-  active: { position: 'absolute', top: -8, width: 34, height: 2, borderRadius: 1 },
+  wrap: { flexDirection: 'row', alignItems: 'center', paddingTop: 10 },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 6 },
+  dot: { width: 4, height: 4, borderRadius: 2, marginTop: 6, backgroundColor: c.accentSoft, shadowColor: c.accent, shadowOpacity: 1, shadowRadius: 4, shadowOffset: { width: 0, height: 0 } },
   center: { flex: 1, alignItems: 'center' },
-  centerBtn: { top: -18, width: 62, height: 62, borderRadius: 31, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', shadowColor: '#8B5CF6', shadowOpacity: 0.95, shadowRadius: 16, shadowOffset: { width: 0, height: 0 }, borderWidth: 2, borderColor: 'rgba(255,255,255,0.25)', marginBottom: -18 },
+  lens: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#141020', borderWidth: 1, borderColor: 'rgba(201,184,255,0.55)', shadowColor: c.accent, shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, marginTop: -6 },
+  lensRing: { position: 'absolute', width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
+  lensGlow: { position: 'absolute', width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(155,123,255,0.28)' },
+  lensCore: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.light, shadowColor: '#FFFFFF', shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
 });

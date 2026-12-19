@@ -39,7 +39,7 @@ export function SommeilPage() {
   const look = scoreLook(score);
   return (
     <Scr>
-      <Kicker>SOMMEIL</Kicker><Title>Ta nuit</Title>
+      <Title>Ta nuit</Title>
       <Card glow pad={18}>
         <View style={{ flexDirection: 'row', marginBottom: 12 }}>
           <Chip label="Cette nuit" on={day === 'today'} onPress={() => setDay('today')} /><Chip label="La nuit d'avant" on={day === 'yest'} onPress={() => setDay('yest')} />
@@ -91,7 +91,7 @@ export function NutritionPage() {
   const lab = days.map((d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'narrow' }));
   return (
     <Scr>
-      <Kicker>NUTRITION</Kicker><Title>Cette semaine</Title>
+      <Title>Cette semaine</Title>
       <Card glow>
         <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Calories par jour</Text>
         <BarChart values={kcalByDay(meals, days)} labels={lab} target={t.kcal} width={cw} height={170} />
@@ -117,7 +117,7 @@ export function ForcePage() {
   const vol = sessions.slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-12).map((x) => ({ label: frDate(x.date), v: Math.round(volume(x)) }));
   return (
     <Scr>
-      <Kicker>FORCE</Kicker><Title>Tes records</Title>
+      <Title>Tes records</Title>
       {vol.length > 1 && <Card glow><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Volume par séance (kg)</Text><Area pts={vol} width={cw} color={c.amber} dec={0} id="v" /></Card>}
       <SectionHead title="Mes meilleures charges" />
       {!recs.length && <Card><Sub>Termine des séances avec charges pour voir tes records apparaître ici.</Sub></Card>}
@@ -144,7 +144,7 @@ export function SupplPage() {
   };
   return (
     <Scr>
-      <Kicker>COMPLÉMENTS</Kicker><Title>Aujourd'hui</Title>
+      <Title>Aujourd'hui</Title>
       <Card glow>
         {!supplements.length && <Sub>Ajoute whey, créatine…</Sub>}
         {supplements.map((x) => (
@@ -185,7 +185,7 @@ export function BilanPage() {
   const toggles = [['dailyRecap', 'Récap du soir (21 h 45)'], ['missedMeal', 'Repas oublié'], ['calorieBehind', 'Retard de calories'], ['supplements', 'Rappels compléments']] as const;
   return (
     <Scr>
-      <Kicker>BILAN</Kicker><Title>Ta semaine</Title>
+      <Title>Ta semaine</Title>
       <Card glow pad={18}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <Ring value={sc.total} target={100} size={120} stroke={9} color={look.color} label={String(sc.total)} sub="/100" hint="Score de la semaine" />

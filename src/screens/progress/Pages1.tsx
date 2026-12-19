@@ -40,7 +40,7 @@ export function PoidsPage() {
   };
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-      <Kicker>POIDS</Kicker><Title>Ta courbe</Title>
+      <Title>Ta courbe</Title>
       <Card glow>
         <View style={{ flexDirection: 'row', marginBottom: 8 }}>
           <Stat l="départ" v={`${fnum(g.startKg)} kg`} /><Stat l="actuel" v={`${fnum(g.nowKg)} kg`} col={c.accentSoft} /><Stat l="objectif" v={`${fnum(g.targetKg, 0)} kg`} col={c.ok} />
@@ -129,7 +129,7 @@ export function CorpsPage() {
   const save = () => { setMeasures((p) => [...p, { id: uid(), date: today(), ...Object.fromEntries(keys.map((x) => [x, vals[x]])) }]); hSuccess(); };
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-      <Kicker>CORPS</Kicker><Title>Composition</Title>
+      <Title>Composition</Title>
       <Card glow>
         {lc ? (<>
           <View style={{ flexDirection: 'row', marginBottom: 10 }}>
@@ -184,7 +184,7 @@ export function PhotosPage() {
   const first = photos[0], last = photos[photos.length - 1];
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-      <Kicker>PHOTOS</Kicker><Title>Avant / après</Title>
+      <Title>Avant / après</Title>
       {!unlocked ? (
         <Card glow><Sub>Tes photos sont stockées uniquement sur ton téléphone et protégées par Face ID / empreinte.</Sub><BigBtn style={{ marginTop: 12 }} icon="lock" title="Déverrouiller" onPress={unlock} /></Card>
       ) : (<>

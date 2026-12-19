@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Updates from 'expo-updates';
 import { checkForUpdate, useUpdateState, updateSummary, STATE_LABEL } from '../updates';
 import { getApiKey, setApiKey } from '../services/secrets';
@@ -14,7 +13,8 @@ import { HealthCard } from '../services/useHealthSync';
 import { HAS_BACKEND } from '../config';
 import { Icon, IconName } from '../icons';
 import { hTap } from '../haptics';
-import { Btn, Card, Chip, Input, Label, T, Tile, c, font } from '../ui';
+import { Btn, Card, Chip, Input, Label, T, c, font } from '../ui';
+import { StatLine, WeightRule } from '../dome';
 
 const VERSION: string = (() => { try { return require('../../app.json').expo.version; } catch { return ''; } })();
 const ACTIVITY: [number, string][] = [[1.2, 'Sédentaire'], [1.375, 'Léger'], [1.5, 'Actif'], [1.65, 'Très actif']];
@@ -23,11 +23,9 @@ const num = (v: string) => parseFloat(v.replace(',', '.'));
 
 /** Titre de section : pastille d'icône lumineuse + libellé. */
 const Section = ({ icon, title, color = c.accentSoft, right }: { icon: IconName; title: string; color?: string; right?: React.ReactNode }) => (
-  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10, gap: 10 }}>
-    <View style={{ width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: `${color}22`, borderWidth: 1, borderColor: `${color}55` }}>
-      <Icon name={icon} size={17} color={color} glow />
-    </View>
-    <Text style={{ flex: 1, color: c.text, fontFamily: font.bold, fontSize: 17, letterSpacing: -0.3 }}>{title}</Text>
+  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: 10 }}>
+    <Icon name={icon} size={18} color={color} />
+    <Text style={{ flex: 1, color: c.text, fontFamily: font.display, fontSize: 18 }}>{title}</Text>
     {right}
   </View>);
 
@@ -98,57 +96,48 @@ export default function ProfileScreen() {
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 60 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-      {/* ───── Carte d'identité ───── */}
-      <Card glow accent={c.accent} pad={18}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <View style={{ width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: c.accentSoft, shadowColor: c.accent, shadowOpacity: 0.9, shadowRadius: 16, shadowOffset: { width: 0, height: 0 }, overflow: 'hidden' }}>
-            <LinearGradient colors={['#4C1D95', '#7C3AED', '#22D3EE55']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-            {name ? <Text style={{ color: '#fff', fontFamily: font.bold, fontSize: 30 }}>{name.charAt(0).toUpperCase()}</Text> : <Icon name="user" size={32} color="#fff" />}
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ color: c.text, fontFamily: font.bold, fontSize: 22, letterSpacing: -0.4 }}>{name || 'Invité'}</Text>
-            {!!account?.email && <Text numberOfLines={1} style={{ color: c.mute, fontFamily: font.regular, fontSize: 13 }}>{account.email}</Text>}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: account ? c.ok : c.warn, shadowColor: account ? c.ok : c.warn, shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } }} />
-              <T size={12} color={account ? c.ok : c.warn}>{account ? `Connecté${since ? ` · depuis ${since}` : ''}` : HAS_BACKEND ? 'Non connecté' : 'Mode local'}</T>
-            </View>
-          </View>
+      {/* ───── Identité : pas de boîte, un portrait cerclé de lumière ───── */}
+      <View style={{ alignItems: 'center', marginTop: 6, marginBottom: 18 }}>
+        <View style={{ width: 92, height: 92, borderRadius: 46, alignItems: 'center', justifyContent: 'center', backgroundColor: '#120E1C', borderWidth: 1.5, borderColor: 'rgba(201,184,255,0.7)', shadowColor: c.accent, shadowOpacity: 0.8, shadowRadius: 22, shadowOffset: { width: 0, height: 0 } }}>
+          <View style={{ position: 'absolute', width: 106, height: 106, borderRadius: 53, borderWidth: 1, borderColor: 'rgba(201,184,255,0.18)' }} />
+          {name ? <Text style={{ color: '#F2EDFF', fontFamily: font.display, fontSize: 38 }}>{name.charAt(0).toUpperCase()}</Text> : <Icon name="user" size={34} color="#F2EDFF" />}
+        </View>
+        <Text numberOfLines={1} style={{ color: c.text, fontFamily: font.display, fontSize: 28, marginTop: 14 }}>{name || 'Invité'}</Text>
+        {!!account?.email && <Text numberOfLines={1} style={{ color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 2 }}>{account.email}</Text>}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
+          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: account ? c.ok : c.warn }} />
+          <T size={12} color={c.mute}>{account ? `Connecté${since ? ` · membre depuis ${since}` : ''}` : HAS_BACKEND ? 'Non connecté' : 'Mode local'}</T>
         </View>
         {HAS_BACKEND && signedIn === false && (
-          <View style={{ marginTop: 12 }}>
+          <View style={{ marginTop: 14, alignSelf: 'stretch' }}>
             <T mute size={13}>Crée un compte gratuit pour parler à Olos, analyser tes repas en photo et sauvegarder tes données.</T>
             <Btn title="Se connecter ou créer un compte" onPress={() => nav.navigate('Connexion')} />
           </View>)}
-      </Card>
+      </View>
 
-      {/* ───── Chiffres clés ───── */}
-      <View style={{ flexDirection: 'row', gap: 10, marginBottom: 10 }}>
-        <Tile label="Poids" value={`${cur.toFixed(1)} kg`} color={c.cyan} />
-        <Tile label="Objectif" value={`${profile.targetKg} kg`} color={c.accentSoft} />
-      </View>
-      <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
-        <Tile label="Série" value={`${st} j`} color={c.orange} icon={<Icon name="flame" size={13} color={c.orange} />} />
-        <Tile label="Séances" value={String(sessions.length)} color={c.mint} />
-        <Tile label="Badges" value={String(badges.length)} color={c.amber} icon={<Icon name="trophy" size={13} color={c.amber} />} />
-      </View>
+      <Card pad={14}>
+        <StatLine items={[
+          { v: cur.toFixed(1).replace('.', ','), u: 'kg', l: 'Poids' },
+          { v: String(st), u: 'j', l: 'Série' },
+          { v: String(sessions.length), l: 'Séances' },
+          { v: String(badges.length), l: 'Badges' },
+        ]} />
+      </Card>
 
       {/* ───── Objectif ───── */}
       <Card accent={c.cyan}>
         <Section icon="target" title="Ma prise de masse" color={c.cyan} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T mute size={12}>{start.toFixed(1)} kg</T><T bold size={13}>{Math.round(pct * 100)} %</T><T mute size={12}>{profile.targetKg} kg</T></View>
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.08)', marginVertical: 6, overflow: 'hidden' }}>
-          <LinearGradient colors={[`${c.cyan}99`, c.accentSoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: 8, width: `${Math.max(2, pct * 100)}%`, borderRadius: 4 }} />
-        </View>
-        <T mute size={13}>{left > 0 ? `Encore ${left.toFixed(1)} kg${weeks ? ` · environ ${weeks} semaine${weeks > 1 ? 's' : ''} à +${profile.gainKgPerWeek} kg/sem` : ''}.` : 'Objectif atteint. Bravo.'}</T>
-        {tr.ratePerWeek != null && <T mute size={13}>Rythme réel : {tr.ratePerWeek >= 0 ? '+' : ''}{tr.ratePerWeek.toFixed(2)} kg/sem.</T>}
-        <View style={{ height: 10 }} />
-        <Label>Cible quotidienne</Label>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Tile label="Kcal" value={String(t.kcal)} color={c.accentSoft} />
-          <Tile label="Prot." value={`${t.protein} g`} color={c.p} />
-          <Tile label="Gluc." value={`${t.carbs} g`} color={c.g} />
-          <Tile label="Lip." value={`${t.fat} g`} color={c.l} />
-        </View>
+        <WeightRule start={start} now={cur} target={profile.targetKg} />
+        <T mute size={13}>{left > 0 ? `Encore ${left.toFixed(1).replace('.', ',')} kg${weeks ? ` · environ ${weeks} semaine${weeks > 1 ? 's' : ''} à +${String(profile.gainKgPerWeek).replace('.', ',')} kg/sem` : ''}.` : 'Objectif atteint. Bravo.'}</T>
+        {tr.ratePerWeek != null && <T mute size={13}>Rythme réel : {tr.ratePerWeek >= 0 ? '+' : ''}{tr.ratePerWeek.toFixed(2).replace('.', ',')} kg/sem.</T>}
+        <View style={{ height: 1, backgroundColor: c.border, marginVertical: 14 }} />
+        <Text style={{ color: c.mute, fontFamily: font.medium, fontSize: 12.5, marginBottom: 8 }}>Cible quotidienne</Text>
+        <StatLine items={[
+          { v: t.kcal.toLocaleString('fr-FR'), l: 'kcal' },
+          { v: String(t.protein), u: 'g', l: 'Protéines' },
+          { v: String(t.carbs), u: 'g', l: 'Glucides' },
+          { v: String(t.fat), u: 'g', l: 'Lipides' },
+        ]} />
         <Pressable onPress={() => setMore(!more)} style={{ paddingTop: 10 }}><T color={c.accentSoft} size={13}>{more ? 'Masquer le détail du calcul' : 'Voir le détail du calcul'}</T></Pressable>
         {more && <View style={{ marginTop: 4 }}>
           <T mute size={13}>IMC {bmi.toFixed(1)} · {bmiLabel}</T>

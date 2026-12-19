@@ -22,8 +22,8 @@ function EnergyRing() {
   return (
     <Svg width={150} height={150}>
       <Circle cx={75} cy={75} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={10} />
-      <Circle cx={75} cy={75} r={r} fill="none" stroke="#A78BFA" strokeWidth={10} strokeLinecap="round" strokeDasharray={`${L}`} strokeDashoffset={L * 0.33} transform="rotate(-90 75 75)" />
-      <SvgText x={75} y={82} textAnchor="middle" fontSize={20} fontFamily={font.bold} fill="#fff">67 %</SvgText>
+      <Circle cx={75} cy={75} r={r} fill="none" stroke="#C9B8FF" strokeWidth={10} strokeLinecap="round" strokeDasharray={`${L}`} strokeDashoffset={L * 0.33} transform="rotate(-90 75 75)" />
+      <SvgText x={75} y={82} textAnchor="middle" fontSize={20} fontFamily={font.num} fill="#fff">67 %</SvgText>
     </Svg>);
 }
 
@@ -39,7 +39,7 @@ export default function OlosPresentation({ onDone }: { onDone: () => void }) {
           <SvgXml xml={DECOR_SVG} width={W} height={H} preserveAspectRatio="xMidYMid slice" />
         </Animated.View>)}
       <Canvas pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <SkCircle cx={W / 2} cy={H * 0.36 - 10} r={120} color="#7C3AED" opacity={0.35}><BlurMask blur={70} style="normal" /></SkCircle>
+        <SkCircle cx={W / 2} cy={H * 0.36 - 10} r={120} color="#7C52FF" opacity={0.32}><BlurMask blur={70} style="normal" /></SkCircle>
       </Canvas>
       <View style={{ position: 'absolute', left: W / 2 - 70, top: H * 0.36 - 86 }} pointerEvents="none"><OlosArt size={140} /></View>
       <Animated.View key={i} entering={FadeIn.duration(500)} exiting={FadeOut.duration(250)} style={[st.txtBox, { top: H * 0.36 + 80 }]} pointerEvents="none">
@@ -58,9 +58,9 @@ export default function OlosPresentation({ onDone }: { onDone: () => void }) {
 const st = StyleSheet.create({
   root: { backgroundColor: '#000', zIndex: 60 },
   txtBox: { position: 'absolute', left: 30, right: 30 },
-  txt: { fontFamily: font.medium, fontSize: 19, lineHeight: 28, textAlign: 'center', color: '#EDE9FE' },
+  txt: { fontFamily: font.display, fontSize: 22, lineHeight: 30, textAlign: 'center', color: '#F2EDFF' },
   foot: { position: 'absolute', left: 0, right: 0 },
   dot: { width: 6, height: 6, borderRadius: 3, marginHorizontal: 3, backgroundColor: 'rgba(196,181,253,0.3)' },
-  dotOn: { width: 18, backgroundColor: '#C4B5FD' },
+  dotOn: { width: 18, backgroundColor: '#C9B8FF' },
   hint: { textAlign: 'center', fontFamily: font.regular, fontSize: 12, color: '#9A97B0' },
 });

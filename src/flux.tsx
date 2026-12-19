@@ -50,7 +50,7 @@ export function TestTube({ value, target, color, label, unit = 'g', height = 96 
         </Animated.View>
         <View style={fx.glass} />
       </View>
-      <Text style={[fx.tubeLabel, { color }]}>{label}</Text>
+      <Text style={fx.tubeLabel}>{label}</Text>
       <Text style={fx.tubeVal}>{Math.round(value)}</Text>
       <Text numberOfLines={1} style={[fx.tubeVal, { color: c.mute, fontSize: 11 }]}>/ {target} {unit}</Text>
     </View>);
@@ -64,7 +64,7 @@ export function Reservoir({ value, target, color = c.cyan, size = 74 }: { value:
   return (
     <View ref={r.ref} collapsable={false} style={[fx.res, { width: size, height: size * 1.1 }]}>
       <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' }, fill]}>
-        <LinearGradient colors={['#CFFAFE', color, `${color}66`]} locations={[0, 0.07, 1]} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['#F2F8FF', color, `${color}55`]} locations={[0, 0.07, 1]} style={StyleSheet.absoluteFill} />
         <Sheen radius={0} />
       </Animated.View>
       <View style={fx.glass} />
@@ -138,13 +138,13 @@ const fx = StyleSheet.create({
   mark: { position: 'absolute', top: -4, bottom: -4, width: 2, borderRadius: 1, backgroundColor: c.orange, shadowColor: c.orange, shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
   vtube: { width: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', overflow: 'hidden', padding: 0 },
   glass: { position: 'absolute', top: 6, bottom: 6, left: 5, width: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.18)' },
-  tubeLabel: { fontFamily: font.semi, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', marginTop: 8 },
-  tubeVal: { color: c.text, fontFamily: font.semi, fontSize: 13, marginTop: 2 },
-  res: { borderRadius: 18, backgroundColor: 'rgba(34,211,238,0.06)', borderWidth: 1, borderColor: 'rgba(34,211,238,0.3)', overflow: 'hidden' },
+  tubeLabel: { fontFamily: font.medium, fontSize: 11.5, marginTop: 8, color: c.mute },
+  tubeVal: { color: c.text, fontFamily: font.display, fontSize: 15, marginTop: 2 },
+  res: { borderRadius: 18, backgroundColor: 'rgba(188,217,245,0.06)', borderWidth: 1, borderColor: 'rgba(188,217,245,0.28)', overflow: 'hidden' },
   tick: { position: 'absolute', right: 0, width: 8, height: 1, backgroundColor: 'rgba(255,255,255,0.25)' },
-  rail: { position: 'absolute', left: 9.5, top: 18, bottom: 0, width: 3, borderRadius: 2, backgroundColor: 'rgba(167,139,250,0.14)', overflow: 'hidden' },
+  rail: { position: 'absolute', left: 9.5, top: 18, bottom: 0, width: 3, borderRadius: 2, backgroundColor: 'rgba(201,184,255,0.12)', overflow: 'hidden' },
   dot: { position: 'absolute', left: 27, top: 18, width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF', shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
   burst: { position: 'absolute', left: 11, top: 2, width: 40, height: 40, borderRadius: 20, borderWidth: 2, shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
-  statLabel: { color: c.mute, fontFamily: font.semi, fontSize: 10.5, letterSpacing: 1.3, textTransform: 'uppercase' },
-  statVal: { fontFamily: font.bold, fontSize: 18, letterSpacing: -0.3, marginTop: 2 },
+  statLabel: { color: c.mute, fontFamily: font.medium, fontSize: 11.5 },
+  statVal: { fontFamily: font.displayLight, fontSize: 19, marginTop: 2 },
 });

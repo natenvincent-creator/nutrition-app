@@ -61,7 +61,7 @@ const st = StyleSheet.create({
   hero: { alignItems: 'center', justifyContent: 'center', borderRadius: 26, borderWidth: 1, overflow: 'hidden', paddingVertical: 10, backgroundColor: 'rgba(255,255,255,0.02)' },
   muscles: { color: c.text, fontFamily: font.medium, fontSize: 15, marginTop: 4 },
   h: { color: c.text, fontFamily: font.bold, fontSize: 17 },
-  tipsBox: { marginTop: 16, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(251,191,36,0.25)', backgroundColor: 'rgba(251,191,36,0.05)' },
+  tipsBox: { marginTop: 16, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(233,184,114,0.25)', backgroundColor: 'rgba(233,184,114,0.05)' },
   tip: { flexDirection: 'row', gap: 10, marginTop: 10, alignItems: 'flex-start' },
   tipNum: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   tipNumT: { color: c.amber, fontFamily: font.bold, fontSize: 11 },

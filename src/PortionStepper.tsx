@@ -7,7 +7,7 @@ import { hTick } from './haptics';
 import { describeQty, gramsOf, qtyFromGrams, unitStep, unitsFor } from './lib/portions';
 
 const Round = ({ label, onPress }: { label: string; onPress: () => void }) => (
-  <Pressable onPress={() => { hTick(); onPress(); }} hitSlop={8} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.accent, backgroundColor: 'rgba(139,92,246,0.15)' }}>
+  <Pressable onPress={() => { hTick(); onPress(); }} hitSlop={8} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.accent, backgroundColor: 'rgba(155,123,255,0.15)' }}>
     <T bold size={22}>{label}</T></Pressable>);
 
 /** Quantité en unités naturelles (tranches, œufs, bols…) avec − / +, unités alternatives et bascule vers les grammes. Partagé par la saisie manuelle et la correction après photo. */

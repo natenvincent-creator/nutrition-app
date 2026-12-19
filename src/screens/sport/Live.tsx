@@ -127,7 +127,7 @@ export default function Live({ navigation }: any) {
           </View>
           <View style={st.exBar}>
             <IconBtn name="back" size={38} onPress={() => goto(l.idx - 1)} label="Exercice précédent" />
-            <Pressable onPress={() => { hTap(); setTips((v) => !v); }} style={[st.tipBtn, tips && { backgroundColor: 'rgba(251,191,36,0.18)', borderColor: c.amber }]}>
+            <Pressable onPress={() => { hTap(); setTips((v) => !v); }} style={[st.tipBtn, tips && { backgroundColor: 'rgba(233,184,114,0.18)', borderColor: c.amber }]}>
               <Icon name="bulb" size={17} color={c.amber} /><Text style={st.tipBtnT}>Astuces</Text>
             </Pressable>
             <IconBtn name="chevron" size={38} onPress={() => goto(l.idx + 1)} label="Exercice suivant" />
@@ -257,9 +257,9 @@ const st = StyleSheet.create({
   exName: { color: c.text, fontFamily: font.bold, fontSize: 24, letterSpacing: -0.5, marginTop: 2 },
   exSub: { color: c.mute, fontFamily: font.regular, fontSize: 13.5, marginTop: 2 },
   exBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 },
-  tipBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(251,191,36,0.4)' },
+  tipBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(233,184,114,0.4)' },
   tipBtnT: { color: c.amber, fontFamily: font.semi, fontSize: 13.5 },
-  tips: { marginTop: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(251,191,36,0.25)', backgroundColor: 'rgba(251,191,36,0.06)' },
+  tips: { marginTop: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(233,184,114,0.25)', backgroundColor: 'rgba(233,184,114,0.06)' },
   tipDot: { color: c.amber, fontFamily: font.bold, fontSize: 12, width: 14 },
   tipT: { flex: 1, color: c.text, fontFamily: font.regular, fontSize: 13.5, lineHeight: 19 },
   table: { marginTop: 16, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)', padding: 8 },
@@ -269,9 +269,9 @@ const st = StyleSheet.create({
   td: { flex: 1, color: c.text, fontFamily: font.semi, fontSize: 15, textAlign: 'center', fontVariant: ['tabular-nums'] },
   check: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
   link: { color: c.accentSoft, fontFamily: font.semi, fontSize: 14 },
-  addEx: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', marginTop: 16, padding: 14, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(167,139,250,0.45)' },
+  addEx: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', marginTop: 16, padding: 14, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(201,184,255,0.45)' },
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 26, paddingLeft: 96, paddingRight: 16, gap: 10 },
-  rest: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)', backgroundColor: 'rgba(30,22,54,0.92)' },
+  rest: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(201,184,255,0.45)', backgroundColor: 'rgba(30,22,54,0.92)' },
   restTime: { color: c.text, fontFamily: font.bold, fontSize: 17, fontVariant: ['tabular-nums'] },
   restLabel: { color: c.accentSoft, fontFamily: font.semi, fontSize: 11, letterSpacing: 1.6 },
   restNext: { color: c.text, fontFamily: font.medium, fontSize: 13, marginTop: 2 },
@@ -279,7 +279,7 @@ const st = StyleSheet.create({
   restBtnT: { color: c.text, fontFamily: font.semi, fontSize: 12.5 },
   music: { borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(20,16,32,0.94)', padding: 8 },
   musicRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  art: { width: 44, height: 44, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(139,92,246,0.14)' },
+  art: { width: 44, height: 44, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(155,123,255,0.14)' },
   mTitle: { color: c.text, fontFamily: font.semi, fontSize: 13.5 },
   mSub: { color: c.mute, fontFamily: font.regular, fontSize: 12 },
   mBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
