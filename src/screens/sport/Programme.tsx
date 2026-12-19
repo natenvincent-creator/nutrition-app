@@ -58,11 +58,11 @@ export default function Programme({ route, navigation }: any) {
 
 const st = StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)' },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)' },
   statV: { color: c.text, fontFamily: font.bold, fontSize: 20 },
   statL: { color: c.mute, fontFamily: font.regular, fontSize: 11 },
   section: { color: c.text, fontFamily: font.bold, fontSize: 17, marginTop: 14, marginBottom: 10 },
-  row: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)', marginBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)', marginBottom: 8 },
   num: { color: c.mute, fontFamily: font.bold, fontSize: 13, width: 20, textAlign: 'center' },
   name: { color: c.text, fontFamily: font.semi, fontSize: 15 },
   meta: { color: c.accentSoft, fontFamily: font.medium, fontSize: 12.5, marginTop: 2 },
