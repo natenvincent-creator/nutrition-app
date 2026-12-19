@@ -95,7 +95,7 @@ export default function Editeur({ route, navigation }: any) {
 const st = StyleSheet.create({
   label: { color: c.mute, fontFamily: font.medium, fontSize: 12.5, marginBottom: 4 },
   summary: { color: c.accentSoft, fontFamily: font.medium, fontSize: 13, marginTop: 6, marginBottom: 4 },
-  card: { borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)', padding: 10, marginTop: 10 },
+  card: { borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)', padding: 10, marginTop: 10 },
   head: { flexDirection: 'row', alignItems: 'center' },
   name: { color: c.text, fontFamily: font.semi, fontSize: 15 },
   meta: { color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 },
