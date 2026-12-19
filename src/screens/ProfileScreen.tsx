@@ -175,6 +175,7 @@ export default function ProfileScreen() {
       <Card accent={c.mint}>
         <Section icon="settings" title="Préférences" color={c.mint} />
         <Row label="Sons d'Olos" sub="Bruitages et ambiance" value={settings.sounds} onChange={(v) => setSettings({ ...settings, sounds: v })} />
+        <Row label="Intro rapide" sub="Version courte de l'intro au lancement (toucher l'écran la passe toujours)" value={!!settings.quickIntro} onChange={(v) => setSettings({ ...settings, quickIntro: v })} />
         <Row label="Suggestions d'Olos" sub="Idées de repas et conseils discrets" value={settings.aiSuggestions} onChange={(v) => setSettings({ ...settings, aiSuggestions: v })} />
         <Sep />
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, gap: 10 }}>
