@@ -19,6 +19,9 @@ const PERMS = [
   { accessType: 'write', recordType: 'Nutrition' }, { accessType: 'write', recordType: 'ExerciseSession' },
 ] as const;
 
+/** Autorisations de la Marche (APK V2) : demandées à part, pour qu'un ancien APK qui ne les déclare pas reste connecté. */
+const WALK_PERMS = [{ accessType: 'read', recordType: 'Distance' }, { accessType: 'read', recordType: 'ExerciseSession' }] as const;
+
 /** 'ok' = prêt, 'missing' = Santé Connect absent du téléphone, 'old' = APK sans le module, 'ios' = non pris en charge. */
 export async function healthStatus(): Promise<'ok' | 'missing' | 'old' | 'ios'> {
   if (Platform.OS !== 'android') return 'ios';
@@ -33,6 +36,7 @@ export async function connectHealth(): Promise<boolean> {
   try {
     if (!(await m.initialize())) return false;
     const granted = await m.requestPermission(PERMS.map((p) => ({ ...p })) as any);
+    try { await m.requestPermission(WALK_PERMS.map((p) => ({ ...p })) as any); } catch {}
     return PERMS.every((p) => (granted as any[]).some((g) => g.recordType === p.recordType && g.accessType === p.accessType));
   } catch { return false; }
 }
@@ -84,7 +88,8 @@ export async function writeHealth(meals: MealEntry[], sessions: Session[], worko
       const start = dayStart(x.date, 18), end = new Date(start.getTime() + Math.max(5, x.minutes) * 60000);
       recs.push({ recordType: 'ExerciseSession', startTime: iso(start), endTime: iso(end), exerciseType: m.ExerciseType.STRENGTH_TRAINING, title: x.title, metadata: { clientRecordId: `holmos-session-${x.id}`, clientRecordVersion: 1 } });
     }
-    for (const w of workouts.filter((s) => s.date >= since)) {
+    // la Marche vient de Santé Connect : on ne la renvoie pas (sinon elle serait comptée deux fois)
+    for (const w of workouts.filter((s) => s.date >= since && !s.id.startsWith('walk-'))) {
       const start = dayStart(w.date, 17), end = new Date(start.getTime() + Math.max(5, w.minutes) * 60000);
       recs.push({ recordType: 'ExerciseSession', startTime: iso(start), endTime: iso(end), exerciseType: m.ExerciseType.OTHER_WORKOUT, title: w.name, metadata: { clientRecordId: `holmos-workout-${w.id}`, clientRecordVersion: 1 } });
     }
@@ -104,4 +109,51 @@ export function mergeRead(r: HealthRead, weighIns: WeighIn[], checkins: CheckIn[
     out.checkins = [...rest, { ...(old ?? { id: `hc-${r.sleep.date}` }), date: r.sleep.date, bed: r.sleep.bed, wake: r.sleep.wake } as CheckIn];
   }
   return out;
+}
+
+export interface Walk { start: number; end: number; steps: number; meters: number }
+export interface DayActivity { date: string; steps: number; meters: number; walks: Walk[] }
+
+/**
+ * Activité des `days` derniers jours : pas, distance et marches détectées.
+ * Une marche = au moins 8 minutes d'affilée à plus de 60 pas par minute (pauses de 3 minutes tolérées),
+ * ou une séance « marche » enregistrée par une autre app (Google Fit, montre…).
+ */
+export async function readActivity(days = 7): Promise<DayActivity[] | null> {
+  const m = hc(); if (!m) return null;
+  try {
+    await m.initialize();
+    const from = new Date(); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - (days - 1));
+    const range = { timeRangeFilter: { operator: 'between' as const, startTime: iso(from), endTime: iso(new Date()) } };
+    const steps = (await m.readRecords('Steps', range)).records.map((r: any) => ({ s: +new Date(r.startTime), e: +new Date(r.endTime), n: r.count ?? 0 })).sort((a, b) => a.s - b.s);
+    let dist: { s: number; e: number; m: number }[] = [];
+    try { dist = (await m.readRecords('Distance', range)).records.map((r: any) => ({ s: +new Date(r.startTime), e: +new Date(r.endTime), m: r.distance?.inMeters ?? 0 })); } catch {}
+    let sess: { s: number; e: number }[] = [];
+    try {
+      const W = [m.ExerciseType.WALKING, (m.ExerciseType as any).HIKING].filter((x) => x != null);
+      sess = (await m.readRecords('ExerciseSession', range)).records.filter((r: any) => W.includes(r.exerciseType) && !String(r.metadata?.clientRecordId ?? '').startsWith('holmos-')).map((r: any) => ({ s: +new Date(r.startTime), e: +new Date(r.endTime) }));
+    } catch {}
+    // segments de marche à partir de la cadence
+    const segs: Walk[] = [];
+    let cur: Walk | null = null;
+    for (const r of steps) {
+      const min = Math.max(1, (r.e - r.s) / 60000), walking = r.n / min >= 60;
+      if (walking && cur && r.s - cur.end <= 3 * 60000) { cur.end = r.e; cur.steps += r.n; }
+      else if (walking) { if (cur) segs.push(cur); cur = { start: r.s, end: r.e, steps: r.n, meters: 0 }; }
+      else if (cur && r.s - cur.end > 3 * 60000) { segs.push(cur); cur = null; }
+    }
+    if (cur) segs.push(cur);
+    const within = (a: number, b: number) => (x: { s: number; e: number }) => x.s < b && x.e > a;
+    const meters = (a: number, b: number, n: number) => { const d = dist.filter(within(a, b)).reduce((t, x) => t + x.m, 0); return d || Math.round(n * 0.75); };
+    const walks: Walk[] = segs.filter((w) => w.end - w.start >= 8 * 60000).map((w) => ({ ...w, meters: meters(w.start, w.end, w.steps) }));
+    sess.forEach((x) => { if (!walks.some((w) => w.start < x.e && w.end > x.s)) { const n = steps.filter(within(x.s, x.e)).reduce((t, r) => t + r.n, 0); walks.push({ start: x.s, end: x.e, steps: n, meters: meters(x.s, x.e, n) }); } });
+    const out: DayActivity[] = [];
+    for (let i = 0; i < days; i++) {
+      const a = new Date(from); a.setDate(a.getDate() + i); const b = new Date(a); b.setDate(b.getDate() + 1);
+      const A = +a, B = +b, date = `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, '0')}-${String(a.getDate()).padStart(2, '0')}`;
+      const n = steps.filter((r) => r.s >= A && r.s < B).reduce((t, r) => t + r.n, 0);
+      out.push({ date, steps: n, meters: dist.filter((x) => x.s >= A && x.s < B).reduce((t, x) => t + x.m, 0) || Math.round(n * 0.75), walks: walks.filter((w) => w.start >= A && w.start < B).sort((x, y) => x.start - y.start) });
+    }
+    return out;
+  } catch { return null; }
 }

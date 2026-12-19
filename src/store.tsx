@@ -8,7 +8,7 @@ interface Ctx {
   profile: Profile; setProfile(p: Profile): void;
   meals: MealEntry[]; setMeals(u: Upd<MealEntry[]>): void; addMeal(m: Omit<MealEntry, 'id'>): void; removeMeal(id: string): void; updateMeal(id: string, patch: Partial<MealEntry>): void;
   slots: MealSlot[]; setSlots(u: Upd<MealSlot[]>): void; addSlot(name: string): void; removeSlot(id: string): void;
-  workouts: WorkoutEntry[]; addWorkout(w: Omit<WorkoutEntry, 'id'>): void; removeWorkout(id: string): void;
+  workouts: WorkoutEntry[]; setWorkouts(u: Upd<WorkoutEntry[]>): void; addWorkout(w: Omit<WorkoutEntry, 'id'>): void; removeWorkout(id: string): void;
   sessions: Session[]; addSession(s: Omit<Session, 'id'>): void; removeSession(id: string): void;
   recipes: Recipe[]; setRecipes(u: Upd<Recipe[]>): void;
   favorites: FavoriteMeal[]; setFavorites(u: Upd<FavoriteMeal[]>): void;
@@ -69,7 +69,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     updateMeal: (id, patch) => setMeals((p) => p.map((x) => (x.id === id ? { ...x, ...patch } : x))),
     addSlot: (name) => setSlots((p) => [...p, { id: uid(), name }]),
     removeSlot: (id) => setSlots((p) => p.filter((x) => x.id !== id)),
-    addWorkout: (w) => setWorkouts((p) => [...p, { ...w, id: uid() }]), removeWorkout: (id) => setWorkouts((p) => p.filter((x) => x.id !== id)),
+    setWorkouts, addWorkout: (w) => setWorkouts((p) => [...p, { ...w, id: uid() }]), removeWorkout: (id) => setWorkouts((p) => p.filter((x) => x.id !== id)),
     addSession: (x) => setSessions((p) => [...p, { ...x, id: uid() }]), removeSession: (id) => setSessions((p) => p.filter((x) => x.id !== id)),
   }), [r1, r2, profile, meals, slots, workouts, sessions, recipes, favorites, programs, weighIns, measures, checkins, water, supplements, suppLogs, adjustments, badges, settings]);
   return <C.Provider value={value}>{children}</C.Provider>;

@@ -1,0 +1,88 @@
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+import { Live, live } from './live';
+import { startRest } from './kit';
+import { ensurePermission } from '../services/notify';
+
+/**
+ * Séance sur l'écran verrouillé : une notification persistante montre l'exercice, la série à faire et la fin du repos.
+ * Deux boutons : « Série faite » (valide la série et lance le repos) et « Passer le repos ».
+ * Elle se met à jour à chaque changement de la séance et disparaît à la fin.
+ */
+const ID = 'holmos-live';
+const CAT = 'holmos-live';
+let ready = false, last = '', started = false;
+
+async function setup() {
+  if (ready) return true;
+  if (!(await ensurePermission())) return false;
+  try {
+    if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('live', { name: 'Séance en cours', importance: Notifications.AndroidImportance.LOW, sound: null, vibrationPattern: null, showBadge: false });
+    await Notifications.setNotificationCategoryAsync(CAT, [
+      { identifier: 'done', buttonTitle: 'Série faite', options: { opensAppToForeground: false } },
+      { identifier: 'skip', buttonTitle: 'Passer le repos', options: { opensAppToForeground: false } },
+    ]);
+    ready = true;
+  } catch { return false; }
+  return true;
+}
+
+function text(l: Live) {
+  const it = l.items[l.idx];
+  const i = it ? it.sets.findIndex((x) => !x.done) : -1;
+  const done = l.items.reduce((t, x) => t + x.sets.filter((s) => s.done).length, 0), all = l.items.reduce((t, x) => t + x.sets.length, 0);
+  const rest = l.restEnd && l.restEnd > Date.now() ? ` · repos jusqu'à ${new Date(l.restEnd).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : '';
+  const title = it ? `${it.name}${i >= 0 ? ` · série ${i + 1}/${it.sets.length}` : ' · terminé'}` : l.title;
+  const body = it && i >= 0 ? `${it.sets[i].kg ? `${String(it.sets[i].kg).replace('.', ',')} kg × ` : ''}${it.sets[i].reps} reps${rest}` : `${done}/${all} séries${rest}`;
+  return { title, body: `${body} · ${Math.floor((Date.now() - l.startedAt) / 60000)} min`, key: title + body };
+}
+
+async function show(l: Live) {
+  if (!(await setup())) return;
+  const t = text(l);
+  if (t.key === last) return;
+  last = t.key;
+  try {
+    await Notifications.scheduleNotificationAsync({
+      identifier: ID,
+      content: { title: t.title, body: t.body, sticky: true, autoDismiss: false, categoryIdentifier: CAT, data: { live: true }, ...(Platform.OS === 'android' ? { priority: 'low' as any } : {}) },
+      trigger: Platform.OS === 'android' ? { channelId: 'live' } as any : null,
+    });
+  } catch {}
+}
+const hide = () => { last = ''; Notifications.dismissNotificationAsync(ID).catch(() => {}); };
+
+/** Valide la série en cours depuis la notification (même logique que la page, sans les records). */
+function doneFromNotif() {
+  const l = live.get(); const it = l?.items[l.idx]; if (!l || !it) return;
+  const i = it.sets.findIndex((x) => !x.done); if (i < 0) return;
+  live.set((x) => ({ ...x, items: x.items.map((y, k) => (k === x.idx ? { ...y, sets: y.sets.map((s, j) => (j === i ? { ...s, done: true } : s)) } : y)) }));
+  const after = live.get()!; const cur = after.items[after.idx];
+  if (cur.sets.every((s) => s.done)) {
+    const nxt = after.items.findIndex((y) => y.sets.some((s) => !s.done));
+    if (nxt >= 0) live.set((x) => ({ ...x, idx: nxt }));
+  }
+  if (after.items.some((y) => y.sets.some((s) => !s.done))) startRest(it.restSec, it.exerciseId);
+}
+
+/** À appeler une fois au démarrage : suit la séance et répond aux boutons de la notification. */
+export function startLiveNotif() {
+  if (started || Platform.OS === 'web') return; started = true;
+  try {
+    Notifications.addNotificationResponseReceivedListener((r) => {
+      if (r.notification.request.identifier !== ID) return;
+      if (r.actionIdentifier === 'done') doneFromNotif();
+      else if (r.actionIdentifier === 'skip') live.set((x) => ({ ...x, restEnd: null }));
+    });
+  } catch {}
+  let tick: ReturnType<typeof setInterval> | null = null;
+  const sync = () => {
+    const l = live.get();
+    if (!l) { hide(); if (tick) { clearInterval(tick); tick = null; } return; }
+    show(l);
+    // le temps écoulé avance à la minute : on rafraîchit sans réveiller l'écran (canal silencieux)
+    if (!tick) tick = setInterval(() => { const x = live.get(); if (x) show(x); }, 60000);
+  };
+  live.subscribe(sync);
+  sync();
+}

@@ -1,3 +1,5 @@
+import { startLiveNotif } from './src/sport/liveNotif';
+import Marche from './src/screens/sport/Marche';
 import React, { useState } from 'react';
 import { View, Pressable, Platform, Text, Easing, Dimensions } from 'react-native';
 const SCREEN_W = Dimensions.get('window').width;
@@ -160,6 +162,7 @@ function Shell() {
   React.useEffect(() => { startAutoBackup(() => live.current); }, []);
   publishWidgetSnapshot(useDay());
   useHealthSync();
+  React.useEffect(() => { startLiveNotif(); }, []);
   talk.open = () => { if (nav.getCurrentRoute()?.name !== 'Olos') nav.navigate('Olos'); };
   return (
     <NavigationContainer navigationInChildEnabled theme={theme} ref={nav} linking={LINKING} onStateChange={() => { setRoute(nav.getCurrentRoute()?.name ?? 'Accueil'); onNavDepth(nav.getRootState()?.routes?.length ?? 1); }}>
@@ -203,6 +206,7 @@ function Shell() {
         <Stack.Screen name="SportEditeur" component={Editeur} options={{ title: 'Nouvelle séance' }} />
         <Stack.Screen name="SportBiblio" component={Biblio} options={{ title: 'Exercices' }} />
         <Stack.Screen name="SportExercice" component={Exercice} options={{ title: 'Exercice' }} />
+        <Stack.Screen name="SportMarche" component={Marche} options={{ title: 'Marche' }} />
         <Stack.Screen name="SportSuppl" component={Suppl} options={{ title: 'Compléments' }} />
         <Stack.Screen name="SportNouvelExo" component={NouvelExo} options={{ title: 'Créer un exercice' }} />
         <Stack.Screen name="SportLive" component={LiveScreen} options={{ headerShown: false, animation: 'slide_from_bottom', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />

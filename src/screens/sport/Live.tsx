@@ -120,7 +120,7 @@ export default function Live({ navigation }: any) {
           <View style={st.exHead}>
             <Pressable onPress={() => navigation.navigate('SportExercice', { id: item.exerciseId })}><Thumb id={item.exerciseId} size={92} /></Pressable>
             <View style={{ flex: 1, marginLeft: 14 }}>
-              <Text style={[st.exNum, { color: col }]}>EXERCICE {l.idx + 1} / {l.items.length}</Text>
+              <Text style={[st.exNum, { color: col }]}>Exercice {l.idx + 1} sur {l.items.length}</Text>
               <Text style={st.exName}>{item.name}</Text>
               <Text style={st.exSub}>{item.sets.length} × {item.reps} · repos {fmt(item.restSec)}</Text>
             </View>
@@ -139,7 +139,7 @@ export default function Live({ navigation }: any) {
 
           {/* Tableau des séries */}
           <View style={st.table}>
-            <View style={st.thRow}>{['SÉRIE', 'PRÉCÉDENT', 'KG', 'REPS', ''].map((h, i) => <Text key={i} style={[st.th, i === 1 && { flex: 1.5 }, i === 4 && { flex: 0.8 }]}>{h}</Text>)}</View>
+            <View style={st.thRow}>{['Série', 'Précédent', 'kg', 'Reps', ''].map((h, i) => <Text key={i} style={[st.th, i === 1 && { flex: 1.5 }, i === 4 && { flex: 0.8 }]}>{h}</Text>)}</View>
             {item.sets.map((t, i) => {
               const now = i === cur;
               return (
@@ -196,7 +196,7 @@ function Rest({ left, total, next }: { left: number; total: number; next: string
         <Text style={st.restTime}>{fmt(Math.ceil(left))}</Text>
       </View>
       <View style={{ flex: 1, marginLeft: 10 }}>
-        <Text style={st.restLabel}>REPOS</Text>
+        <Text style={st.restLabel}>Repos</Text>
         <Text style={st.restNext} numberOfLines={1}>Ensuite : {next}</Text>
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
           <Pressable onPress={() => { hTap(); adjustRest(-15); }} style={st.restBtn}><Text style={st.restBtnT}>−15</Text></Pressable>
@@ -253,7 +253,7 @@ const st = StyleSheet.create({
   seg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.09)', overflow: 'hidden' },
   segFill: { height: 5, borderRadius: 3 },
   exHead: { flexDirection: 'row', alignItems: 'center' },
-  exNum: { fontFamily: font.semi, fontSize: 11, letterSpacing: 1.4 },
+  exNum: { fontFamily: font.medium, fontSize: 13 },
   exName: { color: c.text, fontFamily: font.bold, fontSize: 24, letterSpacing: -0.5, marginTop: 2 },
   exSub: { color: c.mute, fontFamily: font.regular, fontSize: 13.5, marginTop: 2 },
   exBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 },
@@ -264,7 +264,7 @@ const st = StyleSheet.create({
   tipT: { flex: 1, color: c.text, fontFamily: font.regular, fontSize: 13.5, lineHeight: 19 },
   table: { marginTop: 16, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)', padding: 8 },
   thRow: { flexDirection: 'row', paddingHorizontal: 6, paddingBottom: 6 },
-  th: { flex: 1, color: c.mute, fontFamily: font.semi, fontSize: 10, letterSpacing: 1, textAlign: 'center' },
+  th: { flex: 1, color: c.mute, fontFamily: font.regular, fontSize: 11.5, textAlign: 'center' },
   tr: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 6, borderRadius: 14, borderWidth: 1, borderColor: 'transparent', marginBottom: 2 },
   td: { flex: 1, color: c.text, fontFamily: font.semi, fontSize: 15, textAlign: 'center', fontVariant: ['tabular-nums'] },
   check: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
@@ -273,7 +273,7 @@ const st = StyleSheet.create({
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 26, paddingLeft: 96, paddingRight: 16, gap: 10 },
   rest: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(201,184,255,0.45)', backgroundColor: 'rgba(30,22,54,0.92)' },
   restTime: { color: c.text, fontFamily: font.bold, fontSize: 17, fontVariant: ['tabular-nums'] },
-  restLabel: { color: c.accentSoft, fontFamily: font.semi, fontSize: 11, letterSpacing: 1.6 },
+  restLabel: { color: c.accentSoft, fontFamily: font.medium, fontSize: 13 },
   restNext: { color: c.text, fontFamily: font.medium, fontSize: 13, marginTop: 2 },
   restBtn: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.04)' },
   restBtnT: { color: c.text, fontFamily: font.semi, fontSize: 12.5 },
