@@ -9,7 +9,8 @@ import { sum, today } from '../lib/nutrition';
 import { hSuccess, hTap } from '../haptics';
 import { Icon } from '../icons';
 import { Btn, Card, H, Input, PressScale, T, c, font, s } from '../ui';
-import { DayArc } from '../dome';
+import { SerreJournal } from '../serrePages';
+const JAR_COLORS = [c.accentSoft, c.amber, c.mint, c.cyan, c.indigo, c.coral];
 import { useDay } from '../lib/day';
 import { MealEntry } from '../types';
 import { FluxRail } from '../flux';
@@ -47,7 +48,7 @@ export default function Journal({ navigation }: any) {
         <Text style={{ color: c.text, fontFamily: font.display, fontSize: 21 }}>{day === today() ? "Aujourd'hui" : (() => { const t = new Date(day + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); })()}</Text>
         <PressScale onPress={() => day < today() && setDay(shift(day, 1))} style={[st.navBtn, day >= today() && { opacity: 0.3 }] as any}><Icon name="chevron" size={16} color={c.text} /></PressScale>
       </View>
-      <DayArc key={day} total={tot.kcal} target={target.kcal} steps={slots.map((x) => ({ name: x.name, kcal: sum(list.filter((m) => m.meal === x.id)).kcal }))} />
+      <SerreJournal key={day} total={tot.kcal} target={target.kcal} onJar={(id) => navigation.navigate('Ajouter', { meal: id })} jars={slots.map((x, i) => ({ id: x.id, name: x.name, color: JAR_COLORS[i % JAR_COLORS.length], kcal: sum(list.filter((m) => m.meal === x.id)).kcal }))} />
       <FluxRail>
       {slots.map((slot, i) => {
         const items = list.filter((m) => m.meal === slot.id);

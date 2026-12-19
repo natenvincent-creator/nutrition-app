@@ -7,3 +7,6 @@ def write(name, const, svg, vb):
     with open(os.path.join(OUT, name), 'w') as f:
         f.write(f'// Généré par scripts/serre/export.py, ne pas modifier à la main.\nexport const {const} = `{xml}`;\n')
 write('serreHome.ts', 'SERRE_HOME_SVG', gen2.scene2(app=True), '0 80 390 764')
+write('serreJournal.ts', 'SERRE_JOURNAL_SVG', gen3.journal(True)[0], '0 70 390 490')
+write('serreSport.ts', 'SERRE_SPORT_SVG', gen3.sport(True)[0], '0 60 390 500')
+write('serreProgres.ts', 'SERRE_PROGRES_SVG', gen3.progres(True)[0], '0 90 390 470')

@@ -6,7 +6,8 @@ import { useStore } from '../store';
 import { hTap } from '../haptics';
 import { Icon, IconName } from '../icons';
 import { Card, PressScale, c, font, s } from '../ui';
-import { Reactor, StatLine } from '../dome';
+import { StatLine } from '../dome';
+import { SerreSport } from '../serrePages';
 import { Program } from '../types';
 import { GROUP_LOOK, liftGroup } from '../data/liftInfo';
 import { Group } from '../data/exercises';
@@ -64,7 +65,7 @@ export default function Training({ navigation }: any) {
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
       <Text style={st.title}>Prêt à t'entraîner</Text>
-      <Reactor done={week.n} goal={profile.about?.sessionsPerWeek ?? 4} />
+      <SerreSport done={week.n} goal={profile.about?.sessionsPerWeek ?? 4} />
 
       {l ? (
         <Pressable onPress={() => { hTap(); navigation.navigate('SportLive'); }}>

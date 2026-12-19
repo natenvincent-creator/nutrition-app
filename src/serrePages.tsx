@@ -1,0 +1,166 @@
+import React, { memo } from 'react';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedProps, useAnimatedStyle } from 'react-native-reanimated';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient as SvgLinear, Path, Rect, Stop, SvgXml } from 'react-native-svg';
+import { c, font, useCountUp, useReveal } from './ui';
+import { SERRE_JOURNAL_SVG } from './scenes/serreJournal';
+import { SERRE_SPORT_SVG } from './scenes/serreSport';
+import { SERRE_PROGRES_SVG } from './scenes/serreProgres';
+
+const ARect = Animated.createAnimatedComponent(Rect);
+const APath = Animated.createAnimatedComponent(Path);
+const ACircle = Animated.createAnimatedComponent(Circle);
+const AG = Animated.createAnimatedComponent(G);
+const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
+const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
+const f1 = (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+
+/** Décor fixe dessiné une fois (les chaînes SVG viennent de scripts/serre/export.py). */
+const Scene = memo(({ xml, w, h }: { xml: string; w: number; h: number }) => <SvgXml xml={xml} width={w} height={h} />);
+
+/** Cadre commun : le décor passe en plein écran derrière la page, la bande [y0, y0+band] sert de héros. */
+function Stage({ xml, y0, band, full, rref, children }: { xml: string; y0: number; band: number; full: number; rref: any; children: (k: number, Y: (y: number) => number, W: number) => React.ReactNode }) {
+  const { width: W } = useWindowDimensions();
+  const k = W / 390;
+  const Y = (y: number) => (y - y0) * k;
+  return (
+    <View ref={rref} collapsable={false} style={{ width: W, height: band * k, marginHorizontal: -16, marginBottom: 6 }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: full * k }}><Scene xml={xml} w={W} h={full * k} /></View>
+      {children(k, Y, W)}
+    </View>);
+}
+
+const SapGrad = ({ id }: { id: string }) => (
+  <SvgLinear id={id} x1="0" y1="0" x2="0" y2="1">
+    <Stop offset="0" stopColor="#CDBEFF" stopOpacity={0.9} /><Stop offset="0.18" stopColor="#8A6BF0" stopOpacity={0.65} /><Stop offset="1" stopColor="#2A1868" stopOpacity={0.8} />
+  </SvgLinear>);
+
+// ───────────── JOURNAL : la paillasse, un bocal par repas ─────────────
+type Jar = { id: string; name: string; kcal: number; color: string };
+const JAR_Y = 318, JAR_H = 96;
+
+export function SerreJournal({ total, target, jars, onJar }: { total: number; target: number; jars: Jar[]; onJar?: (id: string) => void }) {
+  const r = useReveal({ color: c.accent, dur: 1800, point: (x, y, w) => ({ x: x + w / 2, y: y + 140 }) });
+  const shown = useCountUp(total, r.v, 0.35, 0.95);
+  const list = jars.slice(0, 5);
+  const per = target / Math.max(1, jars.length);
+  const jw = list.length > 4 ? 54 : 60;
+  const text = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.25) / 0.4) }));
+  return (
+    <Stage xml={SERRE_JOURNAL_SVG} y0={70} band={400} full={490} rref={r.ref}>
+      {(k, Y, W) => (<>
+        <Svg width={W} height={400 * k} viewBox="0 70 390 400" style={{ position: 'absolute' }} pointerEvents="none">
+          <Defs><SapGrad id="jsap" />{list.map((j, i) => { const x = 390 * (i + 0.5) / list.length; return <ClipPath key={j.id} id={`jc${i}`}><Rect x={x - jw / 2} y={JAR_Y} width={jw} height={JAR_H} rx={12} /></ClipPath>; })}</Defs>
+          {list.map((j, i) => <JarShape key={j.id} i={i} x={390 * (i + 0.5) / list.length} w={jw} pct={Math.min(1, per ? j.kcal / per : 0)} color={j.color} v={r.v} />)}
+        </Svg>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: Y(228), alignItems: 'center' }, text]}>
+          <Text style={{ color: '#C9C2DD', fontFamily: font.regular, fontSize: 12 }}>Total du jour · objectif {n(target)}</Text>
+          <Text style={{ color: c.text, fontFamily: font.num, fontSize: Math.round(46 * Math.min(1.1, k)), textShadowColor: 'rgba(155,123,255,0.6)', textShadowRadius: 18 }}>{n(shown)}<Text style={{ color: '#8C9590', fontFamily: font.regular, fontSize: 13 }}> kcal</Text></Text>
+        </Animated.View>
+        {list.map((j, i) => {
+          const x = 390 * (i + 0.5) / list.length;
+          return (
+            <Pressable key={j.id} onPress={onJar ? () => onJar(j.id) : undefined} style={{ position: 'absolute', left: (x - 44) * k, width: 88 * k, top: Y(JAR_Y - 12), height: (JAR_H + 60) * k, alignItems: 'center', justifyContent: 'flex-end' }}>
+              <Text numberOfLines={1} style={{ color: '#A9B4AE', fontFamily: font.regular, fontSize: 11 }}>{j.name}</Text>
+              <Text style={{ color: c.text, fontFamily: font.num, fontSize: 17 }}>{n(j.kcal)}</Text>
+            </Pressable>);
+        })}
+      </>)}
+    </Stage>);
+}
+
+function JarShape({ i, x, w, pct, color, v }: { i: number; x: number; w: number; pct: number; color: string; v: any }) {
+  const d = 0.1 * i;
+  const fill = useAnimatedProps(() => { const h = JAR_H * 0.9 * pct * cl((v.value - 0.3 - d) / 0.5); return { y: JAR_Y + JAR_H - h, height: h + 1 }; });
+  const surf = useAnimatedProps(() => {
+    const y = JAR_Y + JAR_H - JAR_H * 0.9 * pct * cl((v.value - 0.3 - d) / 0.5);
+    return { d: `M${x - w / 2} ${y} q${w / 4} -3 ${w / 2} 0 t${w / 2} 0`, opacity: pct > 0 && v.value > 0.3 + d ? 1 : 0 };
+  });
+  // la pousse grandit dans le bocal avec le repas
+  const sprout = useAnimatedProps(() => ({ opacity: pct > 0 ? cl((v.value - 0.6 - d) / 0.3) : 0 }));
+  const sh = 22 + 46 * pct, by = JAR_Y + JAR_H - 4;
+  return (
+    <G>
+      <Ellipse cx={x} cy={JAR_Y + JAR_H + 2} rx={w / 2 + 4} ry={5} fill="#000" opacity={0.5} />
+      <G clipPath={`url(#jc${i})`}>
+        <ARect x={x - w / 2} width={w} fill="url(#jsap)" animatedProps={fill} />
+        <ARect x={x - w / 2} width={w} fill={color} opacity={0.18} animatedProps={fill} />
+        <APath stroke="#EFE8FF" strokeWidth={1} fill="none" animatedProps={surf} />
+        <AG animatedProps={sprout}>
+          <Path d={`M${x - 3} ${by} C${x - 5} ${by - sh * 0.4} ${x + 2} ${by - sh * 0.7} ${x} ${by - sh}`} stroke="#4FA582" strokeWidth={1.6} fill="none" />
+          <Path d={`M${x - 2} ${by - sh * 0.55} c-10 -4 -14 -12 -12 -18 c8 2 13 9 12 18Z`} fill="#4FA582" />
+          <Path d={`M${x - 1} ${by - sh * 0.8} c9 -5 15 -4 18 -1 c-6 6 -13 5 -18 1Z`} fill="#3E8A6C" />
+        </AG>
+      </G>
+      <Rect x={x - w / 2} y={JAR_Y} width={w} height={JAR_H} rx={12} fill="rgba(220,235,245,0.05)" stroke="#B9C2C8" strokeOpacity={0.42} />
+      <Rect x={x - w / 2 + 6} y={JAR_Y + 8} width={3} height={JAR_H - 26} rx={1.5} fill="#fff" opacity={0.22} />
+      <Rect x={x - w / 2 + 4} y={JAR_Y - 9} width={w - 8} height={10} rx={3} fill="#8C86A6" />
+      <Rect x={x - w / 2 + 4} y={JAR_Y - 9} width={w - 8} height={2} rx={1} fill="#E6E1F5" opacity={0.7} />
+    </G>);
+}
+
+// ───────────── SPORT : la chambre du réacteur ─────────────
+const RX = 195, RY = 272, RR = 104, RL = 2 * Math.PI * RR;
+
+export function SerreSport({ done, goal }: { done: number; goal: number }) {
+  const r = useReveal({ color: c.amber, dur: 1900, point: (x, y, w) => ({ x: x + w / 2, y: y + 150 }) });
+  const pct = Math.min(1, goal ? done / goal : 0);
+  const shown = useCountUp(done, r.v, 0.4, 1);
+  const arc = useAnimatedProps(() => ({ strokeDashoffset: RL * (1 - Math.max(0.002, pct) * cl((r.v.value - 0.2) / 0.7)) }));
+  const text = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.35) / 0.4) }));
+  const ignite = useAnimatedStyle(() => ({ opacity: 0.8 * Math.sin(Math.PI * cl((r.v.value - 0.1) / 0.6)) }));
+  return (
+    <Stage xml={SERRE_SPORT_SVG} y0={60} band={392} full={500} rref={r.ref}>
+      {(k, Y, W) => (<>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: W / 2 - 110 * k, top: Y(RY) - 110 * k, width: 220 * k, height: 220 * k, borderRadius: 110 * k, backgroundColor: 'rgba(233,184,114,0.10)', shadowColor: '#E9B872', shadowOpacity: 1, shadowRadius: 40 }, ignite]} />
+        <Svg width={W} height={392 * k} viewBox="0 60 390 392" style={{ position: 'absolute' }} pointerEvents="none">
+          <ACircle cx={RX} cy={RY} r={RR} fill="none" stroke="#9B7BFF" strokeWidth={14} strokeLinecap="round" strokeDasharray={`${RL} ${RL}`} opacity={0.22} rotation={-90} origin={`${RX}, ${RY}`} animatedProps={arc} />
+          <ACircle cx={RX} cy={RY} r={RR} fill="none" stroke="#C9B8FF" strokeWidth={5} strokeLinecap="round" strokeDasharray={`${RL} ${RL}`} rotation={-90} origin={`${RX}, ${RY}`} animatedProps={arc} />
+        </Svg>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: Y(286), alignItems: 'center' }, text]}>
+          <Text style={{ color: c.text, fontFamily: font.num, fontSize: Math.round(50 * Math.min(1.1, k)), textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 10 }}>{Math.round(shown)}<Text style={{ color: '#B9A3FF', fontSize: 26 }}>/{goal}</Text></Text>
+          <Text style={{ color: '#C9C2DD', fontFamily: font.regular, fontSize: 12, textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 8 }}>séances cette semaine</Text>
+        </Animated.View>
+      </>)}
+    </Stage>);
+}
+
+// ───────────── PROGRÈS : la colonne graduée ─────────────
+const CX = 100, CY = 120, CH = 300;
+
+export function SerreProgres({ start, now, target, children }: { start: number; now: number; target: number; children?: React.ReactNode }) {
+  const r = useReveal({ color: c.accent, dur: 1900, point: (x, y) => ({ x: x + 120, y: y + 300 }) });
+  const lo0 = Math.floor(Math.min(start, now, target)) - 1, hi0 = Math.ceil(Math.max(start, now, target)) + 1;
+  const span = 14 * Math.max(1, Math.ceil((hi0 - lo0) / 14));
+  const lo = lo0 - Math.floor((span - (hi0 - lo0)) / 2);
+  const yOf = (kg: number) => CY + CH - CH * Math.max(0, Math.min(1, (kg - lo) / span));
+  const lvl = CY + CH - yOf(now), ty = yOf(target);
+  const shown = useCountUp(now * 10, r.v, 0.4, 1);
+  const fill = useAnimatedProps(() => { const h = lvl * cl((r.v.value - 0.15) / 0.7); return { y: CY + CH - h, height: h + 2 }; });
+  const surf = useAnimatedProps(() => { const y = CY + CH - lvl * cl((r.v.value - 0.15) / 0.7); return { d: `M${CX} ${y} q10 -3 20 0 t20 0`, opacity: r.v.value > 0.16 ? 1 : 0 }; });
+  const dot = useAnimatedProps(() => ({ cy: CY + CH - lvl * cl((r.v.value - 0.15) / 0.7) - 18, opacity: cl((r.v.value - 0.2) / 0.3) }));
+  const text = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.3) / 0.4), transform: [{ translateX: 8 * (1 - cl((r.v.value - 0.3) / 0.4)) }] }));
+  return (
+    <Stage xml={SERRE_PROGRES_SVG} y0={90} band={350} full={470} rref={r.ref}>
+      {(k, Y, W) => (<>
+        <Svg width={W} height={350 * k} viewBox="0 90 390 350" style={{ position: 'absolute' }} pointerEvents="none">
+          <Defs><SapGrad id="psap" /><ClipPath id="pcol"><Rect x={CX + 2} y={CY + 2} width={36} height={CH - 4} rx={18} /></ClipPath></Defs>
+          <G clipPath="url(#pcol)">
+            <ARect x={CX} width={40} fill="url(#psap)" animatedProps={fill} />
+            <APath stroke="#EFE8FF" fill="none" animatedProps={surf} />
+          </G>
+          <Path d={`M${CX - 8} ${ty} H${CX + 52}`} stroke="#C9B8FF" strokeWidth={1.4} strokeDasharray="3 3" />
+          <ACircle cx={CX + 20} r={14} fill="#9B7BFF" opacity={0.25} animatedProps={dot} />
+          <ACircle cx={CX + 20} r={5} fill="#F3EEFF" animatedProps={dot} />
+        </Svg>
+        {Array.from({ length: 8 }, (_, i) => i * 2).map((t) => (
+          <Text key={t} style={{ position: 'absolute', left: (CX + 56) * k, top: Y(CY + CH - CH * t / 14) - 6, color: '#8C9590', fontFamily: font.display, fontSize: 9 }}>{lo + t * span / 14}</Text>))}
+        <Animated.View style={[{ position: 'absolute', left: 186 * k, right: 16, top: Y(126) }, text]}>
+          <Text style={{ color: '#C9C2DD', fontFamily: font.regular, fontSize: 12 }}>Poids actuel</Text>
+          <Text style={{ color: c.text, fontFamily: font.num, fontSize: Math.round(46 * Math.min(1.1, k)), textShadowColor: 'rgba(155,123,255,0.5)', textShadowRadius: 16 }}>{f1(shown / 10)}<Text style={{ color: '#8C9590', fontFamily: font.regular, fontSize: 15 }}> kg</Text></Text>
+          <Text style={{ color: '#A9B4AE', fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>Objectif {f1(target).replace(',0', '')} kg</Text>
+          {children}
+        </Animated.View>
+      </>)}
+    </Stage>);
+}

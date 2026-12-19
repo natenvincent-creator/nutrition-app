@@ -4,7 +4,7 @@ import { KScroll as ScrollView } from '../keyboard';
 import { useStore, uid } from '../store';
 import { today } from '../lib/nutrition';
 import { Card, c, font, s } from '../ui';
-import { WeightRule } from '../dome';
+import { SerreProgres } from '../serrePages';
 import { Ring } from '../Ring';
 import { Icon } from '../icons';
 import { BigBtn, Pill, SectionHead, Stepper } from '../sport/kit';
@@ -42,12 +42,11 @@ export default function Progress({ navigation }: any) {
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
 
+      <SerreProgres start={g.startKg} now={g.nowKg} target={g.targetKg}>
+        <Text style={{ color: c.text, fontFamily: font.display, fontSize: 17, marginTop: 8 }}>{Math.abs(g.leftKg) < 0.1 ? 'Objectif atteint' : `Encore ${fnum(Math.abs(g.leftKg))} kg`}</Text>
+        <View style={{ flexDirection: 'row', marginTop: 8 }}><Pill text={tr.label} color={tr.color} /></View>
+      </SerreProgres>
       <Card glow pad={18}>
-        <WeightRule start={g.startKg} now={g.nowKg} target={g.targetKg} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, flexWrap: 'wrap' }}>
-          <Text style={{ color: c.text, fontFamily: font.display, fontSize: 19 }}>{Math.abs(g.leftKg) < 0.1 ? 'Objectif atteint' : `Encore ${fnum(Math.abs(g.leftKg))} kg`}</Text>
-          <Pill text={tr.label} color={tr.color} />
-        </View>
         {g.etaDate ? <Text style={k.sub}>Arrivée estimée vers le {frDate(g.etaDate, { day: 'numeric', month: 'long' })} ({g.etaWeeks} sem.)</Text> : null}
         <Text style={[k.sub, { marginTop: 12 }]}>{tr.text}</Text>
         <View style={{ height: 1, backgroundColor: c.border, marginVertical: 14 }} />
