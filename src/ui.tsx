@@ -101,14 +101,28 @@ const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
  */
 export const Writ = ({ v, at, span = 0.24, color, children }: { v: SharedValue<number>; at: number; span?: number; color: string; children: React.ReactNode }) => {
   const [w, setW] = useState(0);
-  const clip = useAnimatedStyle(() => ({ width: w * cl((v.value - at) / span) }));
-  const edge = useAnimatedStyle(() => { const t = cl((v.value - at) / span); return { opacity: t > 0 && t < 1 ? 1 : 0, transform: [{ translateX: w * t - 1 }] }; });
+  const clip = useAnimatedStyle(() => { const t = cl((v.value - at) / span); return { width: w * (1 - Math.pow(1 - t, 2)) }; });
+  // la tête : un éclat à facettes qui file, suivi d'une traînée chaude
+  const head = useAnimatedStyle(() => {
+    const t = cl((v.value - at) / span), e = 1 - Math.pow(1 - t, 2);
+    return { opacity: t > 0 && t < 1 ? 1 : 0, transform: [{ translateX: w * e - 4 }, { rotate: `${45 + 360 * t}deg` }, { scale: 0.8 + 0.5 * Math.sin(Math.PI * t) }] };
+  });
+  const trail = useAnimatedStyle(() => {
+    const t = cl((v.value - at) / span), e = 1 - Math.pow(1 - t, 2);
+    return { opacity: t > 0 && t < 1 ? 0.9 : 0, width: Math.min(46, w * e), transform: [{ translateX: w * e - Math.min(46, w * e) }] };
+  });
+  // flash quand l'éclat arrive au bout de la ligne
+  const flash = useAnimatedStyle(() => { const f = cl((v.value - at - span * 0.92) / 0.08); return { opacity: f > 0 && f < 1 ? 1 - f : 0, transform: [{ scale: 0.4 + 1.6 * f }] }; });
   return (
     <View onLayout={(e) => { const x = e.nativeEvent.layout.width; if (Math.abs(x - w) > 1) setW(x); }}>
       {w === 0 ? <View style={{ opacity: 0 }}>{children}</View> : (
         <>
           <Animated.View style={[{ overflow: 'hidden' }, clip]}><View style={{ width: w }}>{children}</View></Animated.View>
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 2, bottom: 2, width: 2, borderRadius: 1, backgroundColor: '#F6F2FF', shadowColor: color, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }, edge]} />
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: '50%', marginTop: -1, height: 2, borderRadius: 1 }, trail]}>
+            <LinearGradient colors={[`${color}00`, `${color}AA`, '#FFF4DE']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+          </Animated.View>
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: '50%', marginTop: -4, width: 8, height: 8, borderRadius: 1.5, backgroundColor: '#FFFAF0', shadowColor: '#FFD9A0', shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } }, head]} />
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: -9, top: '50%', marginTop: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: `${color}55`, borderWidth: 1, borderColor: '#FFF1D6' }, flash]} />
         </>)}
     </View>);
 };
@@ -131,6 +145,12 @@ export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line
   const route = useContext(NavigationRouteContext)?.name ?? '';
   const M = route.startsWith('Sport') || route === 'Carnet' || route === 'Cardio' ? 1 : route === 'Progrès' ? 2 : 3;
   const trace = useAnimatedProps(() => ({ strokeDashoffset: L * (1 - cl(r.v.value / 0.3)), strokeOpacity: 1 - cl((r.v.value - 0.8) / 0.2) }));
+  // tête de comète : un court segment éclatant qui file devant le trait
+  const headA = useAnimatedProps(() => { const p = cl(r.v.value / 0.3); return { strokeDashoffset: 22 - p * L, strokeOpacity: p > 0 && p < 1 ? 1 : 0 }; });
+  const headB = useAnimatedProps(() => { const p = cl(r.v.value / 0.3); return { strokeDashoffset: 22 - p * L, strokeOpacity: p > 0 && p < 1 ? 1 : 0 }; });
+  const glowA = useAnimatedProps(() => { const p = cl(r.v.value / 0.3); return { strokeDashoffset: 40 - p * L, strokeOpacity: p > 0 && p < 1 ? 0.45 : 0 }; });
+  const glowB = useAnimatedProps(() => { const p = cl(r.v.value / 0.3); return { strokeDashoffset: 40 - p * L, strokeOpacity: p > 0 && p < 1 ? 0.45 : 0 }; });
+  const burst = useAnimatedStyle(() => { const f = cl((r.v.value - 0.27) / 0.12); return { opacity: f > 0 && f < 1 ? 1 - f : 0, transform: [{ scale: 0.3 + 2.2 * f }] }; });
   const trace2 = useAnimatedProps(() => ({ strokeDashoffset: L * (1 - cl(r.v.value / 0.3)), strokeOpacity: 1 - cl((r.v.value - 0.8) / 0.2) }));
   const body = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.18) / 0.2) }));
   const ignite = useAnimatedStyle(() => ({ opacity: M === 1 ? 0.85 * Math.sin(Math.PI * cl((r.v.value - 0.7) / 0.3)) : 0 }));
@@ -159,7 +179,11 @@ export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line
       {w > 0 && (
         <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
           {[up, dn].map((d, i) => <APath key={i} d={d} stroke={accent ?? fluid} strokeWidth={1.5} strokeLinecap="round" fill="none" strokeDasharray={`${L} ${L}`} animatedProps={i ? trace2 : trace} />)}
+          {[up, dn].map((d, i) => <APath key={`g${i}`} d={d} stroke={accent ?? fluid} strokeWidth={7} strokeLinecap="round" fill="none" strokeDasharray={`40 ${L + 40}`} animatedProps={i ? glowB : glowA} />)}
+          {[up, dn].map((d, i) => <APath key={`h${i}`} d={d} stroke="#FFF6E4" strokeWidth={2.6} strokeLinecap="round" fill="none" strokeDasharray={`22 ${L + 22}`} animatedProps={i ? headB : headA} />)}
         </Svg>)}
+      {/* les deux traits se rejoignent : l'éclat s'allume */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: -14, top: h / 2 - 14, width: 28, height: 28, borderRadius: 14, backgroundColor: `${accent ?? fluid}44`, borderWidth: 1.2, borderColor: '#FFF1D6', shadowColor: '#FFD9A0', shadowOpacity: 1, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } }, burst]} />
       {M === 2 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -4, right: -4, top: 0, height: 2, borderRadius: 1, backgroundColor: '#F2EDFF', shadowColor: fluid, shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } }, scanBar]} />}
       <View style={{ padding: pad }}>{lines}</View>
     </View>);
