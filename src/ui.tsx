@@ -107,15 +107,15 @@ const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
  */
 export const Writ = ({ v, at, span = 0.24, color, children }: { v: SharedValue<number>; at: number; span?: number; color: string; children: React.ReactNode }) => {
   const [w, setW] = useState(0);
-  const clip = useAnimatedStyle(() => { const t = cl((v.value - at) / span); return { width: w * (1 - Math.pow(1 - t, 2)) }; });
+  const clip = useAnimatedStyle(() => { const t = v.value >= 0.999 ? 1 : cl((v.value - at) / span); return { width: w * (1 - Math.pow(1 - t, 2)) }; });
   // la tête : un éclat à facettes qui file, suivi d'une traînée chaude
   const head = useAnimatedStyle(() => {
-    const t = cl((v.value - at) / span), e = 1 - Math.pow(1 - t, 2);
-    return { opacity: t > 0 && t < 1 ? 1 : 0, transform: [{ translateX: w * e - 4 }, { rotate: `${45 + 360 * t}deg` }, { scale: 0.8 + 0.5 * Math.sin(Math.PI * t) }] };
+    const t = v.value >= 0.999 ? 1 : cl((v.value - at) / span), e = 1 - Math.pow(1 - t, 2);
+    return { opacity: t > 0 && t < 1 ? Math.min(1, (1 - t) / 0.12) : 0, transform: [{ translateX: w * e - 4 }, { rotate: `${45 + 360 * t}deg` }, { scale: 0.8 + 0.5 * Math.sin(Math.PI * t) }] };
   });
   const trail = useAnimatedStyle(() => {
-    const t = cl((v.value - at) / span), e = 1 - Math.pow(1 - t, 2);
-    return { opacity: t > 0 && t < 1 ? 0.9 : 0, width: Math.min(46, w * e), transform: [{ translateX: w * e - Math.min(46, w * e) }] };
+    const t = v.value >= 0.999 ? 1 : cl((v.value - at) / span), e = 1 - Math.pow(1 - t, 2);
+    return { opacity: t > 0 && t < 1 ? 0.9 * Math.min(1, (1 - t) / 0.15) : 0, width: Math.min(46, w * e), transform: [{ translateX: w * e - Math.min(46, w * e) }] };
   });
   // flash quand l'éclat arrive au bout de la ligne
   const flash = useAnimatedStyle(() => { const f = cl((v.value - at - span * 0.8) / (span * 0.2)); return { opacity: f > 0 && f < 1 && v.value < 0.999 ? 1 - f : 0, transform: [{ scale: 0.4 + 1.6 * f }] }; });
@@ -162,7 +162,8 @@ export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line
   const ignite = useAnimatedStyle(() => ({ opacity: M === 1 ? 0.85 * Math.sin(Math.PI * cl((r.v.value - 0.7) / 0.3)) : 0 }));
   const scanBar = useAnimatedStyle(() => ({ opacity: M === 2 ? Math.sin(Math.PI * cl((r.v.value - 0.3) / 0.7)) : 0, transform: [{ translateY: h * cl((r.v.value - 0.3) / 0.7) - 1 }] }));
   const n = items.length, span = 0.26;
-  const at = (i: number) => 0.3 + (0.7 - span) * (n > 1 ? i / (n - 1) : 0);
+  // la dernière ligne finit à 92 % de la construction : la fin de l'animation (très lente) ne laisse pas d'éclat traîner
+  const at = (i: number) => 0.3 + (0.62 - span) * (n > 1 ? i / (n - 1) : 0);
   const lines = items.map((ch, i) => <Writ key={i} v={r.v} at={at(i)} span={span} color={accent ?? fluid}>{ch}</Writ>);
   const onLayout = (e: any) => { const { width, height } = e.nativeEvent.layout; if (Math.abs(width - w) > 1 || Math.abs(height - h) > 1) setSz({ w: width, h: height }); };
   const lineTrace = useAnimatedProps(() => ({ strokeDashoffset: Math.max(1, w) * (1 - cl(r.v.value / 0.3)), strokeOpacity: 0.85 * (1 - cl((r.v.value - 0.75) / 0.25)) }));

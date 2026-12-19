@@ -141,6 +141,7 @@ export default function Training({ navigation }: any) {
 
       <Head title="Séries par muscle" action="Zone utile 10 à 20" />
       <Card pad={14}>
+        {!byGroup.some((g) => g.sets) ? <Text style={[h.muted, { marginBottom: 6, lineHeight: 18 }]}>Aucune série cette semaine. Chaque séance remplit ces barres : vise 10 à 20 séries par muscle.</Text> : null}
         {byGroup.map((g) => (
           <View key={g.group} style={st.setRow}>
             <Text style={st.setL}>{g.group}</Text>
