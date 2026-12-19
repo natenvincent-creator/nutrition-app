@@ -58,7 +58,7 @@ export default function Exercice({ route, navigation }: any) {
 }
 
 const st = StyleSheet.create({
-  hero: { alignItems: 'center', justifyContent: 'center', borderRadius: 26, borderWidth: 1, overflow: 'hidden', paddingVertical: 10, backgroundColor: 'rgba(255,255,255,0.02)' },
+  hero: { alignItems: 'center', justifyContent: 'center', borderRadius: 26, borderWidth: 1, overflow: 'hidden', paddingVertical: 10, backgroundColor: 'rgba(12,14,14,0.88)' },
   muscles: { color: c.text, fontFamily: font.medium, fontSize: 15, marginTop: 4 },
   h: { color: c.text, fontFamily: font.bold, fontSize: 17 },
   tipsBox: { marginTop: 16, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(233,184,114,0.25)', backgroundColor: 'rgba(233,184,114,0.05)' },
@@ -66,9 +66,9 @@ const st = StyleSheet.create({
   tipNum: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   tipNumT: { color: c.amber, fontFamily: font.bold, fontSize: 11 },
   tipT: { flex: 1, color: c.text, fontFamily: font.regular, fontSize: 14, lineHeight: 20 },
-  stat: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)' },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)' },
   statV: { color: c.text, fontFamily: font.bold, fontSize: 17 },
   statL: { color: c.mute, fontFamily: font.regular, fontSize: 11, textAlign: 'center' },
-  chart: { marginTop: 12, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)' },
+  chart: { marginTop: 12, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)' },
   last: { color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 12, lineHeight: 19 },
 });

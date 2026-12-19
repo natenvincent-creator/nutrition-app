@@ -177,7 +177,7 @@ const st = StyleSheet.create({
   count: { color: c.text, fontFamily: font.num, fontSize: 14 },
   olos: { flex: 1, color: '#E7E2F2', fontFamily: font.regular, fontSize: 15.5, lineHeight: 21 },
   title: { color: c.text, fontFamily: font.display, fontSize: 32, marginBottom: 16 },
-  opt: { flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', backgroundColor: 'rgba(255,255,255,0.04)', marginBottom: 10 },
+  opt: { flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', backgroundColor: 'rgba(12,14,14,0.88)', marginBottom: 10 },
   optOn: { borderColor: 'rgba(201,184,255,0.7)', backgroundColor: 'rgba(155,123,255,0.14)' },
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.3)', marginLeft: 10, alignItems: 'center', justifyContent: 'center' },
   unit: { position: 'absolute', right: 12, top: 17, color: c.mute, fontFamily: font.medium, fontSize: 13 },

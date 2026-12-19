@@ -11,7 +11,7 @@ import { FLUID, arrivalMs, fluidPoint, fluidTargets, newFluidId, useOlosAnchor }
 
 export const c = {
   // Palette « serre » : nuit de serre, verre, lueur d'Olos, ambre solaire, sève, rosée, braise. Plus aucune couleur de kit.
-  bg: '#09080C', card: 'rgba(255,255,255,0.06)', border: 'rgba(255,255,255,0.08)', text: '#F2F0F7', mute: '#948FA6',
+  bg: '#09080C', card: 'rgba(12,14,14,0.88)', border: 'rgba(255,255,255,0.08)', text: '#F2F0F7', mute: '#948FA6',
   accent: '#9B7BFF', accentSoft: '#C9B8FF', p: '#C9B8FF', g: '#E9B872', l: '#8FD9B6', ok: '#8FD9B6', warn: '#E9B872', bad: '#F08A6C',
   cyan: '#BCD9F5', mint: '#8FD9B6', amber: '#E9B872', coral: '#F08A6C', orange: '#E9A35E', indigo: '#B9A3FF',
   /** Texte sur fond clair (bouton principal). */
@@ -74,6 +74,12 @@ export function useCountUp(value: number, v: SharedValue<number>, from = 0.45, t
   return shown;
 }
 
+/** Chiffre qui défile : seul ce petit composant se redessine pendant le décompte, pas toute la page. */
+export function Counted({ value, v, from = 0.45, to = 1, children }: { value: number; v: SharedValue<number>; from?: number; to?: number; children: (shown: number) => React.ReactNode }) {
+  const shown = useCountUp(value, v, from, to);
+  return <>{children(shown)}</>;
+}
+
 /** Retour tactile commun : léger enfoncement ressort + vibration discrète. */
 export const PressScale = ({ children, onPress, style, scale = 0.975, morph, outer }: { children: React.ReactNode; onPress: () => void; style?: ViewStyle; scale?: number; morph?: string; outer?: ViewStyle }) => {
   const sc = useSharedValue(1);
@@ -112,7 +118,7 @@ export const Writ = ({ v, at, span = 0.24, color, children }: { v: SharedValue<n
     return { opacity: t > 0 && t < 1 ? 0.9 : 0, width: Math.min(46, w * e), transform: [{ translateX: w * e - Math.min(46, w * e) }] };
   });
   // flash quand l'éclat arrive au bout de la ligne
-  const flash = useAnimatedStyle(() => { const f = cl((v.value - at - span * 0.92) / 0.08); return { opacity: f > 0 && f < 1 ? 1 - f : 0, transform: [{ scale: 0.4 + 1.6 * f }] }; });
+  const flash = useAnimatedStyle(() => { const f = cl((v.value - at - span * 0.8) / (span * 0.2)); return { opacity: f > 0 && f < 1 && v.value < 0.999 ? 1 - f : 0, transform: [{ scale: 0.4 + 1.6 * f }] }; });
   return (
     <View onLayout={(e) => { const x = e.nativeEvent.layout.width; if (Math.abs(x - w) > 1) setW(x); }}>
       {w === 0 ? <View style={{ opacity: 0 }}>{children}</View> : (
@@ -256,5 +262,5 @@ export const s = StyleSheet.create({
   input: { backgroundColor: 'rgba(255,255,255,0.045)', color: c.text, borderRadius: 14, padding: 13, marginVertical: 4, borderWidth: 1, borderColor: c.border, fontFamily: font.regular },
   track: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.07)', marginTop: 5, overflow: 'hidden' },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
-  tile: { flex: 1, borderRadius: 18, padding: 12, overflow: 'hidden', borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)' },
+  tile: { flex: 1, borderRadius: 18, padding: 12, overflow: 'hidden', borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)' },
 });
