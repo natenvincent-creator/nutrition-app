@@ -57,7 +57,7 @@ export default function AddFood({ route, navigation }: any) {
         </View>
         {busy && <T mute size={12}>Recherche en cours…</T>}
         <Btn title="Chercher en ligne (Open Food Facts)" onPress={online} ghost />
-        <Btn title="Scanner un code-barres" onPress={() => navigation.navigate('Scan')} ghost />
+        <Btn title="Scanner un code-barres" onPress={() => navigation.navigate('Scan', { meal })} ghost />
       </Card>
       {quick.length > 0 && (
         <Card>

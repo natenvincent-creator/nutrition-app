@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Easing, SharedValue, interpolate, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { hTap } from './haptics';
 import { morphFrom } from './morph';
-import { useOrb } from './orb/OrbContext';
+import { useOrb, INPUT_ROUTES } from './orb/OrbContext';
 import { FLUID, arrivalMs, fluidPoint, fluidTargets, newFluidId, useOlosAnchor } from './orb/fluid';
 
 export const c = {
@@ -32,12 +32,15 @@ export function useReveal(opts?: { color?: string; hint?: string; fkey?: string;
   const orb = useOrb() as ReturnType<typeof useOrb> | null;
   const energy = orb?.energy ?? 1;
   const nav = useContext(NavigationContext);
+  const nroute = useContext(NavigationRouteContext);
+  const quick = !!nroute && INPUT_ROUTES.includes(nroute.name);
   const a = useOlosAnchor();
   const ref = useRef<any>(null);
   const id = useRef(0); if (!id.current) id.current = newFluidId();
   const v = useSharedValue(0);
   const o = useRef(opts); o.current = opts;
   useEffect(() => {
+    if (quick) { v.value = 1; return; } // pages de saisie : rien à attendre, tout est visible tout de suite
     if (!energy) { const t = setTimeout(() => { v.value = withTiming(1, { duration: 400 }); }, 4500); return () => clearTimeout(t); }
     if (nav && !nav.isFocused()) { if (v.value === 0) v.value = 1; return; }
     v.value = 0;

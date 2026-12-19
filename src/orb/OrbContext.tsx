@@ -35,7 +35,9 @@ export function OrbProvider({ children }: { children: React.ReactNode }) {
   const lastTab = useRef(0);
   // Chaque changement d'écran : Olos s'illumine et rallume la page.
   const setRoute = useCallback((r: string) => {
-    if (r !== routeRef.current && r !== 'Onboarding') { setEnergy((n) => n + 1); const now = Date.now(); if (now - lastTab.current > 1500) { lastTab.current = now; play('tab'); } }
+    const prev = routeRef.current;
+    const quick = INPUT_ROUTES.includes(r) || INPUT_ROUTES.includes(prev); // pas d'animation vers/depuis une page de saisie
+    if (r !== prev && r !== 'Onboarding' && !quick) { setEnergy((n) => n + 1); const now = Date.now(); if (now - lastTab.current > 1500) { lastTab.current = now; play('tab'); } }
     routeRef.current = r; setRouteRaw(r);
   }, []);
   const [message, setMessage] = useState<string | null>(null);

@@ -43,8 +43,8 @@ function usePersisted<T>(key: string, def: T): [T, (u: Upd<T>) => void, boolean]
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile, r1] = usePersisted<Profile>('profile', DEFAULT_PROFILE);
-  const [meals, setMeals] = usePersisted<MealEntry[]>('meals', []);
-  const [slots, setSlots] = usePersisted<MealSlot[]>('slots', DEFAULT_SLOTS);
+  const [meals, setMeals, rM] = usePersisted<MealEntry[]>('meals', []);
+  const [slots, setSlots, rS] = usePersisted<MealSlot[]>('slots', DEFAULT_SLOTS);
   const [workouts, setWorkouts] = usePersisted<WorkoutEntry[]>('workouts', []);
   const [sessions, setSessions] = usePersisted<Session[]>('sessions', []);
   const [recipes, setRecipes] = usePersisted<Recipe[]>('recipes', []);
@@ -59,6 +59,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [adjustments, setAdjustments] = usePersisted<CalorieAdjustment[]>('adjustments', []);
   const [badges, setBadges] = usePersisted<Badge[]>('badges', []);
   const [settings, setSettings, r2] = usePersisted<Settings>('settings', DEFAULT_SETTINGS);
+  // Nettoyage : les aliments rattachés à un repas supprimé (anciennes données) ne comptent plus.
+  const cleaned = React.useRef(false);
+  React.useEffect(() => {
+    if (!rM || !rS || cleaned.current) return; cleaned.current = true;
+    const ids = new Set(slots.map((x) => x.id));
+    if (meals.some((m) => !ids.has(m.meal))) setMeals((p) => p.filter((m) => ids.has(m.meal)));
+  }, [rM, rS, slots, meals]);
   // Valeur mémorisée : les écrans ne se re-rendent que si les données qu'ils lisent ont réellement changé.
   const value: Ctx = useMemo(() => ({
     ready: r1 && r2, profile, setProfile, meals, setMeals, slots, setSlots, workouts, sessions, recipes, setRecipes, favorites, setFavorites,
@@ -68,7 +75,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     removeMeal: (id) => setMeals((p) => p.filter((x) => x.id !== id)),
     updateMeal: (id, patch) => setMeals((p) => p.map((x) => (x.id === id ? { ...x, ...patch } : x))),
     addSlot: (name) => setSlots((p) => [...p, { id: uid(), name }]),
-    removeSlot: (id) => setSlots((p) => p.filter((x) => x.id !== id)),
+    removeSlot: (id) => { setSlots((p) => p.filter((x) => x.id !== id)); setMeals((p) => p.filter((x) => x.meal !== id)); },
     setWorkouts, addWorkout: (w) => setWorkouts((p) => [...p, { ...w, id: uid() }]), removeWorkout: (id) => setWorkouts((p) => p.filter((x) => x.id !== id)),
     addSession: (x) => setSessions((p) => [...p, { ...x, id: uid() }]), removeSession: (id) => setSessions((p) => p.filter((x) => x.id !== id)),
   }), [r1, r2, profile, meals, slots, workouts, sessions, recipes, favorites, programs, weighIns, measures, checkins, water, supplements, suppLogs, adjustments, badges, settings]);
