@@ -153,13 +153,13 @@ function JarShape({ i, x, w, pct, color, v, hot }: { i: number; x: number; w: nu
     return { cx: px, cy: py, opacity: t < 1 ? 1 : 0 };
   });
   const ring = useAnimatedProps(() => ({ ry: 2 + 4 * glow.value, rx: 6 + (w / 2 - 6) * (1 - glow.value), opacity: glow.value, cy: JAR_Y + JAR_H - H() }));
-  const halo = useAnimatedProps(() => ({ opacity: 0.5 * glow.value }));
+  const halo = useAnimatedProps(() => ({ opacity: 0.16 * glow.value }));
   const sh = 22 + 46 * pct, by = JAR_Y + JAR_H - 4;
   const fy = JAR_Y + JAR_H - JAR_H * 0.9 * pct, fillD = `M${x - w / 2} ${fy} H${x + w / 2} V${JAR_Y + JAR_H + 1} H${x - w / 2}Z`;
   return (
     <G>
       <Ellipse cx={x} cy={JAR_Y + JAR_H + 2} rx={w / 2 + 4} ry={5} fill="#000" opacity={0.5} />
-      <ACircle cx={x} cy={JAR_Y + JAR_H / 2} r={w * 0.9} fill={color} animatedProps={halo} />
+      <ACircle cx={x} cy={JAR_Y + JAR_H / 2} r={w * 0.7} fill={color} animatedProps={halo} />
       <G clipPath={`url(#jc${i})`}>
         <APath d={fillD} fill="url(#jsap)" animatedProps={fill} />
         <G opacity={0.18}><APath d={fillD} fill={color} animatedProps={tint} /></G>

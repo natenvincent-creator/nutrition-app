@@ -1,7 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle, useWindowDimensions } from 'react-native';
-import { BlurView } from 'expo-blur';
 import Svg, { Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Easing, SharedValue, interpolate, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
@@ -97,78 +96,72 @@ const APath = Animated.createAnimatedComponent(Path);
 const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
 
 /**
- * Carte en verre dépoli, construite par Olos : quand son fluide arrive, il trace d'abord le contour de la carte
- * (deux traits qui partent du bord gauche et se rejoignent à droite), puis le verre se remplit, puis le contenu apparaît.
+ * Une ligne écrite par Olos : un point de lumière passe de gauche à droite et dépose la ligne derrière lui.
+ * `at` = moment (0 → 1) où la ligne commence à s'écrire dans la construction de la carte.
+ */
+export const Writ = ({ v, at, span = 0.24, color, children }: { v: SharedValue<number>; at: number; span?: number; color: string; children: React.ReactNode }) => {
+  const [w, setW] = useState(0);
+  const clip = useAnimatedStyle(() => ({ width: w * cl((v.value - at) / span) }));
+  const edge = useAnimatedStyle(() => { const t = cl((v.value - at) / span); return { opacity: t > 0 && t < 1 ? 1 : 0, transform: [{ translateX: w * t - 1 }] }; });
+  return (
+    <View onLayout={(e) => { const x = e.nativeEvent.layout.width; if (Math.abs(x - w) > 1) setW(x); }}>
+      {w === 0 ? <View style={{ opacity: 0 }}>{children}</View> : (
+        <>
+          <Animated.View style={[{ overflow: 'hidden' }, clip]}><View style={{ width: w }}>{children}</View></Animated.View>
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 2, bottom: 2, width: 2, borderRadius: 1, backgroundColor: '#F6F2FF', shadowColor: color, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }, edge]} />
+        </>)}
+    </View>);
+};
+
+/**
+ * Carte construite par Olos, élément par élément : son fluide trace d'abord le contour (deux traits qui partent
+ * du bord gauche, côté Olos, et se rejoignent à droite), le fond se pose, puis il écrit chaque ligne l'une après
+ * l'autre. Sport : le contour s'embrase à la fin ; Progrès : une ligne de balayage suit l'écriture.
  */
 export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line }: { children: React.ReactNode; style?: ViewStyle; glow?: boolean; accent?: string; hint?: string; fkey?: string; pad?: number; line?: boolean }) => {
   const orb = useOrb() as ReturnType<typeof useOrb> | null;
   const fluid = orb?.fluidColor ?? c.accentSoft;
-  const r = useReveal({ color: accent, hint, fkey });
-  const tint = accent ?? c.accentSoft;
+  const items = React.Children.toArray(children);
+  const r = useReveal({ color: accent, hint, fkey, dur: 1900 + 200 * Math.min(8, items.length) });
   const [sz, setSz] = useState({ w: 0, h: 0 });
-  const R = 24, w = sz.w, h = sz.h, m = h / 2;
+  const R = 20, w = sz.w, h = sz.h, m = h / 2;
   const up = `M0.75 ${m} V${R} Q0.75 0.75 ${R} 0.75 H${w - R} Q${w - 0.75} 0.75 ${w - 0.75} ${R} V${m}`;
   const dn = `M0.75 ${m} V${h - R} Q0.75 ${h - 0.75} ${R} ${h - 0.75} H${w - R} Q${w - 0.75} ${h - 0.75} ${w - 0.75} ${h - R} V${m}`;
   const L = Math.max(1, m - R + (w - 2 * R) + m - R + 2 * 1.6 * R);
-  const trace = useAnimatedProps(() => ({ strokeDashoffset: L * (1 - cl(r.v.value / 0.55)), strokeOpacity: 1 - cl((r.v.value - 0.85) / 0.15) }));
-  // Chaque page a sa façon d'être construite par Olos :
-  // accueil = sève qui trace le contour ; Journal = le verre se remplit de liquide ; Sport = allumage du réacteur ;
-  // Progrès = balayage de laboratoire de haut en bas.
   const route = useContext(NavigationRouteContext)?.name ?? '';
-  const mode: 'trace' | 'liquid' | 'ignite' | 'scan' = route === 'Journal' ? 'liquid' : route.startsWith('Sport') || route === 'Carnet' || route === 'Cardio' ? 'ignite' : route === 'Progrès' ? 'scan' : 'trace';
-  const M = mode === 'liquid' ? 0 : mode === 'ignite' ? 1 : mode === 'scan' ? 2 : 3;
-  const frame = useAnimatedStyle(() => {
-    const v = r.v.value;
-    if (M === 0) return { opacity: 0.35 + 0.65 * cl((v - 0.55) / 0.3) };
-    if (M === 1) { const t = cl((v - 0.2) / 0.5), e = 1 - Math.pow(1 - t, 3); return { opacity: t, transform: [{ scaleX: 0.9 + 0.1 * e }, { scaleY: 0.96 + 0.04 * e }] }; }
-    if (M === 2) return { opacity: 1 };
-    return { opacity: cl((v - 0.42) / 0.3) };
-  });
-  const scanClip = useAnimatedStyle(() => ({ height: M === 2 ? Math.max(0, h * cl(r.v.value / 0.75)) : h }));
-  const scanBar = useAnimatedStyle(() => ({ opacity: M === 2 ? Math.sin(Math.PI * cl(r.v.value / 0.8)) : 0, transform: [{ translateY: h * cl(r.v.value / 0.75) - 1 }] }));
-  const ignite = useAnimatedStyle(() => ({ opacity: M === 1 ? 0.9 * Math.sin(Math.PI * cl((r.v.value - 0.2) / 0.7)) : 0 }));
-  const content = useAnimatedStyle(() => {
-    const a = M === 2 ? 0.35 : M === 0 ? 0.62 : 0.55, t = cl((r.v.value - a) / (1 - a));
-    return { opacity: t, transform: [{ translateY: (M === 1 ? 0 : 6) * (1 - t) }, { scale: M === 1 ? 0.98 + 0.02 * t : 1 }] };
-  });
-  const lineTrace = useAnimatedProps(() => ({ strokeDashoffset: Math.max(1, w) * (1 - cl(r.v.value / 0.6)), strokeOpacity: 0.85 * (1 - cl((r.v.value - 0.75) / 0.25)) }));
+  const M = route.startsWith('Sport') || route === 'Carnet' || route === 'Cardio' ? 1 : route === 'Progrès' ? 2 : 3;
+  const trace = useAnimatedProps(() => ({ strokeDashoffset: L * (1 - cl(r.v.value / 0.3)), strokeOpacity: 1 - cl((r.v.value - 0.8) / 0.2) }));
+  const trace2 = useAnimatedProps(() => ({ strokeDashoffset: L * (1 - cl(r.v.value / 0.3)), strokeOpacity: 1 - cl((r.v.value - 0.8) / 0.2) }));
+  const body = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.18) / 0.2) }));
+  const ignite = useAnimatedStyle(() => ({ opacity: M === 1 ? 0.85 * Math.sin(Math.PI * cl((r.v.value - 0.7) / 0.3)) : 0 }));
+  const scanBar = useAnimatedStyle(() => ({ opacity: M === 2 ? Math.sin(Math.PI * cl((r.v.value - 0.3) / 0.7)) : 0, transform: [{ translateY: h * cl((r.v.value - 0.3) / 0.7) - 1 }] }));
+  const n = items.length, span = 0.26;
+  const at = (i: number) => 0.3 + (0.7 - span) * (n > 1 ? i / (n - 1) : 0);
+  const lines = items.map((ch, i) => <Writ key={i} v={r.v} at={at(i)} span={span} color={accent ?? fluid}>{ch}</Writ>);
+  const onLayout = (e: any) => { const { width, height } = e.nativeEvent.layout; if (Math.abs(width - w) > 1 || Math.abs(height - h) > 1) setSz({ w: width, h: height }); };
+  const lineTrace = useAnimatedProps(() => ({ strokeDashoffset: Math.max(1, w) * (1 - cl(r.v.value / 0.3)), strokeOpacity: 0.85 * (1 - cl((r.v.value - 0.75) / 0.25)) }));
   if (line) {
-    // Variante « filet » : pas de boîte, Olos trace un simple filet au-dessus du contenu, qui reste visible.
     return (
-      <View ref={r.ref} collapsable={false} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (Math.abs(width - w) > 1 || Math.abs(height - h) > 1) setSz({ w: width, h: height }); }} style={[{ marginBottom: 0 }, style]}>
+      <View ref={r.ref} collapsable={false} onLayout={onLayout} style={[{ marginBottom: 0 }, style]}>
         {w > 0 && (
           <Svg pointerEvents="none" width={w} height={2} style={{ position: 'absolute', top: 0, left: 0 }}>
             <Path d={`M0 0.5 H${w}`} stroke="rgba(255,255,255,0.08)" strokeWidth={1} />
             <APath d={`M0 0.5 H${w}`} stroke={fluid} strokeWidth={1.2} strokeDasharray={`${w} ${w}`} animatedProps={lineTrace} />
           </Svg>)}
-        <Animated.View style={[{ paddingVertical: pad, paddingHorizontal: 0 }, content]}>{children}</Animated.View>
+        <View style={{ paddingVertical: pad }}>{lines}</View>
       </View>);
   }
   return (
-    <View ref={r.ref} collapsable={false} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (Math.abs(width - w) > 1 || Math.abs(height - h) > 1) setSz({ w: width, h: height }); }}
-      style={[s.cardShell, glow && { shadowColor: accent ?? c.accent, shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } }, style]}>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, overflow: 'hidden', borderRadius: 24 }, scanClip]}>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: h }, s.cardFrame, glow && { borderColor: `${accent ?? c.accent}66` }, frame]}>
-        <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
-        {/* Verre teinté : la couleur du bloc colore légèrement la matière, reflet clair en haut, plus sombre en bas. */}
-        <LinearGradient colors={accent || glow ? [`${tint}${glow ? '33' : '1F'}`, 'rgba(255,255,255,0.025)', `${tint}0D`] : ['rgba(255,255,255,0.085)', 'rgba(255,255,255,0.025)', 'rgba(255,255,255,0.015)']} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={StyleSheet.absoluteFill} />
-        {/* Vitre de la serre : reflet vert de la jungle en bas, cornière d'acier et rivets en haut */}
-        <LinearGradient colors={['rgba(15,90,68,0)', 'rgba(15,90,68,0.12)']} start={{ x: 0, y: 0.45 }} end={{ x: 0.3, y: 1 }} style={StyleSheet.absoluteFill} />
-        <LinearGradient colors={['rgba(207,202,223,0)', 'rgba(207,202,223,0.5)', 'rgba(207,202,223,0.12)', 'rgba(207,202,223,0)']} locations={[0, 0.18, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.topLine} />
-        <View style={[s.rivet, { left: 11 }]} /><View style={[s.rivet, { right: 11 }]} />
-        {/* Journal : le liquide d'Olos monte dans le verre puis s'efface en laissant le bloc allumé */}
-        {M === 0 && <Liquid style={r.liquid} color={fluid} radius={24} />}
-      </Animated.View>
-      </Animated.View>
-      {/* Sport : l'allumage, un liseré incandescent qui s'embrase puis retombe */}
-      {M === 1 && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 24, borderWidth: 1.5, borderColor: fluid, shadowColor: fluid, shadowOpacity: 1, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } }, ignite]} />}
-      {/* Progrès : la ligne de balayage du labo */}
-      {M === 2 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -4, right: -4, top: 0, height: 2, borderRadius: 1, backgroundColor: '#F2EDFF', shadowColor: fluid, shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } }, scanBar]} />}
-      {M === 3 && w > 0 && (
+    <View ref={r.ref} collapsable={false} onLayout={onLayout} style={[s.cardShell, style]}>
+      {/* fond mat : pas de flou ni de reflet, une matière sobre posée par Olos */}
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.cardFrame, glow && { borderColor: `${accent ?? c.accent}55`, backgroundColor: `${accent ?? c.accent}12` }, body]} />
+      {M === 1 && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: R, borderWidth: 1.5, borderColor: c.amber, shadowColor: c.amber, shadowOpacity: 1, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } }, ignite]} />}
+      {w > 0 && (
         <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
-          {[up, dn].map((d, i) => <APath key={i} d={d} stroke={fluid} strokeWidth={1.5} strokeLinecap="round" fill="none" strokeDasharray={`${L} ${L}`} animatedProps={trace} />)}
+          {[up, dn].map((d, i) => <APath key={i} d={d} stroke={accent ?? fluid} strokeWidth={1.5} strokeLinecap="round" fill="none" strokeDasharray={`${L} ${L}`} animatedProps={i ? trace2 : trace} />)}
         </Svg>)}
-      <Animated.View style={[{ padding: pad }, content]}>{children}</Animated.View>
+      {M === 2 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -4, right: -4, top: 0, height: 2, borderRadius: 1, backgroundColor: '#F2EDFF', shadowColor: fluid, shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } }, scanBar]} />}
+      <View style={{ padding: pad }}>{lines}</View>
     </View>);
 };
 export const H = ({ children }: { children: React.ReactNode }) => <Text style={s.h}>{children}</Text>;
@@ -225,9 +218,9 @@ export const Tile = ({ value, label, color, icon, hint }: { value: string; label
 export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: 'transparent', paddingHorizontal: 16, paddingTop: 8 },
   card: { borderRadius: 24, overflow: 'hidden', marginBottom: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
-  cardShell: { borderRadius: 24, marginBottom: 12 },
+  cardShell: { borderRadius: 20, marginBottom: 12 },
   rivet: { position: 'absolute', top: 9, width: 3.5, height: 3.5, borderRadius: 2, backgroundColor: 'rgba(207,202,223,0.45)', borderTopWidth: 0.5, borderTopColor: '#F2EEFA' },
-  cardFrame: { borderRadius: 24, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.02)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },
+  cardFrame: { borderRadius: 20, backgroundColor: 'rgba(12,14,14,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.075)' },
   topLine: { position: 'absolute', top: 0, left: 18, right: 18, height: 1.5 },
   glow: { shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, borderColor: 'rgba(201,184,255,0.3)' },
   h: { color: c.text, fontSize: 20, fontFamily: font.display, marginBottom: 8 },
