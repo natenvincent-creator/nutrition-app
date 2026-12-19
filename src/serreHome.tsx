@@ -4,8 +4,8 @@ import Animated, { useAnimatedProps, useAnimatedStyle } from 'react-native-reani
 import Svg, { ClipPath, Defs, LinearGradient as SvgLinear, Path, Rect, Stop, SvgXml } from 'react-native-svg';
 import { c, font, useCountUp, useReveal, PressScale } from './ui';
 import { SeamNumber } from './serre';
-import { SERRE_HOME_SVG } from './scenes/serreHome';
-import { DaylightWash } from './serrePages';
+import { SERRE_HOME_SVG, SERRE_HOME_SWAY } from './scenes/serreHome';
+import { DayGlow, DaylightWash, Sway } from './serrePages';
 
 const ARect = Animated.createAnimatedComponent(Rect);
 const APath = Animated.createAnimatedComponent(Path);
@@ -44,7 +44,9 @@ export function SerreHome({ left, eaten, target, burned }: { left: number; eaten
     <View ref={r.ref} collapsable={false} style={{ width: W, height: H, marginHorizontal: -16, marginBottom: 4 }}>
       {/* le décor complet (serre + paillasse) passe derrière les fioles et les repas */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: VB_FULL * k }}><Scene w={W} h={VB_FULL * k} /></View>
+      <Sway items={SERRE_HOME_SWAY} k={k} W={W} H={VB_FULL * k} y0={VB_Y} v={r.v} at={0.25} />
       <DaylightWash height={H * 0.85} />
+      <DayGlow cx={W / 2} cy={Y(234)} pct={pct} v={r.v} />
       {/* la sève d'Olos (= calories consommées) */}
       <Svg width={W} height={H} viewBox={`0 ${VB_Y} 390 ${VB_H}`} style={{ position: 'absolute' }} pointerEvents="none">
         <Defs>

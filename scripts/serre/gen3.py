@@ -33,9 +33,15 @@ def base_scene(ox,oy,seed,light_r=330,app=False):
 def lamp_glow(seed): return f'<rect width="{W}" height="{H}" fill="url(#ol{seed})"/>'
 
 # ───────────── JOURNAL : la paillasse, un bocal par repas ─────────────
+SWAY=[]
+def sway(app,D,O,d,o,x,y):
+    """Dans l'app, la plante part dans un calque à part (elle frémit quand Olos envoie sa lumière)."""
+    if app: SWAY.append((d,o,x,y))
+    else: D.append(d); O.append(o)
+
 def journal(app=False):
     rnd,D,O=base_scene(195,150,21,360,app)
-    d,o=frond(370,280,170,-140,'#163028','#070D0B',rnd,0.5); D.append(d); O.append(f'<g opacity=".8">{o}</g>')
+    d,o=frond(370,280,170,-140,'#163028','#070D0B',rnd,0.5); sway(app,D,O,d,f'<g opacity=".8">{o}</g>',370,280)
     O.append(lamp_glow(21))
     # suspension : Olos dans une lampe de verre au-dessus de la paillasse
     O.append('<path d="M195 0 L195 112" stroke="#6F6C80" stroke-width="1.2"/><path d="M160 120 C160 104 176 96 195 96 C214 96 230 104 230 120 L230 186 C230 206 214 214 195 214 C176 214 160 206 160 186Z" fill="url(#glass)" stroke="#B9C2C8" stroke-opacity=".4"/><rect x="178" y="90" width="34" height="8" rx="2" fill="url(#steelH)"/>')
@@ -61,7 +67,7 @@ def journal(app=False):
         O.append(f'<rect x="{x-26}" y="{y-9}" width="52" height="10" rx="3" fill="url(#steelH)"/>')
     for (x,y,r) in ((30,250,1.2),(360,360,1.3),(110,470,1.0)):
         O.append(f'<circle cx="{x}" cy="{y}" r="{r*4}" fill="#B6F5D8" opacity=".12" filter="url(#b2)"/><circle cx="{x}" cy="{y}" r="{r}" fill="#D8FFEE" opacity=".85"/>')
-    d,o=vine(370,-10,230,rnd,'#2E6A54','#08120E'); D.append(d); O.append(o)
+    d,o=vine(370,-10,230,rnd,'#2E6A54','#08120E'); sway(app,D,O,d,o,370,-10)
     if not app:
         d,o=monstera(-40,820,200,-30,'#183B2E','#030605','#2A5444',rnd,torn=1); D.append(d); O.append(o)
     svg='<defs>'+''.join(D)+'</defs>'+''.join(O)
@@ -80,7 +86,7 @@ def journal(app=False):
 def sport(app=False):
     rnd,D,O=base_scene(195,250,31,340,app)
     O.append('<radialGradient id="plasma" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F3EEFF" stop-opacity=".5"/><stop offset=".4" stop-color="#9B7BFF" stop-opacity=".2"/><stop offset="1" stop-color="#9B7BFF" stop-opacity="0"/></radialGradient>')
-    d,o=frond(-10,300,160,-40,'#163028','#070D0B',rnd,-0.4); D.append(d); O.append(f'<g opacity=".8">{o}</g>')
+    d,o=frond(-10,300,160,-40,'#163028','#070D0B',rnd,-0.4); sway(app,D,O,d,f'<g opacity=".8">{o}</g>',-10,300)
     O.append(lamp_glow(31))
     # chambre : cylindre de verre vertical avec bagues d'acier
     O.append('<g transform="translate(0 22)">')
@@ -101,7 +107,7 @@ def sport(app=False):
     O.append(('<path d="M0 440 L390 440 L390 844 L0 844Z" fill="url(#skyA31)"/>' if app else '<path d="M0 440 L390 440 L390 844 L0 844Z" fill="#07090A"/>')+'<rect x="0" y="436" width="390" height="4" fill="url(#steelH)"/>')
     if not app:
         d,o=monstera(420,800,190,-150,'#183B2E','#030605','#2A5444',rnd,torn=1); D.append(d); O.append(o)
-    d,o=vine(20,-10,200,rnd,'#2E6A54','#08120E'); D.append(d); O.append(o)
+    d,o=vine(20,-10,200,rnd,'#2E6A54','#08120E'); sway(app,D,O,d,o,20,-10)
     svg='<defs>'+''.join(D)+'</defs>'+''.join(O)
     ui='''<div class="top"><div><div class="date">Sport</div><div class="hello dsp">Prêt à t'entraîner</div></div><div class="ava dsp">N</div></div>
 <div class="jt" style="top:282px"><div class="big2 lum">2<span style="font-size:30px;color:#B9A3FF">/4</span></div><div class="hs">séances cette semaine</div></div>
@@ -116,7 +122,7 @@ def sport(app=False):
 # ───────────── PROGRÈS : la colonne graduée et la plante qui grandit ─────────────
 def progres(app=False):
     rnd,D,O=base_scene(120,250,41,340,app)
-    d,o=frond(380,260,180,-145,'#163028','#070D0B',rnd,0.5); D.append(d); O.append(f'<g opacity=".8">{o}</g>')
+    d,o=frond(380,260,180,-145,'#163028','#070D0B',rnd,0.5); sway(app,D,O,d,f'<g opacity=".8">{o}</g>',380,260)
     O.append(lamp_glow(41))
     # colonne graduée (poids) : de 72 à 86 kg, sève jusqu'à 74,9
     x0,y0,hh=100,120,300
@@ -135,7 +141,7 @@ def progres(app=False):
     O.append(('<path d="M0 430 L390 430 L390 844 L0 844Z" fill="url(#skyA41)"/>' if app else '<path d="M0 430 L390 430 L390 844 L0 844Z" fill="#07090A"/>')+'<rect x="0" y="426" width="390" height="4" fill="url(#steelH)"/>')
     O.append('<rect x="240" y="350" width="80" height="76" rx="14" fill="url(#glass)" stroke="#B9C2C8" stroke-opacity=".4"/><rect x="242" y="392" width="76" height="32" rx="12" fill="#0E1A15"/>')
     for (a,L) in ((-100,120),(-80,100),(-115,80),(-65,70)):
-        d,o=frond(280,400,L,a,'#4FA582','#0B1B15',rnd,0.25); D.append(d); O.append(o)
+        d,o=frond(280,400,L,a,'#4FA582','#0B1B15',rnd,0.25); sway(app,D,O,d,o,280,400)
     if not app:
         d,o=monstera(-30,820,200,-35,'#183B2E','#030605','#2A5444',rnd,torn=1); D.append(d); O.append(o)
     svg='<defs>'+''.join(D)+'</defs>'+''.join(O)
