@@ -85,8 +85,8 @@ export function SleepDial({ bed, wake, onChange, size = 270 }: { bed: number; wa
         </View>
       </GestureDetector>
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 6, width: '100%' }}>
-        <View style={{ flex: 1, alignItems: 'center' }}><Text style={{ color: c.indigo, fontFamily: font.semi, fontSize: 12 }}>COUCHÉ</Text><Text style={{ color: c.text, fontFamily: font.bold, fontSize: 24 }}>{fmt(shown.bed)}</Text></View>
-        <View style={{ flex: 1, alignItems: 'center' }}><Text style={{ color: c.amber, fontFamily: font.semi, fontSize: 12 }}>RÉVEILLÉ</Text><Text style={{ color: c.text, fontFamily: font.bold, fontSize: 24 }}>{fmt(shown.wake)}</Text></View>
+        <View style={{ flex: 1, alignItems: 'center' }}><Text style={{ color: c.indigo, fontFamily: font.semi, fontSize: 12 }}>Couché</Text><Text style={{ color: c.text, fontFamily: font.bold, fontSize: 24 }}>{fmt(shown.bed)}</Text></View>
+        <View style={{ flex: 1, alignItems: 'center' }}><Text style={{ color: c.amber, fontFamily: font.semi, fontSize: 12 }}>Réveillé</Text><Text style={{ color: c.text, fontFamily: font.bold, fontSize: 24 }}>{fmt(shown.wake)}</Text></View>
       </View>
       <Text style={{ color: 'rgba(255,255,255,0.4)', fontFamily: font.regular, fontSize: 12, marginTop: 6 }}>Glisse les deux points sur le cercle (minuit en haut)</Text>
     </View>
