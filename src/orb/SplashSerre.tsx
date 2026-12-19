@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useStore } from '../store';
 import Animated, { Easing, interpolate, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient as SvgLinear, Path, RadialGradient, Stop, SvgXml } from 'react-native-svg';
 import { hSuccess } from '../haptics';
@@ -22,9 +22,6 @@ import { homeAnchor } from '../serreHome';
  */
 const END = 10;
 const SHORT_FROM = 7.4;
-const SEEN_KEY = 'introSerreSeen';
-/** L'intro complète rejoue au premier lancement de la journée (puis version courte dans les 8 h qui suivent). */
-const FULL_EVERY_MS = 8 * 3600 * 1000;
 const ORB = 96;
 const DOME = 'M60 406 L60 264 C60 162 122 98 195 98 C268 98 330 162 330 264 L330 406';
 const DL = 860; // longueur approximative du contour de la cloche (unités du dessin)
@@ -39,10 +36,14 @@ const seg = (t: number, a: number, b: number) => { 'worklet'; return cl((t - a) 
 const E = (x: number) => { 'worklet'; return 1 - Math.pow(1 - x, 3); };
 
 export function SplashSerre({ onDone }: { onDone: () => void }) {
-  const [mode, setMode] = useState<'full' | 'short' | null>(null);
-  useEffect(() => { AsyncStorage.getItem(SEEN_KEY).then((v) => setMode(v && Date.now() - Number(v) < FULL_EVERY_MS ? 'short' : 'full')).catch(() => setMode('full')); }, []);
-  if (!mode) return <View style={[StyleSheet.absoluteFill, { backgroundColor: '#020203', zIndex: 100 }]} />;
-  return <Intro short={mode === 'short'} onDone={() => { if (mode === 'full') AsyncStorage.setItem(SEEN_KEY, String(Date.now())).catch(() => {}); onDone(); }} />;
+  const { ready, settings } = useStore();
+  if (!ready) return <View style={[StyleSheet.absoluteFill, { backgroundColor: '#020203', zIndex: 100 }]} />;
+  // Intro complète à chaque lancement ; version courte si l'option « Intro rapide » est active. Un toucher passe l'intro.
+  return (
+    <>
+      <Intro short={!!settings.quickIntro} onDone={onDone} />
+      <Pressable accessibilityLabel="Passer l'intro" onPress={onDone} style={[StyleSheet.absoluteFill, { zIndex: 101 }]} />
+    </>);
 }
 
 function Intro({ short, onDone }: { short: boolean; onDone: () => void }) {
