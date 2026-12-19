@@ -47,7 +47,7 @@ export interface WaterLog { id: string; date: string; ml: number }              
 export interface Supplement { id: string; name: string; dose: string; reminderTime?: string; /** prises par jour (défaut 1) */ doses?: number }
 export interface SupplementLog { id: string; date: string; supplementId: string }
 export interface CalorieAdjustment { id: string; weekStart: string; fromKcal: number; proposedKcal: number; accepted?: boolean } // proposé chaque semaine, validé par l'utilisateur
-export interface Settings { waterGoalMl: number; notifications: { missedMeal: boolean; calorieBehind: boolean; supplements: boolean; dailyRecap: boolean }; cloudBackup: boolean; music?: 'spotify' | 'apple' | 'youtube' | 'deezer'; sounds: boolean; aiSuggestions: boolean; onboarded: boolean; goalCelebrated?: number; healthConnect?: boolean; olosPresented?: boolean }
+export interface Settings { waterGoalMl: number; notifications: { missedMeal: boolean; calorieBehind: boolean; supplements: boolean; dailyRecap: boolean }; cloudBackup: boolean; music?: 'spotify' | 'apple' | 'youtube' | 'deezer'; sounds: boolean; aiSuggestions: boolean; onboarded: boolean; goalCelebrated?: number; healthConnect?: boolean; olosPresented?: boolean; firstStepsHidden?: boolean }
 export const DEFAULT_SETTINGS: Settings = { waterGoalMl: 3000, notifications: { missedMeal: true, calorieBehind: true, supplements: true, dailyRecap: true }, cloudBackup: false, sounds: true, aiSuggestions: true, onboarded: false };
 /** Résultat d'analyse photo : auto-ajout si confiance >= seuil, sinon écran de validation. */
 export interface DetectedItem { name: string; grams: number; foodId?: string }

@@ -20,6 +20,8 @@ export function useDay() {
     const todays = meals.filter((m) => m.date === d);
     const eaten = sum(todays);
     const progress = target.kcal ? eaten.kcal / target.kcal : 0;
-    return { target, eaten, burned, todays, progress, mood: moodFor(progress, hour) };
+    // nouvel utilisateur (aucun repas jamais noté) : Olos accueille, il ne gronde pas
+    const fresh = !meals.some((m) => m.date < d) && !todays.length;
+    return { target, eaten, burned, todays, progress, fresh, mood: fresh ? 'ok' as Mood : moodFor(progress, hour) };
   }, [profile, meals, workouts, sessions, d, hour]);
 }

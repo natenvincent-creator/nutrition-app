@@ -97,11 +97,12 @@ export default function Carnet({ navigation, route }: any) {
       {tab === 'hist' && <FluxRail>{sessions.slice().reverse().map((x) => (
         <Pressable key={x.id} onLongPress={() => removeSession(x.id)}>
           <Card>
-            <T bold>{x.date} · {x.title}</T><T mute>{x.minutes} min · {x.kcal} kcal · volume {volume(x)} kg</T>
+            <T bold>{x.title}</T><T mute size={12}>{new Date(x.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</T><T mute>{x.minutes} min · {x.kcal} kcal · volume {volume(x)} kg</T>
             {x.exercises.map((e) => <T key={e.exerciseId} mute size={12}>{e.name} : {e.sets.map((t) => `${t.weightKg}×${t.reps}`).join(' ')} · record 1RM est. {best(e.exerciseId)} kg</T>)}
           </Card>
         </Pressable>))}</FluxRail>}
-      {tab === 'hist' && <T mute size={12}>Appui long sur une séance pour la supprimer.</T>}
+      {tab === 'hist' && !sessions.length && <Card><T bold>Aucune séance pour l'instant</T><T mute>Lance une séance depuis l'onglet Sport, ou note une séance déjà faite avec la saisie rapide : elle apparaîtra ici avec tes records.</T></Card>}
+      {tab === 'hist' && sessions.length > 0 && <T mute size={12}>Appui long sur une séance pour la supprimer.</T>}
     </ScrollView>
   );
 }

@@ -25,7 +25,7 @@ const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
  */
 export default function Dashboard({ navigation }: any) {
   const { target, eaten, burned, todays } = useDay();
-  const { water, setWater, settings, supplements, suppLogs, setSuppLogs, meals, profile, slots } = useStore();
+  const { water, setWater, settings, setSettings, supplements, suppLogs, setSuppLogs, meals, profile, slots, weighIns, programs, sessions } = useStore();
   const ml = waterOn(water), st = streak(meals, profile);
   const micros = sumMicros(todays.map((m) => m.micros));
   const now = new Date();
@@ -58,6 +58,39 @@ export default function Dashboard({ navigation }: any) {
         { label: 'Lipides', value: eaten.fat, target: target.fat, unit: 'g', color: '#8FD9B6' },
         { label: 'Eau', value: ml / 1000, target: settings.waterGoalMl / 1000, unit: 'L', color: '#BCD9F5', fmt: (v) => v.toFixed(1).replace('.', ','), onPress: () => { play('water'); setWater((p) => [...p, { id: uid(), date: today(), ml: 250 }]); } },
       ]} />
+
+      {/* Premiers pas : guide un nouvel utilisateur jusqu'à ce que l'app ait de quoi le suivre */}
+      {!settings.firstStepsHidden && (() => {
+        const steps = [
+          { t: 'Noter ton premier repas', sub: 'En photo, à la voix ou en cherchant un aliment', done: meals.length > 0, go: () => navigation.navigate('Photo') },
+          { t: 'Te peser', sub: 'Le point de départ de ta courbe', done: weighIns.length > 0, go: () => navigation.navigate('Progrès') },
+          { t: 'Enregistrer ta séance type', sub: 'Pour la lancer ensuite en un geste', done: programs.length > 0 || sessions.length > 0, go: () => navigation.navigate('SportEditeur') },
+        ];
+        const n = steps.filter((x) => x.done).length;
+        if (n === steps.length) return null;
+        return (
+          <Card accent={c.accentSoft} pad={14}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ color: c.text, fontFamily: font.display, fontSize: 18 }}>Premiers pas</Text>
+              <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5 }}>{n} / {steps.length}</Text>
+            </View>
+            {steps.map((x, i) => (
+              <PressScale key={x.t} scale={0.985} morph={c.accentSoft} onPress={x.go}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: i ? 0.5 : 0, borderTopColor: 'rgba(255,255,255,0.09)', marginTop: i ? 0 : 6 }}>
+                  <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: x.done ? c.mint : 'rgba(255,255,255,0.2)', backgroundColor: x.done ? 'rgba(143,217,182,0.18)' : 'transparent' }}>
+                    {x.done ? <Icon name="check" size={14} color={c.mint} /> : <Text style={{ color: c.mute, fontFamily: font.medium, fontSize: 12 }}>{i + 1}</Text>}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: x.done ? c.mute : c.text, fontFamily: font.medium, fontSize: 14.5, textDecorationLine: x.done ? 'line-through' : 'none' }}>{x.t}</Text>
+                    <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12, marginTop: 2 }}>{x.sub}</Text>
+                  </View>
+                  {!x.done ? <Icon name="chevron" size={15} color={c.mute} /> : null}
+                </View>
+              </PressScale>))}
+            <Pressable hitSlop={8} onPress={() => { hTap(); setSettings({ ...settings, firstStepsHidden: true }); }}><Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12, marginTop: 6 }}>Masquer</Text></Pressable>
+          </Card>);
+      })()}
+
 
       {/* La journée sur le canal d'Olos */}
       <View style={[s.row, { marginTop: 10, marginBottom: 4 }]}>

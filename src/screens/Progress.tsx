@@ -43,6 +43,7 @@ export default function Progress({ navigation }: any) {
   const wk = useMemo(() => weekStats(td, meals, sessions, checkins), [meals, sessions, checkins, td]);
   const pw = useMemo(() => weekStats(prevEnd(), meals, sessions, checkins), [meals, sessions, checkins]);
   const score = weekScore(wk, profile, g), prevScore = weekScore(pw, profile, g), look = scoreLook(score.total), tr = TRACK_TEXT[g.onTrack];
+  const scored = wk.days >= 3 || sessions.length > 0 || weighIns.length > 1;
   const tip = weekTips(wk, pw, profile, g).find((t) => !t.good);
   const b = bmi(g.nowKg, profile.heightCm), bz = bmiZone(b);
   const recs = strengthRecords(sessions).slice(0, 3);
@@ -112,7 +113,7 @@ export default function Progress({ navigation }: any) {
         <Metric l="Masse maigre" v={lastComp ? fnum(lastComp.leanKg) : '–'} u={lastComp ? ' kg' : ''} d={lastComp && compFrom ? <Delta v={lastComp.leanKg - compFrom.leanKg} unit=" kg" /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Mensurations</Text>} />
         <Metric l="Masse grasse" v={lastComp ? fnum(lastComp.fatPct) : '–'} u={lastComp ? ' %' : ''} d={lastComp && compFrom ? <Delta v={lastComp.fatPct - compFrom.fatPct} unit=" pt" good="down" /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Mensurations</Text>} />
         <Metric l="IMC" v={fnum(b)} d={<Text style={[h.muted, { fontSize: 11.5, color: bz.color }]}>{bz.label}</Text>} />
-        <Metric l="Score" v={String(score.total)} u="/100" d={<Delta v={score.total - prevScore.total} digits={0} />} />
+        <Metric l="Score" v={scored ? String(score.total) : '–'} u={scored ? '/100' : ''} d={scored ? <Delta v={score.total - prevScore.total} digits={0} /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Après 3 jours</Text>} />
       </View>
 
       <Card pad={16}>
@@ -123,6 +124,7 @@ export default function Progress({ navigation }: any) {
 
       <Head title="Régularité" badge="Nouveau" action={`Objectif calorique : ${okDays} / ${countDays} j`} />
       <Card pad={14}>
+        {!meals.length ? <Text style={[h.muted, { marginBottom: 10, lineHeight: 18 }]}>Note tes repas : chaque jour se colorera selon que tu atteins ton objectif calorique ou non.</Text> : null}
         <View style={st.calHead}>{'LMMJVSD'.split('').map((x, i) => <Text key={i} style={st.calL}>{x}</Text>)}</View>
         <View style={st.cal}>{cal.map((x) => <View key={x.d} style={[st.calD, { backgroundColor: CAL[x.k] }, x.d === td && st.calToday]} />)}</View>
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 10 }}>
@@ -132,7 +134,7 @@ export default function Progress({ navigation }: any) {
       </Card>
 
       <Head title="Score de la semaine" action="Bilan et conseils" onAction={go('ProgBilan')} />
-      <Card pad={14} accent={look.color}>
+      {scored ? <Card pad={14} accent={look.color}>
         <View style={[st.between, { marginBottom: 8 }]}><Text style={[st.cardT, { color: look.color }]}>{look.label}</Text><Text style={st.big}>{score.total}<Text style={st.mu}>/100</Text></Text></View>
         {score.parts.map((p) => (
           <View key={p.label} style={st.setRow}>
@@ -141,7 +143,11 @@ export default function Progress({ navigation }: any) {
             <Text style={st.setN}>{p.got}/{p.max}</Text>
           </View>))}
         {tip ? <Text style={st.tip}>À faire : {tip.text}</Text> : null}
-      </Card>
+      </Card> : (
+      <Card pad={14}>
+        <Text style={st.cardT}>Ton score arrive bientôt</Text>
+        <Text style={[h.muted, { marginTop: 4, lineHeight: 18 }]}>Note tes repas pendant 3 jours, ou fais une séance : Holmos calculera ton score sur 100 (calories, protéines, séances, sommeil et poids) et te donnera tes conseils de la semaine.</Text>
+      </Card>)}
 
       {recs.length ? (<>
         <Head title="Force" action="Tout voir" onAction={go('ProgForce')} />
