@@ -12,7 +12,7 @@ import { Btn, Card, H, T, c, s } from '../ui';
 import { Food } from '../types';
 
 /** Scan code-barres (Open Food Facts) : détection instantanée, portion rapide, ajout en 1 touche. */
-export default function Scan({ navigation }: any) {
+export default function Scan({ navigation, route }: any) {
   const [perm, ask] = useCameraPermissions();
   const { addMeal, slots } = useStore();
   const { say, absorb } = useOrb();
@@ -27,7 +27,7 @@ export default function Scan({ navigation }: any) {
       if (f) { setFood(f); setGrams(f.portions?.[0]?.grams ?? 100); setMsg(''); } else { setMsg(`Produit ${code} introuvable.`); setTimeout(() => (busy.current = false), 1500); }
     } catch { setMsg('Réseau indisponible.'); setTimeout(() => (busy.current = false), 1500); }
   };
-  const add = () => { if (!food) return; addMeal(entryFor(food, grams, slotForHour(slots))); hSuccess(); absorb(); say('Produit absorbé.', 'ok'); setFood(null); busy.current = false; navigation.navigate('Accueil'); };
+  const add = () => { if (!food) return; addMeal(entryFor(food, grams, route?.params?.meal ?? slotForHour(slots))); hSuccess(); absorb(); say('Produit absorbé.', 'ok'); setFood(null); busy.current = false; navigation.navigate(route?.params?.meal ? 'Journal' : 'Accueil'); };
   if (!perm) return <View style={s.screen} />;
   if (!perm.granted) return <View style={s.screen}><Card><H>Caméra</H><T mute>Autorise la caméra pour scanner.</T><Btn title="Autoriser" onPress={ask} /></Card></View>;
   const m = food && scale(food, grams);
