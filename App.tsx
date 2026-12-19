@@ -18,7 +18,7 @@ import { useDay } from './src/lib/day';
 import { OrbProvider, useOrb } from './src/orb/OrbContext';
 import { MorphLayer } from './src/morph';
 import { Olos } from './src/orb/Orb';
-import { Splash } from './src/orb/Splash';
+import { SplashSerre } from './src/orb/SplashSerre';
 import { AbsorbFX } from './src/orb/AbsorbFX';
 import { EnergyFX } from './src/orb/EnergyFX';
 import { SourcePool } from './src/orb/SourcePool';
@@ -133,9 +133,9 @@ function Tabs() {
           </View>)} screenOptions={{
           sceneStyle: { backgroundColor: 'transparent' }, freezeOnBlur: true, headerTransparent: true,
           // On traverse la serre : la page glisse dans le sens de l'onglet, comme une caméra qui passe d'une pièce à l'autre.
-          animation: 'shift', transitionSpec: { animation: 'timing', config: { duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1) } },
+          animation: 'shift', transitionSpec: { animation: 'timing', config: { duration: 300, easing: Easing.bezier(0.22, 1, 0.36, 1) } },
           sceneStyleInterpolator: ({ current }: any) => ({ sceneStyle: {
-            opacity: current.progress.interpolate({ inputRange: [-1, -0.5, 0, 0.5, 1], outputRange: [0, 0.4, 1, 0.4, 0] }),
+            opacity: current.progress.interpolate({ inputRange: [-1, -0.45, 0, 0.45, 1], outputRange: [0, 0, 1, 0, 0] }),
             transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-SCREEN_W * 0.35, 0, SCREEN_W * 0.35] }) }],
           } }),
           headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 20 },
@@ -239,7 +239,7 @@ export default function App() {
         <StoreProvider>
           <OrbProvider>
             <Shell />
-            {splash && <Splash onDone={() => setSplash(false)} />}
+            {splash && <SplashSerre onDone={() => setSplash(false)} />}
           </OrbProvider>
         </StoreProvider>
       </SafeAreaProvider>

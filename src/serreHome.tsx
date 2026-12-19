@@ -2,7 +2,7 @@ import React, { memo } from 'react';
 import { Text, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, LinearGradient as SvgLinear, Path, Rect, Stop, SvgXml } from 'react-native-svg';
-import { c, font, useCountUp, useReveal, PressScale } from './ui';
+import { c, font, Counted, useCountUp, useReveal, PressScale } from './ui';
 import { SeamNumber } from './serre';
 import { SERRE_HOME_SVG, SERRE_HOME_SWAY } from './scenes/serreHome';
 import { DayGlow, DaylightWash, Sway } from './serrePages';
@@ -23,13 +23,15 @@ const Scene = memo(({ w, h }: { w: number; h: number }) => <SvgXml xml={SERRE_HO
  * Accueil « Serre vivante » : l'éclat solaire flotte dans la cloche de verre. Olos y envoie sa sève, qui monte
  * jusqu'au niveau des calories consommées ; le chiffre des calories restantes s'allume dans la lumière.
  */
+/** Position de la cloche à l'écran (pour que l'intro se termine exactement sur l'accueil). */
+export const homeAnchor: { y?: number } = {};
+
 export function SerreHome({ left, eaten, target, burned }: { left: number; eaten: number; target: number; burned: number }) {
   const { width: W } = useWindowDimensions();
   const k = W / 390, H = VB_H * k;
   const r = useReveal({ color: c.accent, dur: 1900, point: (x, y, ww, hh) => ({ x: x + 60 * k, y: y + hh - 40 * k }) });
   const pct = Math.min(1, target ? eaten / target : 0);
   const level = Math.max(10, (FLOOR - TOP) * pct);
-  const shown = useCountUp(left, r.v, 0.5, 1);
 
   const sap = useAnimatedProps(() => { const h = level * cl(r.v.value / 0.85); return { y: FLOOR - h, height: h + 2 }; });
   const surface = useAnimatedProps(() => {
@@ -41,7 +43,7 @@ export function SerreHome({ left, eaten, target, burned }: { left: number; eaten
   const Y = (y: number) => (y - VB_Y) * k;
 
   return (
-    <View ref={r.ref} collapsable={false} style={{ width: W, height: H, marginHorizontal: -16, marginBottom: 4 }}>
+    <View ref={r.ref} collapsable={false} onLayout={() => r.ref.current?.measureInWindow?.((_x: number, y: number) => { if (y > 0) homeAnchor.y = y; })} style={{ width: W, height: H, marginHorizontal: -16, marginBottom: 4 }}>
       {/* le décor complet (serre + paillasse) passe derrière les fioles et les repas */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: VB_FULL * k }}><Scene w={W} h={VB_FULL * k} /></View>
       <Sway items={SERRE_HOME_SWAY} k={k} W={W} H={VB_FULL * k} y0={VB_Y} v={r.v} at={0.25} />
@@ -63,7 +65,7 @@ export function SerreHome({ left, eaten, target, burned }: { left: number; eaten
       {/* le chiffre, dans la lumière de la cloche */}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: Y(292), alignItems: 'center' }, text]}>
         <Text style={{ color: '#E9E2FF', fontFamily: font.regular, fontSize: 12.5, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 8 }}>Calories restantes</Text>
-        <SeamNumber value={n(shown)} size={Math.round(66 * Math.min(1.1, k))} v={r.v} />
+        <Counted value={left} v={r.v} from={0.5} to={1}>{(shown) => (<SeamNumber value={n(shown)} size={Math.round(66 * Math.min(1.1, k))} v={r.v} />)}</Counted>
       </Animated.View>
       {/* plaque gravée du socle */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 88 * k, width: 214 * k, top: Y(418), height: 26 * k, alignItems: 'center', justifyContent: 'center' }}>

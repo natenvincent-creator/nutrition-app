@@ -4,7 +4,7 @@ import Animated, { Easing, SharedValue, runOnJS, useAnimatedProps, useAnimatedRe
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { hSuccess, hTap } from './haptics';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop, SvgXml } from 'react-native-svg';
-import { c, font, useCountUp, useReveal } from './ui';
+import { c, font, Counted, useCountUp, useReveal } from './ui';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDaylight } from './serre';
 import { SERRE_JOURNAL_SVG, SERRE_JOURNAL_SWAY } from './scenes/serreJournal';
@@ -29,23 +29,27 @@ export function DaylightWash({ height }: { height: number }) {
   return <LinearGradient pointerEvents="none" colors={[`${d.light}38`, `${d.light}12`, `${d.light}00`]} locations={[0, 0.4, 1]} start={{ x: d.lightX, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, height }} />;
 }
 
-type SwayItem = { x: number; y: number; xml: string };
+type SwayItem = { x: number; y: number; bx: number; by: number; bw: number; bh: number; xml: string };
 
-/** Une plante qui frémit une fois quand la lumière d'Olos arrive, puis s'immobilise (pas d'effet en boucle). */
-function Plant({ it, i, k, W, H, y0, t }: { it: SwayItem; i: number; k: number; W: number; H: number; y0: number; t: SharedValue<number> }) {
-  const amp = (i % 2 ? -1 : 1) * (2.2 + (i % 3) * 0.9), ph = 0.6 * i;
-  const dx = it.x * k - W / 2, dy = (it.y - y0) * k - H / 2;
+/** Un groupe de plantes qui frémit une fois quand la lumière d'Olos arrive, puis s'immobilise (pas d'effet en boucle). */
+function Plant({ it, i, k, y0, t }: { it: SwayItem; i: number; k: number; y0: number; t: SharedValue<number> }) {
+  const amp = (i % 2 ? -1 : 1) * (2.4 + (i % 3) * 0.8), ph = 0.6 * i;
+  const w = it.bw * k, h = it.bh * k;
+  const dx = (it.x - it.bx) * k - w / 2, dy = (it.y - it.by) * k - h / 2;
   const st = useAnimatedStyle(() => {
     const s = t.value * 3.2;
     const a = t.value <= 0 || t.value >= 1 ? 0 : amp * Math.exp(-s * 1.4) * Math.sin(s * 7 + ph) * Math.min(1, s * 4);
     return { transform: [{ translateX: dx }, { translateY: dy }, { rotate: `${a}deg` }, { translateX: -dx }, { translateY: -dy }] };
   });
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: W, height: H }, st]}><Scene xml={it.xml} w={W} h={H} /></Animated.View>;
+  return (
+    <Animated.View pointerEvents="none" renderToHardwareTextureAndroid shouldRasterizeIOS style={[{ position: 'absolute', left: it.bx * k, top: (it.by - y0) * k, width: w, height: h }, st]}>
+      <Scene xml={it.xml} w={w} h={h} />
+    </Animated.View>);
 }
-export function Sway({ items, k, W, H, y0, v, at = 0.3 }: { items: SwayItem[]; k: number; W: number; H: number; y0: number; v: SharedValue<number>; at?: number }) {
+export function Sway({ items, k, y0, v, at = 0.3 }: { items: SwayItem[]; k: number; W?: number; H?: number; y0: number; v: SharedValue<number>; at?: number }) {
   const t = useSharedValue(0);
   useAnimatedReaction(() => v.value >= at, (on, was) => { if (on && !was) { t.value = 0; t.value = withTiming(1, { duration: 2600, easing: Easing.linear }); } });
-  return <>{items.map((it, i) => <Plant key={i} it={it} i={i} k={k} W={W} H={H} y0={y0} t={t} />)}</>;
+  return <>{items.map((it, i) => <Plant key={i} it={it} i={i} k={k} y0={y0} t={t} />)}</>;
 }
 
 /** La serre s'éclaire avec la journée : plus tu as mangé, plus la lumière de l'éclat porte loin. */
@@ -87,7 +91,6 @@ const JAR_Y = 318, JAR_H = 96, CHIP_Y = 478;
  */
 export function SerreJournal({ total, target, jars, onJar, recent = [], onDrop }: { total: number; target: number; jars: Jar[]; onJar?: (id: string) => void; recent?: RecentFood[]; onDrop?: (slotId: string, key: string) => void }) {
   const r = useReveal({ color: c.accent, dur: 1800, point: (x, y, w) => ({ x: x + w / 2, y: y + 140 }) });
-  const shown = useCountUp(total, r.v, 0.35, 0.95);
   const list = jars.slice(0, 5);
   const per = target / Math.max(1, jars.length);
   const jw = list.length > 4 ? 54 : 60;
@@ -109,7 +112,7 @@ export function SerreJournal({ total, target, jars, onJar, recent = [], onDrop }
           </Svg>
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: Y(228), alignItems: 'center' }, text]}>
             <Text style={{ color: '#C9C2DD', fontFamily: font.regular, fontSize: 12 }}>Total du jour · objectif {n(target)}</Text>
-            <Text style={{ color: c.text, fontFamily: font.num, fontSize: Math.round(46 * Math.min(1.1, k)), textShadowColor: 'rgba(155,123,255,0.6)', textShadowRadius: 18 }}>{n(shown)}<Text style={{ color: '#8C9590', fontFamily: font.regular, fontSize: 13 }}> kcal</Text></Text>
+            <Counted value={total} v={r.v} from={0.35} to={0.95}>{(shown) => (<Text style={{ color: c.text, fontFamily: font.num, fontSize: Math.round(46 * Math.min(1.1, k)), textShadowColor: 'rgba(155,123,255,0.6)', textShadowRadius: 18 }}>{n(shown)}<Text style={{ color: '#8C9590', fontFamily: font.regular, fontSize: 13 }}> kcal</Text></Text>)}</Counted>
           </Animated.View>
           {list.map((j, i) => (
             <Pressable key={j.id} onPress={onJar ? () => onJar(j.id) : undefined} style={{ position: 'absolute', left: (jx(i) - 44) * k, width: 88 * k, top: Y(JAR_Y - 12), height: (JAR_H + 60) * k, alignItems: 'center', justifyContent: 'flex-end' }}>
@@ -185,14 +188,13 @@ function JarShape({ i, x, w, pct, color, v, hot }: { i: number; x: number; w: nu
   const ring = useAnimatedProps(() => ({ ry: 2 + 4 * glow.value, rx: 6 + (w / 2 - 6) * (1 - glow.value), opacity: glow.value, cy: JAR_Y + JAR_H - H() }));
   const halo = useAnimatedProps(() => ({ opacity: 0.16 * glow.value }));
   const sh = 22 + 46 * pct, by = JAR_Y + JAR_H - 4;
-  const fy = JAR_Y + JAR_H - JAR_H * 0.9 * pct, fillD = `M${x - w / 2} ${fy} H${x + w / 2} V${JAR_Y + JAR_H + 1} H${x - w / 2}Z`;
   return (
     <G>
       <Ellipse cx={x} cy={JAR_Y + JAR_H + 2} rx={w / 2 + 4} ry={5} fill="#000" opacity={0.5} />
       <ACircle cx={x} cy={JAR_Y + JAR_H / 2} r={w * 0.7} fill={color} animatedProps={halo} />
       <G clipPath={`url(#jc${i})`}>
-        <APath d={fillD} fill="url(#jsap)" animatedProps={fill} />
-        <G opacity={0.18}><APath d={fillD} fill={color} animatedProps={tint} /></G>
+        <APath fill="url(#jsap)" animatedProps={fill} />
+        <G opacity={0.18}><APath fill={color} animatedProps={tint} /></G>
         <APath stroke="#EFE8FF" strokeWidth={1} fill="none" animatedProps={surf} />
         <AEllipse cx={x} fill="none" stroke="#F3EEFF" strokeWidth={1} animatedProps={ring} />
         <AG animatedProps={sprout}>
@@ -215,7 +217,6 @@ const RX = 195, RY = 272, RR = 104, RL = 2 * Math.PI * RR;
 export function SerreSport({ done, goal }: { done: number; goal: number }) {
   const r = useReveal({ color: c.amber, dur: 1900, point: (x, y, w) => ({ x: x + w / 2, y: y + 150 }) });
   const pct = Math.min(1, goal ? done / goal : 0);
-  const shown = useCountUp(done, r.v, 0.4, 1);
   const arc = useAnimatedProps(() => ({ strokeDashoffset: RL * (1 - Math.max(0.002, pct) * cl((r.v.value - 0.2) / 0.7)) }));
   const arc2 = useAnimatedProps(() => ({ strokeDashoffset: RL * (1 - Math.max(0.002, pct) * cl((r.v.value - 0.2) / 0.7)) }));
   const text = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.35) / 0.4) }));
@@ -229,7 +230,7 @@ export function SerreSport({ done, goal }: { done: number; goal: number }) {
           <ACircle cx={RX} cy={RY} r={RR} fill="none" stroke="#C9B8FF" strokeWidth={5} strokeLinecap="round" strokeDasharray={`${RL} ${RL}`} rotation={-90} origin={`${RX}, ${RY}`} animatedProps={arc2} />
         </Svg>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: Y(286), alignItems: 'center' }, text]}>
-          <Text style={{ color: c.text, fontFamily: font.num, fontSize: Math.round(50 * Math.min(1.1, k)), textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 10 }}>{Math.round(shown)}<Text style={{ color: '#B9A3FF', fontSize: 26 }}>/{goal}</Text></Text>
+          <Counted value={done} v={r.v} from={0.4} to={1}>{(shown) => (<Text style={{ color: c.text, fontFamily: font.num, fontSize: Math.round(50 * Math.min(1.1, k)), textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 10 }}>{Math.round(shown)}<Text style={{ color: '#B9A3FF', fontSize: 26 }}>/{goal}</Text></Text>)}</Counted>
           <Text style={{ color: '#C9C2DD', fontFamily: font.regular, fontSize: 12, textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 8 }}>séances cette semaine</Text>
         </Animated.View>
       </>)}
@@ -246,7 +247,6 @@ export function SerreProgres({ start, now, target, children }: { start: number; 
   const lo = lo0 - Math.floor((span - (hi0 - lo0)) / 2);
   const yOf = (kg: number) => CY + CH - CH * Math.max(0, Math.min(1, (kg - lo) / span));
   const lvl = CY + CH - yOf(now), ty = yOf(target);
-  const shown = useCountUp(now * 10, r.v, 0.4, 1);
   const fill = useAnimatedProps(() => { const h = lvl * cl((r.v.value - 0.15) / 0.7); return { y: CY + CH - h, height: h + 2 }; });
   const surf = useAnimatedProps(() => { const y = CY + CH - lvl * cl((r.v.value - 0.15) / 0.7); return { d: `M${CX} ${y} q10 -3 20 0 t20 0`, opacity: r.v.value > 0.16 ? 1 : 0 }; });
   const dot = useAnimatedProps(() => ({ cy: CY + CH - lvl * cl((r.v.value - 0.15) / 0.7) - 18, opacity: cl((r.v.value - 0.2) / 0.3) }));
@@ -269,7 +269,7 @@ export function SerreProgres({ start, now, target, children }: { start: number; 
           <Text key={t} style={{ position: 'absolute', left: (CX + 56) * k, top: Y(CY + CH - CH * t / 14) - 6, color: '#8C9590', fontFamily: font.display, fontSize: 9 }}>{lo + t * span / 14}</Text>))}
         <Animated.View style={[{ position: 'absolute', left: 186 * k, right: 16, top: Y(126) }, text]}>
           <Text style={{ color: '#C9C2DD', fontFamily: font.regular, fontSize: 12 }}>Poids actuel</Text>
-          <Text style={{ color: c.text, fontFamily: font.num, fontSize: Math.round(46 * Math.min(1.1, k)), textShadowColor: 'rgba(155,123,255,0.5)', textShadowRadius: 16 }}>{f1(shown / 10)}<Text style={{ color: '#8C9590', fontFamily: font.regular, fontSize: 15 }}> kg</Text></Text>
+          <Counted value={now * 10} v={r.v} from={0.4} to={1}>{(shown) => (<Text style={{ color: c.text, fontFamily: font.num, fontSize: Math.round(46 * Math.min(1.1, k)), textShadowColor: 'rgba(155,123,255,0.5)', textShadowRadius: 16 }}>{f1(shown / 10)}<Text style={{ color: '#8C9590', fontFamily: font.regular, fontSize: 15 }}> kg</Text></Text>)}</Counted>
           <Text style={{ color: '#A9B4AE', fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>Objectif {f1(target).replace(',0', '')} kg</Text>
           {children}
         </Animated.View>

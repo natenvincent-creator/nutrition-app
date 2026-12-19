@@ -262,7 +262,7 @@ const st = StyleSheet.create({
   tips: { marginTop: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(233,184,114,0.25)', backgroundColor: 'rgba(233,184,114,0.06)' },
   tipDot: { color: c.amber, fontFamily: font.bold, fontSize: 12, width: 14 },
   tipT: { flex: 1, color: c.text, fontFamily: font.regular, fontSize: 13.5, lineHeight: 19 },
-  table: { marginTop: 16, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)', padding: 8 },
+  table: { marginTop: 16, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)', padding: 8 },
   thRow: { flexDirection: 'row', paddingHorizontal: 6, paddingBottom: 6 },
   th: { flex: 1, color: c.mute, fontFamily: font.semi, fontSize: 10, letterSpacing: 1, textAlign: 'center' },
   tr: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 6, borderRadius: 14, borderWidth: 1, borderColor: 'transparent', marginBottom: 2 },
