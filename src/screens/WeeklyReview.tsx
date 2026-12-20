@@ -10,7 +10,7 @@ import { Ring } from '../Ring';
 import { BigBtn, Pill } from '../sport/kit';
 import { Area, DeltaRow, Sub } from '../progress/kit';
 import { hSuccess, hTap } from '../haptics';
-import { useOrb } from '../orb/OrbContext';
+import { useOrbActions } from '../orb/OrbContext';
 
 const Big = ({ children, color = c.text }: { children: React.ReactNode; color?: string }) => <Text style={{ color, fontFamily: font.bold, fontSize: 30 }}>{children}</Text>;
 const Kick = ({ children }: { children: string }) => <Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 6 }}>{children}</Text>;
@@ -20,7 +20,7 @@ const H = ({ children }: { children: string }) => <Text style={{ color: c.text, 
 export default function WeeklyReview({ navigation }: any) {
   const st = useStore();
   const { profile, setProfile, meals, sessions, workouts, weighIns, checkins, settings, setSettings, setAdjustments } = st;
-  const { say } = useOrb();
+  const { say } = useOrbActions();
   const { width } = useWindowDimensions();
   const weekEnd = useMemo(() => lastReviewDate(settings), [settings.reviewDay, settings.reviewHour]);
   const r = useMemo(() => buildReview(weekEnd, { profile, meals, sessions, workouts, weighIns, checkins }), [weekEnd, profile, meals, sessions, workouts, weighIns, checkins]);
