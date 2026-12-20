@@ -49,6 +49,7 @@ import Carnet from './src/screens/Carnet';
 import SeanceIA from './src/screens/SeanceIA';
 import Suppl from './src/screens/Supplements';
 import OlosChat from './src/screens/Olos';
+import WeeklyReview from './src/screens/WeeklyReview';
 import MenuResto from './src/screens/MenuResto';
 import { talk } from './src/orb/talk';
 import Analyse from './src/screens/Analyse';
@@ -207,6 +208,7 @@ function Shell() {
         <Stack.Screen name="ProgNutrition" component={NutritionPage} options={{ title: 'Nutrition' }} />
         <Stack.Screen name="ProgForce" component={ForcePage} options={{ title: 'Force' }} />
         <Stack.Screen name="ProgSuppl" component={SupplPage} options={{ title: 'Compléments' }} />
+        <Stack.Screen name="BilanHebdo" component={WeeklyReview} options={{ title: 'Bilan hebdo' }} />
         <Stack.Screen name="ProgBilan" component={BilanPage} options={{ title: 'Bilan' }} />
         <Stack.Screen name="SportProgramme" component={Programme} options={{ title: 'Séance' }} />
         <Stack.Screen name="SportEditeur" component={Editeur} options={{ title: 'Nouvelle séance' }} />

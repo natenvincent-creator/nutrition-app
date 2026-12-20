@@ -23,5 +23,10 @@ export async function dailyAt(title: string, body: string, hour: number, minute:
   if (!(await ensurePermission())) return null;
   try { return await Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute } }); } catch { return null; }
 }
+/** Notification hebdomadaire : weekday 1 = dimanche … 7 = samedi (convention Expo). */
+export async function weeklyAt(title: string, body: string, weekday: number, hour: number, minute: number): Promise<string | null> {
+  if (!(await ensurePermission())) return null;
+  try { return await Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday, hour, minute } }); } catch { return null; }
+}
 export const cancel = (id: string | null) => { if (id) Notifications.cancelScheduledNotificationAsync(id).catch(() => {}); };
 export const cancelAll = () => Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
