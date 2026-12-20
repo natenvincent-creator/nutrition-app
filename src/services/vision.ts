@@ -5,6 +5,7 @@ import { searchOff } from './openFoodFacts';
 import { getApiKey } from './secrets';
 import { HAS_BACKEND, SUPABASE_URL, SUPABASE_ANON } from '../config';
 import { getClient } from './cloud';
+import { fetchT, isOnline, OfflineError } from './net';
 
 export interface AnalyzedItem extends DetectedItem { confidence: number; box?: [number, number, number, number]; food: Food | null } // box = x,y,w,h normalisés 0..1
 export interface PhotoAnalysis { items: AnalyzedItem[]; confidence: number; autoAdd: boolean }
@@ -20,26 +21,27 @@ box = rectangle approximatif de l'aliment dans l'image, valeurs normalisées 0..
 export async function claudeText(content: any[], maxTokens = 800, system?: string): Promise<string> {
   const hasImage = content.some((b) => b?.type === 'image');
   const messages = [{ role: 'user', content }];
+  if (!isOnline()) throw new OfflineError("Olos a besoin du réseau pour ça. Tout le reste fonctionne hors-ligne.");
   let r: Response;
   if (HAS_BACKEND) {
     // Production : proxy Supabase (clé Claude côté serveur, quota par utilisateur).
     const session = (await (await getClient())?.auth.getSession())?.data.session;
     if (!session) throw new Error('Connecte-toi pour utiliser Olos.');
-    r = await fetch(`${SUPABASE_URL}/functions/v1/ai`, {
+    r = await fetchT(`${SUPABASE_URL}/functions/v1/ai`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON },
       body: JSON.stringify({ max_tokens: maxTokens, ...(system ? { system } : {}), messages }),
-    });
+    }, 60000);
     if (!r.ok) { const e = await r.json().catch(() => null); throw new Error(e?.error || `Erreur IA (${r.status}).`); }
   } else {
     // Secours : clé personnelle de l'utilisateur, stockée dans le trousseau.
     const key = await getApiKey();
     if (!key) throw new Error("Ajoute ta clé API Claude dans Profil > Clé API.");
-    r = await fetch('https://api.anthropic.com/v1/messages', {
+    r = await fetchT('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({ model: hasImage ? MODEL_VISION : MODEL_FAST, max_tokens: maxTokens, ...(system ? { system } : {}), messages }),
-    });
+    }, 60000);
     if (!r.ok) throw new Error(r.status === 401 ? 'Clé API refusée (401).' : `Erreur API Claude (${r.status}).`);
   }
   const j = await r.json();

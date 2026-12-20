@@ -1,4 +1,5 @@
 import { Food } from '../types';
+import { fetchT } from './net';
 const FIELDS = 'code,product_name,brands,nutriments,serving_quantity,serving_size,image_front_small_url,nutriscore_grade';
 export const toFood = (p: any, code?: string): Food | null => {
   const n = p?.nutriments ?? {};
@@ -14,13 +15,13 @@ export const toFood = (p: any, code?: string): Food | null => {
 };
 /** Recherche par code-barres (API publique Open Food Facts). */
 export async function fetchByBarcode(barcode: string): Promise<Food | null> {
-  const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json?fields=${FIELDS}`);
+  const r = await fetchT(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json?fields=${FIELDS}`);
   const j = await r.json();
   return j.status === 1 ? toFood(j.product, barcode) : null;
 }
 /** Recherche textuelle (français en priorité). */
 export async function searchOff(q: string, limit = 5): Promise<Food[]> {
-  const r = await fetch(`https://fr.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=${limit}&fields=${FIELDS}`);
+  const r = await fetchT(`https://fr.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=${limit}&fields=${FIELDS}`);
   const j = await r.json();
   return (j.products ?? []).map((p: any) => toFood(p)).filter(Boolean) as Food[];
 }

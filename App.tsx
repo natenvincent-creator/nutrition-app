@@ -34,6 +34,9 @@ import { HAS_BACKEND } from './src/config';
 import OlosPresentation from './src/screens/OlosPresentation';
 import { useStore } from './src/store';
 import { startAutoBackup } from './src/services/cloud';
+import { startNetMonitor } from './src/services/net';
+import { watchQueue } from './src/services/queue';
+import { NetStatus } from './src/NetStatus';
 import RaccourciSeance from './src/screens/RaccourciSeance';
 import { useHealthSync } from './src/services/useHealthSync';
 import { publishWidgetSnapshot } from './src/widgets/snapshot';
@@ -152,8 +155,11 @@ function Tabs() {
 }
 
 function Shell() {
-  const { setRoute } = useOrb();
-  const { ready, settings, setSettings } = useStore();
+  const { setRoute, say } = useOrb();
+  const { ready, settings, setSettings, addMeal } = useStore();
+  React.useEffect(() => { startNetMonitor(); }, []);
+  const hooks = React.useRef({ addMeal, say }); hooks.current = { addMeal, say };
+  React.useEffect(() => (ready ? watchQueue({ addMeal: (m) => hooks.current.addMeal(m), say: (t, k) => hooks.current.say(t, k) }) : undefined), [ready]);
   // En-tête transparent : le décor passe dessous, le contenu commence sous l'en-tête.
   const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
   useSmartNotifications();
@@ -213,6 +219,7 @@ function Shell() {
         <Stack.Screen name="SportBilan" component={Bilan} options={{ title: 'Bilan', headerBackVisible: false, gestureEnabled: false, animation: 'fade' }} />
       </Stack.Navigator>
       </View>
+      <NetStatus onReview={() => nav.navigate('Analyse', { review: true })} />
       <LiveTicker />
       <EnergyFX />
       <AbsorbFX />
