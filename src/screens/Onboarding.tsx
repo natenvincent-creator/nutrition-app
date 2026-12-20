@@ -5,7 +5,7 @@ import { BlurMask, Canvas, Circle } from '@shopify/react-native-skia';
 import Animated, { Easing, FadeIn, FadeInRight, FadeOutLeft, useAnimatedStyle, useDerivedValue, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../store';
-import { useOrb } from '../orb/OrbContext';
+import { useOrbActions } from '../orb/OrbContext';
 import { OlosArt } from '../orb/OlosArt';
 import { Backdrop } from '../Backdrop';
 import { Ring } from '../Ring';
@@ -66,7 +66,7 @@ function Segments({ n, at }: { n: number; at: number }) {
  */
 export default function Onboarding() {
   const { profile, setProfile, settings, setSettings } = useStore();
-  const { setRoute, say, energize } = useOrb();
+  const { setRoute, say, energize } = useOrbActions();
   const ins = useSafeAreaInsets();
   const [step, setStep] = useState(0);
   const [f, setF] = useState({ age: String(profile.age), weightKg: String(profile.weightKg), heightCm: String(profile.heightCm), targetKg: String(profile.targetKg) });

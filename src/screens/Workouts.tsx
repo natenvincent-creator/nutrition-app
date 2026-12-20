@@ -5,13 +5,13 @@ import { EXERCISES, INTENSITY } from '../data/exercises';
 import { workoutKcal, today } from '../lib/nutrition';
 import { useStore } from '../store';
 import { hSuccess } from '../haptics';
-import { useOrb } from '../orb/OrbContext';
+import { useOrbActions } from '../orb/OrbContext';
 import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
 
 /** Activités (cardio, sports) : questions guidées activité -> durée -> intensité, calories par MET. */
 export default function Workouts() {
   const { profile, workouts, addWorkout, removeWorkout } = useStore();
-  const { say } = useOrb();
+  const { say } = useOrbActions();
   const [sel, setSel] = useState(EXERCISES[5].id);
   const [min, setMin] = useState('45');
   const [int, setInt] = useState('mid');

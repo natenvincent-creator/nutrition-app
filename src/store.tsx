@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { DEFAULT_PROFILE, DEFAULT_SLOTS, localRepo as repo, reloadListeners } from './db';
 import { Badge, BodyMeasure, CalorieAdjustment, CheckIn, DEFAULT_SETTINGS, FavoriteMeal, MealEntry, MealSlot, Profile, Program, Recipe, Session, Settings, Supplement, SupplementLog, WaterLog, WeighIn, WorkoutEntry } from './types';
 
@@ -27,6 +28,20 @@ const C = createContext<Ctx>(null as unknown as Ctx);
 export const useStore = () => useContext(C);
 export const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
+const queued = new Map<string, () => unknown>();
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+function flushSaves() {
+  flushTimer = null;
+  const jobs = [...queued]; queued.clear();
+  jobs.forEach(([k, get]) => { repo.save(k, get()); });
+}
+function queueSave(key: string, get: () => unknown) {
+  queued.set(key, get);
+  if (!flushTimer) flushTimer = setTimeout(flushSaves, 400);
+}
+// L'appli passe en arrière-plan : on écrit tout de suite, rien ne se perd.
+AppState.addEventListener('change', (st) => { if (st !== 'active' && queued.size) { if (flushTimer) clearTimeout(flushTimer); flushSaves(); } });
+
 /** État persisté : charge au démarrage, sauvegarde à chaque changement via le Repository. */
 function usePersisted<T>(key: string, def: T): [T, (u: Upd<T>) => void, boolean] {
   const [v, setV] = useState<T>(def);
@@ -37,7 +52,9 @@ function usePersisted<T>(key: string, def: T): [T, (u: Upd<T>) => void, boolean]
     load(); reloadListeners.push(load);
     return () => { const i = reloadListeners.indexOf(load); if (i >= 0) reloadListeners.splice(i, 1); };
   }, []);
-  const set = useCallback((u: Upd<T>) => { const n = typeof u === 'function' ? (u as (p: T) => T)(ref.current) : u; ref.current = n; setV(n); repo.save(key, n); }, [key]);
+  // L'écriture disque (JSON de tout l'historique) est regroupée et faite après l'animation en cours :
+  // un ajout de repas ne bloque plus l'interface au moment où la carte s'anime.
+  const set = useCallback((u: Upd<T>) => { const n = typeof u === 'function' ? (u as (p: T) => T)(ref.current) : u; ref.current = n; setV(n); queueSave(key, () => ref.current); }, [key]);
   return [v, set, ok];
 }
 

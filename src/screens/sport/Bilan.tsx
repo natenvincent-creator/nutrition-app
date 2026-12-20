@@ -8,14 +8,14 @@ import { BigBtn, Thumb, useFooter } from '../../sport/kit';
 import { info } from '../../data/liftInfo';
 import { play } from '../../orb/sounds';
 import { ExerciseLog } from '../../types';
-import { useOrb } from '../../orb/OrbContext';
+import { useOrbActions } from '../../orb/OrbContext';
 
 /** Fin de séance : le bilan, les records, et la possibilité de garder une séance libre comme séance type. */
 export default function Bilan({ route, navigation }: any) {
   const { title, minutes, kcal, exercises, records, programId, saved } = route.params as { title: string; minutes: number; kcal: number; exercises: ExerciseLog[]; records: string[]; programId?: string; saved: boolean };
   useEffect(() => { play('goal'); }, []);
   const { setPrograms } = useStore();
-  const { say } = useOrb();
+  const { say } = useOrbActions();
   const [kept, setKept] = useState(false);
   const foot = useFooter();
   const sets = exercises.reduce((t, e) => t + e.sets.length, 0);

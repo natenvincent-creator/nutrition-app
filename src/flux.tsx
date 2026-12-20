@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { SharedValue, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { c, font, useReveal } from './ui';
-import { useOrb } from './orb/OrbContext';
+import { onEnergy, useFluidColor } from './orb/OrbContext';
 
 /**
  * Mise en page « Flux » : un canal de lumière part d'Olos (en bas à gauche) et remonte la page.
@@ -23,15 +23,18 @@ function Sheen({ radius = 999 }: { radius?: number }) {
 export function LiquidGauge({ value, target, color, height = 14, extra = 0 }: { value: number; target: number; color: string; height?: number; extra?: number }) {
   const r = useReveal({ color, dur: 750 });
   const pct = Math.min(1, target ? value / target : 0);
-  const fill = useAnimatedStyle(() => ({ width: `${100 * pct * r.v.value}%` }));
+  // Remplissage par glissement (transformation GPU) : la largeur finale est fixe, seul le décalage s'anime.
+  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: `${-100 * (1 - r.v.value)}%` }] }));
   const mark = target ? Math.max(0, 1 - extra / target) : 1;
   return (
     <View ref={r.ref} collapsable={false} style={[fx.tube, { height, borderRadius: height / 2 }]}>
-      <Animated.View style={[{ height: '100%', borderRadius: height / 2, overflow: 'hidden', shadowColor: color, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } }, fill]}>
-        <LinearGradient colors={[`${color}88`, color, '#E9DDFF']} locations={[0, 0.85, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
-        <View style={{ position: 'absolute', top: 2, left: 6, right: 6, height: 2, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.45)' }} />
-        <Sheen />
-      </Animated.View>
+      <View style={[StyleSheet.absoluteFill, { borderRadius: height / 2, overflow: 'hidden' }]}>
+        <Animated.View style={[{ height: '100%', width: `${100 * pct}%`, borderRadius: height / 2, overflow: 'hidden' }, fill]}>
+          <LinearGradient colors={[`${color}88`, color, '#E9DDFF']} locations={[0, 0.85, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+          <View style={{ position: 'absolute', top: 2, left: 6, right: 6, height: 2, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.45)' }} />
+          <Sheen />
+        </Animated.View>
+      </View>
       {extra > 0 && mark < 1 && <View style={[fx.mark, { left: `${mark * 100}%` }]} />}
     </View>);
 }
@@ -60,10 +63,10 @@ export function TestTube({ value, target, color, label, unit = 'g', height = 96 
 export function Reservoir({ value, target, color = c.cyan, size = 74 }: { value: number; target: number; color?: string; size?: number }) {
   const r = useReveal({ color, dur: 900 });
   const pct = Math.min(1, target ? value / target : 0);
-  const fill = useAnimatedStyle(() => ({ height: `${Math.max(0, 100 * pct * r.v.value)}%` }));
+  const fill = useAnimatedStyle(() => ({ transform: [{ translateY: `${100 * (1 - r.v.value)}%` }] }));
   return (
     <View ref={r.ref} collapsable={false} style={[fx.res, { width: size, height: size * 1.1 }]}>
-      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' }, fill]}>
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${100 * pct}%`, overflow: 'hidden' }, fill]}>
         <LinearGradient colors={['#F2F8FF', color, `${color}55`]} locations={[0, 0.07, 1]} style={StyleSheet.absoluteFill} />
         <Sheen radius={0} />
       </Animated.View>
@@ -97,20 +100,20 @@ function Branch({ v, at, color }: { v: SharedValue<number>; at: number; color: s
  * élément, qui éclot à son arrivée. Une fois la lumière envoyée, les veines restent visibles en discret.
  */
 export function FluxRail({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
-  const { fluidColor, energy } = useOrb();
+  const fluidColor = useFluidColor();
   const r = useReveal({ dur: 950, point: (x, y, w, h) => ({ x: x + 11, y: y + h - 12 }) });
   const [h, setH] = useState(1);
   const [ys, setYs] = useState<Record<number, number>>({});
   const calm = useSharedValue(1);
-  useEffect(() => { if (energy) { calm.value = 1; calm.value = withDelay(2000, withTiming(0.5, { duration: 700 })); } }, [energy]);
+  useEffect(() => onEnergy(() => { calm.value = 1; calm.value = withDelay(2000, withTiming(0.5, { duration: 700 })); }), []);
   const items = React.Children.toArray(children).filter(Boolean);
-  const fill = useAnimatedStyle(() => ({ height: `${100 * r.v.value}%` }));
+  const fill = useAnimatedStyle(() => ({ transform: [{ translateY: `${100 * (1 - r.v.value)}%` }] }));
   const calmSt = useAnimatedStyle(() => ({ opacity: calm.value }));
   return (
     <View ref={r.ref} collapsable={false} style={style} onLayout={(e) => setH(e.nativeEvent.layout.height || 1)}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, calmSt]}>
         <View style={fx.rail}>
-          <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, borderRadius: 2, overflow: 'hidden', shadowColor: fluidColor, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }, fill]}>
+          <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, top: 0, borderRadius: 2, overflow: 'hidden', shadowColor: fluidColor, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }, fill]}>
             <LinearGradient colors={['#FFFFFF', '#E9DDFF', fluidColor]} locations={[0, 0.05, 1]} style={StyleSheet.absoluteFill} />
           </Animated.View>
         </View>

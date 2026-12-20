@@ -5,7 +5,7 @@ import { GROUPS, LIFTS } from '../data/exercises';
 import { e1rm, parseSets, today, volume, workoutKcal } from '../lib/nutrition';
 import { uid, useStore } from '../store';
 import { hSuccess } from '../haptics';
-import { useOrb } from '../orb/OrbContext';
+import { useOrbActions } from '../orb/OrbContext';
 import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
 import { ExerciseLog, ProgramExercise } from '../types';
 import { FluxRail } from '../flux';
@@ -15,7 +15,7 @@ type Tab = 'prog' | 'quick' | 'hist';
 /** Hub Sport : programmes de l'utilisateur, saisie rapide post-séance, historique et records. Olos y porte son bandana. */
 export default function Carnet({ navigation, route }: any) {
   const { profile, sessions, addSession, removeSession, programs, setPrograms } = useStore();
-  const { say } = useOrb();
+  const { say } = useOrbActions();
   const [tab, setTab] = useState<Tab>(route?.params?.tab ?? 'prog');
   React.useEffect(() => { if (route?.params?.tab) setTab(route.params.tab); }, [route?.params?.tab]);
   // Programme en création

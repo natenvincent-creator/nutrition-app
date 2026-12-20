@@ -4,7 +4,7 @@ import { NavigationContext } from '@react-navigation/native';
 import { BlurMask, Canvas, Circle, Group, LinearGradient, Rect, Skia, vec } from '@shopify/react-native-skia';
 import { SharedValue } from 'react-native-reanimated';
 import Animated, { Easing, interpolate, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import { useOrb } from './OrbContext';
+import { onEnergy, useFluidColor } from './OrbContext';
 import { useOlosAnchor } from './fluid';
 import { useDay } from '../lib/day';
 import { c, font } from '../ui';
@@ -15,7 +15,7 @@ import { c, font } from '../ui';
  * se pose : niveau translucide et immobile, derrière le contenu (la lisibilité ne change pas).
  */
 export function SourcePool({ top }: { top: number }) {
-  const { energy, fluidColor, route } = useOrb();
+  const fluidColor = useFluidColor();
   const { eaten, target } = useDay();
   const nav = useContext(NavigationContext);
   const a = useOlosAnchor();
@@ -23,11 +23,11 @@ export function SourcePool({ top }: { top: number }) {
   const bottom = a.H - 64;
   const levelY = bottom - Math.max(0.04, p) * (bottom - top - 40);
   const t = useSharedValue(1);
-  useEffect(() => {
-    if (!energy || (nav && !nav.isFocused())) return;
+  useEffect(() => onEnergy(() => {
+    if (nav && !nav.isFocused()) return;
     t.value = 0;
     t.value = withTiming(1, { duration: 2600, easing: Easing.linear });
-  }, [energy]);
+  }), [nav]);
   const maxR = Math.hypot(a.W, a.H);
   // 0 -> 0,8 : le fluide se répand depuis Olos ; 0,55 -> 0,95 : un reflet traverse la surface
   const r = useDerivedValue(() => maxR * Math.min(1, Math.pow(t.value / 0.8, 1.4)));
@@ -36,7 +36,7 @@ export function SourcePool({ top }: { top: number }) {
   const glowO = useDerivedValue(() => interpolate(t.value, [0, 0.08, 0.6, 1], [0.18, 0.5, 0.25, 0.18]));
   const glowR = useDerivedValue(() => interpolate(t.value, [0, 0.08, 0.6], [60, 110, 80], 'clamp'));
   const lab = useSharedValue(1);
-  useEffect(() => { if (energy && (!nav || nav.isFocused())) { lab.value = 0; lab.value = withDelay(1000, withTiming(1, { duration: 420 })); } }, [energy]);
+  useEffect(() => onEnergy(() => { if (!nav || nav.isFocused()) { lab.value = 0; lab.value = withDelay(1000, withTiming(1, { duration: 420 })); } }), [nav]);
   const labSt = useAnimatedStyle(() => ({ opacity: lab.value, transform: [{ translateY: (1 - lab.value) * 6 }] }));
   if (p <= 0) return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}><Canvas style={StyleSheet.absoluteFill}>

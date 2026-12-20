@@ -5,7 +5,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { fetchByBarcode } from '../services/openFoodFacts';
 import { entryFor, scale, slotForHour } from '../lib/nutrition';
 import { useStore } from '../store';
-import { useOrb } from '../orb/OrbContext';
+import { useOrbActions } from '../orb/OrbContext';
 import { GramSlider } from '../GramSlider';
 import { hSuccess, hMed } from '../haptics';
 import { Btn, Card, H, T, c, s } from '../ui';
@@ -15,7 +15,7 @@ import { Food } from '../types';
 export default function Scan({ navigation, route }: any) {
   const [perm, ask] = useCameraPermissions();
   const { addMeal, slots } = useStore();
-  const { say, absorb } = useOrb();
+  const { say, absorb } = useOrbActions();
   const [food, setFood] = useState<Food | null>(null);
   const [grams, setGrams] = useState(100);
   const [msg, setMsg] = useState('');

@@ -11,7 +11,7 @@ import { isOnline } from '../services/net';
 import { enqueuePhoto } from '../services/queue';
 import { slotForHour } from '../lib/nutrition';
 import { useStore } from '../store';
-import { useOrb } from '../orb/OrbContext';
+import { useOrbActions } from '../orb/OrbContext';
 import { Btn, Card, H, Input, T, c, font, s } from '../ui';
 
 type Mode = 'plat' | 'produit' | 'decrire';
@@ -34,7 +34,7 @@ export default function Capture({ navigation }: any) {
   const cam = useRef<any>(null);
   const busy = useRef(false);
 
-  const { slots } = useStore(); const { say } = useOrb();
+  const { slots } = useStore(); const { say } = useOrbActions();
   // Hors-ligne : la photo est gardée sur le téléphone et analysée dès que le réseau revient.
   const goPlat = async (r: { base64?: string | null; uri: string }) => {
     if (!r.base64) return;

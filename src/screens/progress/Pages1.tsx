@@ -14,7 +14,7 @@ import { Card, Chip, c, font, s } from '../../ui';
 import { BigBtn, IconBtn, Pill, SectionHead, Stepper } from '../../sport/kit';
 import { Area, Kicker, MultiLine, Sub, Title, k } from '../../progress/kit';
 import { hSuccess } from '../../haptics';
-import { useOrb } from '../../orb/OrbContext';
+import { useOrbActions } from '../../orb/OrbContext';
 
 const Stat = ({ l, v, col = c.text }: { l: string; v: string; col?: string }) => (
   <View style={{ flex: 1, alignItems: 'center' }}><Text style={{ color: col, fontFamily: font.bold, fontSize: 18 }}>{v}</Text><Text style={k.mute}>{l}</Text></View>);
@@ -22,7 +22,7 @@ const Stat = ({ l, v, col = c.text }: { l: string; v: string; col?: string }) =>
 /** Page Poids : courbe, tendance, objectifs réglables, ajustement calorique proposé, historique. */
 export function PoidsPage() {
   const { profile, setProfile, weighIns, setWeighIns, adjustments, setAdjustments } = useStore();
-  const { say } = useOrb();
+  const { say } = useOrbActions();
   const { width } = useWindowDimensions(); const cw = width - 64;
   const [range, setRange] = useState<30 | 90 | 0>(90);
   const g = useMemo(() => goalInfo(profile, weighIns), [profile, weighIns]);

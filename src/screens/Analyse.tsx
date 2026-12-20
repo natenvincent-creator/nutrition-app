@@ -5,7 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTim
 import { analyzePhoto, AnalyzedItem } from '../services/vision';
 import { entryFor, scale, slotForHour, sum } from '../lib/nutrition';
 import { useStore } from '../store';
-import { useOrb } from '../orb/OrbContext';
+import { useOrbActions } from '../orb/OrbContext';
 import { hSuccess } from '../haptics';
 import { play } from '../orb/sounds';
 import { PortionStepper } from '../PortionStepper';
@@ -23,7 +23,7 @@ export default function Analyse({ route, navigation }: any) {
   const rv = review ? q.reviews[0] : undefined;
   const uri = rv?.uri ?? uri0;
   const { addMeal, slots } = useStore();
-  const { say, absorb } = useOrb();
+  const { say, absorb } = useOrbActions();
   const [items, setItems] = useState<(AnalyzedItem & { base: number })[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [box, setBox] = useState({ w: 1, h: 1 });

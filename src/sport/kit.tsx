@@ -10,7 +10,7 @@ import { GROUP_LOOK, info, liftGroup } from '../data/liftInfo';
 import { live, useLive } from './live';
 import { play } from '../orb/sounds';
 import { cancel, inSeconds } from '../services/notify';
-import { useOrb } from '../orb/OrbContext';
+import { useOrbActions } from '../orb/OrbContext';
 
 export const groupColor = (id: string) => { const g = liftGroup(id); return g ? GROUP_LOOK[g].color : c.accentSoft; };
 
@@ -84,7 +84,7 @@ export function stopRest() { cancel(notifId); notifId = null; live.set((l) => ({
  */
 export function LiveTicker() {
   const l = useLive();
-  const { say } = useOrb();
+  const { say } = useOrbActions();
   const beeped = useRef(0);
   useEffect(() => {
     if (!l?.restEnd) return;

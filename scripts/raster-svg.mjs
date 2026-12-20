@@ -1,0 +1,51 @@
+// Pré-rendu des grands décors SVG en images PNG (3x).
+// Pourquoi : un SVG de 50-70 Ko rendu par react-native-svg crée des centaines de vues natives et se ré-analyse
+// à chaque montage d'écran (lent au changement de page). Une image est affichée par le GPU en une passe.
+// Usage : node scripts/raster-svg.mjs  (à relancer quand un décor change)
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import vm from 'node:vm';
+const require = createRequire(import.meta.url);
+const ts = require('typescript');
+const { Resvg } = require('@resvg/resvg-js');
+
+const load = (file, name) => {
+  const src = ts.transpileModule(readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
+  const mod = { exports: {} };
+  vm.runInNewContext(src, { module: mod, exports: mod.exports, require: () => ({}) });
+  return mod.exports[name];
+};
+const JOBS = [
+  ['src/decor.ts', 'DECOR_SVG', 'decor-serre'],
+  ['src/kitchenDecor.ts', 'KITCHEN_SVG', 'decor-cuisine'],
+  ['src/labDecor.ts', 'LAB_SVG', 'decor-labo'],
+  ['src/sport/gymDecor.ts', 'GYM_SVG', 'decor-gym'],
+  ['src/shopDecor.ts', 'SHOP_SVG', 'decor-boutique'],
+  ['src/scenes/serreHome.ts', 'SERRE_HOME_SVG', 'scene-accueil'],
+  ['src/scenes/serreJournal.ts', 'SERRE_JOURNAL_SVG', 'scene-journal'],
+  ['src/scenes/serreSport.ts', 'SERRE_SPORT_SVG', 'scene-sport'],
+  ['src/scenes/serreProgres.ts', 'SERRE_PROGRES_SVG', 'scene-progres'],
+];
+mkdirSync('assets/raster', { recursive: true });
+const render = (svg, out) => {
+  const r = new Resvg(svg, { fitTo: { mode: 'zoom', value: 3 }, font: { loadSystemFonts: true, defaultFontFamily: 'DejaVu Sans Mono', monospaceFamily: 'DejaVu Sans Mono' } });
+  const img = r.render();
+  const png = img.asPng();
+  writeFileSync(`assets/raster/${out}.png`, png);
+  console.log(out, img.width, 'x', img.height, Math.round(png.length / 1024), 'Ko');
+};
+// Table générée : chaîne SVG -> image, pour que les écrans gardent la même API (<SvgImage xml=...>).
+const imports = new Map(); const entries = [];
+const imp = (file, name) => { const rel = '.' + file.slice(3).replace(/\.ts$/, ''); imports.set(rel, [...(imports.get(rel) ?? []), name]); };
+for (const [file, name, out] of JOBS) {
+  render(load(file, name), out); imp(file, name);
+  entries.push(`  [${name}, require('../assets/raster/${out}.png')],`);
+  const swayName = name.replace(/_SVG$/, '_SWAY');
+  const sway = file.includes('/scenes/') ? load(file, swayName) : null;
+  if (sway) {
+    imp(file, swayName);
+    sway.forEach((it, i) => { render(it.xml, `${out}-plante${i}`); entries.push(`  [${swayName}[${i}].xml, require('../assets/raster/${out}-plante${i}.png')],`); });
+  }
+}
+const head = [...imports].map(([rel, names]) => `import { ${[...new Set(names)].join(', ')} } from '${rel}';`).join('\n');
+writeFileSync('src/rasterMap.ts', `// Fichier généré par scripts/raster-svg.mjs : ne pas modifier à la main.\n${head}\n\nexport const RASTER = new Map<string, number>([\n${entries.join('\n')}\n]);\n`);

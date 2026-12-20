@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { useKeepAwake } from 'expo-keep-awake';
-import { SvgXml } from 'react-native-svg';
+import { SvgImage } from '../../SvgImage';
 import { GYM_SVG } from '../../sport/gymDecor';
 import { useStore } from '../../store';
 import { hSuccess, hTap } from '../../haptics';
@@ -17,7 +17,7 @@ import { IconBtn, Stepper, Thumb, adjustRest, groupColor, startRest, stopRest } 
 import { Live as LiveT, LiveItem, LiveSet, SetType, fmt, live, makeItem, useLive } from '../../sport/live';
 import { pickBus } from '../../sport/pick';
 import { MUSIC_APPS, MusicId, appName, musicCommand, openMusicAccess, openMusicApp, useNowPlaying } from '../../services/music';
-import { useOrb } from '../../orb/OrbContext';
+import { useOrbActions } from '../../orb/OrbContext';
 import { play } from '../../orb/sounds';
 
 const KeepAwake = () => { try { useKeepAwake(); } catch {} return null; };
@@ -49,7 +49,7 @@ export default function Live({ navigation }: any) {
   const l = useLive();
   const ins = useSafeAreaInsets();
   const { sessions, addSession, profile } = useStore();
-  const { say } = useOrb();
+  const { say } = useOrbActions();
   const [closed, setClosed] = useState<Record<number, boolean>>({});
   const [menu, setMenu] = useState<number | null>(null);
   const [noteOpen, setNoteOpen] = useState<Record<number, boolean>>({});
@@ -133,7 +133,7 @@ export default function Live({ navigation }: any) {
   return (
     <View style={{ flex: 1, paddingTop: ins.top + 6 }}>
       <KeepAwake />
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.35 }]}><SvgXml xml={GYM_SVG} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" /></View>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.35 }]}><SvgImage xml={GYM_SVG} slice /></View>
       <LinearGradient pointerEvents="none" colors={[`${l.items[activeIdx] ? groupColor(l.items[activeIdx].exerciseId) : c.accentSoft}22`, 'transparent']} style={[StyleSheet.absoluteFill, { height: 300 }]} />
       <View style={st.top}>
         <IconBtn name="down" onPress={() => navigation.goBack()} label="Réduire la séance" />

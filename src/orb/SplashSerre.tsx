@@ -2,13 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useStore } from '../store';
 import Animated, { Easing, interpolate, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Defs, LinearGradient as SvgLinear, Path, RadialGradient, Stop, SvgXml } from 'react-native-svg';
+import { SvgImage } from '../SvgImage';
+import Svg, { Circle, Defs, LinearGradient as SvgLinear, Path, RadialGradient, Stop } from 'react-native-svg';
 import { hSuccess } from '../haptics';
 import { play } from './sounds';
 import { font } from '../ui';
 import { OlosArt } from './OlosArt';
 import { useOlosAnchor } from './fluid';
-import { useOrb } from './OrbContext';
+import { useOrbActions } from './OrbContext';
 import { SERRE_HOME_SVG, SERRE_HOME_SWAY } from '../scenes/serreHome';
 import { Sway } from '../serrePages';
 import { homeAnchor } from '../serreHome';
@@ -49,7 +50,7 @@ export function SplashSerre({ onDone }: { onDone: () => void }) {
 function Intro({ short, onDone }: { short: boolean; onDone: () => void }) {
   const { width: W, height: H } = useWindowDimensions();
   const a = useOlosAnchor();
-  const { energize } = useOrb();
+  const { energize } = useOrbActions();
   const k = W / 390;
   const t = useSharedValue(short ? SHORT_FROM : 0);
   // La cloche est posée là où l'accueil la montrera (mesurée par l'accueil), pour enchaîner sans coupure.
@@ -99,7 +100,7 @@ function Intro({ short, onDone }: { short: boolean; onDone: () => void }) {
     <Animated.View style={[StyleSheet.absoluteFill, { zIndex: 100 }, root]} pointerEvents="auto">
       <View style={[StyleSheet.absoluteFill, { backgroundColor: '#020203' }]} />
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top, width: W, height: 764 * k }, world]}>
-        <SvgXml xml={SERRE_HOME_SVG} width={W} height={764 * k} />
+        <SvgImage xml={SERRE_HOME_SVG} width={W} height={764 * k} />
         <Sway items={SERRE_HOME_SWAY} k={k} y0={80} v={p} at={3.6 / END} />
       </Animated.View>
       <Svg pointerEvents="none" width={W} height={764 * k} viewBox="0 80 390 764" style={{ position: 'absolute', left: 0, top }}>

@@ -1,9 +1,10 @@
 import React, { memo } from 'react';
 import { Text, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedStyle } from 'react-native-reanimated';
-import Svg, { ClipPath, Defs, LinearGradient as SvgLinear, Path, Rect, Stop, SvgXml } from 'react-native-svg';
+import Svg, { ClipPath, Defs, LinearGradient as SvgLinear, Path, Rect, Stop } from 'react-native-svg';
 import { c, font, Counted, useCountUp, useReveal, PressScale } from './ui';
 import { SeamNumber } from './serre';
+import { SvgImage } from './SvgImage';
 import { SERRE_HOME_SVG, SERRE_HOME_SWAY } from './scenes/serreHome';
 import { DayGlow, DaylightWash, Sway } from './serrePages';
 
@@ -17,7 +18,7 @@ const VB_Y = 80, VB_H = 384, VB_FULL = 764, FLOOR = 406, TOP = 256;
 const DOME = 'M60 406 L60 264 C60 162 122 98 195 98 C268 98 330 162 330 264 L330 406Z';
 
 /** Le dessin fixe (lourd) n'est analysé qu'une fois par taille. */
-const Scene = memo(({ w, h }: { w: number; h: number }) => <SvgXml xml={SERRE_HOME_SVG} width={w} height={h} />);
+const Scene = memo(({ w, h }: { w: number; h: number }) => <SvgImage xml={SERRE_HOME_SVG} width={w} height={h} />);
 
 /**
  * Accueil « Serre vivante » : l'éclat solaire flotte dans la cloche de verre. Olos y envoie sa sève, qui monte
@@ -99,12 +100,12 @@ export function VialRack({ items }: { items: VialItem[] }) {
 }
 function Vial({ it, v, delay }: { it: VialItem; v: any; delay: number }) {
   const pct = Math.min(1, it.target ? it.value / it.target : 0);
-  const fill = useAnimatedStyle(() => ({ height: `${100 * Math.max(0.04, pct) * cl((v.value - 0.2 - delay) / 0.6)}%` }));
+  const fill = useAnimatedStyle(() => ({ transform: [{ translateY: `${100 * (1 - cl((v.value - 0.2 - delay) / 0.6))}%` }] }));
   const body = (
     <View style={{ width: 80, alignItems: 'center' }}>
       <View style={{ width: 26, height: 8, borderRadius: 2, backgroundColor: '#8C86A6', borderTopWidth: 1, borderTopColor: '#E6E1F5' }} />
       <View style={{ width: 20, height: 64, marginTop: -1, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(232,242,255,0.38)', backgroundColor: 'rgba(255,255,255,0.05)', overflow: 'hidden', justifyContent: 'flex-end' }}>
-        <Animated.View style={[{ width: '100%', backgroundColor: it.color, opacity: 0.9, borderTopWidth: 1.5, borderTopColor: '#FFFFFF' }, fill]} />
+        <Animated.View style={[{ width: '100%', height: `${100 * Math.max(0.04, pct)}%`, backgroundColor: it.color, opacity: 0.9, borderTopWidth: 1.5, borderTopColor: '#FFFFFF' }, fill]} />
         <View style={{ position: 'absolute', left: 3, top: 6, bottom: 10, width: 2, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.35)' }} />
       </View>
     </View>);

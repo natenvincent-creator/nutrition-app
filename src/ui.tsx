@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Easing, SharedValue, interpolate, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { hTap } from './haptics';
 import { morphFrom } from './morph';
-import { useOrb, INPUT_ROUTES } from './orb/OrbContext';
+import { INPUT_ROUTES, energyGen, onEnergy, useFluidColor } from './orb/OrbContext';
 import { FLUID, arrivalMs, fluidPoint, fluidTargets, newFluidId, useOlosAnchor } from './orb/fluid';
 
 export const c = {
@@ -29,41 +29,50 @@ export const font = {
  * `v` va de 0 à 1 pendant le remplissage. Les écrans non affichés ne bougent pas.
  */
 export function useReveal(opts?: { color?: string; hint?: string; fkey?: string; dur?: number; point?: (x: number, y: number, w: number, h: number) => { x: number; y: number } }) {
-  const orb = useOrb() as ReturnType<typeof useOrb> | null;
-  const energy = orb?.energy ?? 1;
   const nav = useContext(NavigationContext);
   const nroute = useContext(NavigationRouteContext);
   const quick = !!nroute && INPUT_ROUTES.includes(nroute.name);
   const a = useOlosAnchor();
+  const aRef = useRef(a); aRef.current = a;
   const ref = useRef<any>(null);
   const id = useRef(0); if (!id.current) id.current = newFluidId();
   const v = useSharedValue(0);
   const o = useRef(opts); o.current = opts;
+  // L'énergie est un signal (pas un état React) : on lance l'animation sans redessiner le composant.
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let last = 0;
+    const run = (g: number) => {
+      if (nav && !nav.isFocused()) { if (v.value === 0) v.value = 1; return; }
+      const now = Date.now(); if (now - last < 150) return; last = now; // montage + signal du même changement : une seule fois
+      v.value = 0;
+      const go = (d: number) => { v.value = withDelay(d, withTiming(1, { duration: o.current?.dur ?? FLUID.fill, easing: Easing.out(Easing.cubic) })); };
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        const node = ref.current, A = aRef.current;
+        if (!node?.measureInWindow) return go(200);
+        node.measureInWindow((x: number, y: number, w: number, h: number) => {
+          if (!w || y > A.H - 40 || y + h < 0) return go(140);
+          const p = (o.current?.point ?? fluidPoint)(x, y, w, h);
+          const delay = arrivalMs(A.cx, A.cy, p.x, p.y);
+          fluidTargets.set(id.current, { id: id.current, gen: g, at: Date.now(), x, y, w, h, px: p.x, py: p.y, delay, color: o.current?.color, hint: o.current?.hint, key: o.current?.fkey, node });
+          go(delay);
+        });
+      }, 40);
+    };
     if (quick) { v.value = 0; v.value = withDelay(40, withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) })); return; } // pages de saisie : apparition très rapide, sans attendre le fluide d'Olos
-    if (!energy) { const t = setTimeout(() => { v.value = withTiming(1, { duration: 400 }); }, 4500); return () => clearTimeout(t); }
-    if (nav && !nav.isFocused()) { if (v.value === 0) v.value = 1; return; }
-    v.value = 0;
-    const go = (d: number) => { v.value = withDelay(d, withTiming(1, { duration: o.current?.dur ?? FLUID.fill, easing: Easing.out(Easing.cubic) })); };
-    const t = setTimeout(() => {
-      const node = ref.current;
-      if (!node?.measureInWindow) return go(200);
-      node.measureInWindow((x: number, y: number, w: number, h: number) => {
-        if (!w || y > a.H - 40 || y + h < 0) return go(140);
-        const p = (o.current?.point ?? fluidPoint)(x, y, w, h);
-        const delay = arrivalMs(a.cx, a.cy, p.x, p.y);
-        fluidTargets.set(id.current, { id: id.current, gen: energy, at: Date.now(), x, y, w, h, px: p.x, py: p.y, delay, color: o.current?.color, hint: o.current?.hint, key: o.current?.fkey, node });
-        go(delay);
-      });
-    }, 40);
-    return () => clearTimeout(t);
-  }, [energy]);
+    const g = energyGen();
+    if (!g) timer = setTimeout(() => { v.value = withTiming(1, { duration: 400 }); }, 4500);
+    else run(g);
+    const off = onEnergy(run);
+    return () => { off(); if (timer) clearTimeout(timer); };
+  }, []);
   useEffect(() => { const t = fluidTargets.get(id.current); if (t) { t.hint = opts?.hint; t.color = opts?.color; } }, [opts?.hint, opts?.color]);
   useEffect(() => () => { fluidTargets.delete(id.current); }, []);
   const style = useAnimatedStyle(() => ({ opacity: interpolate(v.value, [0, 0.35, 1], [0.1, 0.55, 1]), transform: [{ translateY: interpolate(v.value, [0, 1], [6, 0]) }] }));
   const flash = useAnimatedStyle(() => ({ opacity: Math.sin(Math.PI * Math.min(1, v.value)) * 0.9 }));
-  // Le liquide monte dans l'élément puis s'efface en laissant le contenu allumé.
-  const liquid = useAnimatedStyle(() => ({ height: `${Math.min(100, v.value * 135)}%`, opacity: interpolate(v.value, [0, 0.05, 0.7, 1], [0, 1, 0.85, 0]) }));
+  // Le liquide monte dans l'élément puis s'efface en laissant le contenu allumé (transformation, pas de recalcul de mise en page).
+  const liquid = useAnimatedStyle(() => ({ transform: [{ translateY: `${100 - Math.min(100, v.value * 135)}%` }], opacity: interpolate(v.value, [0, 0.05, 0.7, 1], [0, 1, 0.85, 0]) }));
   return { ref, style, flash, liquid, v, onLayout: () => {} };
 }
 
@@ -96,10 +105,12 @@ export const PressScale = ({ children, onPress, style, scale = 0.975, morph, out
 
 /** Le liquide d'Olos qui remplit un élément de bas en haut (surface lumineuse + corps translucide). */
 export const Liquid = ({ style, color, radius = 22 }: { style: any; color: string; radius?: number }) => (
-  <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, borderBottomLeftRadius: radius, borderBottomRightRadius: radius, overflow: 'hidden' }, style]}>
-    <LinearGradient colors={[`${color}AA`, `${color}40`, `${color}14`]} locations={[0, 0.12, 1]} style={StyleSheet.absoluteFill} />
-    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, backgroundColor: '#EDE7FF', opacity: 0.85, shadowColor: color, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }} />
-  </Animated.View>);
+  <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}>
+    <Animated.View style={[StyleSheet.absoluteFill, style]}>
+      <LinearGradient colors={[`${color}AA`, `${color}40`, `${color}14`]} locations={[0, 0.12, 1]} style={StyleSheet.absoluteFill} />
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, backgroundColor: '#EDE7FF', opacity: 0.85, shadowColor: color, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }} />
+    </Animated.View>
+  </View>);
 
 const APath = Animated.createAnimatedComponent(Path);
 const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
@@ -142,8 +153,7 @@ export const Writ = ({ v, at, span = 0.24, color, children }: { v: SharedValue<n
  * l'autre. Sport : le contour s'embrase à la fin ; Progrès : une ligne de balayage suit l'écriture.
  */
 export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line }: { children: React.ReactNode; style?: ViewStyle; glow?: boolean; accent?: string; hint?: string; fkey?: string; pad?: number; line?: boolean }) => {
-  const orb = useOrb() as ReturnType<typeof useOrb> | null;
-  const fluid = orb?.fluidColor ?? c.accentSoft;
+  const fluid = useFluidColor() ?? c.accentSoft;
   const items = React.Children.toArray(children);
   const r = useReveal({ color: accent, hint, fkey, dur: 1900 + 200 * Math.min(8, items.length) });
   const [sz, setSz] = useState({ w: 0, h: 0 });
@@ -227,12 +237,12 @@ export const Input = (p: TextInputProps) => {
 export const Bar = ({ label, value, target, color }: { label: string; value: number; target: number; color: string }) => {
   const r = useReveal({ color });
   const pct = Math.min(1, target ? value / target : 0);
-  const fill = useAnimatedStyle(() => ({ width: `${100 * pct * r.v.value}%` }));
+  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: `${-100 * (1 - r.v.value)}%` }] }));
   return (
     <View ref={r.ref} collapsable={false} style={{ marginVertical: 6 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T>{label}</T><T mute>{Math.round(value)} / {target}</T></View>
       <View style={s.track}>
-        <Animated.View style={[{ height: 6, borderRadius: 3, overflow: 'hidden', shadowColor: color, shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } }, fill]}>
+        <Animated.View style={[{ height: 6, width: `${100 * pct}%`, borderRadius: 3, overflow: 'hidden', shadowColor: color, shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } }, fill]}>
           <LinearGradient colors={[`${color}99`, color]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
         </Animated.View>
       </View>

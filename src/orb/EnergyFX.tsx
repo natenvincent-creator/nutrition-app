@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Blur, BlurMask, Canvas, Circle, ColorMatrix, Group, Paint, vec } from '@shopify/react-native-skia';
 import { Easing, SharedValue, interpolate, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
-import { useOrb } from './OrbContext';
+import { useEnergy, useFluidColor } from './OrbContext';
 import { FLUID, FluidTarget, currentTargets, useOlosAnchor } from './fluid';
 
 /**
@@ -36,22 +36,28 @@ function Splash({ s, clock, color }: { s: Stream; clock: SharedValue<number>; co
 }
 
 export function EnergyFX() {
-  const { energy, fluidColor } = useOrb();
+  const energy = useEnergy();
+  const fluidColor = useFluidColor();
   const a = useOlosAnchor();
   const clock = useSharedValue(TOTAL);
   const [streams, setStreams] = useState<Stream[]>([]);
+  // Le canevas plein écran n'existe que pendant l'effet (2,7 s) : avant, il restait posé au-dessus de toute l'appli
+  // et le GPU devait le composer à chaque image, même vide.
+  const [active, setActive] = useState(false);
   useEffect(() => {
     if (!energy) return;
+    setActive(true);
+    const off = setTimeout(() => { setActive(false); setStreams([]); }, TOTAL + 200);
     // Les éléments de l'écran s'inscrivent ~40 ms après l'énergie : on attend qu'ils soient mesurés.
     const t = setTimeout(() => {
       const sx = a.cx + 4, sy = a.cy - 20;
       const list = currentTargets().filter((x: FluidTarget) => x.py > 0 && x.py < a.H)
-        .sort((p, q) => p.delay - q.delay).slice(0, 7);
+        .sort((p, q) => p.delay - q.delay).slice(0, 5);
       setStreams(list.map((x) => ({ sx, sy, cx: sx + (x.px - sx) * 0.12, cy: x.py + (sy - x.py) * 0.12, ex: x.px, ey: x.py, t0: FLUID.launch - 60, t1: x.delay })));
       clock.value = 0;
       clock.value = withTiming(TOTAL, { duration: TOTAL, easing: Easing.linear });
     }, 60);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); clearTimeout(off); };
   }, [energy]);
   // Source : Olos se gonfle de fluide juste avant de le libérer.
   const srcR = useDerivedValue(() => interpolate(clock.value, [0, 260, 520, 900], [0, 20, 16, 0], 'clamp'));
@@ -60,7 +66,7 @@ export function EnergyFX() {
   const maxR = Math.hypot(a.W, a.H) * 1.05;
   const shockR = useDerivedValue(() => 20 + maxR * Math.pow(Math.min(1, clock.value / 1100), 0.7));
   const shockO = useDerivedValue(() => interpolate(clock.value, [0, 120, 1100], [0, 0.28, 0], 'clamp'));
-  if (!energy) return null;
+  if (!energy || !active) return null;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Canvas style={StyleSheet.absoluteFill}>

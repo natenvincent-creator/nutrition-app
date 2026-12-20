@@ -112,12 +112,12 @@ export function MacroLine({ items }: { items: { label: string; value: number; ta
 }
 function MacroCol({ m, v, first }: { m: { label: string; value: number; target: number; color: string }; v: any; first: boolean }) {
   const pct = Math.min(1, m.target ? m.value / m.target : 0);
-  const fill = useAnimatedStyle(() => ({ height: `${100 * Math.max(0.05, pct) * cl((v.value - 0.2) / 0.8)}%` }));
+  const fill = useAnimatedStyle(() => ({ transform: [{ translateY: `${100 * (1 - cl((v.value - 0.2) / 0.8))}%` }] }));
   const txt = useAnimatedStyle(() => ({ opacity: cl((v.value - 0.35) / 0.5) }));
   return (
     <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingLeft: first ? 0 : 12, borderLeftWidth: first ? 0 : 1, borderLeftColor: 'rgba(255,255,255,0.08)' }}>
       <View style={{ width: 6, height: 42, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.07)', overflow: 'hidden', justifyContent: 'flex-end' }}>
-        <Animated.View style={[{ width: 6, borderRadius: 3, backgroundColor: m.color, shadowColor: m.color, shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } }, fill]} />
+        <Animated.View style={[{ width: 6, height: `${100 * Math.max(0.05, pct)}%`, borderRadius: 3, backgroundColor: m.color, shadowColor: m.color, shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } }, fill]} />
       </View>
       <Animated.View style={txt}>
         <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12 }}>{m.label}</Text>
@@ -249,7 +249,7 @@ export function WeightRule({ start, now, target }: { start: number; now: number;
   const H = 150, y0 = 108;
   const ticks: number[] = []; for (let t = lo; t <= hi + 0.001; t += 0.5) ticks.push(t);
   const x0 = w ? X(start) : 0, dx = w ? X(now) - X(start) : 0;
-  const fillSt = useAnimatedStyle(() => ({ width: Math.max(0, dx * cl((r.v.value - 0.35) / 0.65)) }));
+  const fillSt = useAnimatedStyle(() => ({ transform: [{ scaleX: Math.max(0.0001, cl((r.v.value - 0.35) / 0.65)) }] }));
   const cursor = useAnimatedStyle(() => ({ transform: [{ translateX: x0 + dx * cl((r.v.value - 0.35) / 0.65) - 7 }], opacity: cl((r.v.value - 0.25) / 0.2) }));
   const scale = useAnimatedStyle(() => ({ opacity: cl(r.v.value / 0.4) }));
   return (
@@ -268,7 +268,7 @@ export function WeightRule({ start, now, target }: { start: number; now: number;
             <Text key={t} style={{ position: 'absolute', left: X(t) - 14, width: 28, textAlign: 'center', top: 22, color: c.mute, fontFamily: font.displayLight, fontSize: 10 }}>{t}</Text>))}
         </Animated.View>
         <View style={{ position: 'absolute', left: X(start), top: y0, height: 3, width: Math.max(1, X(target) - X(start)), borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.08)' }} />
-        <Animated.View style={[{ position: 'absolute', left: X(start), top: y0, height: 3, borderRadius: 2, backgroundColor: c.accentSoft, shadowColor: c.accent, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }, fillSt]} />
+        <Animated.View style={[{ position: 'absolute', left: X(start), top: y0, width: Math.max(0, dx), transformOrigin: 'left center', height: 3, borderRadius: 2, backgroundColor: c.accentSoft, shadowColor: c.accent, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }, fillSt]} />
         <Animated.View style={[{ position: 'absolute', left: 0, top: y0 - 5.5, width: 14, height: 14, borderRadius: 7, backgroundColor: '#F2EDFF', borderWidth: 3, borderColor: '#2A1F45', shadowColor: c.accent, shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } }, cursor]} />
         <Text style={{ position: 'absolute', right: 0, top: 0, color: c.amber, fontFamily: font.medium, fontSize: 12.5 }}>Objectif {String(target).replace('.', ',')} kg</Text>
       </>)}

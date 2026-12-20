@@ -5,7 +5,7 @@ import { fetchAnalysis, gradeColor, identifyProduct, ProductAnalysis, searchCand
 import { RISK_LABEL } from '../data/additives';
 import { dailyTargets, entryFor, scale, slotForHour } from '../lib/nutrition';
 import { useStore } from '../store';
-import { useOrb } from '../orb/OrbContext';
+import { useOrbActions } from '../orb/OrbContext';
 import { GramSlider } from '../GramSlider';
 import { hSuccess } from '../haptics';
 import { Btn, Card, Chip, H, Label, T, c, font, s } from '../ui';
@@ -51,7 +51,7 @@ const PointRow = ({ p }: { p: Point }) => (
 export default function Produit({ route, navigation }: any) {
   const { code: code0, query, base64, uri } = route.params ?? {};
   const { addMeal, slots, profile } = useStore();
-  const { say, absorb } = useOrb();
+  const { say, absorb } = useOrbActions();
   const [code, setCode] = useState<string | undefined>(code0);
   const [cands, setCands] = useState<Candidate[] | null>(null);
   const [a, setA] = useState<ProductAnalysis | null>(null);

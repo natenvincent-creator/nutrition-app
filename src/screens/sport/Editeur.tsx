@@ -11,13 +11,13 @@ import { BigBtn, IconBtn, Stepper, Thumb } from '../../sport/kit';
 import { useFooter } from '../../sport/kit';
 import { estMinutes, fmt } from '../../sport/live';
 import { pickBus } from '../../sport/pick';
-import { useOrb } from '../../orb/OrbContext';
+import { useOrbActions } from '../../orb/OrbContext';
 
 /** Création / modification d'une séance type : chaque exercice avec séries, reps, charge et repos réglables. */
 export default function Editeur({ route, navigation }: any) {
   const foot = useFooter();
   const { programs, setPrograms } = useStore();
-  const { say } = useOrb();
+  const { say } = useOrbActions();
   const existing = programs.find((x) => x.id === route.params?.id);
   const [name, setName] = useState(existing?.name ?? '');
   const [ex, setEx] = useState<ProgramExercise[]>(existing?.exercises ?? []);

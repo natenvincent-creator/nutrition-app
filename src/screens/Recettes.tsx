@@ -6,7 +6,7 @@ import { CHAIN_FOODS } from '../data/chains';
 import { allFoods, searchFoods } from '../lib/foodSearch';
 import { entryFor, matchFood, scale, slotForHour, sum, today } from '../lib/nutrition';
 import { uid, useStore } from '../store';
-import { useOrb } from '../orb/OrbContext';
+import { useOrbActions } from '../orb/OrbContext';
 import { hSuccess } from '../haptics';
 import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
 import { Food, Recipe } from '../types';
@@ -17,7 +17,7 @@ const find = (id: string): Food | undefined => ALL.find(id);
 /** Recettes (ingrédients + portions) et repas favoris : ajout au journal en 1 touche. */
 export default function Recettes() {
   const { recipes, setRecipes, favorites, setFavorites, addMeal, slots, meals } = useStore();
-  const { say, absorb } = useOrb();
+  const { say, absorb } = useOrbActions();
   const [name, setName] = useState(''), [servings, setServings] = useState('2'), [q, setQ] = useState(''), [g, setG] = useState('100');
   const [ings, setIngs] = useState<Recipe['ingredients']>([]);
   const hits = q.length > 1 ? ALL.search(q) : [];
