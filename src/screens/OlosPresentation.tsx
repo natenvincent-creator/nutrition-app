@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
-import Svg, { Circle, SvgXml, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Text as SvgText } from 'react-native-svg';
+import { SvgImage } from '../SvgImage';
 import { BlurMask, Canvas, Circle as SkCircle } from '@shopify/react-native-skia';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OlosArt } from '../orb/OlosArt';
@@ -36,7 +37,7 @@ export default function OlosPresentation({ onDone }: { onDone: () => void }) {
     <Pressable onPress={next} style={[StyleSheet.absoluteFill, st.root]}>
       {i >= 1 && (
         <Animated.View entering={FadeIn.duration(900)} style={[StyleSheet.absoluteFill, { opacity: 0.6 }]} pointerEvents="none">
-          <SvgXml xml={DECOR_SVG} width={W} height={H} preserveAspectRatio="xMidYMid slice" />
+          <SvgImage xml={DECOR_SVG} width={W} height={H} slice />
         </Animated.View>)}
       <Canvas pointerEvents="none" style={StyleSheet.absoluteFill}>
         <SkCircle cx={W / 2} cy={H * 0.36 - 10} r={120} color="#7C52FF" opacity={0.32}><BlurMask blur={70} style="normal" /></SkCircle>

@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { useKeepAwake } from 'expo-keep-awake';
-import { SvgXml } from 'react-native-svg';
+import { SvgImage } from '../../SvgImage';
 import { GYM_SVG } from '../../sport/gymDecor';
 import { useStore } from '../../store';
 import { hSuccess, hTap } from '../../haptics';
@@ -17,7 +17,7 @@ import { BigBtn, IconBtn, Stepper, Thumb, adjustRest, groupColor, startRest, sto
 import { Live as LiveT, LiveItem, fmt, live, makeItem, useLive } from '../../sport/live';
 import { pickBus } from '../../sport/pick';
 import { MUSIC_APPS, MusicId, appName, musicCommand, openMusicAccess, openMusicApp, useNowPlaying } from '../../services/music';
-import { useOrb } from '../../orb/OrbContext';
+import { useOrbActions } from '../../orb/OrbContext';
 import { play } from '../../orb/sounds';
 
 const KeepAwake = () => { try { useKeepAwake(); } catch {} return null; };
@@ -27,7 +27,7 @@ export default function Live({ navigation }: any) {
   const l = useLive();
   const ins = useSafeAreaInsets();
   const { sessions, addSession, profile } = useStore();
-  const { say } = useOrb();
+  const { say } = useOrbActions();
   const [tips, setTips] = useState(false);
   const [, tick] = useState(0);
   useEffect(() => { play('start'); }, []);
@@ -97,7 +97,7 @@ export default function Live({ navigation }: any) {
   return (
     <View style={{ flex: 1, paddingTop: ins.top + 6 }}>
       <KeepAwake />
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.35 }]}><SvgXml xml={GYM_SVG} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" /></View>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.35 }]}><SvgImage xml={GYM_SVG} slice /></View>
       <LinearGradient pointerEvents="none" colors={[`${col}22`, 'transparent']} style={[StyleSheet.absoluteFill, { height: 340 }]} />
       {/* En-tête : réduire (la séance continue), titre + chrono, terminer */}
       <View style={st.top}>

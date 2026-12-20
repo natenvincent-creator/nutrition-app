@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { INPUT_ROUTES, useOrb } from './OrbContext';
+import { INPUT_ROUTES, useEnergy, useOrb } from './OrbContext';
 import { OlosArt } from './OlosArt';
 import Svg, { Defs, Ellipse, LinearGradient as SvgLG, Path, RadialGradient as SvgRG, Stop } from 'react-native-svg';
 import { OLOS_SIZE, FluidTarget, currentTargets, measureTarget, useOlosAnchor } from './fluid';
@@ -22,7 +22,8 @@ const BUBBLE_W = 230;
  * de temps en temps), puis revient. On ne peut jamais le déplacer soi-même : seulement le toucher pour qu'il parle.
  */
 export function Olos() {
-  const { mood, route, message, say, px, py, energy, near, msgId } = useOrb();
+  const { mood, route, message, say, px, py, near, msgId } = useOrb();
+  const energy = useEnergy();
   const a = useOlosAnchor();
   const compact = INPUT_ROUTES.includes(route) || route === 'Profil';
   const coach = COACH_ROUTES.includes(route);

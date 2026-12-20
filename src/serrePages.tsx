@@ -3,10 +3,11 @@ import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, SharedValue, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { hSuccess, hTap } from './haptics';
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop, SvgXml } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { c, font, Counted, useCountUp, useReveal } from './ui';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDaylight } from './serre';
+import { SvgImage } from './SvgImage';
 import { SERRE_JOURNAL_SVG, SERRE_JOURNAL_SWAY } from './scenes/serreJournal';
 import { SERRE_SPORT_SVG, SERRE_SPORT_SWAY } from './scenes/serreSport';
 import { SERRE_PROGRES_SVG, SERRE_PROGRES_SWAY } from './scenes/serreProgres';
@@ -21,7 +22,7 @@ const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
 const f1 = (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
 /** Décor fixe dessiné une fois (les chaînes SVG viennent de scripts/serre/export.py). */
-const Scene = memo(({ xml, w, h }: { xml: string; w: number; h: number }) => <SvgXml xml={xml} width={w} height={h} />);
+const Scene = memo(({ xml, w, h }: { xml: string; w: number; h: number }) => <SvgImage xml={xml} width={w} height={h} />);
 
 /** La lumière de l'heure (aube rosée, jour clair, crépuscule ambré, nuit violette) traverse la verrière. */
 export function DaylightWash({ height }: { height: number }) {

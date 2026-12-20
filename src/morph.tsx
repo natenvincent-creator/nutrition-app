@@ -53,7 +53,8 @@ export function MorphLayer() {
     const t = { duration: 380, easing: EASE };
     x.value = withTiming(0, t); y.value = withTiming(0, t); w.value = withTiming(W, t); h.value = withTiming(H, t); r.value = withTiming(0, t);
     o.value = withDelay(330, withTiming(0, { duration: 300, easing: Easing.out(Easing.quad) }));
-    setTimeout(go, 150);
+    // la page part presque tout de suite (avant : 150 ms d'attente après le toucher)
+    setTimeout(go, 32);
   };
   // retour : la page se rétracte dans son bloc d'origine
   ctl.back = (rc) => {
@@ -62,9 +63,13 @@ export function MorphLayer() {
     x.value = withTiming(rc.x, t); y.value = withTiming(rc.y, t); w.value = withTiming(rc.w, t); h.value = withTiming(rc.h, t); r.value = withTiming(24, t);
     o.value = withDelay(160, withTiming(0, { duration: 260, easing: Easing.out(Easing.quad) }));
   };
-  const st = useAnimatedStyle(() => ({ left: x.value, top: y.value, width: w.value, height: h.value, borderRadius: r.value, opacity: o.value }));
+  // Uniquement des transformations (GPU) : animer left/top/width/height recalculait la mise en page à chaque image.
+  const st = useAnimatedStyle(() => {
+    const sx = Math.max(0.001, w.value / W), sy = Math.max(0.001, h.value / H);
+    return { opacity: o.value, borderRadius: r.value / Math.min(sx, sy), transform: [{ translateX: x.value }, { translateY: y.value }, { scaleX: sx }, { scaleY: sy }] };
+  });
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', overflow: 'hidden', borderWidth: 1, borderColor: `${color}55`, backgroundColor: 'rgba(16,12,26,0.92)' }, st]}>
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: W, height: H, transformOrigin: 'left top', overflow: 'hidden', borderWidth: 1, borderColor: `${color}55`, backgroundColor: 'rgba(16,12,26,0.92)' } as any, st]}>
       <LinearGradient colors={[`${color}30`, 'rgba(255,255,255,0.03)', `${color}10`]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={StyleSheet.absoluteFill} />
     </Animated.View>);
 }

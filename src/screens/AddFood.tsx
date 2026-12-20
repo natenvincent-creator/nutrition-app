@@ -11,7 +11,7 @@ import { fetchByBarcode, searchOff } from '../services/openFoodFacts';
 import { dictationAvailable, parseMeal, startDictation, stopDictation } from '../services/voice';
 import { FoodThumb, NutriDot } from '../foodThumb';
 import { hSuccess, hTap } from '../haptics';
-import { useOrb } from '../orb/OrbContext';
+import { useOrbActions } from '../orb/OrbContext';
 import { useStore } from '../store';
 import { Btn, Card, Chip, Input, T, c, s } from '../ui';
 import { Food, MealType } from '../types';
@@ -23,7 +23,7 @@ const kcalOf = (l: Line) => Math.round((l.food.kcal * l.grams) / 100);
 /** Ajout d'aliments en 5 à 10 s : fréquents, recherche (photo produit), dictée, et panier « Combo » validé d'un geste. */
 export default function AddFood({ route, navigation }: any) {
   const { slots, meals, addMeal } = useStore();
-  const { say, absorb } = useOrb();
+  const { say, absorb } = useOrbActions();
   const [q, setQ] = useState('');
   const [meal, setMeal] = useState<MealType>(route?.params?.meal ?? slotForHour(slots));
   useEffect(() => { if (route?.params?.meal) setMeal(route.params.meal); }, [route?.params?.meal]);

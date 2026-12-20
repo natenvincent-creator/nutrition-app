@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { useStore } from './store';
-import { useOrb } from './orb/OrbContext';
+import { useOrbActions } from './orb/OrbContext';
 import { newBadges, streak, waterOn, weightTrend } from './lib/progress';
 import { hSuccess } from './haptics';
 import { setSoundsOn, play } from './orb/sounds';
@@ -11,7 +11,7 @@ import { Btn, H, T, c } from './ui';
 /** Attribue les badges (messages d'Olos, jamais culpabilisants), applique le réglage des sons, et célèbre l'objectif atteint. */
 export function Gamification() {
   const { meals, sessions, weighIns, water, badges, setBadges, settings, setSettings, profile, setProfile, ready } = useStore();
-  const { say } = useOrb();
+  const { say } = useOrbActions();
   const [celebrate, setCelebrate] = useState(false);
   useEffect(() => { setSoundsOn(settings.sounds); }, [settings.sounds]);
   useEffect(() => {

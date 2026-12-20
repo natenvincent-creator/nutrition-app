@@ -17,7 +17,7 @@ import { c, font } from './src/ui';
 import { Icon } from './src/icons';
 import { TabBar } from './src/TabBar';
 import { useDay } from './src/lib/day';
-import { OrbProvider, useOrb } from './src/orb/OrbContext';
+import { OrbProvider, useOrbActions } from './src/orb/OrbContext';
 import { MorphLayer, noteTouch, onNavDepth } from './src/morph';
 import { Olos } from './src/orb/Orb';
 import { SplashSerre } from './src/orb/SplashSerre';
@@ -116,6 +116,16 @@ function SwipeTabs({ navigation, route, children }: { navigation: any; route: an
   return <GestureDetector gesture={pan}><View style={{ flex: 1 }} collapsable={false}>{children}</View></GestureDetector>;
 }
 
+/**
+ * Ouverture d'une page : le fond et l'en-tête partent tout de suite (l'animation native démarre sans attendre),
+ * le contenu est construit à l'image suivante. Avant, le toucher attendait que toute la page soit construite.
+ */
+function NextFrame({ children }: { children: React.ReactNode }) {
+  const [ok, setOk] = useState(false);
+  React.useEffect(() => { const id = requestAnimationFrame(() => setOk(true)); return () => cancelAnimationFrame(id); }, []);
+  return ok ? <>{children}</> : null;
+}
+
 function Tabs() {
   const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
   // Préchauffage : une fois l'appli au repos, les onglets sont montés l'un après l'autre en arrière-plan,
@@ -127,18 +137,21 @@ function Tabs() {
     return () => clearTimeout(t);
   }, [warm]);
   return (
+      <View style={{ flex: 1 }}>
+        {/* Un seul bassin de lumière pour les 4 onglets (avant : un canevas plein écran par onglet) */}
+        <SourcePool top={headerH} />
         <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children, route, navigation }) => (
           <View style={{ flex: 1 }}>
             <Decor route={route.name} />
-            <SourcePool top={headerH} />
             <SwipeTabs navigation={navigation} route={route}><View style={{ flex: 1, paddingTop: headerH }}><KeyboardLift>{children}</KeyboardLift></View></SwipeTabs>
           </View>)} screenOptions={{
           sceneStyle: { backgroundColor: 'transparent' }, freezeOnBlur: true, headerTransparent: true,
           // On traverse la serre : la page glisse dans le sens de l'onglet, comme une caméra qui passe d'une pièce à l'autre.
-          animation: 'shift', transitionSpec: { animation: 'timing', config: { duration: 300, easing: Easing.bezier(0.22, 1, 0.36, 1) } },
+          // Courte (240 ms) et sur le thread natif ; la page quittée s'efface vite pour ne pas composer deux pages lourdes longtemps.
+          animation: 'shift', transitionSpec: { animation: 'timing', config: { duration: 240, easing: Easing.bezier(0.22, 1, 0.36, 1) } },
           sceneStyleInterpolator: ({ current }: any) => ({ sceneStyle: {
-            opacity: current.progress.interpolate({ inputRange: [-1, -0.45, 0, 0.45, 1], outputRange: [0, 0, 1, 0, 0] }),
-            transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-SCREEN_W * 0.35, 0, SCREEN_W * 0.35] }) }],
+            opacity: current.progress.interpolate({ inputRange: [-1, -0.3, 0, 0.3, 1], outputRange: [0, 0, 1, 0, 0] }),
+            transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-SCREEN_W * 0.22, 0, SCREEN_W * 0.22] }) }],
           } }),
           headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 20 },
           headerRight: () => <HeaderRight nav={nav} />,
@@ -148,14 +161,14 @@ function Tabs() {
           <Tab.Screen name="Photo" component={Capture} options={{ title: 'Ajouter un repas' }} />
           <Tab.Screen name="Sport" component={Training} options={{ title: '', lazy: warm < 2 }} />
           <Tab.Screen name="Progrès" component={Progress} options={{ lazy: warm < 3 }} />
-        </Tab.Navigator>);
+        </Tab.Navigator>
+      </View>);
 }
 
-function Shell() {
-  const { setRoute } = useOrb();
-  const { ready, settings, setSettings } = useStore();
-  // En-tête transparent : le décor passe dessous, le contenu commence sous l'en-tête.
-  const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
+/** Services de fond (notifications, sauvegarde, widgets, Santé). Isolés ici : quand les données changent,
+ *  seul ce petit composant se redessine, plus toute la navigation (avant : chaque repas ajouté redessinait l'appli). */
+function Services() {
+  const { settings } = useStore();
   useSmartNotifications();
   useAutoUpdate();
   const live = React.useRef(settings.cloudBackup); live.current = settings.cloudBackup;
@@ -163,15 +176,31 @@ function Shell() {
   publishWidgetSnapshot(useDay());
   useHealthSync();
   React.useEffect(() => { startLiveNotif(); }, []);
+  return null;
+}
+function FirstRun() {
+  const { ready, settings, setSettings } = useStore();
+  if (!ready) return null;
+  // Olos se présente une fois (avant le profil au premier lancement, ou une fois après la mise à jour)
+  if (!settings.olosPresented) return <OlosPresentation onDone={() => setSettings({ ...settings, olosPresented: true })} />;
+  if (!settings.onboarded) return <Onboarding />;
+  return null;
+}
+
+function Shell() {
+  const { setRoute } = useOrbActions();
+  // En-tête transparent : le décor passe dessous, le contenu commence sous l'en-tête.
+  const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
+  const stackLayout = React.useCallback(({ children, route }: any) => (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Backdrop />
+      <View style={{ flex: 1 }}>{route.name === 'Tabs' ? children : <KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift>}</View>
+    </View>), []);
   talk.open = () => { if (nav.getCurrentRoute()?.name !== 'Olos') nav.navigate('Olos'); };
   return (
     <NavigationContainer navigationInChildEnabled theme={theme} ref={nav} linking={LINKING} onStateChange={() => { setRoute(nav.getCurrentRoute()?.name ?? 'Accueil'); onNavDepth(nav.getRootState()?.routes?.length ?? 1); }}>
       <View style={{ flex: 1 }} onStartShouldSetResponderCapture={(e) => { noteTouch(e.nativeEvent.pageX, e.nativeEvent.pageY); return false; }}>
-      <Stack.Navigator screenLayout={({ children, route }) => (
-        <View style={{ flex: 1, backgroundColor: c.bg }}>
-          <Backdrop />
-          <View style={{ flex: 1 }}>{route.name === 'Tabs' ? children : <KeyboardLift>{children}</KeyboardLift>}</View>
-        </View>)} screenOptions={{
+      <Stack.Navigator screenLayout={stackLayout} screenOptions={{
         freezeOnBlur: true,
         headerTransparent: true, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal',
         headerStyle: { backgroundColor: 'rgba(9,8,12,0.78)' }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 18 },
@@ -219,9 +248,8 @@ function Shell() {
       <Gamification />
       <UpdateBanner />
       <MorphLayer />
-      {/* Olos se présente une fois (avant le profil au premier lancement, ou une fois après la mise à jour) */}
-      {ready && !settings.olosPresented && <OlosPresentation onDone={() => setSettings({ ...settings, olosPresented: true })} />}
-      {ready && settings.olosPresented && !settings.onboarded && <Onboarding />}
+      <Services />
+      <FirstRun />
       <Olos />
     </NavigationContainer>
   );

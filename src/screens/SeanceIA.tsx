@@ -4,7 +4,7 @@ import { KScroll as ScrollView } from '../keyboard';
 import { useStore, uid } from '../store';
 import { generateWorkout, GeneratedWorkout } from '../services/olos';
 import { hSuccess } from '../haptics';
-import { useOrb } from '../orb/OrbContext';
+import { useOrbActions } from '../orb/OrbContext';
 import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
 
 const IDEAS = ['Push 45 min', 'Pull 60 min', 'Jambes 60 min', 'Jambes sans matériel', 'Haut du corps 45 min', 'Full body 30 min'];
@@ -12,7 +12,7 @@ const IDEAS = ['Push 45 min', 'Pull 60 min', 'Jambes 60 min', 'Jambes sans maté
 /** « push 45 min » -> Olos compose exercices, séries, repos et calories estimées ; on démarre ou on garde comme programme. */
 export default function SeanceIA({ navigation }: any) {
   const { profile, sessions, setPrograms } = useStore();
-  const { say } = useOrb();
+  const { say } = useOrbActions();
   const [q, setQ] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const [w, setW] = useState<GeneratedWorkout | null>(null);
   const go = async (text = q) => {

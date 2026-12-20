@@ -11,7 +11,7 @@ import { TRACK_TEXT, bmi, bmiZone, dur, fnum, frDate, goalInfo, prevEnd, scoreLo
 import { weightTrend } from '../lib/progress';
 import { compositions } from '../lib/bodyfat';
 import { hSuccess } from '../haptics';
-import { useOrb } from '../orb/OrbContext';
+import { useOrbActions } from '../orb/OrbContext';
 import { Bar, Delta, Head, QuickRow, Row, Seg, h } from '../hubKit';
 
 type Period = '7' | '30' | '90' | 'all';
@@ -21,7 +21,7 @@ const dayShift = (d: string, n: number) => { const x = new Date(d + 'T12:00:00')
 /** Onglet Progrès : actions en haut, période au choix, chiffres clés avec leur évolution, courbe, régularité, score, force, mensurations. */
 export default function Progress({ navigation }: any) {
   const { profile, setProfile, weighIns, setWeighIns, meals, sessions, measures, checkins, supplements, suppLogs } = useStore();
-  const { say } = useOrb();
+  const { say } = useOrbActions();
   const { width } = useWindowDimensions();
   const [period, setPeriod] = useState<Period>('30');
   const [weighOpen, setWeighOpen] = useState(false);

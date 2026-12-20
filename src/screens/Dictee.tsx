@@ -5,7 +5,7 @@ import { dictationAvailable, parseMeal, parseWorkout, startDictation, stopDictat
 import { EXERCISES } from '../data/exercises';
 import { entryFor, scale, slotForHour, today, workoutKcal } from '../lib/nutrition';
 import { useStore } from '../store';
-import { useOrb } from '../orb/OrbContext';
+import { useOrbActions } from '../orb/OrbContext';
 import { hSuccess, hTap } from '../haptics';
 import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
 import { Food } from '../types';
@@ -14,7 +14,7 @@ import { Food } from '../types';
 export default function Dictee({ route, navigation }: any) {
   const [mode, setMode] = useState<'repas' | 'seance'>(route.params?.mode ?? 'repas');
   const { addMeal, meals, slots, addSession, addWorkout, profile } = useStore();
-  const { say, absorb } = useOrb();
+  const { say, absorb } = useOrbActions();
   const [text, setText] = useState(''), [busy, setBusy] = useState(false), [rec, setRec] = useState(false), [err, setErr] = useState('');
   const [meal, setMeal] = useState<VoiceMealItem[] | null>(null);
   const [wk, setWk] = useState<VoiceWorkout | null>(null);

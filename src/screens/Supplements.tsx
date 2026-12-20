@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SvgXml } from 'react-native-svg';
+import { SvgImage } from '../SvgImage';
 import { KScroll as ScrollView } from '../keyboard';
 import { useStore, uid } from '../store';
 import { today } from '../lib/nutrition';
@@ -10,7 +10,7 @@ import { cancel, dailyAt } from '../services/notify';
 import { SUPPL_CATALOG } from '../data/supplements';
 import { SHOP_SVG } from '../shopDecor';
 import { useOffers } from '../services/offers';
-import { useOrb } from '../orb/OrbContext';
+import { useOrbActions } from '../orb/OrbContext';
 import { play } from '../orb/sounds';
 import { Ring } from '../Ring';
 import { hSuccess, hTap } from '../haptics';
@@ -63,7 +63,7 @@ function Doors({ onOpen, onDone }: { onOpen: () => void; onDone: () => void }) {
 /** Page Compléments (onglet Sport) : une boutique un peu délabrée tenue par Olos. Étagère de doses du jour, rappels, comptoir de questions, bonnes affaires. */
 export default function Supplements({ navigation }: any) {
   const { supplements, setSupplements, suppLogs, setSuppLogs, settings } = useStore();
-  const { say, energize } = useOrb();
+  const { say, energize } = useOrbActions();
   const { width: W, height: H } = useWindowDimensions();
   const offers = useOffers();
   const [doors, setDoors] = useState(true), [more, setMore] = useState(false);
@@ -96,7 +96,7 @@ export default function Supplements({ navigation }: any) {
 
   return (
     <View style={{ flex: 1 }}>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.9 }]}><SvgXml xml={SHOP_SVG} width={W} height={H} preserveAspectRatio="xMidYMid slice" /></View>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.9 }]}><SvgImage xml={SHOP_SVG} width={W} height={H} slice /></View>
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
         <View style={{ alignItems: 'center', marginTop: 6, marginBottom: 14 }}>
           <View style={{ paddingVertical: 8, paddingHorizontal: 20, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(233,184,114,0.55)', backgroundColor: 'rgba(11,8,22,0.85)', transform: [{ rotate: '-1.5deg' }] }}>
