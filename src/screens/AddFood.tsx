@@ -7,6 +7,8 @@ import { loadFoodCache, rememberFoods, searchFoods } from '../lib/foodSearch';
 import { entryFor, slotForHour, today } from '../lib/nutrition';
 import { gramsOf, unitsFor, describeQty } from '../lib/portions';
 import { estimateFood } from '../services/olos';
+import { isOfflineError, isOnline } from '../services/net';
+import { enqueueEstimate } from '../services/queue';
 import { fetchByBarcode, searchOff } from '../services/openFoodFacts';
 import { dictationAvailable, parseMeal, startDictation, stopDictation } from '../services/voice';
 import { FoodThumb, NutriDot } from '../foodThumb';
@@ -92,9 +94,10 @@ export default function AddFood({ route, navigation }: any) {
     if (ok) setRec(true); else Alert.alert('Dictée indisponible', 'Utilise le micro du clavier, puis « Combo ».');
   };
   const askOlos = async () => {
+    if (!isOnline()) { await enqueueEstimate(q.trim()); say('Pas de réseau : je l’estimerai au retour et il apparaîtra dans ta recherche.', 'tap'); Alert.alert('Gardé pour plus tard', `« ${q.trim()} » sera estimé par Olos dès que le réseau revient. En attendant, ajoute un aliment proche ou saisis-le à la main.`); return; }
     setBusy(true);
     try { const f = await estimateFood(q.trim()); await rememberFoods([f]); setExtra([f]); push(f); say('Valeurs estimées : vérifie-les.', 'warn'); }
-    catch (e: any) { Alert.alert('Estimation impossible', e?.message ?? 'Réessaie.'); } finally { setBusy(false); }
+    catch (e: any) { if (isOfflineError(e)) { await enqueueEstimate(q.trim()); Alert.alert('Gardé pour plus tard', 'Le réseau a lâché : Olos estimera cet aliment au retour du réseau.'); } else Alert.alert('Estimation impossible', e?.message ?? 'Réessaie.'); } finally { setBusy(false); }
   };
 
   const Row = ({ f, i }: { f: Food; i: number }) => (

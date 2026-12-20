@@ -5,6 +5,7 @@ import { vaultGet, vaultSet } from './vault';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { HAS_BACKEND, SUPABASE_ANON, SUPABASE_URL } from '../config';
 import { reloadListeners, saveListeners } from '../db';
+import { isOnline, onBackOnline } from './net';
 
 /**
  * Sauvegarde / synchro cloud Supabase (optionnelle, activable plus tard).
@@ -17,6 +18,13 @@ export const SYNC_KEYS = ['profile', 'meals', 'slots', 'workouts', 'sessions', '
 let client: SupabaseClient | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 const dirty = new Set<string>();
+const DIRTY = '__sync_dirty';
+const pendSubs = new Set<() => void>();
+let dirtyLoaded: Promise<void> | null = null;
+/** Modifications locales pas encore envoyées au cloud : conservées sur disque (survivent à un redémarrage hors-ligne). */
+const loadDirty = () => (dirtyLoaded ??= AsyncStorage.getItem(DIRTY).then((v) => { if (v) JSON.parse(v).forEach((k: string) => dirty.add(k)); pendSubs.forEach((f) => f()); }).catch(() => {}));
+const persistDirty = () => { AsyncStorage.setItem(DIRTY, JSON.stringify([...dirty])).catch(() => {}); pendSubs.forEach((f) => f()); };
+export const pendingSyncCount = () => dirty.size;
 
 export const saveConfig = (url: string, anonKey: string) => vaultSet(CFG, JSON.stringify({ url: url.trim(), anonKey: anonKey.trim() }));
 export const hasConfig = async () => HAS_BACKEND || !!(await vaultGet(CFG));
@@ -62,19 +70,22 @@ const readTs = async (): Promise<Record<string, number>> => JSON.parse((await As
 async function push(keys: string[]) {
   const c = await getClient(); const uidv = (await c?.auth.getUser())?.data.user?.id; if (!c || !uidv) return;
   const ts = await readTs(); const now = Date.now();
+  if (!isOnline()) throw new Error('hors-ligne');
   const rows = await Promise.all(keys.map(async (k) => ({ user_id: uidv, key: k, value: JSON.parse((await AsyncStorage.getItem(k)) ?? 'null'), updated_at: new Date(now).toISOString() })));
   const { error } = await c.from('kv').upsert(rows); if (error) throw new Error(error.message);
-  keys.forEach((k) => (ts[k] = now)); await AsyncStorage.setItem(TS, JSON.stringify(ts));
+  keys.forEach((k) => { ts[k] = now; dirty.delete(k); }); persistDirty(); await AsyncStorage.setItem(TS, JSON.stringify(ts));
 }
 /** Récupère les clés plus récentes côté cloud, envoie les autres. Retourne le nombre de clés reçues. */
 export async function syncNow(): Promise<number> {
   const c = await getClient(); if (!c) throw new Error('Cloud non configuré.');
+  await loadDirty();
   const { data, error } = await c.from('kv').select('key,value,updated_at'); if (error) throw new Error(error.message);
   const ts = await readTs(); let pulled = 0; const toPush: string[] = [];
   const remote = new Map((data ?? []).map((r: any) => [r.key as string, r]));
   for (const k of SYNC_KEYS) {
     const r: any = remote.get(k), rt = r ? Date.parse(r.updated_at) : 0;
-    if (r && rt > (ts[k] ?? 0)) { await AsyncStorage.setItem(k, JSON.stringify(r.value)); ts[k] = rt; pulled++; } else toPush.push(k);
+    // Une clé modifiée hors-ligne et jamais envoyée fait foi : on l'envoie au lieu de l'écraser.
+    if (r && rt > (ts[k] ?? 0) && !dirty.has(k)) { await AsyncStorage.setItem(k, JSON.stringify(r.value)); ts[k] = rt; pulled++; } else toPush.push(k);
   }
   await AsyncStorage.setItem(TS, JSON.stringify(ts));
   if (toPush.length) await push(toPush);
@@ -83,11 +94,25 @@ export async function syncNow(): Promise<number> {
 }
 /** Sauvegarde automatique : regroupe les écritures locales et pousse après 5 s d'inactivité. */
 export function startAutoBackup(enabled: () => boolean) {
+  loadDirty();
+  const flush = async () => {
+    if (!enabled() || !dirty.size || !isOnline()) return;
+    const ks = [...dirty]; try { await push(ks); } catch {}
+  };
   saveListeners.push((k) => {
     if (!enabled() || !SYNC_KEYS.includes(k)) return;
-    dirty.add(k); if (timer) clearTimeout(timer);
-    timer = setTimeout(() => { const ks = [...dirty]; dirty.clear(); setTimeout(() => push(ks).catch(() => ks.forEach((x) => dirty.add(x))), 0); }, 5000);
+    dirty.add(k); persistDirty(); if (timer) clearTimeout(timer);
+    timer = setTimeout(() => { setTimeout(flush, 0); }, 5000);
   });
+  // Retour du réseau (ou relance de l'app) : envoie ce qui attendait, puis récupère ce qui a changé ailleurs.
+  const resume = async () => { if (!enabled() || !(await isSignedIn())) return; await loadDirty(); try { await syncNow(); } catch {} };
+  onBackOnline(resume); setTimeout(resume, 4000);
+}
+/** Nombre de clés modifiées hors-ligne en attente d'envoi. */
+export function usePendingSync(): number {
+  const [n, setN] = useState(dirty.size);
+  useEffect(() => { const f = () => setN(dirty.size); pendSubs.add(f); loadDirty().then(f); return () => { pendSubs.delete(f); }; }, []);
+  return n;
 }
 
 /** Suit l'état de connexion : null = en cours de lecture, false = déconnecté, true = connecté. */
