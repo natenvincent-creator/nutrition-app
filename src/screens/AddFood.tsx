@@ -7,13 +7,16 @@ import { loadFoodCache, rememberFoods, searchFoods } from '../lib/foodSearch';
 import { entryFor, slotForHour, today } from '../lib/nutrition';
 import { gramsOf, unitsFor, describeQty } from '../lib/portions';
 import { estimateFood } from '../services/olos';
+import { isOfflineError, isOnline } from '../services/net';
+import { enqueueEstimate } from '../services/queue';
 import { fetchByBarcode, searchOff } from '../services/openFoodFacts';
 import { dictationAvailable, parseMeal, startDictation, stopDictation } from '../services/voice';
 import { FoodThumb, NutriDot } from '../foodThumb';
 import { hSuccess, hTap } from '../haptics';
 import { useOrbActions } from '../orb/OrbContext';
 import { useStore } from '../store';
-import { Btn, Card, Chip, Input, T, c, s } from '../ui';
+import { Btn, Card, Chip, Input, T, c, font, s } from '../ui';
+import { SerreBench } from '../serrePages';
 import { Food, MealType } from '../types';
 
 type Line = { key: string; food: Food; grams: number };
@@ -91,25 +94,28 @@ export default function AddFood({ route, navigation }: any) {
     if (ok) setRec(true); else Alert.alert('Dictée indisponible', 'Utilise le micro du clavier, puis « Combo ».');
   };
   const askOlos = async () => {
+    if (!isOnline()) { await enqueueEstimate(q.trim()); say('Pas de réseau : je l’estimerai au retour et il apparaîtra dans ta recherche.', 'tap'); Alert.alert('Gardé pour plus tard', `« ${q.trim()} » sera estimé par Olos dès que le réseau revient. En attendant, ajoute un aliment proche ou saisis-le à la main.`); return; }
     setBusy(true);
     try { const f = await estimateFood(q.trim()); await rememberFoods([f]); setExtra([f]); push(f); say('Valeurs estimées : vérifie-les.', 'warn'); }
-    catch (e: any) { Alert.alert('Estimation impossible', e?.message ?? 'Réessaie.'); } finally { setBusy(false); }
+    catch (e: any) { if (isOfflineError(e)) { await enqueueEstimate(q.trim()); Alert.alert('Gardé pour plus tard', 'Le réseau a lâché : Olos estimera cet aliment au retour du réseau.'); } else Alert.alert('Estimation impossible', e?.message ?? 'Réessaie.'); } finally { setBusy(false); }
   };
 
-  const Row = ({ f }: { f: Food }) => (
-    <Pressable onPress={() => navigation.navigate('Portion', { food: f, meal })} style={[s.card, s.row, { padding: 10 }]}>
-      <FoodThumb food={f} size={52} />
+  const Row = ({ f, i }: { f: Food; i: number }) => (
+    <Pressable onPress={() => navigation.navigate('Portion', { food: f, meal })} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 18, padding: 10, marginBottom: 8 }}>
+      <FoodThumb food={f} size={60} />
       <View style={{ flex: 1, marginLeft: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}><T bold>{f.name}</T><NutriDot grade={f.nutri} /></View>
-        <T mute size={12}>{f.kcal} kcal/100 g · P{Math.round(f.protein)} G{Math.round(f.carbs)} L{Math.round(f.fat)}</T>
+        <T mute size={12}>{f.source === 'off' ? 'Produit' : f.source === 'ciqual' ? 'Aliment de base' : 'Estimé'} · {f.kcal} kcal/100 g</T>
+        <T mute size={12}>P {Math.round(f.protein)} · G {Math.round(f.carbs)} · L {Math.round(f.fat)}</T>
       </View>
-      <Pressable onPress={() => push(f)} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(155,123,255,0.18)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.5)', alignItems: 'center', justifyContent: 'center' }}><T bold color={c.accentSoft}>+</T></Pressable>
+      <Pressable onPress={() => push(f)} hitSlop={8} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(155,123,255,0.14)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.55)', alignItems: 'center', justifyContent: 'center' }}><T bold color={c.accentSoft}>+</T></Pressable>
     </Pressable>);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: basket.length ? 260 : 120 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <SerreBench band={170} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -26 }}>
           <View style={{ flex: 1 }}><Input placeholder="Un aliment, une marque, un code-barres…" value={q} onChangeText={setQ} returnKeyType="search" /></View>
           {dictationAvailable() && <Pressable onPress={mic} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: rec ? c.accent : 'rgba(155,123,255,0.16)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.5)' }}><T bold color={rec ? c.ink : c.accentSoft}>{rec ? '■' : 'Mic'}</T></Pressable>}
         </View>
@@ -127,8 +133,8 @@ export default function AddFood({ route, navigation }: any) {
                 <FoodThumb food={f ?? { name: m.name }} size={64} /><T size={11} mute>{m.name.length > 22 ? m.name.slice(0, 21) + '…' : m.name}</T><T size={11}>{m.grams} g</T>
               </Pressable>); })}
           </RNScroll></>)}
-        {!q.trim() && <><T mute size={12}>COURANTS</T>{FOODS.slice(0, 12).map((f) => <Row key={f.id} f={f} />)}</>}
-        {list.map((f) => <Row key={f.id} f={f} />)}
+        {!q.trim() && <><T mute size={12}>COURANTS</T>{FOODS.slice(0, 12).map((f) => <Row key={f.id} f={f} i={0} />)}</>}
+        {list.map((f, i) => <Row key={f.id} f={f} i={i} />)}
         {q.trim().length > 1 && !busy && list.length < 5 && (
           <Card><T>Introuvable ? Scanne le produit ou laisse Olos estimer « {q.trim()} ».</T>
             <Btn title="Scanner un code-barres" onPress={() => navigation.navigate('Scan')} ghost />
@@ -137,7 +143,8 @@ export default function AddFood({ route, navigation }: any) {
       </ScrollView>
 
       {basket.length > 0 && (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#100E18', borderTopWidth: 1, borderColor: 'rgba(201,184,255,0.25)', padding: 14, paddingBottom: 24, maxHeight: 330 }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,12,13,0.97)', borderTopWidth: 2, borderColor: '#5E5A70', padding: 14, paddingBottom: 24, maxHeight: 330 }}>
+          <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginBottom: 8 }}><View style={{ height: 4, width: `${Math.min(100, (total / 900) * 100)}%`, backgroundColor: c.accentSoft }} /></View>
           <T bold>Panier · {basket.length} aliment{basket.length > 1 ? 's' : ''} · {total} kcal</T>
           <RNScroll style={{ marginVertical: 6 }}>
             {basket.map((l) => (

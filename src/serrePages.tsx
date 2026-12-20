@@ -277,3 +277,35 @@ export function SerreProgres({ start, now, target, children }: { start: number; 
       </>)}
     </Stage>);
 }
+
+// ───────────── RECHERCHE / FICHE : l'aliment sous la lampe d'Olos ─────────────
+/** Bandeau de la paillasse : l'éclat solaire pend dans sa capsule et éclaire le plan de travail (page de recherche). */
+export function SerreBench({ band = 190, children }: { band?: number; children?: React.ReactNode }) {
+  const r = useReveal({ color: c.accent, dur: 1500, point: (x, y, w) => ({ x: x + w / 2, y: y + 90 }) });
+  return (
+    <Stage xml={SERRE_JOURNAL_SVG} y0={70} band={band} full={490} rref={r.ref} sway={SERRE_JOURNAL_SWAY} v={r.v}>
+      {() => <>{children}</>}
+    </Stage>);
+}
+
+/** Fiche produit : la capsule suspendue éclaire l'aliment (photo du produit ou illustration), comme un spécimen sous la lampe. */
+export function SerreSpecimen({ children, label, sub }: { children: React.ReactNode; label: string; sub?: string }) {
+  const r = useReveal({ color: c.accent, dur: 1700, point: (x, y, w) => ({ x: x + w / 2, y: y + 120 }) });
+  const text = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.35) / 0.4) }));
+  const halo = useAnimatedStyle(() => ({ opacity: 0.9 * cl((r.v.value - 0.1) / 0.5), transform: [{ scale: 0.85 + 0.15 * cl((r.v.value - 0.1) / 0.5) }] }));
+  return (
+    <Stage xml={SERRE_JOURNAL_SVG} y0={70} band={300} full={490} rref={r.ref} sway={SERRE_JOURNAL_SWAY} v={r.v}>
+      {(k, Y, W) => (<>
+        {/* fil de suspension et halo */}
+        <View pointerEvents="none" style={{ position: 'absolute', left: W / 2 - 0.5, top: 0, width: 1, height: Y(104), backgroundColor: 'rgba(205,200,225,0.55)' }} />
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: W / 2 - 120 * k, top: Y(190) - 120 * k, width: 240 * k, height: 240 * k, borderRadius: 120 * k, backgroundColor: 'rgba(155,123,255,0.16)', shadowColor: '#9B7BFF', shadowOpacity: 1, shadowRadius: 40, shadowOffset: { width: 0, height: 0 } }, halo]} />
+        <View style={{ position: 'absolute', left: W / 2 - 62, top: Y(190) - 62, width: 124, height: 124, borderRadius: 30, backgroundColor: 'rgba(10,12,13,0.92)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+          {children}
+        </View>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 16, right: 16, top: Y(290), alignItems: 'center' }, text]}>
+          <Text numberOfLines={2} style={{ color: c.text, fontFamily: font.display, fontSize: 20, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 8 }}>{label}</Text>
+          {!!sub && <Text style={{ color: '#B8B2CC', fontFamily: font.regular, fontSize: 12, marginTop: 2 }}>{sub}</Text>}
+        </Animated.View>
+      </>)}
+    </Stage>);
+}

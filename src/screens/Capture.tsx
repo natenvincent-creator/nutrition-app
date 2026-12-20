@@ -7,6 +7,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Icon, IconName } from '../icons';
 import { startDictation, stopDictation } from '../services/voice';
 import { hMed, hTap } from '../haptics';
+import { isOnline } from '../services/net';
+import { enqueuePhoto } from '../services/queue';
+import { slotForHour } from '../lib/nutrition';
+import { useStore } from '../store';
+import { useOrbActions } from '../orb/OrbContext';
 import { Btn, Card, H, Input, T, c, font, s } from '../ui';
 
 type Mode = 'plat' | 'produit' | 'decrire';
@@ -29,7 +34,14 @@ export default function Capture({ navigation }: any) {
   const cam = useRef<any>(null);
   const busy = useRef(false);
 
-  const goPlat = (r: { base64?: string | null; uri: string }) => r.base64 && navigation.navigate('Analyse', { uri: r.uri, base64: r.base64 });
+  const { slots } = useStore(); const { say } = useOrbActions();
+  // Hors-ligne : la photo est gardée sur le téléphone et analysée dès que le réseau revient.
+  const goPlat = async (r: { base64?: string | null; uri: string }) => {
+    if (!r.base64) return;
+    if (isOnline()) return navigation.navigate('Analyse', { uri: r.uri, base64: r.base64 });
+    try { await enqueuePhoto(r.base64, r.uri, slotForHour(slots)); say("Pas de réseau : photo gardée. Je l'analyse dès que ça revient.", 'ok'); navigation.navigate('Accueil'); }
+    catch (e: any) { Alert.alert('Photo', e?.message ?? 'Impossible de garder la photo.'); }
+  };
   const goProduit = (r: { base64?: string | null; uri: string }) => r.base64 && navigation.navigate('Produit', { base64: r.base64, uri: r.uri });
   const shoot = async () => {
     if (busy.current || !cam.current) return; busy.current = true; hMed();

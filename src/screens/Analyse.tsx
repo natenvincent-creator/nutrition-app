@@ -12,18 +12,28 @@ import { PortionStepper } from '../PortionStepper';
 import { Btn, Card, H, T, c, s } from '../ui';
 import { Food } from '../types';
 import { AUTO_ADD_CONFIDENCE } from '../lib/nutrition';
+import { dropReview, enqueuePhoto, useQueue } from '../services/queue';
+import { isOfflineError } from '../services/net';
 
 /** Photo -> Olos balaie l'image d'un faisceau et entoure les aliments -> ajout direct si confiant, sinon validation avec curseurs. */
 export default function Analyse({ route, navigation }: any) {
-  const { uri, base64 } = route.params ?? {};
+  const { uri: uri0, base64, review } = route.params ?? {};
+  const q = useQueue();
+  // Mode « à vérifier » : analyse déjà faite au retour du réseau, on affiche la première en attente.
+  const rv = review ? q.reviews[0] : undefined;
+  const uri = rv?.uri ?? uri0;
   const { addMeal, slots } = useStore();
   const { say, absorb } = useOrbActions();
   const [items, setItems] = useState<(AnalyzedItem & { base: number })[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [box, setBox] = useState({ w: 1, h: 1 });
   const beam = useSharedValue(0);
-  const meal = slotForHour(slots);
+  const meal = rv?.meal ?? slotForHour(slots);
 
+  useEffect(() => {
+    if (!rv) return;
+    setErr(null); setItems(rv.items.map((i: any) => ({ ...i, base: i.grams })));
+  }, [rv?.id]);
   useEffect(() => {
     if (!base64) return;
     setItems(null); setErr(null); play('scan');
@@ -32,19 +42,20 @@ export default function Analyse({ route, navigation }: any) {
       beam.value = 0;
       const its = a.items.map((i) => ({ ...i, base: i.grams }));
       if (a.autoAdd) commit(its, true); else { setItems(its); say(its.length ? "Je ne suis pas sûr de tout. Vérifie les quantités." : "Je ne vois pas d'aliment. Réessaie ?", 'tap'); }
-    }).catch((e) => { beam.value = 0; setErr(e.message); });
+    }).catch((e) => { beam.value = 0; setErr(isOfflineError(e) ? 'offline' : e.message); });
   }, [base64]);
 
   const commit = (its: (AnalyzedItem & { base: number })[], auto = false) => {
     const ok = its.filter((i) => i.food);
-    ok.forEach((i) => addMeal(entryFor(i.food as Food, i.grams, meal)));
+    ok.forEach((i) => addMeal(entryFor(i.food as Food, i.grams, meal, rv?.date)));
+    if (rv) dropReview(rv.id);
     hSuccess(); absorb();
     say(auto ? `Ajouté automatiquement : ${Math.round(sum(ok.map((i) => scale(i.food as Food, i.grams))).kcal)} kcal. Bien joué.` : 'Repas absorbé. Les anneaux se remplissent.', 'ok');
-    navigation.navigate('Accueil');
+    navigation.navigate(rv && q.reviews.length > 1 ? 'Analyse' : 'Accueil', rv && q.reviews.length > 1 ? { review: true } : undefined);
   };
   const beamSt = useAnimatedStyle(() => ({ top: `${beam.value * 100}%`, opacity: beam.value > 0 ? 1 : 0 }));
   const onLayout = (e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
-  if (!base64) return <View style={s.screen}><T mute>Aucune photo.</T></View>;
+  if (!base64 && !rv) return <View style={s.screen}><T mute>{review ? 'Rien à vérifier.' : 'Aucune photo.'}</T></View>;
   const total = items ? sum(items.filter((i) => i.food).map((i) => scale(i.food as Food, i.grams))) : null;
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }}>
@@ -54,8 +65,10 @@ export default function Analyse({ route, navigation }: any) {
         {items?.map((i, k) => i.box && (
           <View key={k} style={{ position: 'absolute', left: i.box[0] * box.w, top: i.box[1] * box.h, width: i.box[2] * box.w, height: i.box[3] * box.h, borderWidth: 2, borderColor: i.confidence >= AUTO_ADD_CONFIDENCE ? c.accentSoft : c.warn, borderRadius: 12, shadowColor: c.accent, shadowOpacity: 0.9, shadowRadius: 8 }} />))}
       </View>
-      {err && <Card><T color={c.bad}>{err}</T><Btn title="Aller au profil" onPress={() => navigation.navigate('Profil')} ghost /></Card>}
-      {!items && !err && <Card><T mute>Olos analyse ton assiette...</T></Card>}
+      {err === 'offline' && <Card><T bold>Pas de réseau</T><T mute>Garde la photo : Olos l'analysera dès le retour du réseau et ajoutera le repas à l'heure de la prise de vue.</T>
+        <Btn title="Garder pour plus tard" onPress={async () => { try { await enqueuePhoto(base64, uri, meal); say('Photo gardée. Je m’en occupe au retour du réseau.', 'ok'); navigation.navigate('Accueil'); } catch (e: any) { setErr(e.message); } }} /></Card>}
+      {err && err !== 'offline' && <Card><T color={c.bad}>{err}</T><Btn title="Aller au profil" onPress={() => navigation.navigate('Profil')} ghost /></Card>}
+      {!items && !err && !rv && <Card><T mute>Olos analyse ton assiette...</T></Card>}
       {items && (<>
         {items.map((i, k) => (
           <Card key={k} style={!i.food ? { borderColor: c.warn } : undefined}>

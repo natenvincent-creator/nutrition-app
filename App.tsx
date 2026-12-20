@@ -34,6 +34,9 @@ import { HAS_BACKEND } from './src/config';
 import OlosPresentation from './src/screens/OlosPresentation';
 import { useStore } from './src/store';
 import { startAutoBackup } from './src/services/cloud';
+import { startNetMonitor } from './src/services/net';
+import { watchQueue } from './src/services/queue';
+import { NetStatus } from './src/NetStatus';
 import RaccourciSeance from './src/screens/RaccourciSeance';
 import { useHealthSync } from './src/services/useHealthSync';
 import { publishWidgetSnapshot } from './src/widgets/snapshot';
@@ -165,10 +168,14 @@ function Tabs() {
       </View>);
 }
 
-/** Services de fond (notifications, sauvegarde, widgets, Santé). Isolés ici : quand les données changent,
+/** Services de fond (notifications, sauvegarde, widgets, Santé, file hors-ligne). Isolés ici : quand les données changent,
  *  seul ce petit composant se redessine, plus toute la navigation (avant : chaque repas ajouté redessinait l'appli). */
 function Services() {
-  const { settings } = useStore();
+  const { say } = useOrbActions();
+  const { ready, settings, addMeal } = useStore();
+  React.useEffect(() => { startNetMonitor(); }, []);
+  const hooks = React.useRef({ addMeal, say }); hooks.current = { addMeal, say };
+  React.useEffect(() => (ready ? watchQueue({ addMeal: (m) => hooks.current.addMeal(m), say: (t, k) => hooks.current.say(t, k) }) : undefined), [ready]);
   useSmartNotifications();
   useAutoUpdate();
   const live = React.useRef(settings.cloudBackup); live.current = settings.cloudBackup;
@@ -242,6 +249,7 @@ function Shell() {
         <Stack.Screen name="SportBilan" component={Bilan} options={{ title: 'Bilan', headerBackVisible: false, gestureEnabled: false, animation: 'fade' }} />
       </Stack.Navigator>
       </View>
+      <NetStatus onReview={() => nav.navigate('Analyse', { review: true })} />
       <LiveTicker />
       <EnergyFX />
       <AbsorbFX />

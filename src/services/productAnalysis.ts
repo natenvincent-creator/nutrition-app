@@ -2,6 +2,7 @@ import { Food } from '../types';
 import { toFood } from './openFoodFacts';
 import { additiveFor, Additive } from '../data/additives';
 import { claudeJson } from './vision';
+import { fetchT } from './net';
 
 const FIELDS = 'code,product_name,brands,quantity,image_front_small_url,image_front_url,nutriments,nutriscore_grade,nova_group,additives_tags,ingredients_text_fr,ingredients_text,allergens_tags,labels_tags,categories_tags,serving_quantity,serving_size,ecoscore_grade';
 export type Grade = 'a' | 'b' | 'c' | 'd' | 'e';
@@ -109,13 +110,13 @@ export function analyse(p: any, kcalTarget = 3000): ProductAnalysis | null {
 }
 
 export async function fetchAnalysis(code: string, kcalTarget?: number): Promise<ProductAnalysis | null> {
-  const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${FIELDS}`);
+  const r = await fetchT(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${FIELDS}`);
   const j = await r.json();
   return j.status === 1 ? analyse(j.product, kcalTarget) : null;
 }
 /** Recherche textuelle -> liste de produits à choisir. */
 export async function searchCandidates(q: string): Promise<Candidate[]> {
-  const r = await fetch(`https://fr.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=10&sort_by=unique_scans_n&fields=code,product_name,brands,image_front_small_url,nutriscore_grade`);
+  const r = await fetchT(`https://fr.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=10&sort_by=unique_scans_n&fields=code,product_name,brands,image_front_small_url,nutriscore_grade`);
   const j = await r.json();
   return (j.products ?? []).filter((p: any) => p.product_name).map((p: any) => ({ code: p.code, name: p.product_name, brand: p.brands?.split(',')[0], image: p.image_front_small_url, nutri: grade(p.nutriscore_grade) }));
 }
