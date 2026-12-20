@@ -1,4 +1,5 @@
 import { Group, LIFTS } from './exercises';
+import { EXTRA_LIFTS } from './extraLifts';
 
 /** Posture dessinée pour l'illustration de l'exercice (voir src/sport/Figure.tsx). */
 export type Pose =
@@ -343,6 +344,11 @@ export const LIFT_INFO: Record<string, LiftInfo> = {
   "pallof": I('facepull', 'Obliques, gainage anti-rotation', 'Poulie', 45, ["Debout de profil à la poulie, mains à la poitrine.", "Pousse devant toi sans te laisser tourner.", "Tiens 2 secondes bras tendus."]),
   "woodchop": I('facepull', 'Obliques', 'Poulie', 45, ["Tourne le buste, pas seulement les bras.", "Pivote les pieds pour protéger les genoux.", "Diagonale du haut vers le bas."]),
 };
+
+for (const [id, name, group, pose, muscles, gear, rest, tips] of EXTRA_LIFTS) {
+  if (!LIFTS.some((l) => l.id === id)) LIFTS.push({ id, name, group });
+  LIFT_INFO[id] = I(pose, muscles, gear, rest, tips);
+}
 
 export const info = (id: string): LiftInfo => LIFT_INFO[id] ?? I('bench', '', '', 90, ['Mouvement contrôlé, amplitude complète.', 'Garde une marge d\'une ou deux répétitions sur les premières séries.']);
 export const liftName = (id: string) => LIFTS.find((l) => l.id === id)?.name ?? id;

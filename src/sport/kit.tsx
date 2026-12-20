@@ -15,12 +15,12 @@ import { useOrbActions } from '../orb/OrbContext';
 export const groupColor = (id: string) => { const g = liftGroup(id); return g ? GROUP_LOOK[g].color : c.accentSoft; };
 
 /** Vignette d'exercice : illustration au trait fin dans un médaillon de verre teinté par le groupe musculaire. */
-export const Thumb = React.memo(function Thumb({ id, size = 56, pose, color }: { id?: string; size?: number; pose?: any; color?: string }) {
+export const Thumb = React.memo(function Thumb({ id, size = 56, pose, color, animate }: { id?: string; size?: number; pose?: any; color?: string; animate?: boolean }) {
   const col = color ?? (id ? groupColor(id) : c.accentSoft);
   return (
     <View style={[k.thumb, { width: size, height: size, borderRadius: size * 0.3, borderColor: `${col}40` }]}>
       <LinearGradient colors={[`${col}26`, 'rgba(255,255,255,0.02)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <Figure pose={pose ?? (id ? info(id).pose : 'bench')} size={size * 0.92} accent={col} />
+      <Figure pose={pose ?? (id ? info(id).pose : 'bench')} size={size * 0.92} accent={col} animate={animate} />
     </View>);
 });
 

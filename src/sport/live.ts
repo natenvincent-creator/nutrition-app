@@ -9,8 +9,10 @@ import { restFor } from '../lib/nutrition';
  * et la reprendre où on en était. Le minuteur de repos repose sur une heure de fin, donc il continue
  * même si l'écran change ou si l'app passe en arrière-plan. Sauvegardée sur le téléphone à chaque changement.
  */
-export interface LiveSet { kg: number; reps: number; done: boolean; prevKg?: number; prevReps?: number }
-export interface LiveItem { exerciseId: string; name: string; reps: number; restSec: number; sets: LiveSet[] }
+/** Type de série : n normale, w échauffement (non comptée), d dégressive, f échec. */
+export type SetType = 'n' | 'w' | 'd' | 'f';
+export interface LiveSet { kg: number; reps: number; done: boolean; prevKg?: number; prevReps?: number; type?: SetType }
+export interface LiveItem { exerciseId: string; name: string; reps: number; restSec: number; sets: LiveSet[]; note?: string }
 export interface Live {
   title: string; programId?: string; startedAt: number;
   items: LiveItem[]; idx: number;
