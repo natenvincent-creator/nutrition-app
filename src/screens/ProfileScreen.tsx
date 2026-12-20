@@ -226,6 +226,7 @@ export default function ProfileScreen() {
           <Btn ghost small title="Enregistrer la clé" onPress={async () => { await setApiKey(key); setKey(''); setHasKey(!!key.trim()); Alert.alert('Clé', key.trim() ? 'Clé enregistrée.' : 'Clé supprimée.'); }} />
         </>}
         <Sep />
+        <Link icon="sparkle" label="Tester le bilan hebdo d'Olos" sub="Aperçu sur tes 7 derniers jours, sans rien modifier" onPress={() => nav.navigate('BilanHebdo', { test: true })} />
         <Link icon="play" label="Refaire la présentation de départ" sub="Reprendre le questionnaire d'Olos" onPress={() => Alert.alert('Refaire le questionnaire ?', 'Tes données sont conservées.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Continuer', onPress: () => setSettings({ ...settings, onboarded: false }) }])} />
       </Card>
 

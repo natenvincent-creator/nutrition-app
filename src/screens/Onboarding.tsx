@@ -16,6 +16,8 @@ import { DIETS, SPORTS } from '../data/sports';
 import { hTap } from '../haptics';
 import { About, Sex } from '../types';
 import { Btn, Chip, Input, Label, PressScale, T, c, font } from '../ui';
+import { Icon } from '../icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SeamNumber } from '../serre';
 import { HAS_BACKEND } from '../config';
 
@@ -38,16 +40,24 @@ function Aurora() {
     </Canvas></View>);
 }
 
-/** Carte d'option sélectionnable (titre + précision). */
+/** Carte d'option sélectionnable : verre, halo violet et pastille cochée quand elle est choisie. */
 function Option({ title, sub, on, onPress }: { title: string; sub?: string; on: boolean; onPress: () => void }) {
   return (
-    <PressScale onPress={onPress} style={[st.opt, on && st.optOn] as any}>
+    <PressScale onPress={() => { hTap(); onPress(); }} style={[st.opt, on && st.optOn] as any}>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: c.text, fontFamily: font.display, fontSize: 17 }}>{title}</Text>
-        {sub ? <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>{sub}</Text> : null}
+        <Text style={{ color: on ? '#fff' : c.text, fontFamily: font.display, fontSize: 17 }}>{title}</Text>
+        {sub ? <Text style={{ color: on ? '#D9CFFF' : c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 3, lineHeight: 17 }}>{sub}</Text> : null}
       </View>
-      <View style={[st.dot, on && { backgroundColor: c.accentSoft, borderColor: c.accentSoft }]}>{on && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.ink }} />}</View>
+      <View style={[st.dot, on && st.dotOn]}>{on && <Icon name="check" size={13} color={c.ink} stroke={3} />}</View>
     </PressScale>);
+}
+
+/** Barre de progression en segments lumineux. */
+function Segments({ n, at }: { n: number; at: number }) {
+  return (
+    <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
+      {Array.from({ length: n }).map((_, i) => <View key={i} style={[st.seg, i <= at && st.segOn, i === at && st.segNow]} />)}
+    </View>);
 }
 
 /**
@@ -141,44 +151,48 @@ export default function Onboarding() {
     <View style={[StyleSheet.absoluteFill, { zIndex: 50, backgroundColor: c.bg }]}>
       <Backdrop intensity={1.2} />
       <Aurora />
-      <KeyboardLift><View style={{ flex: 1, paddingTop: ins.top + 14 }}>
+      <KeyboardLift><View style={{ flex: 1, paddingTop: ins.top + 10 }}>
         <View style={st.progress}>
-          <View style={st.track}><Animated.View style={[st.fill, { width: `${((step + 1) / steps.length) * 100}%` }]} /></View>
-          <Text style={st.count}>{step + 1}<Text style={{ color: c.mute }}> / {steps.length}</Text></Text>
+          {step > 0 ? <Pressable onPress={() => setStep(step - 1)} hitSlop={12} style={st.back}><Icon name="back" size={18} color={c.text} /></Pressable> : <View style={st.back} />}
+          <Segments n={steps.length} at={step} />
+          <Text style={st.count}>{step + 1}<Text style={{ color: c.mute }}>/{steps.length}</Text></Text>
         </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-          {step === 0 ? (
-            <View style={{ alignItems: 'center', marginTop: 24, marginBottom: 8 }}>
-              <OlosArt size={180} flash={flash} />
-            </View>
-          ) : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>
-              <OlosArt size={64} bandana={step === 5} flash={flash} />
-              <Animated.Text key={`o${step}`} entering={FadeIn.duration(420)} style={st.olos}>{cur.olos}</Animated.Text>
-            </View>)}
-          <Animated.View key={step} entering={FadeInRight.duration(380).easing(Easing.out(Easing.cubic))} exiting={FadeOutLeft.duration(180)} style={{ marginTop: 14 }}>
-            {step === 0 && <Text style={[st.olos, { textAlign: 'center', marginBottom: 6, flex: 0 }]}>{cur.olos}</Text>}
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={{ alignItems: 'center', marginTop: step === 0 ? 28 : 6 }}>
+            <OlosArt size={step === 0 ? 190 : 104} bandana={step === 5} flash={flash} />
+            <Animated.View key={`o${step}`} entering={FadeIn.duration(420)} style={st.bubble}>
+              <View style={st.tail} />
+              <Text style={st.olos}>{cur.olos}</Text>
+            </Animated.View>
+          </View>
+          <Animated.View key={step} entering={FadeInRight.duration(380).easing(Easing.out(Easing.cubic))} exiting={FadeOutLeft.duration(180)} style={{ marginTop: 22 }}>
             <Text style={[st.title, step === 0 && { textAlign: 'center' }]}>{cur.title}</Text>
-            {cur.body}
+            {step > 0 && !last ? <View style={st.panel}>{cur.body}</View> : cur.body}
           </Animated.View>
         </ScrollView>
-        <View style={{ paddingHorizontal: 20, paddingBottom: ins.bottom + 14 }}>
+        <View style={{ paddingHorizontal: 20, paddingBottom: ins.bottom + 14, paddingTop: 10 }}>
+          <LinearGradient pointerEvents="none" colors={['rgba(5,7,7,0)', 'rgba(5,7,7,0.92)']} style={{ position: 'absolute', left: 0, right: 0, top: -26, bottom: 0 }} />
           <Btn title={step === 0 ? 'Commencer' : last ? 'C’est parti' : 'Continuer'} onPress={last ? done : () => setStep(step + 1)} />
-          {step > 0 && <Pressable onPress={() => setStep(step - 1)} style={{ alignItems: 'center', padding: 10 }}><T mute>Retour</T></Pressable>}
         </View>
       </View></KeyboardLift>
     </View>
   );
 }
 const st = StyleSheet.create({
-  progress: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 22, marginBottom: 6 },
-  track: { flex: 1, height: 2, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },
-  fill: { height: 2, borderRadius: 1, backgroundColor: c.accentSoft },
-  count: { color: c.text, fontFamily: font.num, fontSize: 14 },
-  olos: { flex: 1, color: '#E7E2F2', fontFamily: font.regular, fontSize: 15.5, lineHeight: 21 },
-  title: { color: c.text, fontFamily: font.display, fontSize: 32, marginBottom: 16 },
-  opt: { flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', backgroundColor: 'rgba(12,14,14,0.88)', marginBottom: 10 },
-  optOn: { borderColor: 'rgba(201,184,255,0.7)', backgroundColor: 'rgba(155,123,255,0.14)' },
-  dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.3)', marginLeft: 10, alignItems: 'center', justifyContent: 'center' },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, marginBottom: 4 },
+  back: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
+  seg: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.1)' },
+  segOn: { backgroundColor: 'rgba(201,184,255,0.55)' },
+  segNow: { backgroundColor: c.accentSoft, shadowColor: c.accent, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
+  count: { color: c.text, fontFamily: font.num, fontSize: 14, minWidth: 38, textAlign: 'right' },
+  bubble: { marginTop: 14, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 20, backgroundColor: 'rgba(155,123,255,0.12)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.28)', maxWidth: '92%' },
+  tail: { position: 'absolute', top: -6, alignSelf: 'center', width: 12, height: 12, backgroundColor: '#2A2342', borderLeftWidth: 1, borderTopWidth: 1, borderColor: 'rgba(201,184,255,0.28)', transform: [{ rotate: '45deg' }] },
+  olos: { color: '#EDE8FA', fontFamily: font.regular, fontSize: 15.5, lineHeight: 22, textAlign: 'center' },
+  title: { color: c.text, fontFamily: font.display, fontSize: 33, marginBottom: 16, letterSpacing: -0.3 },
+  panel: { padding: 14, paddingBottom: 6, borderRadius: 26, backgroundColor: 'rgba(10,12,12,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  opt: { flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', backgroundColor: 'rgba(255,255,255,0.045)', marginBottom: 10 },
+  optOn: { borderColor: 'rgba(201,184,255,0.85)', backgroundColor: 'rgba(155,123,255,0.2)', shadowColor: c.accent, shadowOpacity: 0.55, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
+  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.3)', marginLeft: 10, alignItems: 'center', justifyContent: 'center' },
+  dotOn: { backgroundColor: c.accentSoft, borderColor: c.accentSoft },
   unit: { position: 'absolute', right: 12, top: 17, color: c.mute, fontFamily: font.medium, fontSize: 13 },
 });

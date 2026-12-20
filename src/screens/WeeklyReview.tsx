@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, NativeScrollEvent, NativeSyntheticEvent, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useStore, uid } from '../store';
 import { dailyTargets } from '../lib/nutrition';
-import { buildReview, lastReviewDate, localComment } from '../lib/weeklyReview';
+import { buildReview, lastReviewDate, localComment, todayStr } from '../lib/weeklyReview';
 import { dur, fnum, frDate, scoreLook } from '../lib/suivi';
 import { reviewComment } from '../services/olos';
 import { Bar, Card, c, font, s } from '../ui';
@@ -17,12 +17,13 @@ const Kick = ({ children }: { children: string }) => <Text style={{ color: c.acc
 const H = ({ children }: { children: string }) => <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 22, marginBottom: 12 }}>{children}</Text>;
 
 /** Bilan hebdo d'Olos : cartes à faire défiler (semaine, poids, nutrition, entraînement, nouveaux objectifs, conclusion). */
-export default function WeeklyReview({ navigation }: any) {
+export default function WeeklyReview({ navigation, route }: any) {
+  const test = !!route?.params?.test;
   const st = useStore();
   const { profile, setProfile, meals, sessions, workouts, weighIns, checkins, settings, setSettings, setAdjustments } = st;
   const { say } = useOrbActions();
   const { width } = useWindowDimensions();
-  const weekEnd = useMemo(() => lastReviewDate(settings), [settings.reviewDay, settings.reviewHour]);
+  const weekEnd = useMemo(() => (test ? todayStr() : lastReviewDate(settings)), [settings.reviewDay, settings.reviewHour, test]);
   const r = useMemo(() => buildReview(weekEnd, { profile, meals, sessions, workouts, weighIns, checkins }), [weekEnd, profile, meals, sessions, workouts, weighIns, checkins]);
   const [page, setPage] = useState(0);
   const [decided, setDecided] = useState<'accepted' | 'kept' | null>(null);
@@ -47,6 +48,7 @@ export default function WeeklyReview({ navigation }: any) {
   const go = (i: number) => { hTap(); ref.current?.scrollTo({ x: i * pw, animated: true }); };
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setPage(Math.round(e.nativeEvent.contentOffset.x / pw));
   const finish = (accept: boolean) => {
+    if (test) { setDecided(accept ? 'accepted' : 'kept'); go(5); return; }
     if (accept && p.state === 'change') {
       setProfile({ ...profile, kcalAdjust: (profile.kcalAdjust ?? 0) + p.deltaKcal });
       setAdjustments((a) => [...a, { id: uid(), weekStart: r.days[0], fromKcal: p.current.kcal, proposedKcal: p.next.kcal, accepted: true }]);
@@ -70,7 +72,7 @@ export default function WeeklyReview({ navigation }: any) {
     <View style={s.screen}>
       <ScrollView ref={ref} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onScroll} scrollEventThrottle={16}>
         <Page>
-          <Kick>Bilan de la semaine</Kick>
+          <Kick>{test ? 'Aperçu · rien ne sera modifié' : 'Bilan de la semaine'}</Kick>
           <H>{`${frDate(r.days[0])} – ${frDate(weekEnd)}`}</H>
           <Card glow pad={20}>
             <View style={{ alignItems: 'center' }}>
@@ -163,7 +165,7 @@ export default function WeeklyReview({ navigation }: any) {
           <Card glow pad={20}>
             {comment == null ? <ActivityIndicator color={c.accentSoft} /> : <Text style={{ color: c.text, fontFamily: font.regular, fontSize: 15.5, lineHeight: 23 }}>{comment}</Text>}
           </Card>
-          {decided === 'accepted' && <Card><Text style={{ color: c.ok, fontFamily: font.semi }}>Nouvel objectif appliqué : {p.next.kcal} kcal/jour.</Text></Card>}
+          {decided === 'accepted' && <Card><Text style={{ color: c.ok, fontFamily: font.semi }}>{test ? `Aperçu : ton objectif passerait à ${p.next.kcal} kcal/jour.` : `Nouvel objectif appliqué : ${p.next.kcal} kcal/jour.`}</Text></Card>}
           {decided === 'kept' && <Card><Text style={{ color: c.mute, fontFamily: font.regular }}>Objectifs inchangés.</Text></Card>}
           <BigBtn icon="check" title={decided ? 'Terminer' : 'Fermer'} onPress={() => navigation.goBack()} />
         </Page>
