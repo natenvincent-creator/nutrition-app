@@ -2,7 +2,8 @@ import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
 import { useStore } from '../store';
 import { dailyTargets, today } from '../lib/nutrition';
-import { dailyAt, ensurePermission } from './notify';
+import { dailyAt, ensurePermission, weeklyAt } from './notify';
+import { reviewSchedule } from '../lib/weeklyReview';
 
 const at = (h: number, m = 0) => { const d = new Date(); d.setHours(h, m, 0, 0); return d; };
 const once = (title: string, body: string, when: Date) =>
@@ -35,7 +36,8 @@ export function useSmartNotifications() {
         if (now < at(21) && eaten < tgt * 0.85) await once('Olos', `Il reste ${Math.round(tgt - eaten)} kcal : on finit fort ce soir.`, at(21));
       }
       if (n.supplements) for (const s of supplements) if (s.reminderTime) { const [h, m] = s.reminderTime.split(':').map(Number); await dailyAt('Holmos', `${s.name} : c'est l'heure.`, h, m); }
+      if (settings.reviewNotif !== false) { const r = reviewSchedule(settings); await weeklyAt('Olos', 'Ton bilan de la semaine est prêt : on ajuste tes objectifs ?', r.day + 1, r.hour, 0); }
       if (n.dailyRecap) await dailyAt('Récap du jour', 'Ouvre Holmos pour voir ton bilan et préparer demain.', 21, 45);
     })();
-  }, [ready, settings.onboarded, meals.length, supplements.length, JSON.stringify(settings.notifications), profile.weightKg, workouts.length, sessions.length]);
+  }, [ready, settings.onboarded, meals.length, supplements.length, JSON.stringify(settings.notifications), settings.reviewDay, settings.reviewHour, settings.reviewNotif, profile.weightKg, workouts.length, sessions.length]);
 }

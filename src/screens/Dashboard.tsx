@@ -12,6 +12,7 @@ import { FluxRail, LiquidGauge, Reservoir } from '../flux';
 import { useStore, uid } from '../store';
 import { streak, waterOn } from '../lib/progress';
 import { hTap } from '../haptics';
+import { reviewDue } from '../lib/weeklyReview';
 import { Icon } from '../icons';
 
 const MICRO_COLORS = [c.mint, c.cyan, c.indigo, c.amber, c.coral, c.orange, c.accentSoft];
@@ -25,7 +26,7 @@ const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
  */
 export default function Dashboard({ navigation }: any) {
   const { target, eaten, burned, todays } = useDay();
-  const { water, setWater, settings, setSettings, supplements, suppLogs, setSuppLogs, meals, profile, slots, weighIns, programs, sessions } = useStore();
+  const { ready, water, setWater, settings, setSettings, supplements, suppLogs, setSuppLogs, meals, profile, slots, weighIns, programs, sessions } = useStore();
   const ml = waterOn(water), st = streak(meals, profile);
   const micros = sumMicros(todays.map((m) => m.micros));
   const now = new Date();
@@ -35,6 +36,7 @@ export default function Dashboard({ navigation }: any) {
   const perSlot = { kcal: target.kcal / Math.max(1, slots.length), protein: target.protein / Math.max(1, slots.length) };
   const nextSlot = slots.find((x) => !todays.some((m) => m.meal === x.id));
   const pLeft = Math.max(0, target.protein - eaten.protein);
+  const reviewEnd = ready ? reviewDue(settings, meals) : null;
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 4, marginTop: 10 }}>
@@ -47,6 +49,20 @@ export default function Dashboard({ navigation }: any) {
           <Text style={{ color: '#F3D7AE', fontFamily: font.display, fontSize: 14 }}>{st} j</Text>
         </View>
       </View>
+
+      {reviewEnd ? (
+        <PressScale onPress={() => navigation.navigate('BilanHebdo')}>
+          <Card glow pad={14}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Icon name="sparkle" size={22} color={c.accentSoft} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Ton bilan de la semaine est prêt</Text>
+                <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>Score, tendance de poids et nouveaux objectifs proposés par Olos.</Text>
+              </View>
+              <Icon name="chevron" size={18} color={c.mute} />
+            </View>
+          </Card>
+        </PressScale>) : null}
 
       {/* La serre : l'éclat dans sa cloche, la sève d'Olos monte au niveau des calories consommées */}
       <SerreHome left={left} eaten={eaten.kcal} target={target.kcal} burned={burned} />

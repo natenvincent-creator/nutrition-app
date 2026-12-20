@@ -60,3 +60,9 @@ export async function estimateFood(name: string): Promise<import('../types').Foo
   const n = (v: any) => (Number.isFinite(+v) ? Math.max(0, +v) : 0);
   return { id: `ai-${Date.now()}`, name: `${j.name || name} (estimé)`, per100g: true, source: 'ai', kcal: Math.round(n(j.kcal)), protein: n(j.protein), carbs: n(j.carbs), fat: n(j.fat), micros: { fiber: n(j.fiber), sugar: n(j.sugar) }, portions: n(j.portionGrams) > 0 ? [{ label: j.portionLabel || '1 portion', grams: n(j.portionGrams) }] : undefined };
 }
+
+/** Commentaire d'Olos sur le bilan hebdo : un seul appel court (modèle économique côté serveur). */
+export async function reviewComment(summary: string): Promise<string> {
+  const t = await claudeText([{ type: 'text', text: `Voici le bilan chiffré de la semaine de l'utilisateur :\n${summary}\n\nÉcris ton commentaire de bilan hebdo : 3 à 4 phrases, tutoiement, une félicitation précise, un point d'amélioration concret, et une phrase sur le plan de la semaine prochaine. N'invente aucun chiffre.` }], 350, SYSTEM);
+  return t.trim();
+}
