@@ -1,6 +1,7 @@
 import React from 'react';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Pose } from '../data/liftInfo';
+import { POSE_B } from './poseB';
 
 /**
  * Illustrations d'exercices au trait fin : une silhouette épurée (articulations reliées par des traits arrondis),
@@ -80,15 +81,51 @@ const ARROWS: Partial<Record<Pose, [P, P, number]>> = {
  * Illustration V2 « silhouette + mouvement » : corps sculpté (membres en volume, contour lumineux, corps sombre),
  * muscle travaillé qui s'allume à l'intérieur de la silhouette, matériel détaillé, flèche du sens du mouvement.
  */
-export function Figure({ pose, size = 96, accent = '#A78BFA', line = '#E9E4FF', dim = false }: { pose: Pose; size?: number; accent?: string; line?: string; dim?: boolean }) {
-  const d = POSES[pose] ?? POSES.bench;
+/** Avancement 0 -> 1 d'une répétition en boucle : montée, courte pause, descente plus lente, pause. */
+const REP_MS = 3400;
+function repT(ms: number) {
+  const x = (ms % REP_MS) / REP_MS, sm = (v: number) => v * v * (3 - 2 * v);
+  if (x < 0.4) return sm(x / 0.4);
+  if (x < 0.5) return 1;
+  if (x < 0.9) return 1 - sm((x - 0.5) / 0.4);
+  return 0;
+}
+/** Horloge de la répétition animée (≈ 25 images/s), arrêtée quand l'animation est coupée. */
+export function useRep(active: boolean) {
+  const [t, setT] = React.useState(0);
+  React.useEffect(() => {
+    if (!active) { setT(0); return; }
+    const t0 = Date.now(), iv = setInterval(() => setT(repT(Date.now() - t0)), 40);
+    return () => clearInterval(iv);
+  }, [active]);
+  return t;
+}
+const mix = (a: P, b: P | undefined, t: number): P => (b ? lerp(a, b, t) : a);
+
+export function Figure({ pose, size = 96, accent = '#A78BFA', line = '#E9E4FF', dim = false, animate = false, at }: { pose: Pose; size?: number; accent?: string; line?: string; dim?: boolean; animate?: boolean; /** figer l'image à cet avancement (0 à 1) */ at?: number }) {
+  const A = POSES[pose] ?? POSES.bench;
+  const loop = useRep(animate && at == null);
+  const t = at ?? loop;
+  animate = animate || at != null;
+  const B = POSE_B[pose];
+  let d: Def = A;
+  let eqx: Eq[] | undefined = A.eq;
+  if (animate && B) {
+    d = { ...A };
+    for (const kk of ['hd', 'n', 'h', 'e', 'w', 'k', 'f', 'e2', 'w2', 'k2', 'f2', 's', 's2'] as const) { const a = A[kk]; if (a) (d as any)[kk] = mix(a, B[kk], t); }
+    // le matériel tenu en main (ou fixé au pied) suit le membre ; le reste (banc, barres) reste en place
+    const joints: [P | undefined, P | undefined][] = [[A.w, d.w], [A.w2, d.w2], [A.f, d.f]];
+    const near = (p: P) => { let best: [P, P] | null = null, bd = 5.01; for (const [o, n2] of joints) { if (!o || !n2) continue; const dd = Math.hypot(o[0] - p[0], o[1] - p[1]); if (dd < bd) { bd = dd; best = [o, n2]; } } return best; };
+    const mv = (p: P, i: number): P => { const j = near(p); if (j) return [p[0] + j[1][0] - j[0][0], p[1] + j[1][1] - j[0][1]]; const sh = B.shift?.[i]; return sh ? [p[0] + sh[0] * t, p[1] + sh[1] * t] : p; };
+    eqx = A.eq?.map((q, i) => (q.t === 'plate' || q.t === 'db' || q.t === 'wheel' ? { ...q, p: mv(q.p, i) } : q.t === 'cable' ? { ...q, b: near(q.b) ? mv(q.b, i) : q.b } : q.t === 'bar' && B.shift?.[i] ? { ...q, a: mv(q.a, i), b: mv(q.b, i) } : q));
+  }
   const id = React.useId().replace(/[^a-zA-Z0-9]/g, '');
   const sh = d.s ?? d.n, sh2 = d.s2 ?? d.n;
   const near = [cap(lerp(d.n, d.h, 0.08), d.h, 5.6, 4.6), cap(lerp(d.n, d.h, 0.05), lerp(d.n, d.h, 0.45), 6.4, 5.4), cap(d.n, d.hd, 1.9, 1.9),
     cap(sh, d.e, 3.1, 2.4), cap(d.e, d.w, 2.4, 1.7), cap(d.h, d.k, 4.4, 3.0), cap(d.k, d.f, 2.9, 1.8), d.face ? cap(sh, sh2, 3.2, 3.2) : ''].join('');
   const far = [d.e2 ? cap(sh2, d.e2, 2.9, 2.2) + cap(d.e2, d.w2 ?? d.e2, 2.2, 1.6) : '', d.k2 ? cap(d.h, d.k2, 4.1, 2.8) + cap(d.k2, d.f2 ?? d.k2, 2.7, 1.7) : ''].join('');
   const gear = '#9A96B8', big = size >= 80, sw = size > 150 ? 1.1 : 1.5;
-  const ar = big ? ARROWS[pose] : undefined;
+  const ar = big && !animate ? ARROWS[pose] : undefined;
   let arrow: React.ReactNode = null;
   if (ar) {
     const [[x1, y1], [x2, y2], bend] = ar, L = Math.hypot(x2 - x1, y2 - y1), cx = (x1 + x2) / 2 - ((y2 - y1) / L) * bend, cy = (y1 + y2) / 2 + ((x2 - x1) / L) * bend;
@@ -106,7 +143,7 @@ export function Figure({ pose, size = 96, accent = '#A78BFA', line = '#E9E4FF', 
       <Ellipse cx={50} cy={88.5} rx={38} ry={2.2} fill={accent} opacity={0.1} />
       <Path d="M8 88.5H92" stroke={gear} strokeOpacity={0.3} strokeWidth={0.6} />
       {big && <Path d={Array.from({ length: 9 }, (_, i) => `M${10 + i * 10} 86.5V88.5`).join('')} stroke={gear} strokeOpacity={0.35} strokeWidth={0.5} />}
-      {(d.eq ?? []).map((q, i) => {
+      {(eqx ?? []).map((q, i) => {
         if (q.t === 'bench') {
           const [x1, y1] = q.a, [x2, y2] = q.b, ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI, L = Math.hypot(x2 - x1, y2 - y1);
           return <G key={i}>

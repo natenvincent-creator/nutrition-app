@@ -158,14 +158,15 @@ export default function Live({ navigation }: any) {
           const done = it.sets.every((t) => t.done);
           const open = closed[i] === undefined ? !done || isActive : !closed[i];
           const shown = it.sets.filter(counted).length;
+          const exKcal = Math.round(workoutKcal(5, profile.weightKg, (shown * (45 + it.restSec)) / 60));
           let n = 0;
           return (
             <View key={i} style={[st.card, isActive && { borderColor: `${col}88` }]}>
               <Pressable onPress={() => { hTap(); setClosed((x) => ({ ...x, [i]: open })); }} style={st.cardHead}>
-                <Pressable onPress={() => navigation.navigate('SportExercice', { id: it.exerciseId })}><Thumb id={it.exerciseId} size={54} /></Pressable>
+                <Pressable onPress={() => navigation.navigate('SportExercice', { id: it.exerciseId })}><Thumb id={it.exerciseId} size={isActive ? 78 : 54} animate={isActive} /></Pressable>
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text style={st.exName} numberOfLines={1}>{it.name}</Text>
-                  <Text style={[st.exSub, done && { color: c.mint }]}>{done ? `Terminé · ${shown} série${shown > 1 ? 's' : ''}` : `${it.sets.length} × ${it.reps} · repos ${fmt(it.restSec)}`}</Text>
+                  <Text style={[st.exSub, done && { color: c.mint }]}>{done ? `Terminé · ${shown} série${shown > 1 ? 's' : ''}` : `${it.sets.length} × ${it.reps} · repos ${fmt(it.restSec)}`}{shown ? ` · ≈ ${exKcal} kcal` : ''}</Text>
                 </View>
                 <IconBtn name="list" size={36} onPress={() => setMenu(menu === i ? null : i)} label="Options de l'exercice" tint={menu === i ? col : undefined} />
               </Pressable>

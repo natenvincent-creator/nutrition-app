@@ -1,5 +1,5 @@
-import React, { useLayoutEffect, useMemo } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import React, { useLayoutEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useStore } from '../../store';
@@ -17,6 +17,7 @@ export default function Exercice({ route, navigation }: any) {
   const id: string = route.params?.id;
   const { sessions } = useStore();
   const { width } = useWindowDimensions();
+  const [anim, setAnim] = useState(true);
   const inf = info(id), g = liftGroup(id), col = g ? GROUP_LOOK[g].color : c.accentSoft;
   useLayoutEffect(() => { navigation.setOptions({ title: liftName(id) }); }, [id]);
   const hist = useMemo(() => sessions.flatMap((x) => x.exercises.filter((e) => e.exerciseId === id).map((e) => ({ date: x.date, sets: e.sets, best: Math.max(...e.sets.map((t) => e1rm(t.weightKg, t.reps))) }))), [sessions, id]);
@@ -27,7 +28,8 @@ export default function Exercice({ route, navigation }: any) {
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
       <View style={[st.hero, { borderColor: `${col}40` }]}>
         <LinearGradient colors={[`${col}30`, 'rgba(255,255,255,0.01)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
-        <Figure pose={inf.pose} size={Math.min(260, width - 80)} accent={col} />
+        <Figure pose={inf.pose} size={Math.min(260, width - 80)} accent={col} animate={anim} />
+        <Pressable onPress={() => setAnim((v) => !v)} hitSlop={10} style={st.animBtn}><Icon name={anim ? 'pause' : 'play'} size={15} color={col} /><Text style={[st.animT, { color: col }]}>{anim ? 'Pause' : 'Animation'}</Text></Pressable>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>
         {g && <Pill text={g} color={col} />}
@@ -58,6 +60,8 @@ export default function Exercice({ route, navigation }: any) {
 }
 
 const st = StyleSheet.create({
+  animBtn: { position: 'absolute', right: 12, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(0,0,0,0.3)' },
+  animT: { fontFamily: font.semi, fontSize: 12.5 },
   hero: { alignItems: 'center', justifyContent: 'center', borderRadius: 26, borderWidth: 1, overflow: 'hidden', paddingVertical: 10, backgroundColor: 'rgba(12,14,14,0.88)' },
   muscles: { color: c.text, fontFamily: font.medium, fontSize: 15, marginTop: 4 },
   h: { color: c.text, fontFamily: font.bold, fontSize: 17 },
