@@ -7,6 +7,7 @@ import { dayShift, kcalByDay, lastDays, macroAvg, waterOn } from '../../lib/prog
 import { PHASE_LOOK, Phase, dur, fnum, frDate, goalInfo, hhmm, prevEnd, scoreLook, sleepHours, sleepPhases, sleepScore, sleepVerdict, strengthRecords, weekScore, weekStats, weekTips } from '../../lib/suivi';
 import { buildContext } from '../../lib/context';
 import { askOlos } from '../../services/olos';
+import { DAYS_FR, reviewSchedule } from '../../lib/weeklyReview';
 import { dailyAt, cancel } from '../../services/notify';
 import { BarChart } from '../../charts';
 import { Bar, Card, Chip, Input, c, font, s } from '../../ui';
@@ -165,7 +166,7 @@ export function SupplPage() {
 }
 
 /** Page Bilan : score, comparaison avec la semaine précédente, conseils, plan d'Olos, réglages du suivi. */
-export function BilanPage() {
+export function BilanPage({ navigation }: any) {
   const st = useStore();
   const { profile, meals, sessions, checkins, weighIns, workouts, settings, setSettings, adjustments } = st;
   const g = useMemo(() => goalInfo(profile, weighIns), [profile, weighIns]);
@@ -215,6 +216,16 @@ export function BilanPage() {
         <BigBtn style={{ marginTop: 10 }} icon="sparkle" title="Demander un plan à Olos" onPress={askPlan} />
         {busy && <ActivityIndicator color={c.accentSoft} style={{ marginTop: 12 }} />}
         {plan && <Text style={{ color: c.text, fontFamily: font.regular, fontSize: 14, lineHeight: 21, marginTop: 12 }}>{plan}</Text>}
+      </Card>
+
+      <SectionHead title="Bilan hebdo d'Olos" />
+      <Card>
+        <BigBtn icon="sparkle" title="Voir le bilan de la semaine" onPress={() => navigation.navigate('BilanHebdo')} />
+        <View style={{ height: 12 }} />
+        <Stepper label="Jour du bilan" value={reviewSchedule(settings).day} step={1} min={0} max={6} format={(v) => DAYS_FR[v]} onChange={(v) => setSettings({ ...settings, reviewDay: v })} />
+        <View style={{ height: 12 }} />
+        <Stepper label="Heure du bilan" value={reviewSchedule(settings).hour} step={1} min={0} max={23} format={(v) => `${v} h`} onChange={(v) => setSettings({ ...settings, reviewHour: v })} />
+        <View style={[k.deltaRow, { justifyContent: 'space-between', borderBottomWidth: 0 }]}><Text style={k.deltaLabel}>Notification du bilan</Text><Chip label={settings.reviewNotif !== false ? 'Activée' : 'Coupée'} on={settings.reviewNotif !== false} onPress={() => setSettings({ ...settings, reviewNotif: settings.reviewNotif === false })} /></View>
       </Card>
 
       <SectionHead title="Réglages du suivi" />

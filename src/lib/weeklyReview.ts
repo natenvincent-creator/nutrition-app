@@ -1,0 +1,96 @@
+import { MealEntry, Macros, Profile, Session, Settings, WeighIn, WorkoutEntry, CheckIn } from '../types';
+import { dailyTargets, today } from './nutrition';
+import { dayShift, lastDays, macroAvg, weightTrend } from './progress';
+import { goalInfo, GoalInfo, weekScore, weekStats, WeekStats } from './suivi';
+
+export const REVIEW_DEFAULT = { day: 0, hour: 19 };
+export const DAYS_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+const KCAL_PER_KG = 7700;
+
+export const reviewSchedule = (s: Pick<Settings, 'reviewDay' | 'reviewHour'>) => ({ day: s.reviewDay ?? REVIEW_DEFAULT.day, hour: s.reviewHour ?? REVIEW_DEFAULT.hour });
+
+/** Date (fin de semaine) du dernier rendez-vous de bilan déjà passé. */
+export function lastReviewDate(s: Pick<Settings, 'reviewDay' | 'reviewHour'>, now = new Date()): string {
+  const { day, hour } = reviewSchedule(s);
+  const d = new Date(now); d.setHours(12, 0, 0, 0);
+  let back = (d.getDay() - day + 7) % 7;
+  if (back === 0 && now.getHours() < hour) back = 7;
+  d.setDate(d.getDate() - back);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** Le bilan est à faire s'il n'a pas été traité et qu'il y a au moins quelques données sur la semaine. */
+export function reviewDue(s: Settings, meals: MealEntry[], now = new Date()): string | null {
+  const end = lastReviewDate(s, now);
+  if (s.reviewDone && s.reviewDone >= end) return null;
+  const days = lastDays(7, end);
+  return meals.some((m) => days.includes(m.date)) ? end : null;
+}
+
+export type ProposalState = 'change' | 'keep' | 'insufficient';
+export interface Proposal {
+  state: ProposalState; reason: string;
+  current: Macros; next: Macros; deltaKcal: number;
+  maintenance: number | null;   // dépense estimée (hors séances) d'après les données réelles
+}
+export interface Review {
+  weekEnd: string; days: string[]; loggedDays: number;
+  score: number; parts: { label: string; got: number; max: number }[];
+  week: WeekStats; prev: WeekStats; goal: GoalInfo;
+  weight: { startKg: number | null; endKg: number | null; trendDelta: number | null; ratePerWeek: number | null; weighIns: number };
+  avg: { kcal: number; protein: number; carbs: number; fat: number };
+  target: Macros; workoutKcalPerDay: number;
+  proposal: Proposal;
+}
+
+/** Bilan d'une semaine : calcul local (gratuit). L'IA ne sert qu'à rédiger le commentaire d'Olos. */
+export function buildReview(weekEnd: string, d: { profile: Profile; meals: MealEntry[]; sessions: Session[]; workouts: WorkoutEntry[]; weighIns: WeighIn[]; checkins: CheckIn[] }): Review {
+  const { profile, meals, sessions, workouts, weighIns, checkins } = d;
+  const days = lastDays(7, weekEnd), a = macroAvg(meals, days);
+  const upto = weighIns.filter((w) => w.date <= weekEnd);
+  const goal = goalInfo(profile, upto);
+  const week = weekStats(weekEnd, meals, sessions, checkins), prev = weekStats(dayShift(weekEnd, -7), meals, sessions, checkins);
+  const sc = weekScore(week, profile, goal);
+  const tr = weightTrend(upto);
+  const inWeek = tr.series.filter((p) => days.includes(p.date));
+  const before = tr.series.filter((p) => p.date < days[0]).pop();
+  const endPt = tr.series[tr.series.length - 1];
+  const startPt = before ?? inWeek[0];
+  const trendDelta = startPt && endPt && endPt.date > startPt.date ? endPt.t - startPt.t : null;
+  const weight = { startKg: startPt?.w ?? null, endKg: inWeek.length ? inWeek[inWeek.length - 1].w : endPt?.w ?? null, trendDelta, ratePerWeek: tr.ratePerWeek, weighIns: inWeek.length };
+
+  const burned = sessions.filter((x) => days.includes(x.date)).reduce((t, x) => t + x.kcal, 0) + workouts.filter((x) => days.includes(x.date)).reduce((t, x) => t + x.kcal, 0);
+  const workoutKcalPerDay = Math.round(burned / 7);
+  const current = dailyTargets(profile), next0 = current;
+  const none = (state: ProposalState, reason: string): Proposal => ({ state, reason, current, next: next0, deltaKcal: 0, maintenance: null });
+
+  let proposal: Proposal;
+  if (a.days < 4) proposal = none('insufficient', `Seulement ${a.days} jour(s) de repas notés : il en faut au moins 4 pour ajuster sans te tromper.`);
+  else if (weight.ratePerWeek == null || !endPt || endPt.date < dayShift(weekEnd, -9)) proposal = none('insufficient', 'Il me faut une pesée récente et une plus ancienne (au moins 6 jours d\'écart) pour calculer ta tendance.');
+  else {
+    // Dépense réelle estimée = apports moyens - ce que le poids a réellement pris (7700 kcal/kg), sans les séances (ajoutées à part chaque jour).
+    const maintenance = a.kcal - (weight.ratePerWeek * KCAL_PER_KG) / 7 - workoutKcalPerDay;
+    const wanted = maintenance + (profile.gainKgPerWeek * KCAL_PER_KG) / 7;
+    let delta = Math.round(wanted / 10) * 10 - current.kcal;
+    delta = Math.max(-300, Math.min(300, delta));                       // jamais plus de 300 kcal de changement par semaine
+    if (current.kcal + delta < 1500 || current.kcal + delta > 5500) delta = 0;
+    if (Math.abs(delta) < 80) proposal = { ...none('keep', 'Ton rythme réel est dans la cible : on ne touche à rien.'), maintenance: Math.round(maintenance) };
+    else {
+      const next = dailyTargets({ ...profile, kcalAdjust: (profile.kcalAdjust ?? 0) + delta });
+      proposal = { state: 'change', current, next, deltaKcal: delta, maintenance: Math.round(maintenance),
+        reason: delta > 0 ? `Tu prends ${weight.ratePerWeek >= 0 ? '' : '-'}${Math.abs(weight.ratePerWeek).toFixed(2).replace('.', ',')} kg/sem. pour +${String(profile.gainKgPerWeek).replace('.', ',')} visés : j'ajoute ${delta} kcal/j.` : `Tu prends plus vite que prévu (${weight.ratePerWeek.toFixed(2).replace('.', ',')} kg/sem.) : je retire ${-delta} kcal/j pour limiter le gras.` };
+    }
+  }
+  return { weekEnd, days, loggedDays: a.days, score: sc.total, parts: sc.parts, week, prev, goal, weight, avg: { kcal: a.kcal, protein: a.protein, carbs: a.carbs, fat: a.fat }, target: current, workoutKcalPerDay, proposal };
+}
+
+/** Commentaire d'Olos repli (sans IA). */
+export function localComment(r: Review): string {
+  const bits: string[] = [];
+  bits.push(r.score >= 80 ? 'Belle semaine, vraiment solide.' : r.score >= 60 ? 'Bonne semaine, on peut encore resserrer.' : 'Semaine moyenne : rien de grave, on repart propre.');
+  if (r.loggedDays < 5) bits.push(`Je n'ai que ${r.loggedDays} jours de repas : plus tu notes, plus mes ajustements sont justes.`);
+  if (r.week.sessions < 3) bits.push('Vise 3 séances la semaine prochaine.');
+  return bits.join(' ');
+}
+export const todayStr = today;
