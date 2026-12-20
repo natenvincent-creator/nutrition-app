@@ -49,7 +49,9 @@ export interface SupplementLog { id: string; date: string; supplementId: string 
 export interface CalorieAdjustment { id: string; weekStart: string; fromKcal: number; proposedKcal: number; accepted?: boolean } // proposé chaque semaine, validé par l'utilisateur
 export interface Settings { waterGoalMl: number; notifications: { missedMeal: boolean; calorieBehind: boolean; supplements: boolean; dailyRecap: boolean }; cloudBackup: boolean; music?: 'spotify' | 'apple' | 'youtube' | 'deezer'; sounds: boolean; aiSuggestions: boolean; onboarded: boolean; goalCelebrated?: number; healthConnect?: boolean; olosPresented?: boolean; firstStepsHidden?: boolean; quickIntro?: boolean;
   /** Bilan hebdo d'Olos : jour (0 = dimanche … 6), heure, et dernière semaine traitée (date de fin). Défaut : dimanche 19 h. */
-  reviewDay?: number; reviewHour?: number; reviewDone?: string; reviewNotif?: boolean }
+  reviewDay?: number; reviewHour?: number; reviewDone?: string; reviewNotif?: boolean;
+  /** Fluidité : animations allégées, et mesure affichée à l'écran. */
+  lightFx?: boolean; perfHud?: boolean }
 export const DEFAULT_SETTINGS: Settings = { waterGoalMl: 3000, notifications: { missedMeal: true, calorieBehind: true, supplements: true, dailyRecap: true }, cloudBackup: false, sounds: true, aiSuggestions: true, onboarded: false };
 /** Résultat d'analyse photo : auto-ajout si confiance >= seuil, sinon écran de validation. */
 export interface DetectedItem { name: string; grams: number; foodId?: string }

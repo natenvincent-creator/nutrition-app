@@ -7,6 +7,7 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient as SvgLinear, P
 import { c, font, Counted, useCountUp, useReveal } from './ui';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDaylight } from './serre';
+import { perf } from './perf';
 import { SvgImage } from './SvgImage';
 import { SERRE_JOURNAL_SVG, SERRE_JOURNAL_SWAY } from './scenes/serreJournal';
 import { SERRE_SPORT_SVG, SERRE_SPORT_SWAY } from './scenes/serreSport';
@@ -49,7 +50,8 @@ function Plant({ it, i, k, y0, t }: { it: SwayItem; i: number; k: number; y0: nu
 }
 export function Sway({ items, k, y0, v, at = 0.3 }: { items: SwayItem[]; k: number; W?: number; H?: number; y0: number; v: SharedValue<number>; at?: number }) {
   const t = useSharedValue(0);
-  useAnimatedReaction(() => v.value >= at, (on, was) => { if (on && !was) { t.value = 0; t.value = withTiming(1, { duration: 2600, easing: Easing.linear }); } });
+  const light = perf.light;
+  useAnimatedReaction(() => v.value >= at, (on, was) => { if (on && !was && !light) { t.value = 0; t.value = withTiming(1, { duration: 2600, easing: Easing.linear }); } });
   return <>{items.map((it, i) => <Plant key={i} it={it} i={i} k={k} y0={y0} t={t} />)}</>;
 }
 

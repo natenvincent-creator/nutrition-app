@@ -73,6 +73,7 @@ import Bilan from './src/screens/sport/Bilan';
 import NouvelExo from './src/screens/sport/NouvelExo';
 import { LiveTicker } from './src/sport/kit';
 import { KeyboardLift, startKeyboard } from './src/keyboard';
+import { PerfHud, usePerfSettings } from './src/perf';
 
 startKeyboard();
 
@@ -172,6 +173,7 @@ function Tabs() {
 /** Services de fond (notifications, sauvegarde, widgets, Santé, file hors-ligne). Isolés ici : quand les données changent,
  *  seul ce petit composant se redessine, plus toute la navigation (avant : chaque repas ajouté redessinait l'appli). */
 function Services() {
+  usePerfSettings();
   const { say } = useOrbActions();
   const { ready, settings, addMeal } = useStore();
   React.useEffect(() => { startNetMonitor(); }, []);
@@ -259,6 +261,7 @@ function Shell() {
       <UpdateBanner />
       <MorphLayer />
       <Services />
+      <PerfHud />
       <FirstRun />
       <Olos />
     </NavigationContainer>
