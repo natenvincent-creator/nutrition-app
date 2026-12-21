@@ -5,7 +5,7 @@
  */
 
 /** Adresse de contact affichée partout (support, données personnelles). À remplacer par l'adresse définitive. */
-export const SUPPORT_EMAIL = 'contact@holmos.app';
+export const SUPPORT_EMAIL = 'holmos.app@gmail.com';
 /** Adresse web publique des pages légales (vide tant qu'elles ne sont pas en ligne). */
 export const LEGAL_WEB = '';
 export const LEGAL_DATE = '21 décembre 2026';
