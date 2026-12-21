@@ -29,13 +29,10 @@ export const font = {
  * Olos lui envoie un filet de fluide (EnergyFX) et il se remplit à l'instant où le fluide arrive.
  * `v` va de 0 à 1 pendant le remplissage. Les écrans non affichés ne bougent pas.
  */
-const TAB_PAGES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
-
 export function useReveal(opts?: { color?: string; hint?: string; fkey?: string; dur?: number; point?: (x: number, y: number, w: number, h: number) => { x: number; y: number } }) {
   const nav = useContext(NavigationContext);
   const nroute = useContext(NavigationRouteContext);
-  // pages secondaires et de saisie : apparition rapide et légère ; la construction par Olos reste sur les 4 onglets
-  const quick = !!nroute && (INPUT_ROUTES.includes(nroute.name) || !TAB_PAGES.includes(nroute.name));
+  const quick = !!nroute && INPUT_ROUTES.includes(nroute.name);
   const a = useOlosAnchor();
   const aRef = useRef(a); aRef.current = a;
   const ref = useRef<any>(null);
@@ -161,22 +158,7 @@ export const Writ = ({ v, at, span = 0.24, color, children }: { v: SharedValue<n
  * du bord gauche, côté Olos, et se rejoignent à droite), le fond se pose, puis il écrit chaque ligne l'une après
  * l'autre. Sport : le contour s'embrase à la fin ; Progrès : une ligne de balayage suit l'écriture.
  */
-type CardProps = Parameters<typeof FullCard>[0];
-/** Carte : construite par Olos sur les 4 onglets ; ailleurs, simple apparition (pages secondaires bien plus légères). */
-export const Card = (p: CardProps) => {
-  const route = useContext(NavigationRouteContext)?.name;
-  return route && !TAB_PAGES.includes(route) ? <QuickCard {...p} /> : <FullCard {...p} />;
-};
-const QuickCard = ({ children, style, glow, accent, hint, fkey, pad = 16, line }: CardProps) => {
-  const r = useReveal({ color: accent, hint, fkey });
-  if (line) return <Animated.View ref={r.ref} style={[{ borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)', paddingVertical: pad }, style, r.style]}>{children}</Animated.View>;
-  return (
-    <Animated.View ref={r.ref} style={[s.cardShell, style, r.style]}>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, s.cardFrame, glow && { borderColor: `${accent ?? c.accent}55`, backgroundColor: `${accent ?? c.accent}12` }]} />
-      <View style={{ padding: pad }}>{children}</View>
-    </Animated.View>);
-};
-const FullCard = ({ children, style, glow, accent, hint, fkey, pad = 16, line }: { children: React.ReactNode; style?: ViewStyle; glow?: boolean; accent?: string; hint?: string; fkey?: string; pad?: number; line?: boolean }) => {
+export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line }: { children: React.ReactNode; style?: ViewStyle; glow?: boolean; accent?: string; hint?: string; fkey?: string; pad?: number; line?: boolean }) => {
   const fluid = useFluidColor() ?? c.accentSoft;
   const items = React.Children.toArray(children);
   const r = useReveal({ color: accent, hint, fkey, dur: 1900 + 200 * Math.min(8, items.length) });
