@@ -18,10 +18,14 @@ import { useStore } from '../store';
 import { Btn, Card, Chip, Input, T, c, font, s } from '../ui';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { SerreBench } from '../serrePages';
+import { PLATS, platFor } from '../data/plats';
+import { describePlat, fromTemplate, PlatResult } from '../services/plat';
+import { loadPlats, MonPlat, savePlat } from '../lib/mesPlats';
+import { resolveFood } from '../services/vision';
 import { Food, MealType } from '../types';
 import { alert } from '../kit';
 
-type Line = { key: string; food: Food; grams: number };
+type Line = { key: string; food: Food; grams: number; unit?: { label: string; plural: string; grams: number } };
 const defaultGrams = (f: Food) => { const u = unitsFor(f)[0]; return u ? gramsOf(u.dq ?? 1, u) : 100; };
 const kcalOf = (l: Line) => Math.round((l.food.kcal * l.grams) / 100);
 
@@ -81,6 +85,13 @@ export default function AddFood({ route, navigation }: any) {
   const [basket, setBasket] = useState<Line[]>([]);
   const [rec, setRec] = useState(false);
   const [drop, setDrop] = useState(0);
+  const [platOpen, setPlatOpen] = useState(false);
+  const [platText, setPlatText] = useState('');
+  const [mine, setMine] = useState<MonPlat[]>([]);
+  const [extras, setExtras] = useState<{ name: string; grams: number }[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [saveName, setSaveName] = useState('');
+  useEffect(() => { loadPlats().then(setMine); }, []);
   useEffect(() => { loadFoodCache().then(() => setVer((v) => v + 1)); return () => stopDictation(); }, []);
 
   // Aliments fréquents : les plus ajoutés (nom + quantité habituelle).
@@ -115,7 +126,23 @@ export default function AddFood({ route, navigation }: any) {
   }, [q]);
 
   const push = (food: Food, grams?: number) => { hTap(); setQ(''); setDrop((d) => d + 1); setBasket((b) => [...b, { key: `${food.id}-${Date.now()}-${b.length}`, food, grams: grams ?? defaultGrams(food) }]); };
-  const setG = (key: string, d: number) => setBasket((b) => b.map((l) => (l.key === key ? { ...l, grams: Math.max(5, l.grams + d) } : l)));
+  const setG = (key: string, d: number) => setBasket((b) => b.map((l) => (l.key === key ? { ...l, grams: l.unit ? Math.max(l.unit.grams, l.grams + Math.sign(d) * l.unit.grams) : Math.max(5, l.grams + d) } : l)));
+  const tot = basket.reduce((a, l) => ({ p: a.p + l.food.protein * l.grams / 100, g: a.g + l.food.carbs * l.grams / 100, l: a.l + l.food.fat * l.grams / 100 }), { p: 0, g: 0, l: 0 });
+  const addLines = (res: PlatResult) => {
+    hSuccess(); setDrop((d) => d + 1);
+    setBasket((b) => [...b, ...res.lines.map((l, k) => ({ key: `pl${Date.now()}-${k}`, food: l.food, grams: l.grams, unit: l.unit }))]);
+    setExtras(res.extras);
+  };
+  const runPlat = async (text: string) => {
+    const t = text.trim(); if (!t) return; setBusy(true);
+    try {
+      const tpl = platFor(t);
+      const res = tpl && !/\d/.test(t) && t.split(/\s+/).length <= 4 ? fromTemplate(tpl) : await describePlat(t);
+      if (!res.lines.length) alert('Plat', 'Je n\'ai reconnu aucun aliment. Décris-le autrement.'); else { addLines(res); setPlatOpen(false); setPlatText(''); }
+    } catch (e: any) { alert('Impossible', e?.message ?? 'Réessaie.'); } finally { setBusy(false); }
+  };
+  const addExtra = async (name: string) => { const f = await resolveFood(name); setExtras((x) => x.filter((e) => e.name !== name)); if (f) push(f, defaultGrams(f)); };
+  const savePlatNow = async () => { setMine(await savePlat(saveName, basket.map((l) => ({ food: l.food, grams: l.grams, unit: l.unit })))); setSaving(false); setSaveName(''); hSuccess(); say('Plat enregistré dans Mes plats.', 'ok'); };
   const del = (key: string) => setBasket((b) => b.filter((l) => l.key !== key));
   const total = basket.reduce((a, l) => a + kcalOf(l), 0);
 
@@ -138,7 +165,8 @@ export default function AddFood({ route, navigation }: any) {
   const micRef = useRef(''); 
   const mic = async () => {
     hTap(); if (rec) { stopDictation(); setRec(false); return; }
-    const ok = await startDictation((t) => { micRef.current = t; setQ(t); }, () => { setRec(false); if (micRef.current.trim()) combo(micRef.current); });
+    const toPlat = platOpen;
+    const ok = await startDictation((t) => { micRef.current = t; if (toPlat) setPlatText(t); else setQ(t); }, () => { setRec(false); const t = micRef.current; micRef.current = ''; if (!t.trim()) return; if (toPlat) runPlat(t); else combo(t); });
     if (ok) setRec(true); else alert('Dictée indisponible', 'Utilise le micro du clavier, puis « Combo ».');
   };
   const askOlos = async () => {
@@ -170,6 +198,24 @@ export default function AddFood({ route, navigation }: any) {
         <RNScroll horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 10 }}>
           {slots.map((m) => <Chip key={m.id} label={m.name} on={meal === m.id} onPress={() => setMeal(m.id)} />)}
         </RNScroll>
+        <RNScroll horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
+          <Chip label="Décrire un plat" on={platOpen} onPress={() => setPlatOpen((v) => !v)} color={c.accentSoft} />
+          {mine.map((m) => <Chip key={m.id} label={`★ ${m.name}`} onPress={() => { addLines({ lines: m.lines, extras: [] }); }} />)}
+          {PLATS.map((pl) => <Chip key={pl.id} label={pl.name} onPress={() => runPlat(pl.name)} />)}
+        </RNScroll>
+        {platOpen && (
+          <View style={{ backgroundColor: c.card, borderWidth: 1, borderColor: 'rgba(201,184,255,0.4)', borderRadius: 18, padding: 12, marginBottom: 10 }}>
+            <T bold>Qu'as-tu mangé ?</T>
+            <T mute size={12}>Ex. « raclette : 6 fromages, 4 patates, 3 œufs, du pain, charcuterie »</T>
+            <Input multiline value={platText} onChangeText={setPlatText} placeholder="Dis-le comme tu veux…" style={{ minHeight: 70, marginTop: 8 }} />
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+              {dictationAvailable() && <View style={{ flex: 1 }}><Btn title={rec ? 'Stop' : 'Dicter'} onPress={mic} ghost /></View>}
+              <View style={{ flex: 1 }}><Btn title="Calculer" onPress={() => runPlat(platText)} /></View>
+            </View>
+          </View>)}
+        {extras.length > 0 && (
+          <View style={{ marginBottom: 8 }}><T mute size={12}>Souvent oubliés :</T>
+            <RNScroll horizontal showsHorizontalScrollIndicator={false}>{extras.map((e) => <Chip key={e.name} label={`+ ${e.name}`} onPress={() => addExtra(e.name)} />)}</RNScroll></View>)}
         {phrase && <Pressable onPress={() => { phrase.forEach((l) => push(l.food, l.grams)); }} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(155,123,255,0.14)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.5)', borderRadius: 16, padding: 10, marginBottom: 8 }}>
           <View style={{ flex: 1 }}><T bold>Combo · {phrase.length} aliments</T><T mute size={12}>{phrase.map((l) => `${l.food.name.split(' ')[0]} ${l.grams} g`).join(' + ')}</T></View><T bold color={c.accentSoft}>Tout ajouter</T></Pressable>}
         {!phrase && q.trim().length > 6 && /,|\bet\b|\+|\bavec\b/i.test(q) && <Btn title="Combo : laisser Olos découper la phrase" onPress={() => combo()} ghost small />}
@@ -195,17 +241,24 @@ export default function AddFood({ route, navigation }: any) {
       {basket.length > 0 && (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,12,13,0.97)', borderTopWidth: 2, borderColor: '#5E5A70', padding: 14, paddingBottom: 24, maxHeight: 330 }}>
           <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginBottom: 8 }}><View style={{ height: 4, width: `${Math.min(100, (total / 900) * 100)}%`, backgroundColor: c.accentSoft }} /></View>
-          <T bold>Panier · {basket.length} aliment{basket.length > 1 ? 's' : ''} · {total} kcal</T>
+          <T bold>{total} kcal · {basket.length} aliment{basket.length > 1 ? 's' : ''}</T>
+          <T mute size={12}>P {Math.round(tot.p)} g · G {Math.round(tot.g)} g · L {Math.round(tot.l)} g</T>
           <RNScroll style={{ marginVertical: 6 }}>
             {basket.map((l) => (
               <View key={l.key} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4 }}>
                 <FoodThumb food={l.food} size={34} />
-                <View style={{ flex: 1, marginLeft: 8 }}><T size={13}>{l.food.name}</T><T mute size={11}>{l.grams} g · {kcalOf(l)} kcal</T></View>
+                <View style={{ flex: 1, marginLeft: 8 }}><T size={13}>{l.food.name}</T><T mute size={11}>{l.unit ? `${Math.round(l.grams / l.unit.grams)} ${Math.round(l.grams / l.unit.grams) > 1 ? l.unit.plural : l.unit.label} · ` : ''}{l.grams} g · {kcalOf(l)} kcal</T></View>
                 <Pressable onPress={() => setG(l.key, -(l.grams > 100 ? 10 : 5))} hitSlop={6} style={{ padding: 8 }}><T bold>−</T></Pressable>
                 <Pressable onPress={() => setG(l.key, l.grams >= 100 ? 10 : 5)} hitSlop={6} style={{ padding: 8 }}><T bold>+</T></Pressable>
                 <Pressable onPress={() => del(l.key)} hitSlop={6} style={{ padding: 8 }}><T mute>✕</T></Pressable>
               </View>))}
           </RNScroll>
+          {saving ? (
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 6 }}>
+              <View style={{ flex: 1 }}><Input value={saveName} onChangeText={setSaveName} placeholder="Nom du plat (ex. Ma raclette)" /></View>
+              <Pressable onPress={savePlatNow} style={{ padding: 10 }}><T bold color={c.accentSoft}>OK</T></Pressable>
+            </View>
+          ) : basket.length > 1 && <Pressable onPress={() => setSaving(true)} style={{ paddingVertical: 4 }}><T size={12} color={c.accentSoft}>★ Enregistrer comme « Mon plat »</T></Pressable>}
           <Btn title={`Ajouter tout au ${slots.find((m) => m.id === meal)?.name?.toLowerCase() ?? 'repas'}`} onPress={validate} />
         </View>)}
     </View>
