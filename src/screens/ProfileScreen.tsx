@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import {Pressable, ScrollView, Switch, Text, View} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import * as Updates from 'expo-updates';
 import { checkForUpdate, useUpdateState, updateSummary, STATE_LABEL } from '../updates';
@@ -15,6 +15,7 @@ import { Icon, IconName } from '../icons';
 import { hTap } from '../haptics';
 import { Btn, Card, Chip, Input, Label, T, c, font } from '../ui';
 import { StatLine, WeightRule } from '../dome';
+import { alert } from '../kit';
 
 const VERSION: string = (() => { try { return require('../../app.json').expo.version; } catch { return ''; } })();
 const ACTIVITY: [number, string][] = [[1.2, 'Sédentaire'], [1.375, 'Léger'], [1.5, 'Actif'], [1.65, 'Très actif']];
@@ -81,15 +82,15 @@ export default function ProfileScreen() {
 
   const save = () => {
     const age = Math.round(num(f.age)), w = num(f.weightKg), h = num(f.heightCm), tg = num(f.targetKg);
-    if (!(age >= 12 && age <= 100)) return Alert.alert('Profil', 'Âge : entre 12 et 100 ans.');
-    if (!(w >= 30 && w <= 250)) return Alert.alert('Profil', 'Poids : entre 30 et 250 kg.');
-    if (!(h >= 120 && h <= 230)) return Alert.alert('Profil', 'Taille : entre 120 et 230 cm.');
-    if (!(tg >= 30 && tg <= 250)) return Alert.alert('Profil', 'Objectif : entre 30 et 250 kg.');
+    if (!(age >= 12 && age <= 100)) return alert('Profil', 'Âge : entre 12 et 100 ans.');
+    if (!(w >= 30 && w <= 250)) return alert('Profil', 'Poids : entre 30 et 250 kg.');
+    if (!(h >= 120 && h <= 230)) return alert('Profil', 'Taille : entre 120 et 230 cm.');
+    if (!(tg >= 30 && tg <= 250)) return alert('Profil', 'Objectif : entre 30 et 250 kg.');
     setProfile({ ...profile, sex, age, weightKg: w, heightCm: h, targetKg: tg, activity: act, gainKgPerWeek: gain });
     setEditing(false);
   };
-  const run = async (fn: () => Promise<string | void>) => { setBusy(true); try { const m = await fn(); if (m) Alert.alert('Compte', m); } catch (e: any) { Alert.alert('Compte', e.message); } setBusy(false); };
-  const logout = () => Alert.alert('Se déconnecter ?', 'Tes données restent sur ce téléphone. Olos ne sera plus disponible tant que tu ne te reconnectes pas.', [
+  const run = async (fn: () => Promise<string | void>) => { setBusy(true); try { const m = await fn(); if (m) alert('Compte', m); } catch (e: any) { alert('Compte', e.message); } setBusy(false); };
+  const logout = () => alert('Se déconnecter ?', 'Tes données restent sur ce téléphone. Olos ne sera plus disponible tant que tu ne te reconnectes pas.', [
     { text: 'Annuler', style: 'cancel' }, { text: 'Se déconnecter', style: 'destructive', onPress: () => run(signOut) }]);
   const notif = (k: keyof typeof settings.notifications) => (v: boolean) => setSettings({ ...settings, notifications: { ...settings.notifications, [k]: v } });
   const ready = upd.state === 'ready';
@@ -225,11 +226,11 @@ export default function ProfileScreen() {
           <Sep />
           <T mute size={13}>{hasKey ? 'Une clé Claude est enregistrée (trousseau sécurisé).' : 'Colle ta clé Claude pour activer l’analyse photo. Elle reste sur ton téléphone.'}</T>
           <Input placeholder="sk-ant-..." secureTextEntry autoCapitalize="none" autoCorrect={false} value={key} onChangeText={setKey} />
-          <Btn ghost small title="Enregistrer la clé" onPress={async () => { await setApiKey(key); setKey(''); setHasKey(!!key.trim()); Alert.alert('Clé', key.trim() ? 'Clé enregistrée.' : 'Clé supprimée.'); }} />
+          <Btn ghost small title="Enregistrer la clé" onPress={async () => { await setApiKey(key); setKey(''); setHasKey(!!key.trim()); alert('Clé', key.trim() ? 'Clé enregistrée.' : 'Clé supprimée.'); }} />
         </>}
         <Sep />
         <Link icon="sparkle" label="Tester le bilan hebdo d'Olos" sub="Aperçu sur tes 7 derniers jours, sans rien modifier" onPress={() => nav.navigate('BilanHebdo', { test: true })} />
-        <Link icon="play" label="Refaire la présentation de départ" sub="Reprendre le questionnaire d'Olos" onPress={() => Alert.alert('Refaire le questionnaire ?', 'Tes données sont conservées.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Continuer', onPress: () => setSettings({ ...settings, onboarded: false }) }])} />
+        <Link icon="play" label="Refaire la présentation de départ" sub="Reprendre le questionnaire d'Olos" onPress={() => alert('Refaire le questionnaire ?', 'Tes données sont conservées.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Continuer', onPress: () => setSettings({ ...settings, onboarded: false }) }])} />
       </Card>
 
       {/* ───── À propos ───── */}

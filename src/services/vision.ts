@@ -26,13 +26,13 @@ export async function claudeText(content: any[], maxTokens = 800, system?: strin
   if (HAS_BACKEND) {
     // Production : proxy Supabase (clé Claude côté serveur, quota par utilisateur).
     const session = (await (await getClient())?.auth.getSession())?.data.session;
-    if (!session) throw new Error('Connecte-toi pour utiliser Olos.');
+    if (!session) throw Object.assign(new Error('Connecte-toi pour utiliser Olos.'), { status: 401 });
     r = await fetchT(`${SUPABASE_URL}/functions/v1/ai`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON },
       body: JSON.stringify({ max_tokens: maxTokens, ...(system ? { system } : {}), messages }),
     }, 60000);
-    if (!r.ok) { const e = await r.json().catch(() => null); throw new Error(e?.error || `Erreur IA (${r.status}).`); }
+    if (!r.ok) { const e = await r.json().catch(() => null); throw Object.assign(new Error(e?.error || `Erreur IA (${r.status}).`), { status: r.status }); }
   } else {
     // Secours : clé personnelle de l'utilisateur, stockée dans le trousseau.
     const key = await getApiKey();

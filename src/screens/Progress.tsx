@@ -13,6 +13,8 @@ import { compositions } from '../lib/bodyfat';
 import { hSuccess } from '../haptics';
 import { useOrbActions } from '../orb/OrbContext';
 import { Bar, Delta, Head, QuickRow, Row, Seg, h } from '../hubKit';
+import { PageHeader } from '../kit';
+import { AccountButton } from '../AccountButton';
 
 type Period = '7' | '30' | '90' | 'all';
 const PERIODS: { v: Period; l: string }[] = [{ v: '7', l: '7 j' }, { v: '30', l: '30 j' }, { v: '90', l: '3 mois' }, { v: 'all', l: 'Tout' }];
@@ -85,6 +87,7 @@ export default function Progress({ navigation }: any) {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
+      <PageHeader title="Progrès" sub={`Objectif ${fnum(g.targetKg)} kg`} right={<AccountButton />} />
       <SerreProgres start={g.startKg} now={g.nowKg} target={g.targetKg}>
         <Text style={{ color: c.text, fontFamily: font.display, fontSize: 17, marginTop: 8 }}>{Math.abs(g.leftKg) < 0.1 ? 'Objectif atteint' : `Encore ${fnum(Math.abs(g.leftKg))} kg`}</Text>
         <View style={{ flexDirection: 'row', marginTop: 8 }}><Pill text={tr.label} color={tr.color} /></View>

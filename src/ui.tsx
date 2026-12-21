@@ -241,8 +241,8 @@ export const Btn = ({ title, onPress, ghost, small }: { title: string; onPress: 
   const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
   return (
     <Pressable onPress={() => { onPress(); hTap(); }} onPressIn={() => (sc.value = withSpring(0.96))} onPressOut={() => (sc.value = withSpring(1))}>
-      <Animated.View style={[s.btn, ghost && s.btnGhost, small && { paddingVertical: 9 }, st]}>
-        <Text style={{ color: ghost ? c.text : c.ink, fontFamily: font.medium, fontSize: small ? 13.5 : 15.5 }}>{title}</Text>
+      <Animated.View style={[s.btn, ghost && s.btnGhost, small && { paddingVertical: 9, minHeight: 44 }, st]}>
+        <Text style={{ color: ghost ? c.text : c.ink, fontFamily: ghost ? font.medium : font.semi, fontSize: small ? 14 : 15 }}>{title}</Text>
       </Animated.View>
     </Pressable>);
 };
@@ -290,8 +290,8 @@ export const s = StyleSheet.create({
   glow: { shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, borderColor: 'rgba(201,184,255,0.3)' },
   h: { color: c.text, fontSize: 20, fontFamily: font.display, marginBottom: 8 },
   label: { color: c.mute, fontSize: 12.5, fontFamily: font.medium, marginBottom: 6 },
-  btn: { borderRadius: 16, paddingVertical: 15, paddingHorizontal: 18, alignItems: 'center', marginVertical: 5, overflow: 'hidden', backgroundColor: c.light },
-  btnGhost: { backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  btn: { borderRadius: 14, minHeight: 50, justifyContent: 'center', paddingVertical: 13, paddingHorizontal: 18, alignItems: 'center', marginVertical: 5, overflow: 'hidden', backgroundColor: c.light },
+  btnGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.03)', marginRight: 6, marginBottom: 6 },
   chipOn: { backgroundColor: 'rgba(201,184,255,0.15)', borderColor: 'rgba(201,184,255,0.6)' },
   input: { backgroundColor: 'rgba(255,255,255,0.045)', color: c.text, borderRadius: 14, padding: 13, marginVertical: 4, borderWidth: 1, borderColor: c.border, fontFamily: font.regular },
