@@ -27,7 +27,7 @@ function SwipeAction({ progress, side, children }: { progress: SharedValue<numbe
     </Animated.View>);
 }
 
-const shift = (d: string, n: number) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+const shift = (d: string, n: number) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 
 /** Journal par repas personnalisables. Gestes : glisser à gauche = supprimer, à droite = dupliquer, appui long = modifier les grammes. */
 export default function Journal({ navigation }: any) {
@@ -38,7 +38,7 @@ export default function Journal({ navigation }: any) {
   const [rename, setRename] = useState<{ id: string; v: string } | null>(null);
   const { target } = useDay();
   const list = meals.filter((m) => m.date === day);
-  const dup = (m: MealEntry) => { const { id, ...rest } = m; addMeal({ ...rest, date: today() }); hSuccess(); };
+  const dup = (m: MealEntry) => { const { id, ...rest } = m; addMeal({ ...rest, date: day }); hSuccess(); };
   const copyYesterday = (slotId: string) => meals.filter((m) => m.date === shift(day, -1) && m.meal === slotId).forEach((m) => { const { id, ...rest } = m; addMeal({ ...rest, date: day }); });
   const hasYesterday = (slotId: string) => meals.some((m) => m.date === shift(day, -1) && m.meal === slotId);
   const regram = (m: MealEntry, g: number) => { const k = g / (m.grams || 1); updateMeal(m.id, { grams: g, kcal: Math.round(m.kcal * k), protein: +(m.protein * k).toFixed(1), carbs: +(m.carbs * k).toFixed(1), fat: +(m.fat * k).toFixed(1) }); };
@@ -59,7 +59,7 @@ export default function Journal({ navigation }: any) {
         <Text style={{ color: c.text, fontFamily: font.display, fontSize: 21 }}>{day === today() ? "Aujourd'hui" : (() => { const t = new Date(day + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); })()}</Text>
         <PressScale onPress={() => day < today() && setDay(shift(day, 1))} style={[st.navBtn, day >= today() && { opacity: 0.3 }] as any}><Icon name="chevron" size={16} color={c.text} /></PressScale>
       </View>
-      <SerreJournal key={day} recent={recent.map((m) => ({ key: m.id, name: m.name, kcal: m.kcal }))} onDrop={dropRecent} total={tot.kcal} target={target.kcal} onJar={(id) => navigation.navigate('Ajouter', { meal: id })} jars={slots.map((x, i) => ({ id: x.id, name: x.name, color: JAR_COLORS[i % JAR_COLORS.length], kcal: sum(list.filter((m) => m.meal === x.id)).kcal }))} />
+      <SerreJournal key={day} recent={recent.map((m) => ({ key: m.id, name: m.name, kcal: m.kcal }))} onDrop={dropRecent} total={tot.kcal} target={target.kcal} onJar={(id) => navigation.navigate('Ajouter', { meal: id, date: day })} jars={slots.map((x, i) => ({ id: x.id, name: x.name, color: JAR_COLORS[i % JAR_COLORS.length], kcal: sum(list.filter((m) => m.meal === x.id)).kcal }))} />
       {!list.length && <EmptyState icon="book" title={day === today() ? 'Aucun repas aujourd’hui' : 'Aucun repas ce jour-là'} body="Ajoute un repas pour suivre tes calories et tes macros." action="Ajouter un repas" onAction={() => navigation.navigate('Photo')} />}
       <FluxRail>
       {slots.map((slot, i) => {
@@ -78,7 +78,7 @@ export default function Journal({ navigation }: any) {
                     { text: 'Annuler', style: 'cancel' }]); }}><H>{slot.name}</H></Pressable>}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <Text style={{ color: c.text, fontFamily: font.num, fontSize: 22 }}>{Math.round(ss.kcal)}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11.5 }}> kcal</Text></Text>
-                <PressScale scale={0.9} onPress={() => navigation.navigate('Ajouter', { meal: slot.id })} style={st.add}><Icon name="plus" size={16} color={c.accentSoft} /></PressScale>
+                <PressScale scale={0.9} onPress={() => navigation.navigate('Ajouter', { meal: slot.id, date: day })} style={st.add}><Icon name="plus" size={16} color={c.accentSoft} /></PressScale>
               </View>
             </View>
             {items.map((m, idx) => (

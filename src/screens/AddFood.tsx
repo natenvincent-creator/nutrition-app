@@ -152,7 +152,7 @@ export default function AddFood({ route, navigation }: any) {
   const total = basket.reduce((a, l) => a + kcalOf(l), 0);
 
   const validate = () => {
-    basket.forEach((l) => addMeal(entryFor(l.food, l.grams, meal, today())));
+    basket.forEach((l) => addMeal(entryFor(l.food, l.grams, meal, route?.params?.date ?? today())));
     hSuccess(); absorb(); say(basket.length > 1 ? 'Combo noté.' : `${basket[0].food.name} noté.`, 'ok');
     setBasket([]); navigation.goBack();
   };
@@ -182,7 +182,7 @@ export default function AddFood({ route, navigation }: any) {
   };
 
   const Row = ({ f, i }: { f: Food; i: number }) => (
-    <Pressable onPress={() => navigation.navigate('Portion', { food: f, meal })} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 18, padding: 10, marginBottom: 8 }}>
+    <Pressable onPress={() => navigation.navigate('Portion', { food: f, meal, date: route?.params?.date })} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 18, padding: 10, marginBottom: 8 }}>
       <FoodThumb food={f} size={60} />
       <View style={{ flex: 1, marginLeft: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}><T bold>{f.name}</T><NutriDot grade={f.nutri} /></View>
@@ -198,7 +198,7 @@ export default function AddFood({ route, navigation }: any) {
         <SerreBench band={236}><Dish basket={basket} total={total} drop={drop} /></SerreBench>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
           <View style={{ flex: 1 }}><Input placeholder="Un aliment, une marque, un code-barres…" value={q} onChangeText={setQ} returnKeyType="search" /></View>
-          <Pressable onPress={() => navigation.navigate('Scan')} accessibilityLabel="Scanner un code-barres" style={{ width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(201,184,255,0.55)', backgroundColor: 'rgba(255,255,255,0.04)' }}><Icon name="barcode" size={24} color={c.accentSoft} /></Pressable>
+          <Pressable onPress={() => navigation.navigate('Scan', { meal, date: route?.params?.date })} accessibilityLabel="Scanner un code-barres" style={{ width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(201,184,255,0.55)', backgroundColor: 'rgba(255,255,255,0.04)' }}><Icon name="barcode" size={24} color={c.accentSoft} /></Pressable>
           {dictationAvailable() && <Pressable onPress={mic} accessibilityLabel="Dicter" style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: rec ? c.bad : c.accent }}><Icon name={rec ? 'close' : 'mic'} size={24} color={c.ink} /></Pressable>}
         </View>
         <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, padding: 3, marginVertical: 10 }}>
@@ -246,7 +246,7 @@ export default function AddFood({ route, navigation }: any) {
         {list.map((f, i) => <Row key={f.id} f={f} i={i} />)}
         {q.trim().length > 1 && !busy && list.length < 5 && (
           <Card><T>Introuvable ? Scanne le produit ou laisse Olos estimer « {q.trim()} ».</T>
-            <Btn title="Scanner un code-barres" onPress={() => navigation.navigate('Scan')} ghost />
+            <Btn title="Scanner un code-barres" onPress={() => navigation.navigate('Scan', { meal, date: route?.params?.date })} ghost />
             <Btn title="Estimer avec Olos" onPress={askOlos} /></Card>)}
         <View style={{ padding: 16 }}><T mute size={11}>{CIQUAL_ATTRIBUTION} Produits et photos : Open Food Facts (ODbL).</T></View>
       </ScrollView>

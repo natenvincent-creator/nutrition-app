@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { fetchByBarcode } from '../services/openFoodFacts';
-import { entryFor, scale, slotForHour } from '../lib/nutrition';
+import { entryFor, scale, slotForHour, today } from '../lib/nutrition';
 import { useStore } from '../store';
 import { useOrbActions } from '../orb/OrbContext';
 import { GramSlider } from '../GramSlider';
@@ -27,7 +27,7 @@ export default function Scan({ navigation, route }: any) {
       if (f) { setFood(f); setGrams(f.portions?.[0]?.grams ?? 100); setMsg(''); } else { setMsg(`Produit ${code} introuvable.`); setTimeout(() => (busy.current = false), 1500); }
     } catch { setMsg('Réseau indisponible.'); setTimeout(() => (busy.current = false), 1500); }
   };
-  const add = () => { if (!food) return; addMeal(entryFor(food, grams, route?.params?.meal ?? slotForHour(slots))); hSuccess(); absorb(); say('Produit absorbé.', 'ok'); setFood(null); busy.current = false; navigation.navigate(route?.params?.meal ? 'Journal' : 'Accueil'); };
+  const add = () => { if (!food) return; addMeal(entryFor(food, grams, route?.params?.meal ?? slotForHour(slots), route?.params?.date ?? today())); hSuccess(); absorb(); say('Produit absorbé.', 'ok'); setFood(null); busy.current = false; navigation.navigate(route?.params?.meal ? 'Journal' : 'Accueil'); };
   if (!perm) return <View style={s.screen} />;
   if (!perm.granted) return <View style={s.screen}><Card><H>Caméra</H><T mute>Autorise la caméra pour scanner.</T><Btn title="Autoriser" onPress={ask} /></Card></View>;
   const m = food && scale(food, grams);
