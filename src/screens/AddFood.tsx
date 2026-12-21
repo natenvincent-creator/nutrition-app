@@ -18,6 +18,8 @@ import { useStore } from '../store';
 import { Btn, Card, Chip, Input, T, c, font, s } from '../ui';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { SerreBench } from '../serrePages';
+import { Icon } from '../icons';
+import { FoodBadge } from '../foodIcons';
 import { PLATS, platFor } from '../data/plats';
 import { describePlat, fromTemplate, PlatResult } from '../services/plat';
 import { loadPlats, MonPlat, savePlat } from '../lib/mesPlats';
@@ -190,18 +192,26 @@ export default function AddFood({ route, navigation }: any) {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: basket.length ? 260 : 120 }} keyboardShouldPersistTaps="handled">
-        <SerreBench band={190}><Dish basket={basket} total={total} drop={drop} /></SerreBench>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -10 }}>
+        <SerreBench band={236}><Dish basket={basket} total={total} drop={drop} /></SerreBench>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
           <View style={{ flex: 1 }}><Input placeholder="Un aliment, une marque, un code-barres…" value={q} onChangeText={setQ} returnKeyType="search" /></View>
-          {dictationAvailable() && <Pressable onPress={mic} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: rec ? c.accent : 'rgba(155,123,255,0.16)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.5)' }}><T bold color={rec ? c.ink : c.accentSoft}>{rec ? '■' : 'Mic'}</T></Pressable>}
+          <Pressable onPress={() => navigation.navigate('Scan')} accessibilityLabel="Scanner un code-barres" style={{ width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(201,184,255,0.55)', backgroundColor: 'rgba(255,255,255,0.04)' }}><Icon name="barcode" size={24} color={c.accentSoft} /></Pressable>
+          {dictationAvailable() && <Pressable onPress={mic} accessibilityLabel="Dicter" style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: rec ? c.bad : c.accent }}><Icon name={rec ? 'close' : 'mic'} size={24} color={c.ink} /></Pressable>}
         </View>
-        <RNScroll horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 10 }}>
-          {slots.map((m) => <Chip key={m.id} label={m.name} on={meal === m.id} onPress={() => setMeal(m.id)} />)}
-        </RNScroll>
+        <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, padding: 3, marginVertical: 10 }}>
+          {slots.map((m) => (
+            <Pressable key={m.id} onPress={() => setMeal(m.id)} style={{ flex: 1, paddingVertical: 8, borderRadius: 9, alignItems: 'center', backgroundColor: meal === m.id ? 'rgba(155,123,255,0.28)' : 'transparent' }}>
+              <T size={12} bold={meal === m.id} color={meal === m.id ? c.text : c.mute}>{m.name}</T>
+            </Pressable>))}
+        </View>
+        <Pressable onPress={() => setPlatOpen((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 52, borderRadius: 16, backgroundColor: platOpen ? 'rgba(155,123,255,0.28)' : c.light, marginBottom: 10 }}>
+          <Icon name="edit" size={22} color={platOpen ? c.text : c.ink} /><T bold color={platOpen ? c.text : c.ink}>Décrire un plat entier</T>
+        </Pressable>
         <RNScroll horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
-          <Chip label="Décrire un plat" on={platOpen} onPress={() => setPlatOpen((v) => !v)} color={c.accentSoft} />
-          {mine.map((m) => <Chip key={m.id} label={`★ ${m.name}`} onPress={() => { addLines({ lines: m.lines, extras: [] }); }} />)}
-          {PLATS.map((pl) => <Chip key={pl.id} label={pl.name} onPress={() => runPlat(pl.name)} />)}
+          {mine.map((m) => (
+            <Pressable key={m.id} onPress={() => addLines({ lines: m.lines, extras: [] })} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 40, borderRadius: 12, marginRight: 8, borderWidth: 1.5, borderColor: c.accentSoft, backgroundColor: 'rgba(155,123,255,0.12)' }}><Icon name="heart" size={16} color={c.accentSoft} /><T size={13} bold>{m.name}</T></Pressable>))}
+          {PLATS.map((pl) => (
+            <Pressable key={pl.id} onPress={() => runPlat(pl.name)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, paddingLeft: 4, height: 40, borderRadius: 12, marginRight: 8, backgroundColor: 'rgba(255,255,255,0.05)' }}><FoodBadge name={pl.name} size={32} /><T size={13}>{pl.name}</T></Pressable>))}
         </RNScroll>
         {platOpen && (
           <View style={{ backgroundColor: c.card, borderWidth: 1, borderColor: 'rgba(201,184,255,0.4)', borderRadius: 18, padding: 12, marginBottom: 10 }}>
