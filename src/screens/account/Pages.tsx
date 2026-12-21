@@ -1,0 +1,313 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Linking, Pressable, Switch, Text, TextInput, View } from 'react-native';
+import { KScroll as ScrollView } from '../../keyboard';
+import * as Updates from 'expo-updates';
+import { useStore } from '../../store';
+import { bmr, dailyTargets, surplus, tdee } from '../../lib/nutrition';
+import { weightTrend } from '../../lib/progress';
+import { HealthCard } from '../../services/useHealthSync';
+import { deleteAccount, saveConfig, syncNow, useAccountInfo, pendingSyncCount } from '../../services/cloud';
+import { getApiKey, setApiKey } from '../../services/secrets';
+import { HAS_BACKEND } from '../../config';
+import { allJson, mealsCsv, saveFile, sessionsCsv, weightCsv } from '../../lib/exportData';
+import { LEGAL, LegalId, SUPPORT_EMAIL } from '../../legal';
+import { hTap } from '../../haptics';
+import { Chip, Input, Label, c, font } from '../../ui';
+import { WeightRule, StatLine } from '../../dome';
+import { Button, ListGroup, ListRow, SectionTitle, alert, space, surface, type } from '../../kit';
+
+const VERSION: string = (() => { try { return require('../../../app.json').expo.version; } catch { return ''; } })();
+const ACTIVITY: [number, string][] = [[1.2, 'Sédentaire'], [1.375, 'Léger'], [1.5, 'Actif'], [1.65, 'Très actif']];
+const PACE = [0.25, 0.5, 0.75];
+const num = (v: string) => parseFloat(v.replace(',', '.'));
+const fr = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
+
+/** Gabarit commun des pages de Mon compte : défilement, marges et bas de page identiques. */
+export function Page({ children }: { children: React.ReactNode }) {
+  return <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 48 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>;
+}
+const Panel = ({ children, style }: { children: React.ReactNode; style?: any }) => <View style={[surface.panel, { padding: space.lg, gap: space.sm }, style]}>{children}</View>;
+const P = ({ children, mute, style }: { children: React.ReactNode; mute?: boolean; style?: any }) => <Text style={[type.body, mute && { color: c.mute, fontSize: 14, lineHeight: 20 }, style]}>{children}</Text>;
+
+/** Ligne avec interrupteur, au format des ListRow. */
+export function SwitchRow({ label, sub, value, onChange }: { label: string; sub?: string; value: boolean; onChange: (v: boolean) => void }) {
+  return <ListRow label={label} sub={sub} right={<Switch value={value} onValueChange={(v) => { hTap(); onChange(v); }} trackColor={{ false: 'rgba(255,255,255,0.12)', true: `${c.accent}99` }} thumbColor={value ? c.accentSoft : '#B8B5CC'} />} />;
+}
+
+// ───────────────────────── Mon plan ─────────────────────────
+export function ComptePlan() {
+  const { profile, setProfile, weighIns } = useStore();
+  const [editing, setEditing] = useState(false);
+  const [more, setMore] = useState(false);
+  const init = () => ({ age: String(profile.age), weightKg: String(profile.weightKg), heightCm: String(profile.heightCm), targetKg: String(profile.targetKg) });
+  const [f, setF] = useState(init);
+  const [sex, setSex] = useState(profile.sex);
+  const [act, setAct] = useState(profile.activity);
+  const [gain, setGain] = useState(profile.gainKgPerWeek);
+  useEffect(() => { if (!editing) { setF(init()); setSex(profile.sex); setAct(profile.activity); setGain(profile.gainKgPerWeek); } }, [editing, profile]);
+  const t = dailyTargets(profile);
+  const tr = useMemo(() => weightTrend(weighIns), [weighIns]);
+  const cur = tr.latest ?? profile.weightKg;
+  const start = tr.series.length ? tr.series[0].w : profile.weightKg;
+  const left = profile.targetKg - cur;
+  const weeks = profile.gainKgPerWeek > 0 && left > 0 ? Math.ceil(left / profile.gainKgPerWeek) : 0;
+  const bmi = cur / Math.pow(profile.heightCm / 100, 2);
+  const bmiLabel = bmi < 18.5 ? 'Maigreur' : bmi < 25 ? 'Corpulence normale' : bmi < 30 ? 'Surpoids' : 'Obésité';
+  const save = () => {
+    const age = Math.round(num(f.age)), w = num(f.weightKg), h = num(f.heightCm), tg = num(f.targetKg);
+    if (!(age >= 12 && age <= 100)) return alert('Âge invalide', 'Entre un âge entre 12 et 100 ans.');
+    if (!(w >= 30 && w <= 250)) return alert('Poids invalide', 'Entre un poids entre 30 et 250 kg.');
+    if (!(h >= 120 && h <= 230)) return alert('Taille invalide', 'Entre une taille entre 120 et 230 cm.');
+    if (!(tg >= 30 && tg <= 250)) return alert('Objectif invalide', 'Entre un objectif entre 30 et 250 kg.');
+    setProfile({ ...profile, sex, age, weightKg: w, heightCm: h, targetKg: tg, activity: act, gainKgPerWeek: gain });
+    setEditing(false);
+  };
+  return (
+    <Page>
+      <Panel>
+        <Text style={type.title}>Objectif de poids</Text>
+        <WeightRule start={start} now={cur} target={profile.targetKg} />
+        <P mute>{left > 0 ? `Encore ${fr(left)} kg${weeks ? ` · environ ${weeks} semaine${weeks > 1 ? 's' : ''} à +${fr(profile.gainKgPerWeek, 2).replace(/,?0+$/, '')} kg/sem` : ''}.` : 'Objectif atteint.'}</P>
+        {tr.ratePerWeek != null && <P mute>Rythme réel : {tr.ratePerWeek >= 0 ? '+' : ''}{fr(tr.ratePerWeek, 2)} kg/sem.</P>}
+      </Panel>
+      <SectionTitle title="Cible quotidienne" />
+      <Panel>
+        <StatLine items={[{ v: t.kcal.toLocaleString('fr-FR'), l: 'kcal' }, { v: String(t.protein), u: 'g', l: 'Protéines' }, { v: String(t.carbs), u: 'g', l: 'Glucides' }, { v: String(t.fat), u: 'g', l: 'Lipides' }]} />
+        <Pressable onPress={() => { hTap(); setMore(!more); }} hitSlop={8}><Text style={{ color: c.accentSoft, fontFamily: font.medium, fontSize: 14 }}>{more ? 'Masquer le calcul' : 'Comment c’est calculé'}</Text></Pressable>
+        {more && <>
+          <P mute>Métabolisme de base (Mifflin-St Jeor) : {Math.round(bmr(profile))} kcal</P>
+          <P mute>Dépense totale avec ton activité : {Math.round(tdee(profile))} kcal</P>
+          <P mute>Surplus pour ton rythme : +{surplus(profile)} kcal par jour</P>
+          <P mute>IMC {fr(bmi)} · {bmiLabel}</P>
+        </>}
+      </Panel>
+      <SectionTitle title="Mes informations" right={!editing ? <Pressable onPress={() => { hTap(); setEditing(true); }} hitSlop={10}><Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 14 }}>Modifier</Text></Pressable> : undefined} />
+      {!editing ? (
+        <ListGroup>
+          <ListRow label="Sexe" value={profile.sex === 'male' ? 'Homme' : 'Femme'} />
+          <ListRow label="Âge" value={`${profile.age} ans`} />
+          <ListRow label="Taille" value={`${profile.heightCm} cm`} />
+          <ListRow label="Poids de départ" value={`${fr(profile.weightKg)} kg`} />
+          <ListRow label="Objectif" value={`${fr(profile.targetKg)} kg`} />
+          <ListRow label="Activité hors sport" value={ACTIVITY.find(([v]) => v === profile.activity)?.[1] ?? `×${profile.activity}`} />
+          <ListRow label="Rythme de prise" value={`+${String(profile.gainKgPerWeek).replace('.', ',')} kg/sem`} />
+        </ListGroup>
+      ) : (
+        <Panel>
+          <Label>Sexe</Label>
+          <View style={{ flexDirection: 'row' }}><Chip label="Homme" on={sex === 'male'} onPress={() => setSex('male')} /><Chip label="Femme" on={sex === 'female'} onPress={() => setSex('female')} /></View>
+          {([['age', 'Âge'], ['weightKg', 'Poids (kg)'], ['heightCm', 'Taille (cm)'], ['targetKg', 'Objectif (kg)']] as [keyof typeof f, string][]).map(([k, label]) => (
+            <View key={k}><Label>{label}</Label><Input keyboardType="decimal-pad" value={f[k]} onChangeText={(v) => setF({ ...f, [k]: v })} /></View>))}
+          <Label>Niveau d'activité (hors sport)</Label>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{ACTIVITY.map(([v, l]) => <Chip key={v} label={l} on={act === v} onPress={() => setAct(v)} />)}</View>
+          <Label>Rythme de prise</Label>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{PACE.map((v) => <Chip key={v} label={`+${String(v).replace('.', ',')} kg/sem`} on={gain === v} onPress={() => setGain(v)} />)}</View>
+          <Button title="Enregistrer" onPress={save} style={{ marginTop: space.sm }} />
+          <Button variant="plain" title="Annuler" onPress={() => setEditing(false)} />
+        </Panel>)}
+    </Page>);
+}
+
+// ───────────────────────── Préférences ─────────────────────────
+export function ComptePrefs() {
+  const { settings, setSettings } = useStore();
+  const s = (k: keyof typeof settings) => (v: boolean) => setSettings({ ...settings, [k]: v });
+  const water = (d: number) => setSettings({ ...settings, waterGoalMl: Math.max(1000, Math.min(6000, settings.waterGoalMl + d)) });
+  return (
+    <Page>
+      <SectionTitle title="Olos" style={{ marginTop: 0 }} />
+      <ListGroup>
+        <SwitchRow label="Sons" sub="Bruitages et ambiance" value={settings.sounds} onChange={s('sounds')} />
+        <SwitchRow label="Suggestions" sub="Idées de repas et conseils discrets" value={settings.aiSuggestions} onChange={s('aiSuggestions')} />
+      </ListGroup>
+      <SectionTitle title="Affichage" />
+      <ListGroup>
+        <SwitchRow label="Animations allégées" sub="Fondus simples, sans fluide ni plantes animées" value={!!settings.lightFx} onChange={s('lightFx')} />
+        <SwitchRow label="Intro rapide" sub="Version courte de l'intro au lancement" value={!!settings.quickIntro} onChange={s('quickIntro')} />
+      </ListGroup>
+      <SectionTitle title="Hydratation" />
+      <ListGroup>
+        <ListRow icon="drop" iconColor={c.cyan} label="Objectif d'eau" sub={`${fr(settings.waterGoalMl / 1000, 2).replace(/,?0+$/, '')} L par jour`}
+          right={<View style={{ flexDirection: 'row' }}><Chip label="−" onPress={() => water(-250)} /><Chip label="+" onPress={() => water(250)} /></View>} />
+      </ListGroup>
+    </Page>);
+}
+
+export function CompteNotifs() {
+  const { settings, setSettings } = useStore();
+  const n = (k: keyof typeof settings.notifications) => (v: boolean) => setSettings({ ...settings, notifications: { ...settings.notifications, [k]: v } });
+  return (
+    <Page>
+      <ListGroup>
+        <SwitchRow label="Repas oublié" sub="Si un repas habituel n'est pas noté" value={settings.notifications.missedMeal} onChange={n('missedMeal')} />
+        <SwitchRow label="Calories en retard" sub="En fin d'après-midi, si tu es loin de ta cible" value={settings.notifications.calorieBehind} onChange={n('calorieBehind')} />
+        <SwitchRow label="Compléments" sub="À l'heure de chaque prise" value={settings.notifications.supplements} onChange={n('supplements')} />
+        <SwitchRow label="Récap du soir" sub="Le bilan de ta journée" value={settings.notifications.dailyRecap} onChange={n('dailyRecap')} />
+      </ListGroup>
+      <P mute style={{ marginTop: space.md, marginHorizontal: space.xs }}>Si rien n'arrive, vérifie que les notifications de Holmos sont autorisées dans les réglages du téléphone.</P>
+      <Button variant="secondary" title="Ouvrir les réglages du téléphone" onPress={() => Linking.openSettings()} style={{ marginTop: space.md }} />
+    </Page>);
+}
+
+export function CompteSante() { return <Page><HealthCard /></Page>; }
+
+// ───────────────────────── Données ─────────────────────────
+export function CompteSync() {
+  const { settings, setSettings } = useStore();
+  const account = useAccountInfo();
+  const [busy, setBusy] = useState(false);
+  const [last, setLast] = useState('');
+  const go = async () => {
+    setBusy(true);
+    try { const n = await syncNow(); setLast(`Synchronisé à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${n ? ` · ${n} élément${n > 1 ? 's' : ''} récupéré${n > 1 ? 's' : ''}` : ''}`); }
+    catch (e) { alert('Synchronisation impossible', /hors-ligne|fetch|network/i.test(String((e as any)?.message)) ? 'Pas de connexion internet. Tes données sont gardées et partiront dès le retour du réseau.' : 'Réessaie dans un instant.'); }
+    setBusy(false);
+  };
+  if (HAS_BACKEND && !account) return <Page><Panel><Text style={type.title}>Sauvegarde désactivée</Text><P mute>Connecte-toi pour sauvegarder tes données et les retrouver sur un autre téléphone.</P></Panel></Page>;
+  const pending = pendingSyncCount();
+  return (
+    <Page>
+      <ListGroup>
+        <SwitchRow label="Sauvegarde automatique" sub="Après chaque modification" value={settings.cloudBackup} onChange={(v) => setSettings({ ...settings, cloudBackup: v })} />
+        <ListRow label="En attente d'envoi" value={pending ? `${pending} élément${pending > 1 ? 's' : ''}` : 'Rien'} />
+      </ListGroup>
+      <Button variant="secondary" loading={busy} title="Synchroniser maintenant" onPress={go} style={{ marginTop: space.lg }} />
+      {!!last && <P mute style={{ textAlign: 'center', marginTop: space.sm }}>{last}</P>}
+    </Page>);
+}
+
+export function CompteExport() {
+  const { meals, weighIns, sessions } = useStore();
+  const [busy, setBusy] = useState<string | null>(null);
+  const day = new Date().toISOString().slice(0, 10);
+  const run = async (id: string, name: string, mime: string, make: () => string | Promise<string>) => {
+    setBusy(id);
+    try {
+      const r = await saveFile(name, mime, await make());
+      if (r === 'saved') alert('Fichier enregistré', `${name} est dans le dossier choisi.`);
+    } catch { alert('Export impossible', 'Réessaie, ou choisis un autre dossier.'); }
+    setBusy(null);
+  };
+  const Item = ({ id, label, sub, onPress }: { id: string; label: string; sub: string; onPress: () => void }) => (
+    <ListRow icon="download" label={label} sub={sub} onPress={busy ? undefined : onPress} right={busy === id ? <Text style={type.footnote}>…</Text> : undefined} />);
+  return (
+    <Page>
+      <P mute style={{ marginBottom: space.md, marginHorizontal: space.xs }}>Les fichiers CSV s'ouvrent dans Excel, Google Sheets ou Numbers. Le fichier complet contient toutes tes données Holmos.</P>
+      <ListGroup>
+        <Item id="m" label="Journal des repas" sub={`CSV · ${meals.length} aliment${meals.length > 1 ? 's' : ''}`} onPress={() => run('m', `holmos-repas-${day}.csv`, 'text/csv', () => mealsCsv(meals))} />
+        <Item id="w" label="Pesées" sub={`CSV · ${weighIns.length} pesée${weighIns.length > 1 ? 's' : ''}`} onPress={() => run('w', `holmos-poids-${day}.csv`, 'text/csv', () => weightCsv(weighIns))} />
+        <Item id="s" label="Séances de musculation" sub={`CSV · ${sessions.length} séance${sessions.length > 1 ? 's' : ''}`} onPress={() => run('s', `holmos-seances-${day}.csv`, 'text/csv', () => sessionsCsv(sessions))} />
+        <Item id="a" label="Toutes mes données" sub="JSON · profil, journal, sport, réglages" onPress={() => run('a', `holmos-donnees-${day}.json`, 'application/json', allJson)} />
+      </ListGroup>
+      <P mute style={{ marginTop: space.md, marginHorizontal: space.xs }}>Les photos de ton corps ne sont pas incluses : elles restent sur ce téléphone.</P>
+    </Page>);
+}
+
+export function CompteSuppr({ navigation }: any) {
+  const account = useAccountInfo();
+  const [txt, setTxt] = useState('');
+  const [busy, setBusy] = useState(false);
+  const ok = txt.trim().toUpperCase() === 'SUPPRIMER';
+  const go = () => alert('Supprimer définitivement ?', 'Ton compte et ta sauvegarde seront effacés. Cette action est irréversible.', [
+    { text: 'Annuler', style: 'cancel' },
+    { text: 'Supprimer', style: 'destructive', onPress: async () => {
+      setBusy(true);
+      try { await deleteAccount(); alert('Compte supprimé', 'Ton compte et ta sauvegarde ont été effacés. Tes données restent sur ce téléphone tant que l\'app est installée.'); navigation.popToTop(); }
+      catch (e: any) { alert('Suppression impossible', String(e?.message ?? '')); }
+      setBusy(false);
+    } },
+  ]);
+  if (!account) return <Page><Panel><Text style={type.title}>Aucun compte connecté</Text><P mute>Sans compte, tes données ne sont que sur ce téléphone : désinstalle l'app pour tout effacer.</P></Panel></Page>;
+  return (
+    <Page>
+      <Panel>
+        <Text style={type.title}>Ce qui sera supprimé</Text>
+        <P mute>Ton compte ({account.email}), ta sauvegarde en ligne (profil, journal, pesées, séances, réglages) et ton historique d'utilisation d'Olos.</P>
+        <P mute>Les données de ce téléphone restent tant que l'app est installée. Pense à exporter tes données avant si tu veux les garder.</P>
+      </Panel>
+      <Button variant="secondary" icon="download" title="Exporter mes données d'abord" onPress={() => navigation.navigate('CompteExport')} style={{ marginTop: space.md }} />
+      <SectionTitle title="Confirmation" />
+      <Panel>
+        <P mute>Écris SUPPRIMER pour confirmer.</P>
+        <TextInput value={txt} onChangeText={setTxt} autoCapitalize="characters" autoCorrect={false} placeholder="SUPPRIMER" placeholderTextColor="#5E5A6E"
+          style={{ height: 48, borderRadius: 12, borderWidth: 1, borderColor: ok ? 'rgba(240,138,108,0.6)' : 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(255,255,255,0.04)', color: c.text, fontFamily: font.semi, fontSize: 16, paddingHorizontal: 14 }} />
+        <Button variant="destructive" disabled={!ok} loading={busy} title="Supprimer mon compte" onPress={go} style={{ marginTop: space.sm }} />
+      </Panel>
+    </Page>);
+}
+
+// ───────────────────────── Aide ─────────────────────────
+const FAQ: [string, string][] = [
+  ['Comment sont calculés mes objectifs ?', 'Ton métabolisme de base (formule de Mifflin-St Jeor) est multiplié par ton niveau d\'activité, puis on ajoute un surplus selon ton rythme de prise. Le détail est dans Mon compte, Mon plan.'],
+  ['Pourquoi Olos ou l\'analyse photo ne répondent pas ?', 'Il faut un compte connecté et internet. Olos a une limite de 60 messages et 5 photos par jour : elle se remet à zéro à minuit.'],
+  ['L\'analyse photo s\'est trompée', 'Touche l\'aliment pour corriger la portion ou le remplacer. Les estimations par photo peuvent varier de 10 à 30 %.'],
+  ['Comment changer mes créneaux de repas ?', 'Dans le Journal, appuie longuement sur le nom d\'un repas pour le renommer, le déplacer ou le supprimer.'],
+  ['Comment fonctionne le repos entre les séries ?', 'Il démarre quand tu valides une série. Une alarme sonne et le téléphone vibre à la fin, même si tu quittes la page.'],
+  ['Comment récupérer mes données sur un autre téléphone ?', 'Connecte-toi avec le même compte : ta sauvegarde est récupérée automatiquement.'],
+  ['La musique n\'affiche pas le titre', 'Autorise l\'accès aux notifications pour Holmos quand l\'app te le propose : c\'est ce qui permet de lire le titre en cours.'],
+];
+export function CompteAide() {
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <Page>
+      <ListGroup>
+        {FAQ.map(([q, a], i) => (
+          <Pressable key={q} onPress={() => { hTap(); setOpen(open === i ? null : i); }} style={{ paddingHorizontal: space.lg, paddingVertical: 14, gap: 6 }}>
+            <Text style={[type.callout, { fontSize: 15, color: c.text }]}>{q}</Text>
+            {open === i && <Text style={[type.footnote, { fontSize: 14, lineHeight: 20 }]}>{a}</Text>}
+          </Pressable>))}
+      </ListGroup>
+      <Button variant="secondary" icon="mail" title="Contacter le support" onPress={() => mailSupport('Question sur Holmos')} style={{ marginTop: space.lg }} />
+    </Page>);
+}
+export const mailSupport = (subject: string, body = '') => {
+  const info = `\n\n---\nHolmos ${VERSION} · ${Updates.updateId ? `mise à jour ${String(Updates.updateId).slice(0, 8)}` : 'version intégrée'}`;
+  Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body + info)}`).catch(() => alert('Aucune app de messagerie', `Écris-nous à ${SUPPORT_EMAIL}.`));
+};
+
+// ───────────────────────── Textes légaux ─────────────────────────
+export function CompteDoc({ route }: any) {
+  const doc = LEGAL[(route?.params?.id as LegalId) ?? 'privacy'];
+  const blocks = doc.body.split(/\n\s*\n/);
+  return (
+    <Page>
+      <Text style={[type.display, { marginBottom: space.md }]}>{doc.title}</Text>
+      {blocks.map((b, i) => (
+        <View key={i} style={{ marginBottom: space.md, gap: 6 }}>
+          {b.split('\n').map((l, j) => l.startsWith('## ')
+            ? <Text key={j} accessibilityRole="header" style={[type.headline, { marginTop: space.sm }]}>{l.slice(3)}</Text>
+            : l.startsWith('- ')
+              ? <View key={j} style={{ flexDirection: 'row', gap: 8 }}><Text style={[type.body, { color: c.mute }]}>•</Text><Text style={[type.body, { flex: 1, color: '#D6D2E2', lineHeight: 22 }]}>{l.slice(2)}</Text></View>
+              : <Text key={j} style={[type.body, { color: '#D6D2E2', lineHeight: 22 }]}>{l}</Text>)}
+        </View>))}
+    </Page>);
+}
+
+// ───────────────────────── Outils développeur (cachés) ─────────────────────────
+export function CompteDev({ navigation }: any) {
+  const { settings, setSettings } = useStore();
+  const [key, setKey] = useState('');
+  const [hasKey, setHasKey] = useState(false);
+  const [cfg, setCfg] = useState({ url: '', anon: '' });
+  useEffect(() => { getApiKey().then((k) => setHasKey(!!k)); }, []);
+  return (
+    <Page>
+      <ListGroup>
+        <SwitchRow label="Mesure de fluidité" sub="Images par seconde et à-coups en haut de l'écran" value={!!settings.perfHud} onChange={(v) => setSettings({ ...settings, perfHud: v })} />
+        <ListRow label="Tester le bilan hebdo" sub="Aperçu sur les 7 derniers jours" onPress={() => navigation.navigate('BilanHebdo', { test: true })} />
+        <ListRow label="Refaire le questionnaire de départ" onPress={() => alert('Refaire le questionnaire ?', 'Tes données sont conservées.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Continuer', onPress: () => setSettings({ ...settings, onboarded: false }) }])} />
+        <ListRow label="Revoir la présentation d'Olos" onPress={() => setSettings({ ...settings, olosPresented: false })} />
+      </ListGroup>
+      {!HAS_BACKEND && <>
+        <SectionTitle title="Serveur personnel" />
+        <Panel>
+          <Input placeholder="URL du projet Supabase" autoCapitalize="none" value={cfg.url} onChangeText={(v) => setCfg({ ...cfg, url: v })} />
+          <Input placeholder="Clé anon" autoCapitalize="none" secureTextEntry value={cfg.anon} onChangeText={(v) => setCfg({ ...cfg, anon: v })} />
+          <Button variant="secondary" title="Enregistrer" onPress={async () => { await saveConfig(cfg.url, cfg.anon); alert('Configuration enregistrée'); }} />
+          <P mute>{hasKey ? 'Une clé Claude est enregistrée.' : 'Clé Claude (facultative, reste sur le téléphone).'}</P>
+          <Input placeholder="sk-ant-..." secureTextEntry autoCapitalize="none" autoCorrect={false} value={key} onChangeText={setKey} />
+          <Button variant="secondary" title="Enregistrer la clé" onPress={async () => { await setApiKey(key); setKey(''); setHasKey(!!key.trim()); }} />
+        </Panel>
+      </>}
+    </Page>);
+}

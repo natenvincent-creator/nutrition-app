@@ -6,7 +6,7 @@ import { KScroll as ScrollView } from '../keyboard';
 import { OlosArt } from '../orb/OlosArt';
 import { signIn } from '../services/cloud';
 import { hTap } from '../haptics';
-import { Btn, Card, Input, T, c, font } from '../ui';
+import { Card, Input, T, c, font } from '../ui';
 import { Button } from '../kit';
 
 /** Page de connexion : « Créer un compte » (e-mail, nom d'utilisateur, mot de passe + confirmation) ou « Se connecter » (e-mail ou identifiant + mot de passe). */
@@ -49,10 +49,10 @@ export default function Auth() {
             <Input placeholder="Mot de passe" autoCapitalize="none" secureTextEntry value={f.pw} onChangeText={set('pw')} />
           </>)}
           {msg && <T color={msg.bad ? c.bad : c.ok}>{msg.t}</T>}
+          {!create && <Pressable onPress={() => nav.navigate('MotDePasse', { email: /@/.test(f.login) ? f.login.trim() : '' })} hitSlop={8} style={{ alignSelf: 'flex-end', paddingVertical: 4 }}><T size={13} color={c.accentSoft}>Mot de passe oublié ?</T></Pressable>}
           <Button loading={busy} title={create ? 'Créer mon compte' : 'Me connecter'} onPress={go} style={{ marginTop: 8 }} />
         </Card>
       </Animated.View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: c.border }} /><T mute size={12}>ou</T><View style={{ flex: 1, height: 1, backgroundColor: c.border }} /></View>
-      <Btn ghost title="Continuer avec Google" onPress={() => setMsg({ t: 'Google arrive très bientôt (nouvelle version de l\'app nécessaire).' })} />
+      <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12, lineHeight: 17, textAlign: 'center' }}>En continuant, tu acceptes les <Text style={{ color: c.accentSoft }} onPress={() => nav.navigate('CompteDoc', { id: 'terms' })}>Conditions d'utilisation</Text> et la <Text style={{ color: c.accentSoft }} onPress={() => nav.navigate('CompteDoc', { id: 'privacy' })}>Politique de confidentialité</Text>.</Text>
     </ScrollView>);
 }
