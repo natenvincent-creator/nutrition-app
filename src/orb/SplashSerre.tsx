@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 import { useStore } from '../store';
 import Animated, { Easing, interpolate, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SvgImage } from '../SvgImage';
+import { Backdrop, Decor } from '../Backdrop';
 import Svg, { Circle, Defs, LinearGradient as SvgLinear, Path, RadialGradient, Stop } from 'react-native-svg';
 import { hSuccess } from '../haptics';
 import { play } from './sounds';
@@ -99,9 +100,14 @@ function Intro({ short, onDone }: { short: boolean; onDone: () => void }) {
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { zIndex: 100 }, root]} pointerEvents="auto">
       <View style={[StyleSheet.absoluteFill, { backgroundColor: '#020203' }]} />
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top, width: W, height: 764 * k }, world]}>
-        <SvgImage xml={SERRE_HOME_SVG} width={W} height={764 * k} />
-        <Sway items={SERRE_HOME_SWAY} k={k} y0={80} v={p} at={3.6 / END} />
+      {/* le monde entier, comme sur l'accueil : fond et jungle jusqu'en haut de l'écran, la cloche posée dessus */}
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, world]}>
+        <Backdrop />
+        <Decor route="Accueil" />
+        <View style={{ position: 'absolute', left: 0, top, width: W, height: 764 * k }}>
+          <SvgImage xml={SERRE_HOME_SVG} width={W} height={764 * k} />
+          <Sway items={SERRE_HOME_SWAY} k={k} y0={80} v={p} at={3.6 / END} />
+        </View>
       </Animated.View>
       <Svg pointerEvents="none" width={W} height={764 * k} viewBox="0 80 390 764" style={{ position: 'absolute', left: 0, top }}>
         <Defs>
