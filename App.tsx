@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { View, Pressable, Platform, Text, Easing, Dimensions } from 'react-native';
 const SCREEN_W = Dimensions.get('window').width;
 import { StatusBar } from 'expo-status-bar';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useAutoUpdate, UpdateBanner } from './src/updates';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { hTick } from './src/haptics';
@@ -87,6 +88,8 @@ const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: 'transp
 // Les 5 onglets. Toutes les autres pages s'ouvrent PAR-DESSUS (pile), le retour ramène exactement où on était.
 /** Glisser le doigt à gauche / à droite change d'onglet (Accueil, Journal, Sport, Progrès). Aux extrémités, rien ne se passe.
  *  La caméra (bouton central) est une action, pas une page : on la saute. */
+/** Pages qui gèrent elles-mêmes le bas de l'écran (séance en direct : barre de musique avec la place d'Olos). */
+const NO_DOCK = ['SportLive', 'RaccourciSeance'];
 const SWIPE_ORDER = ['Accueil', 'Journal', 'Sport', 'Progrès'];
 function SwipeTabs({ navigation, route, children }: { navigation: any; route: any; children: React.ReactNode }) {
   const go = React.useCallback((dir: 1 | -1) => {
@@ -183,14 +186,21 @@ function Shell() {
   const { setRoute } = useOrbActions();
   // En-tête transparent : le décor passe dessous, le contenu commence sous l'en-tête.
   const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
-  const stackLayout = React.useCallback(({ children, route }: any) => (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Backdrop />
-      <View style={{ flex: 1 }}>{route.name === 'Tabs' ? children : <KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift>}</View>
-    </View>), []);
+  const insBottom = useSafeAreaInsets().bottom;
+  // Pages empilées : un « dock » en bas de page où Olos se pose (le contenu s'arrête au-dessus, rien n'est jamais caché).
+  const dockH = Math.max(insBottom, 8) + 74;
+  const stackLayout = React.useCallback(({ children, route }: any) => {
+    const dock = route.name !== 'Tabs' && !NO_DOCK.includes(route.name);
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <Backdrop />
+        <View style={{ flex: 1, paddingBottom: dock ? dockH : 0 }}>{route.name === 'Tabs' ? children : <KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift>}</View>
+        {dock && <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.94)']} locations={[0, 0.4]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: dockH + 18 }} />}
+      </View>);
+  }, [dockH]);
   talk.open = () => { if (nav.getCurrentRoute()?.name !== 'Olos') nav.navigate('Olos'); };
   return (
-    <NavigationContainer navigationInChildEnabled theme={theme} ref={nav} linking={LINKING} onStateChange={() => { setRoute(nav.getCurrentRoute()?.name ?? 'Accueil'); onNavDepth(nav.getRootState()?.routes?.length ?? 1); }}>
+    <NavigationContainer navigationInChildEnabled theme={theme} ref={nav} linking={LINKING} onReady={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')} onStateChange={() => { setRoute(nav.getCurrentRoute()?.name ?? 'Accueil'); onNavDepth(nav.getRootState()?.routes?.length ?? 1); }}>
       <View style={{ flex: 1 }} onStartShouldSetResponderCapture={(e) => { noteTouch(e.nativeEvent.pageX, e.nativeEvent.pageY); return false; }}>
       <Stack.Navigator screenLayout={stackLayout} screenOptions={{
         freezeOnBlur: true,
