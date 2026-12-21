@@ -51,7 +51,7 @@ const subscribe = (cb: () => void) => onEnergy(cb);
 /** Pour les rares composants qui doivent vraiment se redessiner à chaque énergie (effet plein écran, Olos). */
 export const useEnergy = () => useSyncExternalStore(subscribe, energyGen, energyGen);
 /** Écrans de saisie : l'orbe se réduit à une simple lueur discrète. */
-export const INPUT_ROUTES = ['Ajouter', 'Portion', 'Photo', 'Analyse', 'Scan', 'Dictée', 'Profil', 'Connexion', 'Recettes', 'Onboarding', 'Mesures'];
+export const INPUT_ROUTES = ['MotDePasse', 'CompteSuppr', 'ComptePlan', 'CompteDev', 'Ajouter', 'Portion', 'Photo', 'Analyse', 'Scan', 'Dictée', 'Profil', 'Connexion', 'Recettes', 'Onboarding', 'Mesures'];
 
 export function OrbProvider({ children }: { children: React.ReactNode }) {
   const { progress, mood, target, eaten } = useDay();

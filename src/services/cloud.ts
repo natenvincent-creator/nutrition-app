@@ -36,7 +36,20 @@ export async function getClient(): Promise<SupabaseClient | null> {
   return client;
 }
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
-const friendly = (m: string) => /invalid login/i.test(m) ? 'Identifiants incorrects.' : /already|registered/i.test(m) ? 'Cet e-mail a déjà un compte : connecte-toi.' : /anonymous/i.test(m) ? 'Entre ton e-mail et ton mot de passe.' : /database error/i.test(m) ? "Nom d'utilisateur déjà pris." : m;
+/** Traduit les erreurs du serveur d'authentification en phrases claires. */
+export const friendly = (m: string) =>
+  /invalid login|invalid credentials/i.test(m) ? 'E-mail ou mot de passe incorrect.'
+  : /already|registered/i.test(m) ? 'Cet e-mail a déjà un compte : connecte-toi.'
+  : /anonymous/i.test(m) ? 'Entre ton e-mail et ton mot de passe.'
+  : /database error/i.test(m) ? "Nom d'utilisateur déjà pris."
+  : /email not confirmed/i.test(m) ? "Confirme d'abord ton adresse : ouvre le lien reçu par e-mail."
+  : /rate limit|too many|security purposes/i.test(m) ? 'Trop de tentatives. Réessaie dans une minute.'
+  : /token.*(expired|invalid)|otp/i.test(m) ? 'Code incorrect ou expiré. Demande un nouveau code.'
+  : /same.*password|different from the old/i.test(m) ? "Choisis un mot de passe différent de l'ancien."
+  : /weak|password should/i.test(m) ? 'Mot de passe trop faible : au moins 6 caractères.'
+  : /fetch|network/i.test(m) ? 'Pas de connexion internet. Vérifie ton réseau puis réessaie.'
+  : /user not found/i.test(m) ? 'Aucun compte avec cet e-mail.'
+  : 'Une erreur est survenue. Réessaie dans un instant.';
 /** Connexion : `login` = e-mail ou nom d'utilisateur. */
 export async function signIn(login: string, password: string, create = false, username = '') {
   const c = await getClient(); if (!c) throw new Error("Renseigne d'abord l'URL et la clé Supabase.");
@@ -62,6 +75,28 @@ export async function signIn(login: string, password: string, create = false, us
   }
   const r = await c.auth.signInWithPassword({ email, password });
   if (r.error) throw new Error(friendly(r.error.message));
+}
+/** Mot de passe oublié, étape 1 : envoie un code à 6 chiffres par e-mail. */
+export async function sendResetCode(email: string) {
+  const c = await getClient(); if (!c) throw new Error('Service indisponible.');
+  const e = email.trim(); if (!EMAIL_RE.test(e)) throw new Error('Entre une adresse e-mail valide.');
+  const r = await c.auth.resetPasswordForEmail(e); if (r.error) throw new Error(friendly(r.error.message));
+}
+/** Mot de passe oublié, étape 2 : vérifie le code reçu puis enregistre le nouveau mot de passe (l'utilisateur est connecté). */
+export async function resetWithCode(email: string, code: string, password: string) {
+  const c = await getClient(); if (!c) throw new Error('Service indisponible.');
+  if (!/^\d{6,8}$/.test(code.trim())) throw new Error('Entre le code à 6 chiffres reçu par e-mail.');
+  if (password.length < 6) throw new Error('Le mot de passe doit faire au moins 6 caractères.');
+  const v = await c.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'recovery' }); if (v.error) throw new Error(friendly(v.error.message));
+  const u = await c.auth.updateUser({ password }); if (u.error) throw new Error(friendly(u.error.message));
+}
+/** Supprime définitivement le compte et la sauvegarde cloud (fonction SQL delete_my_account), puis déconnecte. */
+export async function deleteAccount() {
+  const c = await getClient(); if (!c) throw new Error('Service indisponible.');
+  if (!isOnline()) throw new Error('Pas de connexion internet. Vérifie ton réseau puis réessaie.');
+  const r = await c.rpc('delete_my_account');
+  if (r.error) throw new Error(/function|not find|schema cache/i.test(r.error.message) ? `La suppression automatique n'est pas encore disponible. Écris-nous pour supprimer ton compte.` : friendly(r.error.message));
+  await c.auth.signOut();
 }
 export async function signOut() { const c = await getClient(); await c?.auth.signOut(); }
 export async function isSignedIn() { const c = await getClient(); return !!(await c?.auth.getSession())?.data.session; }

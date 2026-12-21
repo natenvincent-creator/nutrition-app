@@ -32,6 +32,8 @@ import Onboarding from './src/screens/Onboarding';
 import Auth from './src/screens/Auth';
 import { HAS_BACKEND } from './src/config';
 import OlosPresentation from './src/screens/OlosPresentation';
+import { ComptePlan, ComptePrefs, CompteNotifs, CompteSante, CompteSync, CompteExport, CompteSuppr, CompteAide, CompteDoc, CompteDev } from './src/screens/account/Pages';
+import MotDePasse from './src/screens/MotDePasse';
 import { useStore } from './src/store';
 import { startAutoBackup } from './src/services/cloud';
 import { startNetMonitor } from './src/services/net';
@@ -82,7 +84,7 @@ const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 const nav = createNavigationContainerRef<any>();
 /** Liens profonds (widgets d'écran d'accueil) : holmos://photo, ajouter, scan, dictee, seance, progres, accueil. */
-const LINKING = { prefixes: ['holmos://'], config: { screens: { Tabs: { screens: { Accueil: 'accueil', Photo: 'photo', 'Progrès': 'progres' } }, Ajouter: 'ajouter', Profil: 'profil', Scan: 'scan', 'Dictée': 'dictee', RaccourciSeance: 'seance' } } };
+const LINKING = { prefixes: ['holmos://'], config: { screens: { Tabs: { screens: { Accueil: 'accueil', Photo: 'photo', 'Progrès': 'progres' } }, Ajouter: 'ajouter', Profil: 'profil', Scan: 'scan', 'Dictée': 'dictee', RaccourciSeance: 'seance', SportLive: 'live' } } };
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: 'transparent', card: 'transparent', primary: c.accent, text: c.text, border: 'transparent' } };
 
 // Les 5 onglets. Toutes les autres pages s'ouvrent PAR-DESSUS (pile), le retour ramène exactement où on était.
@@ -211,6 +213,17 @@ function Shell() {
         <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
         <Stack.Screen name="Connexion" component={Auth} options={{ title: 'Connexion' }} />
         <Stack.Screen name="Profil" component={ProfileScreen} options={{ title: 'Mon compte' }} />
+        <Stack.Screen name="ComptePlan" component={ComptePlan} options={{ title: 'Mon plan' }} />
+        <Stack.Screen name="ComptePrefs" component={ComptePrefs} options={{ title: 'Préférences' }} />
+        <Stack.Screen name="CompteNotifs" component={CompteNotifs} options={{ title: 'Notifications' }} />
+        <Stack.Screen name="CompteSante" component={CompteSante} options={{ title: 'Santé Connect' }} />
+        <Stack.Screen name="CompteSync" component={CompteSync} options={{ title: 'Sauvegarde' }} />
+        <Stack.Screen name="CompteExport" component={CompteExport} options={{ title: 'Exporter mes données' }} />
+        <Stack.Screen name="CompteSuppr" component={CompteSuppr} options={{ title: 'Supprimer mon compte' }} />
+        <Stack.Screen name="CompteAide" component={CompteAide} options={{ title: 'Questions fréquentes' }} />
+        <Stack.Screen name="CompteDoc" component={CompteDoc} options={{ title: '' }} />
+        <Stack.Screen name="CompteDev" component={CompteDev} options={{ title: 'Outils développeur' }} />
+        <Stack.Screen name="MotDePasse" component={MotDePasse} options={{ title: 'Mot de passe oublié' }} />
         <Stack.Screen name="Ajouter" component={AddFood} options={{ title: 'Ajouter un aliment' }} />
         <Stack.Screen name="Analyse" component={Analyse} options={{ title: 'Analyse' }} />
         <Stack.Screen name="Portion" component={QuickPortion} options={{ title: 'Portion' }} />
