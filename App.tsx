@@ -3,6 +3,8 @@ import Marche from './src/screens/sport/Marche';
 import React, { useState } from 'react';
 import { View, Pressable, Platform, Text, Easing, Dimensions } from 'react-native';
 const SCREEN_W = Dimensions.get('window').width;
+// Pages with horizontal sliders keep a thin edge zone so dragging a slider never goes back.
+const NARROW_BACK = ['Analyse', 'Portion', 'Produit', 'Scan', 'ProgSommeil', 'ProgPhotos'];
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAutoUpdate, UpdateBanner } from './src/updates';
@@ -10,8 +12,9 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-g
 import { hTick } from './src/haptics';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createPagerTabs } from './src/nav/PagerTabs';
+import { createStackNavigator } from '@react-navigation/stack';
+import { CLOSE, OPEN, fade, fromBottom, fromRect, noAnim, originFor, slide } from './src/nav/transitions';
 import { useFonts, Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from '@expo-google-fonts/geist';
 import { StoreProvider } from './src/store';
 import { c, font } from './src/ui';
@@ -80,34 +83,18 @@ import { SheetHost } from './src/kit';
 
 startKeyboard();
 
-const Tab = createBottomTabNavigator();
-const Stack = createNativeStackNavigator();
+/** Onglets qui suivent le doigt (bande de pages) ; Photo s'ouvre par-dessus. */
+const Tab = createPagerTabs();
+const PAGES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
+/** Pages qui gèrent elles-mêmes le bas de l'écran (séance en direct : barre de musique avec la place d'Olos). */
+const NO_DOCK = ['SportLive', 'RaccourciSeance'];
+const Stack = createStackNavigator();
 const nav = createNavigationContainerRef<any>();
 /** Liens profonds (widgets d'écran d'accueil) : holmos://photo, ajouter, scan, dictee, seance, progres, accueil. */
 const LINKING = { prefixes: ['holmos://'], config: { screens: { Tabs: { screens: { Accueil: 'accueil', Photo: 'photo', 'Progrès': 'progres' } }, Ajouter: 'ajouter', Profil: 'profil', Scan: 'scan', 'Dictée': 'dictee', RaccourciSeance: 'seance', SportLive: 'live' } } };
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: 'transparent', card: 'transparent', primary: c.accent, text: c.text, border: 'transparent' } };
 
 // Les 5 onglets. Toutes les autres pages s'ouvrent PAR-DESSUS (pile), le retour ramène exactement où on était.
-/** Glisser le doigt à gauche / à droite change d'onglet (Accueil, Journal, Sport, Progrès). Aux extrémités, rien ne se passe.
- *  La caméra (bouton central) est une action, pas une page : on la saute. */
-/** Pages qui gèrent elles-mêmes le bas de l'écran (séance en direct : barre de musique avec la place d'Olos). */
-const NO_DOCK = ['SportLive', 'RaccourciSeance'];
-const SWIPE_ORDER = ['Accueil', 'Journal', 'Sport', 'Progrès'];
-function SwipeTabs({ navigation, route, children }: { navigation: any; route: any; children: React.ReactNode }) {
-  const go = React.useCallback((dir: 1 | -1) => {
-    const i = SWIPE_ORDER.indexOf(route.name), n = SWIPE_ORDER[i + dir];
-    if (i < 0 || !n) return;
-    hTick(); navigation.navigate(n);
-  }, [navigation, route.name]);
-  const pan = React.useMemo(() => Gesture.Pan().runOnJS(true).activeOffsetX([-28, 28]).failOffsetY([-18, 18])
-    .onEnd((e) => {
-      if (Math.abs(e.translationX) < 60 && Math.abs(e.velocityX) < 700) return;
-      if (Math.abs(e.translationY) > Math.abs(e.translationX)) return;
-      go(e.translationX < 0 ? 1 : -1); // doigt vers la gauche = page à droite
-    }), [go]);
-  return <GestureDetector gesture={pan}><View style={{ flex: 1 }} collapsable={false}>{children}</View></GestureDetector>;
-}
-
 /**
  * Ouverture d'une page : le fond et l'en-tête partent tout de suite (l'animation native démarre sans attendre),
  * le contenu est construit à l'image suivante. Avant, le toucher attendait que toute la page soit construite.
@@ -133,25 +120,15 @@ function Tabs() {
       <View style={{ flex: 1 }}>
         {/* Un seul bassin de lumière pour les 4 onglets (avant : un canevas plein écran par onglet) */}
         <SourcePool top={headerH + (Platform.OS === 'ios' ? 40 : 60)} />
-        <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children, route, navigation }) => (
+        <Tab.Navigator pages={PAGES} tabBar={(p: any) => <TabBar {...p} />} screenLayout={({ children, route }: any) => (
           <View style={{ flex: 1 }}>
-            <Decor route={route.name} />
-            <SwipeTabs navigation={navigation} route={route}><View style={{ flex: 1, paddingTop: headerH }}><KeyboardLift>{children}</KeyboardLift></View></SwipeTabs>
-          </View>)} screenOptions={{
-          sceneStyle: { backgroundColor: 'transparent' }, freezeOnBlur: true, headerShown: false,
-          // On traverse la serre : la page glisse dans le sens de l'onglet, comme une caméra qui passe d'une pièce à l'autre.
-          // Courte (240 ms) et sur le thread natif ; la page quittée s'efface vite pour ne pas composer deux pages lourdes longtemps.
-          animation: 'shift', transitionSpec: { animation: 'timing', config: { duration: 240, easing: Easing.bezier(0.22, 1, 0.36, 1) } },
-          sceneStyleInterpolator: ({ current }: any) => ({ sceneStyle: {
-            opacity: current.progress.interpolate({ inputRange: [-1, -0.3, 0, 0.3, 1], outputRange: [0, 0, 1, 0, 0] }),
-            transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-SCREEN_W * 0.22, 0, SCREEN_W * 0.22] }) }],
-          } }),
-          headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 20 },
-        }}>
-          <Tab.Screen name="Accueil" component={Dashboard} options={{ title: '' }} />
+            {PAGES.includes(route.name) && <Decor route={route.name} />}
+            <View style={{ flex: 1, paddingTop: headerH }}><KeyboardLift>{children}</KeyboardLift></View>
+          </View>)}>
+          <Tab.Screen name="Accueil" component={Dashboard} />
           <Tab.Screen name="Journal" component={Journal} options={{ lazy: warm < 1 }} />
-          <Tab.Screen name="Photo" component={Capture} options={{ title: 'Ajouter un repas' }} />
-          <Tab.Screen name="Sport" component={Training} options={{ title: '', lazy: warm < 2 }} />
+          <Tab.Screen name="Photo" component={Capture} />
+          <Tab.Screen name="Sport" component={Training} options={{ lazy: warm < 2 }} />
           <Tab.Screen name="Progrès" component={Progress} options={{ lazy: warm < 3 }} />
         </Tab.Navigator>
       </View>);
@@ -196,21 +173,27 @@ function Shell() {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg }}>
         <Backdrop />
-        <View style={{ flex: 1, paddingBottom: dock ? dockH : 0 }}>{route.name === 'Tabs' ? children : <KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift>}</View>
+        <View style={{ flex: 1, paddingTop: route.name === 'Tabs' || route.name === 'SportLive' ? 0 : headerH, paddingBottom: dock ? dockH : 0 }}>{route.name === 'Tabs' ? children : <KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift>}</View>
         {dock && <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.94)']} locations={[0, 0.4]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: dockH + 18 }} />}
       </View>);
-  }, [dockH]);
+  }, [dockH, headerH]);
   talk.open = () => { if (nav.getCurrentRoute()?.name !== 'Olos') nav.navigate('Olos'); };
   return (
     <NavigationContainer navigationInChildEnabled theme={theme} ref={nav} linking={LINKING} onReady={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')} onStateChange={() => { setRoute(nav.getCurrentRoute()?.name ?? 'Accueil'); onNavDepth(nav.getRootState()?.routes?.length ?? 1); }}>
       <View style={{ flex: 1 }} onStartShouldSetResponderCapture={(e) => { noteTouch(e.nativeEvent.pageX, e.nativeEvent.pageY); return false; }}>
-      <Stack.Navigator screenLayout={stackLayout} screenOptions={{
-        freezeOnBlur: true,
-        headerTransparent: true, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal',
-        headerStyle: { backgroundColor: 'rgba(9,8,12,0.78)' }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 18 },
-        contentStyle: { backgroundColor: 'transparent', paddingTop: headerH }, animation: 'fade_from_bottom', animationDuration: 320,
+      <Stack.Navigator screenLayout={stackLayout} screenOptions={({ route }) => {
+        // La page naît du bloc touché et y retourne ; retour en glissant depuis le bord gauche (la page suit le doigt).
+        const o = originFor(route.key);
+        return {
+          freezeOnBlur: true, headerMode: 'screen',
+          headerTransparent: true, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal',
+          headerStyle: { backgroundColor: 'rgba(9,8,12,0.78)' }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 18 },
+          cardStyle: { flex: 1, backgroundColor: 'transparent' }, cardOverlayEnabled: true, cardShadowEnabled: false,
+          gestureEnabled: true, gestureDirection: 'horizontal', gestureResponseDistance: NARROW_BACK.includes(route.name) ? 36 : Math.round(SCREEN_W * 0.4),
+          cardStyleInterpolator: o ? fromRect(o) : slide, transitionSpec: { open: OPEN, close: CLOSE },
+        };
       }}>
-        <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
+        <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false, cardStyleInterpolator: noAnim }} />
         <Stack.Screen name="Connexion" component={Auth} options={{ title: 'Connexion' }} />
         <Stack.Screen name="Profil" component={ProfileScreen} options={{ title: 'Mon compte' }} />
         <Stack.Screen name="ComptePlan" component={ComptePlan} options={{ title: 'Mon plan' }} />
@@ -231,7 +214,7 @@ function Shell() {
         <Stack.Screen name="Scan" component={Scan} options={{ title: 'Scanner' }} />
         <Stack.Screen name="Recettes" component={Recettes} options={{ title: 'Recettes' }} />
         <Stack.Screen name="Dictée" component={Dictee} options={{ title: 'Dictée' }} />
-        <Stack.Screen name="RaccourciSeance" component={RaccourciSeance} options={{ headerShown: false, animation: 'none' }} />
+        <Stack.Screen name="RaccourciSeance" component={RaccourciSeance} options={{ headerShown: false, cardStyleInterpolator: noAnim, gestureEnabled: false }} />
         <Stack.Screen name="Séance" component={Seance} options={{ title: '' }} />
         <Stack.Screen name="Carnet" component={Carnet} options={{ title: 'Carnet' }} />
         <Stack.Screen name="SeanceIA" component={SeanceIA} options={{ title: 'Séance Olos' }} />
@@ -254,8 +237,8 @@ function Shell() {
         <Stack.Screen name="SportMarche" component={Marche} options={{ title: 'Marche' }} />
         <Stack.Screen name="SportSuppl" component={Suppl} options={{ title: 'Compléments' }} />
         <Stack.Screen name="SportNouvelExo" component={NouvelExo} options={{ title: 'Créer un exercice' }} />
-        <Stack.Screen name="SportLive" component={LiveScreen} options={{ headerShown: false, animation: 'slide_from_bottom', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />
-        <Stack.Screen name="SportBilan" component={Bilan} options={{ title: 'Bilan', headerBackVisible: false, gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="SportLive" component={LiveScreen} options={{ headerShown: false, cardStyleInterpolator: fromBottom, gestureEnabled: false }} />
+        <Stack.Screen name="SportBilan" component={Bilan} options={{ title: 'Bilan', headerLeft: () => null, gestureEnabled: false, cardStyleInterpolator: fade }} />
       </Stack.Navigator>
       </View>
       <NetStatus onReview={() => nav.navigate('Analyse', { review: true })} />
