@@ -12,11 +12,14 @@ import { talk } from './talk';
 import { hTap, hWarn } from '../haptics';
 import { c, font } from '../ui';
 import { kb } from '../keyboard';
+import { LinearGradient } from 'expo-linear-gradient';
 
 export { OLOS_SIZE, useOlosAnchor };
 const COACH_ROUTES = ['Sport', 'Séance', 'Cardio', 'SportProgramme', 'SportEditeur', 'SportBiblio', 'SportExercice', 'SportLive', 'SportBilan', 'SportNouvelExo', 'Carnet', 'SeanceIA'];
 const WANDER_ROUTES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
 const BUBBLE_W = 230;
+/** Zone réservée : la bulle s'affiche toujours à droite d'Olos, juste au-dessus de la barre d'onglets, jamais sur le contenu. */
+const BUBBLE_ZONE = true;
 
 /**
  * Olos : coach IA et source d'énergie de l'appli.
@@ -66,8 +69,9 @@ export function Olos() {
 
   // Quand il a quelque chose à dire sur un élément, il y va ; il rentre quand la bulle disparaît.
   useEffect(() => {
-    if (!message) { home(); return; }
-    if (!near || compact) { home(); return; }
+    // La bulle vit dans la zone réservée, à côté d'Olos chez lui : il ne part plus se poser sur un élément
+    // (sa bulle cachait des chiffres). L'élément dont il parle reste visible.
+    if (!message || !near || compact || BUBBLE_ZONE) { home(); return; }
     let live = true;
     (async () => {
       const t = typeof near === 'string' ? currentTargets().find((x) => x.key === near) : near;
@@ -139,11 +143,13 @@ export function Olos() {
     return { opacity: 1 - k, transform: [{ translateY: -kb.value + (homeBottom - 10) * k }] };
   });
 
-  const bw = Math.min(BUBBLE_W, a.W - 20);
   const o = spot ?? { cx: a.cx, cy: a.cy };
-  const bLeft = Math.max(10, Math.min(a.W - bw - 10, o.cx - 26));
+  // Zone réservée : à droite d'Olos, centrée sur lui, toute la largeur restante (au-dessus de la barre d'onglets).
+  const zoneLeft = a.left + a.size - 6;
+  const bw = BUBBLE_ZONE ? a.W - zoneLeft - 12 : Math.min(BUBBLE_W, a.W - 20);
+  const bLeft = BUBBLE_ZONE ? zoneLeft : Math.max(10, Math.min(a.W - bw - 10, o.cx - 26));
   const above = o.cy - 40 - bh;
-  const bTop = above >= a.safeTop + 8 ? above : o.cy + 44;
+  const bTop = BUBBLE_ZONE ? Math.min(a.cy - bh / 2, a.top + a.size - bh - 4) : above >= a.safeTop + 8 ? above : o.cy + 44;
   return (
     <>
     <Animated.View pointerEvents="none" style={[st0.base, { left: a.cx - 34, top: a.top + OLOS_SIZE * 0.76 }, baseLift]}><OlosBase /></Animated.View>
@@ -153,8 +159,14 @@ export function Olos() {
       </Animated.View>
       <Pressable onPress={tap} accessibilityLabel="Parler à Olos" style={st0.hit} />
     </Animated.View>
+    {message && !compact && BUBBLE_ZONE && (
+      // Zone réservée : pendant qu'Olos parle, le bas de la page s'estompe derrière lui (rien de lisible n'est recouvert).
+      <Animated.View key={`z${msgId}`} entering={FadeIn.duration(200)} exiting={FadeOut.duration(200)} pointerEvents="none"
+        style={{ position: 'absolute', left: 0, right: 0, top: a.top - 28, height: a.size + 30, zIndex: 38 }}>
+        <LinearGradient colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.9)', 'rgba(9,8,12,0.9)']} locations={[0, 0.35, 1]} style={StyleSheet.absoluteFill} />
+      </Animated.View>)}
     {message && !compact && (
-      <Animated.View key={msgId} entering={FadeIn.duration(220).delay(near ? 600 : 0)} exiting={FadeOut.duration(200)} pointerEvents="none"
+      <Animated.View key={msgId} entering={FadeIn.duration(220)} exiting={FadeOut.duration(200)} pointerEvents="none"
         onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (Math.abs(h - bh) > 2) setBh(h); }}
         style={[st0.bubble, { left: bLeft, top: bTop, width: bw }]}>
         <Text style={st0.bubbleText}>{message}</Text>
@@ -166,8 +178,8 @@ const st0 = StyleSheet.create({
   wrap: { position: 'absolute', zIndex: 40 },
   hit: { position: 'absolute', left: 18, top: 22, width: 56, height: 60, borderRadius: 28 },
   base: { position: 'absolute', width: 68, height: 22, zIndex: 39 },
-  bubble: { position: 'absolute', zIndex: 41, backgroundColor: 'rgba(22,16,40,0.95)', borderRadius: 18, paddingVertical: 11, paddingHorizontal: 13, borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)', shadowColor: c.accent, shadowOpacity: 0.55, shadowRadius: 16, shadowOffset: { width: 0, height: 0 } },
-  bubbleText: { color: c.text, fontFamily: font.medium, fontSize: 13.5, lineHeight: 19 },
+  bubble: { position: 'absolute', zIndex: 41, backgroundColor: 'rgba(18,14,28,0.96)', borderRadius: 14, borderBottomLeftRadius: 4, paddingVertical: 9, paddingHorizontal: 12, borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)', shadowColor: c.accent, shadowOpacity: 0.55, shadowRadius: 16, shadowOffset: { width: 0, height: 0 } },
+  bubbleText: { color: c.text, fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
 });
 
 /** Le socle d'Olos : un arc de lumière discret sous lui, chez lui en bas à gauche. Il le quitte pour se promener et y revient. */

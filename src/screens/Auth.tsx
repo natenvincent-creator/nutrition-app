@@ -7,6 +7,7 @@ import { OlosArt } from '../orb/OlosArt';
 import { signIn } from '../services/cloud';
 import { hTap } from '../haptics';
 import { Btn, Card, Input, T, c, font } from '../ui';
+import { Button } from '../kit';
 
 /** Page de connexion : « Créer un compte » (e-mail, nom d'utilisateur, mot de passe + confirmation) ou « Se connecter » (e-mail ou identifiant + mot de passe). */
 export default function Auth() {
@@ -48,7 +49,7 @@ export default function Auth() {
             <Input placeholder="Mot de passe" autoCapitalize="none" secureTextEntry value={f.pw} onChangeText={set('pw')} />
           </>)}
           {msg && <T color={msg.bad ? c.bad : c.ok}>{msg.t}</T>}
-          <Btn title={busy ? '…' : create ? 'Créer mon compte' : 'Me connecter'} onPress={() => !busy && go()} />
+          <Button loading={busy} title={create ? 'Créer mon compte' : 'Me connecter'} onPress={go} style={{ marginTop: 8 }} />
         </Card>
       </Animated.View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: c.border }} /><T mute size={12}>ou</T><View style={{ flex: 1, height: 1, backgroundColor: c.border }} /></View>

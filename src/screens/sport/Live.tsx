@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {Image, Pressable, StyleSheet, Text, TextInput, View} from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ import { pickBus } from '../../sport/pick';
 import { MUSIC_APPS, MusicId, appName, musicCommand, openMusicAccess, openMusicApp, useNowPlaying } from '../../services/music';
 import { useOrbActions } from '../../orb/OrbContext';
 import { play } from '../../orb/sounds';
+import { alert } from '../../kit';
 
 const KeepAwake = () => { try { useKeepAwake(); } catch {} return null; };
 
@@ -90,12 +91,12 @@ export default function Live({ navigation }: any) {
   const toggle = (i: number, j: number) => (l.items[i].sets[j].done ? patchSet(i, j, { done: false }) : validate(i, j));
   const cycleType = (i: number, j: number) => { hTap(); const t = l.items[i].sets[j].type ?? 'n'; patchSet(i, j, { type: TYPES[(TYPES.findIndex((x) => x.id === t) + 1) % TYPES.length].id }); };
   const addSet = (i: number) => { hTap(); patchItem(i, (it) => { const lst = it.sets[it.sets.length - 1]; return { ...it, sets: [...it.sets, { kg: lst?.kg ?? 0, reps: lst?.reps ?? it.reps, done: false }] }; }); };
-  const delSet = (i: number, j: number) => Alert.alert('Supprimer cette série ?', undefined, [
+  const delSet = (i: number, j: number) => alert('Supprimer cette série ?', undefined, [
     { text: 'Annuler', style: 'cancel' },
     { text: 'Supprimer', style: 'destructive', onPress: () => patchItem(i, (it) => ({ ...it, sets: it.sets.filter((_, k) => k !== j) })) },
   ]);
   const move = (i: number, d: number) => { const k = i + d; if (k < 0 || k >= l.items.length) return; hTap(); live.set((x) => { const items = [...x.items]; [items[i], items[k]] = [items[k], items[i]]; return { ...x, items, idx: Math.min(x.idx, items.length - 1) }; }); setClosed({}); setMenu(k); };
-  const removeEx = (i: number) => Alert.alert(`Retirer ${l.items[i].name} ?`, 'Ses séries ne seront pas enregistrées.', [
+  const removeEx = (i: number) => alert(`Retirer ${l.items[i].name} ?`, 'Ses séries ne seront pas enregistrées.', [
     { text: 'Annuler', style: 'cancel' },
     { text: 'Retirer', style: 'destructive', onPress: () => { setMenu(null); setClosed({}); live.set((x) => ({ ...x, items: x.items.filter((_, k) => k !== i), idx: 0 })); } },
   ]);
@@ -120,7 +121,7 @@ export default function Live({ navigation }: any) {
   const finish = () => {
     const n = allSets.filter(counted).length;
     if (allDone) return save(l);
-    Alert.alert('Terminer la séance ?', n ? `${n} série${n > 1 ? 's' : ''} validée${n > 1 ? 's' : ''}. Seules les séries cochées sont enregistrées.` : 'Aucune série cochée pour l\'instant.', [
+    alert('Terminer la séance ?', n ? `${n} série${n > 1 ? 's' : ''} validée${n > 1 ? 's' : ''}. Seules les séries cochées sont enregistrées.` : 'Aucune série cochée pour l\'instant.', [
       { text: 'Continuer', style: 'cancel' },
       { text: 'Abandonner', style: 'destructive', onPress: () => { stopRest(); live.set(null); } },
       ...(n ? [{ text: 'Terminer et enregistrer', onPress: () => save(l) }] : []),

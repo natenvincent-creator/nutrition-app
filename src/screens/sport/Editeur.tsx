@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
 import { uid, useStore } from '../../store';
 import { hSuccess, hTap } from '../../haptics';
@@ -12,6 +12,7 @@ import { useFooter } from '../../sport/kit';
 import { estMinutes, fmt } from '../../sport/live';
 import { pickBus } from '../../sport/pick';
 import { useOrbActions } from '../../orb/OrbContext';
+import { alert } from '../../kit';
 
 /** Création / modification d'une séance type : chaque exercice avec séries, reps, charge et repos réglables. */
 export default function Editeur({ route, navigation }: any) {
@@ -39,7 +40,7 @@ export default function Editeur({ route, navigation }: any) {
     else setPrograms((p) => [...p, { id: uid(), name: nm, exercises: ex }]);
     hSuccess(); say(`« ${nm} » enregistrée.`, 'ok'); navigation.goBack();
   };
-  const remove = () => Alert.alert('Supprimer cette séance ?', 'Ton historique reste intact.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => { setPrograms((p) => p.filter((x) => x.id !== existing!.id)); navigation.navigate('Tabs', { screen: 'Sport' }); } }]);
+  const remove = () => alert('Supprimer cette séance ?', 'Ton historique reste intact.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => { setPrograms((p) => p.filter((x) => x.id !== existing!.id)); navigation.navigate('Tabs', { screen: 'Sport' }); } }]);
 
   return (
     <View style={{ flex: 1 }}>

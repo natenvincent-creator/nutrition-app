@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Alert, Image, PanResponder, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import {Image, PanResponder, Pressable, Text, View, useWindowDimensions} from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
 import Svg, { Circle, G, Line, Path, Text as SText } from 'react-native-svg';
 import * as ImagePicker from 'expo-image-picker';
@@ -15,6 +15,7 @@ import { BigBtn, IconBtn, Pill, SectionHead, Stepper } from '../../sport/kit';
 import { Area, Kicker, MultiLine, Sub, Title, k } from '../../progress/kit';
 import { hSuccess } from '../../haptics';
 import { useOrbActions } from '../../orb/OrbContext';
+import { alert } from '../../kit';
 
 const Stat = ({ l, v, col = c.text }: { l: string; v: string; col?: string }) => (
   <View style={{ flex: 1, alignItems: 'center' }}><Text style={{ color: col, fontFamily: font.bold, fontSize: 18 }}>{v}</Text><Text style={k.mute}>{l}</Text></View>);
@@ -173,7 +174,7 @@ export function PhotosPage() {
   const photos = measures.filter((m) => m.photoUri).sort((a, b) => a.date.localeCompare(b.date));
   const unlock = async () => {
     const hw = await LocalAuth.hasHardwareAsync(), en = await LocalAuth.isEnrolledAsync();
-    if (!hw || !en) return Alert.alert('Verrouillage', 'Active Face ID / empreinte sur ton téléphone pour protéger tes photos.');
+    if (!hw || !en) return alert('Verrouillage', 'Active Face ID / empreinte sur ton téléphone pour protéger tes photos.');
     const r = await LocalAuth.authenticateAsync({ promptMessage: 'Déverrouiller les photos corps' }); if (r.success) setUnlocked(true);
   };
   const add = async () => {
@@ -203,7 +204,7 @@ export function PhotosPage() {
         <SectionHead title="Galerie" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {photos.slice().reverse().map((p) => (
-            <Pressable key={p.id} onLongPress={() => Alert.alert('Supprimer cette photo ?', frDate(p.date), [{ text: 'Annuler' }, { text: 'Supprimer', style: 'destructive', onPress: () => setMeasures((x) => x.filter((m) => m.id !== p.id)) }])}>
+            <Pressable key={p.id} onLongPress={() => alert('Supprimer cette photo ?', frDate(p.date), [{ text: 'Annuler' }, { text: 'Supprimer', style: 'destructive', onPress: () => setMeasures((x) => x.filter((m) => m.id !== p.id)) }])}>
               <Image source={{ uri: p.photoUri }} style={{ width: (W - 20) / 3, height: ((W - 20) / 3) * 1.3, borderRadius: 12 }} /><Text style={k.mute}>{frDate(p.date)}</Text>
             </Pressable>))}
         </View>

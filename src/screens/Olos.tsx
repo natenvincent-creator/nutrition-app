@@ -8,24 +8,26 @@ import { dictationAvailable, startDictation, stopDictation } from '../services/v
 import { hTap } from '../haptics';
 import { useKeyboardOpen } from '../keyboard';
 import { Btn, Card, Chip, Input, T, c, s } from '../ui';
+import { Dots, ErrorState, humanError } from '../kit';
 
 const SUPPL_IDEAS = ['La créatine, vraiment utile ?', 'Quand prendre ma whey ?', 'Quels compléments sont inutiles ?', 'Comment repérer un produit de qualité ?'];
 const IDEAS = ['Pourquoi je ne prends pas de poids ?', 'Comment prendre de la masse ?', 'Que manger ce soir pour mes protéines ?', 'Je progresse bien en muscu ?'];
 
 /** Conversation avec Olos : il répond avec tes chiffres (calories, poids, séances). Conseils généraux, pas un avis médical. */
-export default function OlosChat({ route }: any) {
+export default function OlosChat({ route, navigation }: any) {
   const st = useStore();
   const suppl = route?.params?.topic === 'suppl';
   const [msgs, setMsgs] = useState<ChatMsg[]>([{ role: 'olos', text: suppl ? "Bienvenue dans ma boutique ! Une question sur un complément : utilité, dose, moment de prise, qualité ?" : "Pose-moi ta question : nutrition, prise de masse, entraînement. Je réponds avec tes propres données." }]);
   const [q, setQ] = useState(''), [busy, setBusy] = useState(false), [rec, setRec] = useState(false);
+  const [fail, setFail] = useState<any>(null);
   const typing = useKeyboardOpen();
   const scroll = useRef<any>(null);
   const send = async (text = q) => {
     const t = text.trim(); if (!t || busy) return;
     const next: ChatMsg[] = [...msgs, { role: 'user', text: t }];
-    setMsgs(next); setQ(''); setBusy(true);
+    setMsgs(next); setQ(''); setBusy(true); setFail(null);
     try { const a = await askOlos(next, buildContext(st) + (suppl ? `\nCompléments suivis : ${st.supplements.map((x) => `${x.name} (${x.dose || 'dose non précisée'}, ${x.doses ?? 1}/j)`).join(', ') || 'aucun'}` : ''), suppl ? 'suppl' : undefined); setMsgs([...next, { role: 'olos', text: a || '...' }]); }
-    catch (e: any) { setMsgs([...next, { role: 'olos', text: e.message }]); }
+    catch (e: any) { setFail(e); setMsgs(next); }
     setBusy(false); setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 100);
   };
   const mic = async () => {
@@ -39,7 +41,8 @@ export default function OlosChat({ route }: any) {
           <View key={i} style={{ alignItems: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
             <Card glow={m.role === 'olos'} style={{ maxWidth: '88%' }}><T color={m.role === 'user' ? c.accentSoft : c.text}>{m.text}</T></Card>
           </View>))}
-        {busy && <T mute>Olos réfléchit...</T>}
+        {busy && <View style={{ alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 14, marginBottom: 12, borderRadius: 16, backgroundColor: 'rgba(12,14,14,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}><Dots /></View>}
+        {fail && !busy && <ErrorState error={fail} actions={humanError(fail).kind === 'auth' ? [{ title: 'Se connecter', onPress: () => navigation.navigate('Connexion') }] : humanError(fail).kind === 'quota' ? [] : [{ title: 'Réessayer', onPress: () => { const last = msgs[msgs.length - 1]; if (last?.role === 'user') { setMsgs(msgs.slice(0, -1)); send(last.text); } } }]} />}
         {msgs.length === 1 && <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{(suppl ? SUPPL_IDEAS : IDEAS).map((x) => <Chip key={x} label={x} onPress={() => send(x)} />)}</View>}
       </ScrollView>
       <View style={{ padding: 12, paddingBottom: typing ? 12 : 96 }}>

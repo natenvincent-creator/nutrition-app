@@ -29,7 +29,6 @@ import { Gamification } from './src/Gamification';
 import { useSmartNotifications } from './src/services/smart';
 import Onboarding from './src/screens/Onboarding';
 import Auth from './src/screens/Auth';
-import { useSignedIn, useAccountName } from './src/services/cloud';
 import { HAS_BACKEND } from './src/config';
 import OlosPresentation from './src/screens/OlosPresentation';
 import { useStore } from './src/store';
@@ -74,6 +73,7 @@ import NouvelExo from './src/screens/sport/NouvelExo';
 import { LiveTicker } from './src/sport/kit';
 import { KeyboardLift, startKeyboard } from './src/keyboard';
 import { PerfHud, usePerfSettings } from './src/perf';
+import { SheetHost } from './src/kit';
 
 startKeyboard();
 
@@ -85,24 +85,6 @@ const LINKING = { prefixes: ['holmos://'], config: { screens: { Tabs: { screens:
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: 'transparent', card: 'transparent', primary: c.accent, text: c.text, border: 'transparent' } };
 
 // Les 5 onglets. Toutes les autres pages s'ouvrent PAR-DESSUS (pile), le retour ramène exactement où on était.
-/** En haut à droite : « Se connecter » tant qu'on n'a pas de compte, puis l'accès au profil. */
-function HeaderRight({ nav }: { nav: any }) {
-  const signedIn = useSignedIn();
-  const name = useAccountName();
-  if (HAS_BACKEND && signedIn === false) return (
-    <Pressable accessibilityLabel="Se connecter" onPress={() => nav.navigate('Connexion')} style={{ marginRight: 14 }}>
-      <View style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(207,202,223,0.28)', backgroundColor: 'rgba(255,255,255,0.04)', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="user" size={17} color={c.text} />
-        <View style={{ position: 'absolute', right: -1, top: -1, width: 9, height: 9, borderRadius: 5, backgroundColor: c.accentSoft, borderWidth: 1.5, borderColor: '#07060A' }} />
-      </View>
-    </Pressable>);
-  return (
-    <Pressable onPress={() => nav.navigate('Profil')} style={{ marginRight: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.04)', alignItems: 'center', justifyContent: 'center' }}>
-        {name ? <Text style={{ color: c.text, fontFamily: font.display, fontSize: 15 }}>{name.trim().charAt(0).toUpperCase()}</Text> : <Icon name="user" size={18} color={c.text} />}
-      </View>
-    </Pressable>);
-}
 /** Glisser le doigt à gauche / à droite change d'onglet (Accueil, Journal, Sport, Progrès). Aux extrémités, rien ne se passe.
  *  La caméra (bouton central) est une action, pas une page : on la saute. */
 const SWIPE_ORDER = ['Accueil', 'Journal', 'Sport', 'Progrès'];
@@ -132,7 +114,8 @@ function NextFrame({ children }: { children: React.ReactNode }) {
 }
 
 function Tabs() {
-  const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
+  // Les onglets n'ont plus de barre de titre : chaque page porte son en-tête commun (PageHeader), à la même place.
+  const headerH = useSafeAreaInsets().top + 4;
   // Préchauffage : une fois l'appli au repos, les onglets sont montés l'un après l'autre en arrière-plan,
   // pour que le premier passage sur chacun soit instantané (au lieu de construire la page au moment du toucher).
   const [warm, setWarm] = useState(0);
@@ -144,13 +127,13 @@ function Tabs() {
   return (
       <View style={{ flex: 1 }}>
         {/* Un seul bassin de lumière pour les 4 onglets (avant : un canevas plein écran par onglet) */}
-        <SourcePool top={headerH} />
+        <SourcePool top={headerH + (Platform.OS === 'ios' ? 40 : 60)} />
         <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenLayout={({ children, route, navigation }) => (
           <View style={{ flex: 1 }}>
             <Decor route={route.name} />
             <SwipeTabs navigation={navigation} route={route}><View style={{ flex: 1, paddingTop: headerH }}><KeyboardLift>{children}</KeyboardLift></View></SwipeTabs>
           </View>)} screenOptions={{
-          sceneStyle: { backgroundColor: 'transparent' }, freezeOnBlur: true, headerTransparent: true,
+          sceneStyle: { backgroundColor: 'transparent' }, freezeOnBlur: true, headerShown: false,
           // On traverse la serre : la page glisse dans le sens de l'onglet, comme une caméra qui passe d'une pièce à l'autre.
           // Courte (240 ms) et sur le thread natif ; la page quittée s'efface vite pour ne pas composer deux pages lourdes longtemps.
           animation: 'shift', transitionSpec: { animation: 'timing', config: { duration: 240, easing: Easing.bezier(0.22, 1, 0.36, 1) } },
@@ -159,7 +142,6 @@ function Tabs() {
             transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-SCREEN_W * 0.22, 0, SCREEN_W * 0.22] }) }],
           } }),
           headerStyle: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 20 },
-          headerRight: () => <HeaderRight nav={nav} />,
         }}>
           <Tab.Screen name="Accueil" component={Dashboard} options={{ title: '' }} />
           <Tab.Screen name="Journal" component={Journal} options={{ lazy: warm < 1 }} />
@@ -264,6 +246,7 @@ function Shell() {
       <PerfHud />
       <FirstRun />
       <Olos />
+      <SheetHost />
     </NavigationContainer>
   );
 }

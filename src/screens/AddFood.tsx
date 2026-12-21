@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView as RNScroll, Text, View } from 'react-native';
+import {Pressable, ScrollView as RNScroll, Text, View} from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import { CIQUAL_ATTRIBUTION } from '../data/ciqual';
 import { FOODS } from '../data/foods';
@@ -23,6 +23,7 @@ import { describePlat, fromTemplate, PlatResult } from '../services/plat';
 import { loadPlats, MonPlat, savePlat } from '../lib/mesPlats';
 import { resolveFood } from '../services/vision';
 import { Food, MealType } from '../types';
+import { alert } from '../kit';
 
 type Line = { key: string; food: Food; grams: number; unit?: { label: string; plural: string; grams: number } };
 const defaultGrams = (f: Food) => { const u = unitsFor(f)[0]; return u ? gramsOf(u.dq ?? 1, u) : 100; };
@@ -137,8 +138,8 @@ export default function AddFood({ route, navigation }: any) {
     try {
       const tpl = platFor(t);
       const res = tpl && !/\d/.test(t) && t.split(/\s+/).length <= 4 ? fromTemplate(tpl) : await describePlat(t);
-      if (!res.lines.length) Alert.alert('Plat', 'Je n\'ai reconnu aucun aliment. Décris-le autrement.'); else { addLines(res); setPlatOpen(false); setPlatText(''); }
-    } catch (e: any) { Alert.alert('Impossible', e?.message ?? 'Réessaie.'); } finally { setBusy(false); }
+      if (!res.lines.length) alert('Plat', 'Je n\'ai reconnu aucun aliment. Décris-le autrement.'); else { addLines(res); setPlatOpen(false); setPlatText(''); }
+    } catch (e: any) { alert('Impossible', e?.message ?? 'Réessaie.'); } finally { setBusy(false); }
   };
   const addExtra = async (name: string) => { const f = await resolveFood(name); setExtras((x) => x.filter((e) => e.name !== name)); if (f) push(f, defaultGrams(f)); };
   const savePlatNow = async () => { setMine(await savePlat(saveName, basket.map((l) => ({ food: l.food, grams: l.grams, unit: l.unit })))); setSaving(false); setSaveName(''); hSuccess(); say('Plat enregistré dans Mes plats.', 'ok'); };
@@ -157,22 +158,22 @@ export default function AddFood({ route, navigation }: any) {
     if (!text.trim()) return; setBusy(true);
     try {
       const items = await parseMeal(text); const ok = items.filter((i) => i.food);
-      if (!ok.length) Alert.alert('Combo', 'Je n\'ai reconnu aucun aliment. Essaie « tartine de pain et tarama ».');
+      if (!ok.length) alert('Combo', 'Je n\'ai reconnu aucun aliment. Essaie « tartine de pain et tarama ».');
       else { setBasket((b) => [...b, ...ok.map((i, k) => ({ key: `c-${Date.now()}-${k}`, food: i.food as Food, grams: i.grams }))]); setQ(''); hSuccess(); }
-    } catch (e: any) { Alert.alert('Combo impossible', e?.message ?? 'Réessaie.'); } finally { setBusy(false); }
+    } catch (e: any) { alert('Combo impossible', e?.message ?? 'Réessaie.'); } finally { setBusy(false); }
   };
   const micRef = useRef(''); 
   const mic = async () => {
     hTap(); if (rec) { stopDictation(); setRec(false); return; }
     const toPlat = platOpen;
     const ok = await startDictation((t) => { micRef.current = t; if (toPlat) setPlatText(t); else setQ(t); }, () => { setRec(false); const t = micRef.current; micRef.current = ''; if (!t.trim()) return; if (toPlat) runPlat(t); else combo(t); });
-    if (ok) setRec(true); else Alert.alert('Dictée indisponible', 'Utilise le micro du clavier, puis « Combo ».');
+    if (ok) setRec(true); else alert('Dictée indisponible', 'Utilise le micro du clavier, puis « Combo ».');
   };
   const askOlos = async () => {
-    if (!isOnline()) { await enqueueEstimate(q.trim()); say('Pas de réseau : je l’estimerai au retour et il apparaîtra dans ta recherche.', 'tap'); Alert.alert('Gardé pour plus tard', `« ${q.trim()} » sera estimé par Olos dès que le réseau revient. En attendant, ajoute un aliment proche ou saisis-le à la main.`); return; }
+    if (!isOnline()) { await enqueueEstimate(q.trim()); say('Pas de réseau : je l’estimerai au retour et il apparaîtra dans ta recherche.', 'tap'); alert('Gardé pour plus tard', `« ${q.trim()} » sera estimé par Olos dès que le réseau revient. En attendant, ajoute un aliment proche ou saisis-le à la main.`); return; }
     setBusy(true);
     try { const f = await estimateFood(q.trim()); await rememberFoods([f]); setExtra([f]); push(f); say('Valeurs estimées : vérifie-les.', 'warn'); }
-    catch (e: any) { if (isOfflineError(e)) { await enqueueEstimate(q.trim()); Alert.alert('Gardé pour plus tard', 'Le réseau a lâché : Olos estimera cet aliment au retour du réseau.'); } else Alert.alert('Estimation impossible', e?.message ?? 'Réessaie.'); } finally { setBusy(false); }
+    catch (e: any) { if (isOfflineError(e)) { await enqueueEstimate(q.trim()); alert('Gardé pour plus tard', 'Le réseau a lâché : Olos estimera cet aliment au retour du réseau.'); } else alert('Estimation impossible', e?.message ?? 'Réessaie.'); } finally { setBusy(false); }
   };
 
   const Row = ({ f, i }: { f: Food; i: number }) => (
