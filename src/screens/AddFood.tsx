@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {Pressable, ScrollView as RNScroll, Text, View} from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import { CIQUAL_ATTRIBUTION } from '../data/ciqual';
@@ -102,12 +102,15 @@ export default function AddFood({ route, navigation }: any) {
     return [...by.values()].sort((a, b) => b.n - a.n).slice(0, 10).map((x) => x.m);
   }, [meals, meal]);
 
+  const frequentFoods = useMemo(() => frequent.map((m) => searchFoods(m.name, 1)[0]), [frequent]);
+  // la liste suit la frappe sans la freiner : React la recalcule quand le clavier lui laisse le temps
+  const dq = useDeferredValue(q);
   const phrase = useMemo(() => { const t = q.trim(); if (t.length < 5 || !/,|\bet\b|\+|\bavec\b/i.test(t)) return null; const r = parseLocal(t); return r && r.length > 1 ? r : null; }, [q, ver]);
   const list = useMemo(() => {
-    if (!q.trim()) return [];
-    const loc = searchFoods(q, 40); const ids = new Set(loc.map((f) => f.id));
+    if (!dq.trim()) return [];
+    const loc = searchFoods(dq, 40); const ids = new Set(loc.map((f) => f.id));
     return [...loc, ...extra.filter((f) => !ids.has(f.id))];
-  }, [q, extra, ver]);
+  }, [dq, extra, ver]);
 
   // Recherche en ligne automatique (Open Food Facts), en parallèle de la base locale.
   useEffect(() => {
@@ -224,7 +227,7 @@ export default function AddFood({ route, navigation }: any) {
         {!q.trim() && frequent.length > 0 && (<>
           <T mute size={12}>FRÉQUENTS</T>
           <RNScroll horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 8 }}>
-            {frequent.map((m) => { const f = searchFoods(m.name, 1)[0]; return (
+            {frequent.map((m, k) => { const f = frequentFoods[k]; return (
               <Pressable key={m.id} onPress={() => addFrequent(m)} style={{ width: 92, alignItems: 'center', marginRight: 10 }}>
                 <FoodThumb food={f ?? { name: m.name }} size={64} /><T size={11} mute>{m.name.length > 22 ? m.name.slice(0, 21) + '…' : m.name}</T><T size={11}>{m.grams} g</T>
               </Pressable>); })}
