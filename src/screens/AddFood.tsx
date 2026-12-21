@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView as RNScroll, View } from 'react-native';
+import { Alert, Pressable, ScrollView as RNScroll, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import { CIQUAL_ATTRIBUTION } from '../data/ciqual';
 import { FOODS } from '../data/foods';
@@ -16,14 +16,58 @@ import { hSuccess, hTap } from '../haptics';
 import { useOrbActions } from '../orb/OrbContext';
 import { useStore } from '../store';
 import { Btn, Card, Chip, Input, T, c, font, s } from '../ui';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { SerreBench } from '../serrePages';
 import { Food, MealType } from '../types';
 
 type Line = { key: string; food: Food; grams: number };
-const defaultGrams = (f: Food) => { const u = unitsFor(f)[0]; return u ? gramsOf(1, u) : 100; };
+const defaultGrams = (f: Food) => { const u = unitsFor(f)[0]; return u ? gramsOf(u.dq ?? 1, u) : 100; };
 const kcalOf = (l: Line) => Math.round((l.food.kcal * l.grams) / 100);
 
+/** « 2 œufs », « 200 g de riz », « skyr » -> aliment + grammes, sans IA (gratuit et instantané). null si un segment n'est pas reconnu. */
+type PL = { key: string; food: Food; grams: number; alts: Food[] };
+function parseLocal(text: string): PL[] | null {
+  const segs = text.split(/,|;|\+|\bet\b|\bavec\b|\bplus\b/i).map((x) => x.trim()).filter(Boolean);
+  if (!segs.length) return null;
+  const out: PL[] = [];
+  for (const [i, seg] of segs.entries()) {
+    const m = seg.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l)?\s*(?:de |d'|du |des )?(.*)$/i);
+    const name = (m ? m[3] : seg).trim() || seg;
+    const hits = searchFoods(name, 6);
+    if (!hits.length) return null;
+    const food = hits[0];
+    let grams = defaultGrams(food);
+    if (m) {
+      const n = parseFloat(m[1].replace(',', '.')), unit = (m[2] ?? '').toLowerCase();
+      if (unit === 'g' || unit === 'ml') grams = n; else if (unit === 'kg' || unit === 'l') grams = n * 1000; else if (unit === 'cl') grams = n * 10;
+      else { const u = unitsFor(food)[0]; grams = u ? Math.round(n * u.grams) : n * 100; }
+    }
+    out.push({ key: `p${Date.now()}-${i}`, food, grams: Math.round(grams), alts: hits.slice(1) });
+  }
+  return out;
+}
+
+
 /** Ajout d'aliments en 5 à 10 s : fréquents, recherche (photo produit), dictée, et panier « Combo » validé d'un geste. */
+/** La coupelle de verre sous la lampe d'Olos : chaque aliment ajouté y tombe en goutte de lumière, le niveau de sève monte avec les calories. */
+function Dish({ basket, total, drop }: { basket: { key: string; food: Food }[]; total: number; drop: number }) {
+  const fall = useSharedValue(1);
+  useEffect(() => { if (drop > 0) { fall.value = 0; fall.value = withSequence(withTiming(1, { duration: 380, easing: Easing.in(Easing.quad) })); } }, [drop]);
+  const dropSt = useAnimatedStyle(() => ({ opacity: fall.value >= 1 ? 0 : 1, transform: [{ translateY: -80 + 80 * fall.value }, { scale: 1 - 0.4 * fall.value }] }));
+  const sap = Math.min(1, total / 900);
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 4, alignItems: 'center' }}>
+      <Animated.View style={[{ position: 'absolute', bottom: 44, width: 10, height: 14, borderRadius: 6, backgroundColor: '#E6DCFF', shadowColor: '#9B7BFF', shadowOpacity: 1, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } }, dropSt]} />
+      <View style={{ width: 230, height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: 'rgba(214,208,232,0.55)', backgroundColor: 'rgba(10,12,13,0.82)', overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 }}>
+        <View style={{ position: 'absolute', left: 0, bottom: 0, height: 4, width: `${Math.max(4, sap * 100)}%`, backgroundColor: c.accentSoft, opacity: 0.85 }} />
+        <View style={{ flexDirection: 'row', flex: 1 }}>
+          {basket.slice(-4).map((b, i) => <View key={b.key} style={{ marginLeft: i ? -10 : 0 }}><FoodThumb food={b.food} size={28} /></View>)}
+        </View>
+        <Text style={{ color: c.text, fontFamily: font.numMedium, fontSize: 18 }}>{total}<Text style={{ fontSize: 11, color: c.mute }}> kcal</Text></Text>
+      </View>
+    </View>);
+}
+
 export default function AddFood({ route, navigation }: any) {
   const { slots, meals, addMeal } = useStore();
   const { say, absorb } = useOrbActions();
@@ -35,15 +79,18 @@ export default function AddFood({ route, navigation }: any) {
   const [ver, setVer] = useState(0);
   const [basket, setBasket] = useState<Line[]>([]);
   const [rec, setRec] = useState(false);
+  const [drop, setDrop] = useState(0);
   useEffect(() => { loadFoodCache().then(() => setVer((v) => v + 1)); return () => stopDictation(); }, []);
 
   // Aliments fréquents : les plus ajoutés (nom + quantité habituelle).
   const frequent = useMemo(() => {
     const by = new Map<string, { n: number; m: typeof meals[number] }>();
-    meals.forEach((m) => { if (m.foodId) { const b = by.get(m.foodId); by.set(m.foodId, { n: (b?.n ?? 0) + 1, m }); } });
+    const atSlot = meals.filter((m) => m.meal === meal); const src = atSlot.length >= 3 ? atSlot : meals;
+    src.forEach((m) => { if (m.foodId) { const b = by.get(m.foodId); by.set(m.foodId, { n: (b?.n ?? 0) + 1, m }); } });
     return [...by.values()].sort((a, b) => b.n - a.n).slice(0, 10).map((x) => x.m);
-  }, [meals]);
+  }, [meals, meal]);
 
+  const phrase = useMemo(() => { const t = q.trim(); if (t.length < 5 || !/,|\bet\b|\+|\bavec\b/i.test(t)) return null; const r = parseLocal(t); return r && r.length > 1 ? r : null; }, [q, ver]);
   const list = useMemo(() => {
     if (!q.trim()) return [];
     const loc = searchFoods(q, 40); const ids = new Set(loc.map((f) => f.id));
@@ -66,7 +113,7 @@ export default function AddFood({ route, navigation }: any) {
     fetchByBarcode(term).then((f) => { if (f) { rememberFoods([f]); setExtra([f]); } }).catch(() => {});
   }, [q]);
 
-  const push = (food: Food, grams?: number) => { hTap(); setBasket((b) => [...b, { key: `${food.id}-${Date.now()}-${b.length}`, food, grams: grams ?? defaultGrams(food) }]); };
+  const push = (food: Food, grams?: number) => { hTap(); setQ(''); setDrop((d) => d + 1); setBasket((b) => [...b, { key: `${food.id}-${Date.now()}-${b.length}`, food, grams: grams ?? defaultGrams(food) }]); };
   const setG = (key: string, d: number) => setBasket((b) => b.map((l) => (l.key === key ? { ...l, grams: Math.max(5, l.grams + d) } : l)));
   const del = (key: string) => setBasket((b) => b.filter((l) => l.key !== key));
   const total = basket.reduce((a, l) => a + kcalOf(l), 0);
@@ -114,15 +161,17 @@ export default function AddFood({ route, navigation }: any) {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: basket.length ? 260 : 120 }} keyboardShouldPersistTaps="handled">
-        <SerreBench band={170} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -26 }}>
+        <SerreBench band={190}><Dish basket={basket} total={total} drop={drop} /></SerreBench>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -10 }}>
           <View style={{ flex: 1 }}><Input placeholder="Un aliment, une marque, un code-barres…" value={q} onChangeText={setQ} returnKeyType="search" /></View>
           {dictationAvailable() && <Pressable onPress={mic} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: rec ? c.accent : 'rgba(155,123,255,0.16)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.5)' }}><T bold color={rec ? c.ink : c.accentSoft}>{rec ? '■' : 'Mic'}</T></Pressable>}
         </View>
         <RNScroll horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 10 }}>
           {slots.map((m) => <Chip key={m.id} label={m.name} on={meal === m.id} onPress={() => setMeal(m.id)} />)}
         </RNScroll>
-        {q.trim().length > 2 && <Btn title="Combo : découper cette phrase en aliments" onPress={() => combo()} ghost small />}
+        {phrase && <Pressable onPress={() => { phrase.forEach((l) => push(l.food, l.grams)); }} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(155,123,255,0.14)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.5)', borderRadius: 16, padding: 10, marginBottom: 8 }}>
+          <View style={{ flex: 1 }}><T bold>Combo · {phrase.length} aliments</T><T mute size={12}>{phrase.map((l) => `${l.food.name.split(' ')[0]} ${l.grams} g`).join(' + ')}</T></View><T bold color={c.accentSoft}>Tout ajouter</T></Pressable>}
+        {!phrase && q.trim().length > 6 && /,|\bet\b|\+|\bavec\b/i.test(q) && <Btn title="Combo : laisser Olos découper la phrase" onPress={() => combo()} ghost small />}
         {busy && <T mute size={12}>Recherche…</T>}
 
         {!q.trim() && frequent.length > 0 && (<>
