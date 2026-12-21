@@ -5,6 +5,7 @@ import { BlurMask, Canvas, Circle, Group, LinearGradient, Rect, Skia, vec } from
 import { SharedValue } from 'react-native-reanimated';
 import Animated, { Easing, interpolate, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { onEnergy, useFluidColor } from './OrbContext';
+import { perf } from '../perf';
 import { useOlosAnchor } from './fluid';
 import { useDay } from '../lib/day';
 import { c, font } from '../ui';
@@ -24,7 +25,7 @@ export function SourcePool({ top }: { top: number }) {
   const levelY = bottom - Math.max(0.04, p) * (bottom - top - 40);
   const t = useSharedValue(1);
   useEffect(() => onEnergy(() => {
-    if (nav && !nav.isFocused()) return;
+    if ((nav && !nav.isFocused()) || perf.light) return;
     t.value = 0;
     t.value = withTiming(1, { duration: 2600, easing: Easing.linear });
   }), [nav]);

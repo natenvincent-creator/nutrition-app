@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+// Toucher géré par le gestionnaire de gestes natif : il suit Olos même quand il se déplace par transformation pure.
+import { Pressable } from 'react-native-gesture-handler';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { INPUT_ROUTES, useEnergy, useOrb } from './OrbContext';
 import { OlosArt } from './OlosArt';

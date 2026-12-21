@@ -4,6 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequ
 import Svg, { Circle as SvgCircle } from 'react-native-svg';
 import { SvgImage } from './SvgImage';
 import { onEnergy } from './orb/OrbContext';
+import { perf } from './perf';
 import { useOlosAnchor } from './orb/fluid';
 import { DECOR_SVG } from './decor';
 import { GYM_SVG } from './sport/gymDecor';
@@ -88,7 +89,7 @@ export function Decor({ route }: { route?: string }) {
   const a = useOlosAnchor();
   const lit = useSharedValue(0.45);
   useEffect(() => onEnergy(() => {
-    if (nav && !nav.isFocused()) return;
+    if ((nav && !nav.isFocused()) || perf.light) return;
     lit.value = withSequence(withTiming(0.25, { duration: 200 }), withDelay(250, withTiming(0.8, { duration: 900, easing: Easing.out(Easing.quad) })), withTiming(0.45, { duration: 1800 }));
   }), [nav]);
   const st = useAnimatedStyle(() => ({ opacity: lit.value }));

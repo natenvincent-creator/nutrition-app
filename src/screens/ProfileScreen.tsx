@@ -175,6 +175,8 @@ export default function ProfileScreen() {
       <Card accent={c.mint}>
         <Section icon="settings" title="Préférences" color={c.mint} />
         <Row label="Sons d'Olos" sub="Bruitages et ambiance" value={settings.sounds} onChange={(v) => setSettings({ ...settings, sounds: v })} />
+        <Row label="Animations allégées" sub="Les cartes apparaissent en fondu, sans fluide ni plantes animées : le plus fluide" value={!!settings.lightFx} onChange={(v) => setSettings({ ...settings, lightFx: v })} />
+        <Row label="Mesure de fluidité" sub="Affiche en haut de l'écran les images par seconde et les à-coups" value={!!settings.perfHud} onChange={(v) => setSettings({ ...settings, perfHud: v })} />
         <Row label="Intro rapide" sub="Version courte de l'intro au lancement (toucher l'écran la passe toujours)" value={!!settings.quickIntro} onChange={(v) => setSettings({ ...settings, quickIntro: v })} />
         <Row label="Suggestions d'Olos" sub="Idées de repas et conseils discrets" value={settings.aiSuggestions} onChange={(v) => setSettings({ ...settings, aiSuggestions: v })} />
         <Sep />

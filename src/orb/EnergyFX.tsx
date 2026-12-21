@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Blur, BlurMask, Canvas, Circle, ColorMatrix, Group, Paint, vec } from '@shopify/react-native-skia';
 import { Easing, SharedValue, interpolate, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useEnergy, useFluidColor } from './OrbContext';
+import { perf } from '../perf';
 import { FLUID, FluidTarget, currentTargets, useOlosAnchor } from './fluid';
 
 /**
@@ -45,7 +46,7 @@ export function EnergyFX() {
   // et le GPU devait le composer à chaque image, même vide.
   const [active, setActive] = useState(false);
   useEffect(() => {
-    if (!energy) return;
+    if (!energy || perf.light) return;
     setActive(true);
     const off = setTimeout(() => { setActive(false); setStreams([]); }, TOTAL + 200);
     // Les éléments de l'écran s'inscrivent ~40 ms après l'énergie : on attend qu'ils soient mesurés.
