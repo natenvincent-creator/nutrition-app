@@ -17,6 +17,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 export { OLOS_SIZE, useOlosAnchor };
 const COACH_ROUTES = ['Sport', 'Séance', 'Cardio', 'SportProgramme', 'SportEditeur', 'SportBiblio', 'SportExercice', 'SportLive', 'SportBilan', 'SportNouvelExo', 'Carnet', 'SeanceIA'];
 const WANDER_ROUTES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
+const TAB_ROUTES = ['Accueil', 'Journal', 'Photo', 'Sport', 'Progrès'];
+/** Hauteur de la barre d'onglets (au-dessus de laquelle Olos se tient sur les onglets). */
+export const DOCK_DROP = 58;
 const BUBBLE_W = 230;
 /** Zone réservée : la bulle s'affiche toujours à droite d'Olos, juste au-dessus de la barre d'onglets, jamais sur le contenu. */
 const BUBBLE_ZONE = true;
@@ -29,7 +32,12 @@ const BUBBLE_ZONE = true;
 export function Olos() {
   const { mood, route, message, say, px, py, near, msgId } = useOrb();
   const energy = useEnergy();
-  const a = useOlosAnchor();
+  const a0 = useOlosAnchor();
+  // Pages sans barre d'onglets : Olos descend dans le coin (dans le « dock » du bas de page) au lieu de flotter au-dessus du contenu.
+  const docked = !TAB_ROUTES.includes(route);
+  const a = React.useMemo(() => (docked ? { ...a0, top: a0.top + DOCK_DROP, cy: a0.cy + DOCK_DROP } : a0), [a0.top, a0.W, a0.H, docked]);
+  const drop = useSharedValue(docked ? DOCK_DROP : 0);
+  useEffect(() => { drop.value = withTiming(docked ? DOCK_DROP : 0, { duration: 260, easing: Easing.out(Easing.cubic) }); }, [docked]);
   const compact = INPUT_ROUTES.includes(route) || route === 'Profil';
   const coach = COACH_ROUTES.includes(route);
   const merchant = route === 'SportSuppl';
@@ -128,11 +136,11 @@ export function Olos() {
     if (mood === 'ok') talk.open(); else { say(tapLine(mood), 'warn'); setTimeout(() => talk.open(), 1400); }
   };
   // Clavier ouvert : Olos reste visible, plus petit, posé juste au-dessus du clavier côté droit (il ne disparaît jamais).
-  const homeBottom = a.H - (a.top + a.size);
+  const homeBottom = a0.H - (a0.top + a0.size);
   const dockX = a.W - a.left - a.size * 0.55 - 12;
   const move = useAnimatedStyle(() => {
     const k = Math.min(1, kb.value / 80);
-    return { transform: [{ translateX: tx.value + dockX * k }, { translateY: ty.value + (bob.value - 0.5) * 6 - kb.value + (homeBottom - 10) * k }] };
+    return { transform: [{ translateX: tx.value + dockX * k }, { translateY: drop.value * (1 - k) + ty.value + (bob.value - 0.5) * 6 - kb.value + (homeBottom - 10) * k }] };
   });
   const st = useAnimatedStyle(() => {
     const k = Math.min(1, kb.value / 80);
@@ -140,7 +148,7 @@ export function Olos() {
   });
   const baseLift = useAnimatedStyle(() => {
     const k = Math.min(1, kb.value / 80);
-    return { opacity: 1 - k, transform: [{ translateY: -kb.value + (homeBottom - 10) * k }] };
+    return { opacity: 1 - k, transform: [{ translateY: drop.value * (1 - k) - kb.value + (homeBottom - 10) * k }] };
   });
 
   const o = spot ?? { cx: a.cx, cy: a.cy };
@@ -152,8 +160,8 @@ export function Olos() {
   const bTop = BUBBLE_ZONE ? Math.min(a.cy - bh / 2, a.top + a.size - bh - 4) : above >= a.safeTop + 8 ? above : o.cy + 44;
   return (
     <>
-    <Animated.View pointerEvents="none" style={[st0.base, { left: a.cx - 34, top: a.top + OLOS_SIZE * 0.76 }, baseLift]}><OlosBase /></Animated.View>
-    <Animated.View pointerEvents="box-none" style={[st0.wrap, { left: a.left, top: a.top, width: a.size, height: a.size }, move]}>
+    <Animated.View pointerEvents="none" style={[st0.base, { left: a0.cx - 34, top: a0.top + OLOS_SIZE * 0.76 }, baseLift]}><OlosBase /></Animated.View>
+    <Animated.View pointerEvents="box-none" style={[st0.wrap, { left: a0.left, top: a0.top, width: a0.size, height: a0.size }, move]}>
       <Animated.View style={[{ width: a.size, height: a.size, opacity: compact ? 0.8 : 1, transformOrigin: 'left bottom' } as any, st]}>
         <OlosArt size={a.size} mood={mood} bandana={coach} hat={merchant} flash={flash} dim={compact} />
       </Animated.View>
