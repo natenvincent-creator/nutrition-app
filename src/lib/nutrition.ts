@@ -32,7 +32,8 @@ export const sum = (xs: Macros[]): Macros =>
   xs.reduce((a, x) => ({ kcal: a.kcal + x.kcal, protein: a.protein + x.protein, carbs: a.carbs + x.carbs, fat: a.fat + x.fat }),
     { kcal: 0, protein: 0, carbs: 0, fat: 0 });
 
-export const today = () => new Date().toISOString().slice(0, 10);
+/** Date du jour dans le fuseau de l'appareil (et non en UTC : sinon « aujourd'hui » bascule à 1 h ou 2 h du matin). */
+export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 /** Micronutriments suivis dès la V1 : libellé, unité, cible journalière indicative (adulte, apports de référence). */
 export const MICROS: Record<MicroKey, { label: string; unit: string; target: number }> = {

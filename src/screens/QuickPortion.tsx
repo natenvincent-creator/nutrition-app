@@ -4,7 +4,7 @@ import { KScroll as ScrollView } from '../keyboard';
 import { useStore } from '../store';
 import { PortionStepper } from '../PortionStepper';
 import { Btn, Card, Chip, H, T, c, s } from '../ui';
-import { entryFor, scale, slotForHour } from '../lib/nutrition';
+import { entryFor, scale, slotForHour, today } from '../lib/nutrition';
 import { QUICK, foodById, gramsOf, specFor, unitsFor } from '../lib/portions';
 import { hSuccess } from '../haptics';
 import { Food } from '../types';
@@ -42,7 +42,7 @@ export default function QuickPortion({ route, navigation }: any) {
     const qty = grams / (unitGrams ?? oldU.grams);
     setAnswers(next); setGrams(Math.round(qty * (ng ?? newU.grams)));
   };
-  const add = () => { addMeal(entryFor(food, grams, meal)); hSuccess(); navigation.navigate('Journal'); };
+  const add = () => { addMeal(entryFor(food, grams, meal, p.date ?? today())); hSuccess(); navigation.navigate('Journal'); };
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }}>
       <SerreSpecimen label={spec?.name ?? food.name} sub={`${food.source === 'off' ? 'Produit' : 'Aliment de base'} · valeurs pour 100 g : ${food.kcal} kcal`}>
