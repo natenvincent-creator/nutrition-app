@@ -3,7 +3,7 @@ import { Modal, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { useStore } from './store';
 import { useOrbActions } from './orb/OrbContext';
-import { newBadges, streak, waterOn, weightTrend } from './lib/progress';
+import { foodWaterOn, newBadges, streak, waterOn, weightTrend } from './lib/progress';
 import { hSuccess } from './haptics';
 import { setSoundsOn, play } from './orb/sounds';
 import { Btn, H, T, c } from './ui';
@@ -16,7 +16,7 @@ export function Gamification() {
   useEffect(() => { setSoundsOn(settings.sounds); }, [settings.sounds]);
   useEffect(() => {
     if (!ready) return;
-    const nb = newBadges(badges, meals, sessions, weighIns, water, settings.waterGoalMl, streak(meals, profile));
+    const nb = newBadges(badges, meals, sessions, weighIns, water, settings.waterGoalMl, streak(meals, profile), foodWaterOn(meals));
     if (nb.length) { setBadges((p) => [...p, ...nb.map((b) => ({ ...b, date: new Date().toISOString().slice(0, 10) }))]); say(`Badge débloqué : ${nb[0].label}.`, 'tap'); play('badge'); }
   }, [ready, meals.length, sessions.length, weighIns.length, water.length]);
   const latest = weightTrend(weighIns).latest;

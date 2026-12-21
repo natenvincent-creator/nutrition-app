@@ -3,7 +3,7 @@ import { ActivityIndicator, Text, View, useWindowDimensions } from 'react-native
 import { KScroll as ScrollView } from '../../keyboard';
 import { useStore, uid } from '../../store';
 import { dailyTargets, today, volume } from '../../lib/nutrition';
-import { dayShift, kcalByDay, lastDays, macroAvg, waterOn } from '../../lib/progress';
+import { dayShift, kcalByDay, lastDays, macroAvg, waterOn, foodWaterOn } from '../../lib/progress';
 import { PHASE_LOOK, Phase, dur, fnum, frDate, goalInfo, hhmm, prevEnd, scoreLook, sleepHours, sleepPhases, sleepScore, sleepVerdict, strengthRecords, weekScore, weekStats, weekTips } from '../../lib/suivi';
 import { buildContext } from '../../lib/context';
 import { askOlos } from '../../services/olos';
@@ -104,8 +104,8 @@ export function NutritionPage() {
       </Card>
       <Card>
         <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Hydratation</Text>
-        <BarChart values={days.map((d) => waterOn(water, d))} labels={lab} target={settings.waterGoalMl} width={cw} height={140} color={c.cyan} />
-        <Sub>Aujourd'hui : {waterOn(water)} / {settings.waterGoalMl} ml.</Sub>
+        <BarChart values={days.map((d) => waterOn(water, d) + foodWaterOn(meals, d))} labels={lab} target={settings.waterGoalMl} width={cw} height={140} color={c.cyan} />
+        <Sub>Aujourd'hui : {waterOn(water) + foodWaterOn(meals)} / {settings.waterGoalMl} ml (dont {foodWaterOn(meals)} ml dans tes aliments).</Sub>
       </Card>
     </Scr>);
 }
