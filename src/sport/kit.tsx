@@ -1,11 +1,12 @@
 import React, { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, Text, Vibration, View, ViewStyle } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, Vibration, View, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from '../icons';
 import { c, font } from '../ui';
 import { hSuccess, hTap, hTick } from '../haptics';
 import { Figure } from './Figure';
+import { FIGURE_PNG } from './figureMap';
 import { GROUP_LOOK, info, liftGroup } from '../data/liftInfo';
 import { live, useLive } from './live';
 import { play } from '../orb/sounds';
@@ -14,13 +15,20 @@ import { useOrbActions } from '../orb/OrbContext';
 
 export const groupColor = (id: string) => { const g = liftGroup(id); return g ? GROUP_LOOK[g].color : c.accentSoft; };
 
+/** Figure fixe : image pré-rendue (scripts/raster-figures.mjs) ; le dessin SVG ne sert qu'animé ou pour un exercice créé. */
+function FigureFast({ pose, size, accent, animate }: { pose: any; size: number; accent: string; animate?: boolean }) {
+  const src = animate ? undefined : FIGURE_PNG[`${pose}|${accent}|${size >= 80 ? 'l' : 's'}`];
+  if (src == null) return <Figure pose={pose} size={size} accent={accent} animate={animate} />;
+  return <Image source={src} fadeDuration={0} style={{ width: size, height: size }} />;
+}
+
 /** Vignette d'exercice : illustration au trait fin dans un médaillon de verre teinté par le groupe musculaire. */
 export const Thumb = React.memo(function Thumb({ id, size = 56, pose, color, animate }: { id?: string; size?: number; pose?: any; color?: string; animate?: boolean }) {
   const col = color ?? (id ? groupColor(id) : c.accentSoft);
   return (
     <View style={[k.thumb, { width: size, height: size, borderRadius: size * 0.3, borderColor: `${col}40` }]}>
       <LinearGradient colors={[`${col}26`, 'rgba(255,255,255,0.02)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <Figure pose={pose ?? (id ? info(id).pose : 'bench')} size={size * 0.92} accent={col} animate={animate} />
+      <FigureFast pose={pose ?? (id ? info(id).pose : 'bench')} size={size * 0.92} accent={col} animate={animate} />
     </View>);
 });
 
