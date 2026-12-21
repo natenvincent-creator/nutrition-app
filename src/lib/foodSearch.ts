@@ -30,8 +30,23 @@ export async function rememberFoods(foods: Food[]) {
 }
 export const cachedFoods = () => cached;
 
+/** Mots de bruit retirés pour comparer deux noms (on garde « cru » et « cuit », qui changent vraiment les valeurs). */
+const NOISE = /\b(prepare|preemballe[es]?|appertise[es]?|en conserve|conserve|sans sel ajoute|pasteurise[es]?|bio|rayon frais|standard|moyenne?|aliment moyen|a la coupe|emballe[es]?|en boite|en vrac|libre service|marque nationale|marque de distributeur|premier prix|sans additif|artisanal[es]?|industriel[les]*|maison|surgele[es]?|egoutte[es]?)\b/g;
+const core = (n: string) => norm(n.replace(/\([^)]*\)/g, ' ')).replace(NOISE, ' ').replace(/\s+/g, ' ').trim();
+const close = (a: Food, b: Food) => Math.abs(a.kcal - b.kcal) <= Math.max(8, 0.05 * Math.max(a.kcal, b.kcal)) && Math.abs(a.protein - b.protein) <= 1 && Math.abs(a.carbs - b.carbs) <= 2 && Math.abs(a.fat - b.fat) <= 1;
+/** Retire les doublons et quasi-doublons (même nom épuré ET mêmes valeurs) ; l'ordre de la liste fixe qui est gardé (base locale d'abord). */
+export function dedupeFoods(list: Food[]): Food[] {
+  const seen = new Map<string, Food[]>();
+  return list.filter((f) => {
+    const k = core(f.name), g = seen.get(k);
+    if (g?.some((x) => close(x, f))) return false;
+    (g ?? seen.set(k, []).get(k)!).push(f);
+    return true;
+  });
+}
+
 const build = () => {
-  index = [...FOODS, ...extraFoods(), ...CHAIN_FOODS, ...ciqualFoods(), ...cached].map((f) => ({ f, n: norm(f.name), w: words(f.name) }));
+  index = dedupeFoods([...FOODS, ...extraFoods(), ...CHAIN_FOODS, ...ciqualFoods(), ...cached]).map((f) => ({ f, n: norm(f.name), w: words(f.name) }));
   return index;
 };
 export const allFoods = () => (index ?? build()).map((x) => x.f);
