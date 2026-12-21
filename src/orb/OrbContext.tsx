@@ -76,7 +76,8 @@ export function OrbProvider({ children }: { children: React.ReactNode }) {
   const say = useCallback((text: string, sound: 'ok' | 'warn' | 'tap' = 'tap', where?: string | FluidTarget) => {
     setMessage(text); setNear(where ?? null); setMsgId((n) => n + 1); play(sound === 'tap' ? 'speak' : sound);
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => { setMessage(null); setNear(null); }, where ? 6000 : 5500);
+    // 4 s, puis la bulle s'efface (un peu plus pour une longue phrase) : elle ne reste jamais sur l'écran.
+    timer.current = setTimeout(() => { setMessage(null); setNear(null); }, Math.min(6000, 4000 + Math.max(0, text.length - 60) * 25));
   }, []);
   // Une fois par jour, en journée, s'il n'y a encore aucune activité : petite relance sur un de tes sports.
   const { profile, sessions, workouts, ready } = useStore();

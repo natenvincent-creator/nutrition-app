@@ -14,6 +14,8 @@ import { lastPerf, programGroups, programTrend, recentRecords, recovery, setsByG
 import { fnum, frDate } from '../lib/suivi';
 import { MarcheCard } from './sport/Marche';
 import { estMinutes, fmt, startLive, useLive } from '../sport/live';
+import { PageHeader } from '../kit';
+import { AccountButton } from '../AccountButton';
 
 const daysAgo = (d?: string) => { if (!d) return null; const n = Math.round((Date.now() - new Date(d).getTime()) / 864e5); return n <= 0 ? "aujourd'hui" : n === 1 ? 'hier' : `il y a ${n} j`; };
 
@@ -45,7 +47,7 @@ export default function Training({ navigation }: any) {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
-      <Text style={st.title}>Prêt à t'entraîner</Text>
+      <PageHeader title="Sport" sub={`Cette semaine : ${week.n} séance${week.n > 1 ? 's' : ''} sur ${goal}`} right={<AccountButton />} />
       <SerreSport done={week.n} goal={goal} />
 
       {l ? (

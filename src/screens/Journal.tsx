@@ -14,6 +14,8 @@ const JAR_COLORS = [c.accentSoft, c.amber, c.mint, c.cyan, c.indigo, c.coral];
 import { useDay } from '../lib/day';
 import { MealEntry } from '../types';
 import { FluxRail } from '../flux';
+import { EmptyState, PageHeader, alert } from '../kit';
+import { AccountButton } from '../AccountButton';
 
 /** Fond d'action révélé seulement pendant le glissement (transparent au repos, donc la ligne reste sur le verre de la carte). */
 function SwipeAction({ progress, side, children }: { progress: SharedValue<number>; side: 'left' | 'right'; children: React.ReactNode }) {
@@ -38,6 +40,7 @@ export default function Journal({ navigation }: any) {
   const list = meals.filter((m) => m.date === day);
   const dup = (m: MealEntry) => { const { id, ...rest } = m; addMeal({ ...rest, date: today() }); hSuccess(); };
   const copyYesterday = (slotId: string) => meals.filter((m) => m.date === shift(day, -1) && m.meal === slotId).forEach((m) => { const { id, ...rest } = m; addMeal({ ...rest, date: day }); });
+  const hasYesterday = (slotId: string) => meals.some((m) => m.date === shift(day, -1) && m.meal === slotId);
   const regram = (m: MealEntry, g: number) => { const k = g / (m.grams || 1); updateMeal(m.id, { grams: g, kcal: Math.round(m.kcal * k), protein: +(m.protein * k).toFixed(1), carbs: +(m.carbs * k).toFixed(1), fat: +(m.fat * k).toFixed(1) }); };
   const tot = sum(list);
   // aliments récents (distincts), à glisser d'un geste dans un bocal
@@ -49,13 +52,15 @@ export default function Journal({ navigation }: any) {
   const dropRecent = (slotId: string, key: string) => { const m = recent.find((x) => x.id === key); if (!m) return; const { id, ...rest } = m; addMeal({ ...rest, date: day, meal: slotId as any }); };
   const move = (i: number, d: number) => { const n = [...slots]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; setSlots(n); hTap(); };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }}>
+      <PageHeader title="Journal" sub={`${Math.round(tot.kcal).toLocaleString('fr-FR')} kcal sur ${Math.round(target.kcal).toLocaleString('fr-FR')}`} right={<AccountButton />} />
       <View style={[s.row, { marginBottom: 2, marginTop: 4 }]}>
         <PressScale onPress={() => setDay(shift(day, -1))} style={st.navBtn}><View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="chevron" size={16} color={c.text} /></View></PressScale>
         <Text style={{ color: c.text, fontFamily: font.display, fontSize: 21 }}>{day === today() ? "Aujourd'hui" : (() => { const t = new Date(day + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); })()}</Text>
         <PressScale onPress={() => day < today() && setDay(shift(day, 1))} style={[st.navBtn, day >= today() && { opacity: 0.3 }] as any}><Icon name="chevron" size={16} color={c.text} /></PressScale>
       </View>
       <SerreJournal key={day} recent={recent.map((m) => ({ key: m.id, name: m.name, kcal: m.kcal }))} onDrop={dropRecent} total={tot.kcal} target={target.kcal} onJar={(id) => navigation.navigate('Ajouter', { meal: id })} jars={slots.map((x, i) => ({ id: x.id, name: x.name, color: JAR_COLORS[i % JAR_COLORS.length], kcal: sum(list.filter((m) => m.meal === x.id)).kcal }))} />
+      {!list.length && <EmptyState icon="book" title={day === today() ? 'Aucun repas aujourd’hui' : 'Aucun repas ce jour-là'} body="Ajoute un repas pour suivre tes calories et tes macros." action="Ajouter un repas" onAction={() => navigation.navigate('Photo')} />}
       <FluxRail>
       {slots.map((slot, i) => {
         const items = list.filter((m) => m.meal === slot.id);
@@ -65,7 +70,12 @@ export default function Journal({ navigation }: any) {
             <View style={s.row}>
               {rename?.id === slot.id
                 ? <Input style={{ flex: 1 }} value={rename.v} autoFocus onChangeText={(v) => setRename({ id: slot.id, v })} onSubmitEditing={() => { setSlots((p) => p.map((x) => (x.id === slot.id ? { ...x, name: rename.v || x.name } : x))); setRename(null); }} />
-                : <Pressable onLongPress={() => setRename({ id: slot.id, v: slot.name })}><H>{slot.name}</H></Pressable>}
+                : <Pressable accessibilityHint="Appui long : options du repas" onLongPress={() => { hTap(); alert(slot.name, undefined, [
+                    { text: 'Renommer', onPress: () => setRename({ id: slot.id, v: slot.name }) },
+                    ...(i > 0 ? [{ text: 'Monter', onPress: () => move(i, -1) }] : []),
+                    ...(i < slots.length - 1 ? [{ text: 'Descendre', onPress: () => move(i, 1) }] : []),
+                    { text: 'Supprimer ce repas', style: 'destructive' as const, onPress: () => alert(`Supprimer « ${slot.name} » ?`, 'Le créneau disparaît de ta journée. Les aliments déjà notés restent dans ton historique.', [{ text: 'Supprimer', style: 'destructive', onPress: () => removeSlot(slot.id) }, { text: 'Annuler', style: 'cancel' }]) },
+                    { text: 'Annuler', style: 'cancel' }]); }}><H>{slot.name}</H></Pressable>}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <Text style={{ color: c.text, fontFamily: font.num, fontSize: 22 }}>{Math.round(ss.kcal)}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11.5 }}> kcal</Text></Text>
                 <PressScale scale={0.9} onPress={() => navigation.navigate('Ajouter', { meal: slot.id })} style={st.add}><Icon name="plus" size={16} color={c.accentSoft} /></PressScale>
@@ -85,13 +95,8 @@ export default function Journal({ navigation }: any) {
                 <Input style={{ flex: 1 }} keyboardType="numeric" value={edit.v} onChangeText={(v) => setEdit({ id: edit.id, v })} />
                 <Btn small title="OK" onPress={() => { const m = items.find((x) => x.id === edit.id); if (m && +edit.v > 0) regram(m, +edit.v); setEdit(null); }} />
               </View>)}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' }}>
-              <Pressable hitSlop={8} onPress={() => { hTap(); copyYesterday(slot.id); }}><Text style={st.act}>Dupliquer la veille</Text></Pressable>
-              <View style={{ flex: 1 }} />
-              <Pressable hitSlop={8} onPress={() => move(i, -1)} accessibilityLabel="Monter"><Text style={st.act}>↑</Text></Pressable>
-              <Pressable hitSlop={8} onPress={() => move(i, 1)} accessibilityLabel="Descendre"><Text style={st.act}>↓</Text></Pressable>
-              <Pressable hitSlop={8} onPress={() => { hTap(); removeSlot(slot.id); }}><Text style={[st.act, { color: '#C98C7E' }]}>Supprimer</Text></Pressable>
-            </View>
+            {!items.length && hasYesterday(slot.id) && (
+              <Pressable hitSlop={8} onPress={() => { hTap(); copyYesterday(slot.id); }} style={{ marginTop: 6 }}><Text style={st.act}>Reprendre le repas d'hier</Text></Pressable>)}
           </Card>);
       })}
       </FluxRail>
@@ -99,7 +104,7 @@ export default function Journal({ navigation }: any) {
         <H>Nouveau repas</H>
         <Input placeholder="Ex. Pré-training, Post-training" value={name} onChangeText={setName} />
         <Btn title="Créer le créneau" onPress={() => { if (name.trim()) { addSlot(name.trim()); setName(''); } }} />
-        <T mute>Glisser une ligne : à droite = dupliquer, à gauche = supprimer. Appui long : modifier les grammes (ou renommer un repas).</T>
+        <T mute>Glisser un aliment : à droite pour le dupliquer, à gauche pour le supprimer. Appui long sur un aliment : modifier les grammes. Appui long sur un repas : renommer, déplacer ou supprimer.</T>
       </Card>
     </ScrollView>
   );

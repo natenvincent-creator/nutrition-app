@@ -14,6 +14,8 @@ import { streak, waterOn } from '../lib/progress';
 import { hTap } from '../haptics';
 import { reviewDue } from '../lib/weeklyReview';
 import { Icon } from '../icons';
+import { PageHeader } from '../kit';
+import { AccountButton } from '../AccountButton';
 
 const MICRO_COLORS = [c.mint, c.cyan, c.indigo, c.amber, c.coral, c.orange, c.accentSoft];
 const SLOT_COLORS = [c.accentSoft, c.amber, c.mint, c.cyan, c.indigo, c.coral];
@@ -39,16 +41,13 @@ export default function Dashboard({ navigation }: any) {
   const reviewEnd = ready ? reviewDue(settings, meals) : null;
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 4, marginTop: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13.5 }}>{date.charAt(0).toUpperCase() + date.slice(1)}</Text>
-          <Text style={{ color: c.text, fontFamily: font.display, fontSize: 29, marginTop: 2 }}>{greeting(now.getHours())}{name ? `, ${name}` : ''}</Text>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(233,184,114,0.10)', borderWidth: 1, borderColor: 'rgba(233,184,114,0.28)' }}>
+      <PageHeader sub={date.charAt(0).toUpperCase() + date.slice(1)} title={`${greeting(now.getHours())}${name ? `, ${name}` : ''}`} right={<View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {st > 0 && <View accessibilityLabel={`Série de ${st} jours`} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 30, borderRadius: 999, backgroundColor: 'rgba(233,184,114,0.10)', borderWidth: 1, borderColor: 'rgba(233,184,114,0.28)' }}>
           <Icon name="flame" size={14} color={c.amber} />
-          <Text style={{ color: '#F3D7AE', fontFamily: font.display, fontSize: 14 }}>{st} j</Text>
-        </View>
-      </View>
+          <Text style={{ color: '#F3D7AE', fontFamily: font.num, fontSize: 15 }}>{st} j</Text>
+        </View>}
+        <AccountButton />
+      </View>} />
 
       {reviewEnd ? (
         <PressScale onPress={() => navigation.navigate('BilanHebdo')}>

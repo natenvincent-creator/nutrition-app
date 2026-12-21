@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Image, View, LayoutChangeEvent } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Image, Text, View, LayoutChangeEvent } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { analyzePhoto, AnalyzedItem } from '../services/vision';
@@ -9,7 +9,8 @@ import { useOrbActions } from '../orb/OrbContext';
 import { hSuccess } from '../haptics';
 import { play } from '../orb/sounds';
 import { PortionStepper } from '../PortionStepper';
-import { Btn, Card, H, T, c, s } from '../ui';
+import { Btn, Card, H, T, c, font, s } from '../ui';
+import { ErrorState, SkeletonRows, alert, humanError } from '../kit';
 import { Food } from '../types';
 import { AUTO_ADD_CONFIDENCE } from '../lib/nutrition';
 import { dropReview, enqueuePhoto, useQueue } from '../services/queue';
@@ -26,6 +27,7 @@ export default function Analyse({ route, navigation }: any) {
   const { say, absorb } = useOrbActions();
   const [items, setItems] = useState<(AnalyzedItem & { base: number })[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const errObj = useRef<any>(null);
   const [box, setBox] = useState({ w: 1, h: 1 });
   const beam = useSharedValue(0);
   const meal = rv?.meal ?? slotForHour(slots);
@@ -42,7 +44,7 @@ export default function Analyse({ route, navigation }: any) {
       beam.value = 0;
       const its = a.items.map((i) => ({ ...i, base: i.grams }));
       if (a.autoAdd) commit(its, true); else { setItems(its); say(its.length ? "Je ne suis pas sûr de tout. Vérifie les quantités." : "Je ne vois pas d'aliment. Réessaie ?", 'tap'); }
-    }).catch((e) => { beam.value = 0; setErr(isOfflineError(e) ? 'offline' : e.message); });
+    }).catch((e) => { beam.value = 0; errObj.current = e; setErr(isOfflineError(e) ? 'offline' : e.message); });
   }, [base64]);
 
   const commit = (its: (AnalyzedItem & { base: number })[], auto = false) => {
@@ -67,8 +69,15 @@ export default function Analyse({ route, navigation }: any) {
       </View>
       {err === 'offline' && <Card><T bold>Pas de réseau</T><T mute>Garde la photo : Olos l'analysera dès le retour du réseau et ajoutera le repas à l'heure de la prise de vue.</T>
         <Btn title="Garder pour plus tard" onPress={async () => { try { await enqueuePhoto(base64, uri, meal); say('Photo gardée. Je m’en occupe au retour du réseau.', 'ok'); navigation.navigate('Accueil'); } catch (e: any) { setErr(e.message); } }} /></Card>}
-      {err && err !== 'offline' && <Card><T color={c.bad}>{err}</T><Btn title="Aller au profil" onPress={() => navigation.navigate('Profil')} ghost /></Card>}
-      {!items && !err && !rv && <Card><T mute>Olos analyse ton assiette...</T></Card>}
+      {err && err !== 'offline' && (() => { const p = humanError(errObj.current ?? err); return <ErrorState error={errObj.current ?? err} actions={[
+        p.kind === 'auth' ? { title: 'Se connecter', onPress: () => navigation.navigate('Connexion') } : { title: 'Saisir le repas à la main', onPress: () => navigation.navigate('Ajouter', { meal }) },
+        ...(p.kind === 'quota' ? [{ title: 'Garder la photo pour demain', onPress: async () => { try { await enqueuePhoto(base64, uri, meal); say('Photo gardée.', 'ok'); navigation.navigate('Accueil'); } catch (e: any) { alert('Photo', humanError(e).body); } } }] : []),
+        ...(p.kind === 'server' || p.kind === 'other' || p.kind === 'photo' ? [{ title: 'Reprendre une photo', onPress: () => navigation.goBack() }] : []),
+      ]} />; })()}
+      {!items && !err && !rv && <View style={{ gap: 10 }}>
+        <Text style={{ color: c.mute, fontFamily: font.medium, fontSize: 13 }}>Reconnaissance des aliments…</Text>
+        <SkeletonRows n={3} />
+      </View>}
       {items && (<>
         {items.map((i, k) => (
           <Card key={k} style={!i.food ? { borderColor: c.warn } : undefined}>

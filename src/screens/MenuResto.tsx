@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Alert, View } from 'react-native';
+import {View} from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import * as ImagePicker from 'expo-image-picker';
 import { useStore } from '../store';
 import { dailyTargets, sum, today } from '../lib/nutrition';
 import { adviseMenu, MenuAdvice } from '../services/olos';
 import { Btn, Card, H, T, c, s } from '../ui';
+import { alert } from '../kit';
 
 /** Photo de la carte : Olos propose les plats qui collent le mieux à ce qu'il reste à manger aujourd'hui. */
 export default function MenuResto() {
@@ -23,7 +24,7 @@ export default function MenuResto() {
   };
   const shoot = async () => {
     const p = await ImagePicker.requestCameraPermissionsAsync();
-    if (!p.granted) return Alert.alert('Caméra', "Autorise l'accès à la caméra dans les réglages.");
+    if (!p.granted) return alert('Caméra', "Autorise l'accès à la caméra dans les réglages.");
     run(await ImagePicker.launchCameraAsync({ base64: true, quality: 0.6 }));
   };
   return (

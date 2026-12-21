@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import {Pressable, ScrollView, Text, View} from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
@@ -13,6 +13,9 @@ import { slotForHour } from '../lib/nutrition';
 import { useStore } from '../store';
 import { useOrbActions } from '../orb/OrbContext';
 import { Btn, Card, H, Input, T, c, font, s } from '../ui';
+import { alert } from '../kit';
+import { PageHeader } from '../kit';
+import { AccountButton } from '../AccountButton';
 
 type Mode = 'plat' | 'produit' | 'decrire';
 const MODES: { id: Mode; label: string; icon: IconName }[] = [{ id: 'plat', label: 'Plat', icon: 'camera' }, { id: 'produit', label: 'Produit', icon: 'barcode' }, { id: 'decrire', label: 'Décrire', icon: 'edit' }];
@@ -40,12 +43,12 @@ export default function Capture({ navigation }: any) {
     if (!r.base64) return;
     if (isOnline()) return navigation.navigate('Analyse', { uri: r.uri, base64: r.base64 });
     try { await enqueuePhoto(r.base64, r.uri, slotForHour(slots)); say("Pas de réseau : photo gardée. Je l'analyse dès que ça revient.", 'ok'); navigation.navigate('Accueil'); }
-    catch (e: any) { Alert.alert('Photo', e?.message ?? 'Impossible de garder la photo.'); }
+    catch (e: any) { alert('Photo', e?.message ?? 'Impossible de garder la photo.'); }
   };
   const goProduit = (r: { base64?: string | null; uri: string }) => r.base64 && navigation.navigate('Produit', { base64: r.base64, uri: r.uri });
   const shoot = async () => {
     if (busy.current || !cam.current) return; busy.current = true; hMed();
-    try { const p = await cam.current.takePictureAsync({ base64: true, quality: 0.5, skipProcessing: true }); (mode === 'plat' ? goPlat : goProduit)(p); } catch { Alert.alert('Caméra', 'Photo impossible, réessaie.'); }
+    try { const p = await cam.current.takePictureAsync({ base64: true, quality: 0.5, skipProcessing: true }); (mode === 'plat' ? goPlat : goProduit)(p); } catch { alert('Caméra', 'Photo impossible, réessaie.'); }
     setTimeout(() => (busy.current = false), 800);
   };
   const gallery = async () => { const r = await ImagePicker.launchImageLibraryAsync({ base64: true, quality: 0.5 }); if (!r.canceled) (mode === 'plat' ? goPlat : goProduit)({ base64: r.assets[0].base64, uri: r.assets[0].uri }); };
@@ -54,7 +57,7 @@ export default function Capture({ navigation }: any) {
   const dictate = async () => {
     if (listening) { stopDictation(); return; }
     const ok = await startDictation((t) => setText(t), () => setListening(false));
-    if (ok) setListening(true); else Alert.alert('Dictée', "Utilise le micro du clavier pour dicter.");
+    if (ok) setListening(true); else alert('Dictée', "Utilise le micro du clavier pour dicter.");
   };
 
   const switcher = (
@@ -77,6 +80,7 @@ export default function Capture({ navigation }: any) {
 
   if (mode === 'decrire') return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled">
+      <PageHeader title="Ajouter un repas" right={<AccountButton />} />
       {switcher}
       <Card glow>
         <H>Décris le produit</H>
@@ -90,6 +94,7 @@ export default function Capture({ navigation }: any) {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }}>
+      <PageHeader title="Ajouter un repas" right={<AccountButton />} />
       {switcher}
       <View style={{ height: 420, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(201,184,255,0.45)', backgroundColor: '#000' }}>
         {!perm ? null : !perm.granted
