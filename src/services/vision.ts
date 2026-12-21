@@ -32,7 +32,7 @@ export async function claudeText(content: any[], maxTokens = 800, system?: strin
       headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON },
       body: JSON.stringify({ max_tokens: maxTokens, ...(system ? { system } : {}), messages }),
     }, 60000);
-    if (!r.ok) { const e = await r.json().catch(() => null); const detail = typeof e?.error === 'string' ? e.error : e?.error?.message; const fr = typeof e?.error === 'string'; throw Object.assign(new Error(fr ? detail : `Erreur IA (${r.status})${detail ? ` : ${String(detail).slice(0, 120)}` : '.'}`), { status: r.status, detail }); }
+    if (!r.ok) { const e = await r.json().catch(() => null); const detail = typeof e?.error === 'string' ? e.error : (e?.error?.message ?? e?.message ?? e?.msg); const fr = typeof e?.error === 'string'; throw Object.assign(new Error(fr ? detail : `Erreur IA (${r.status})${detail ? ` : ${String(detail).slice(0, 120)}` : '.'}`), { status: r.status, detail }); }
   } else {
     // Secours : clé personnelle de l'utilisateur, stockée dans le trousseau.
     const key = await getApiKey();
