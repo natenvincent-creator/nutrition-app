@@ -10,7 +10,7 @@ import { Bar, Card, Chip, Label, PressScale, T, c, font, s } from '../ui';
 import { SerreHome, SpecimenTag, VialRack } from '../serreHome';
 import { FluxRail, LiquidGauge, Reservoir } from '../flux';
 import { useStore, uid } from '../store';
-import { streak, waterOn } from '../lib/progress';
+import { foodWaterOn, streak, waterOn } from '../lib/progress';
 import { hTap } from '../haptics';
 import { reviewDue } from '../lib/weeklyReview';
 import { Icon } from '../icons';
@@ -29,7 +29,7 @@ const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
 export default function Dashboard({ navigation }: any) {
   const { target, eaten, burned, todays } = useDay();
   const { ready, water, setWater, settings, setSettings, supplements, suppLogs, setSuppLogs, meals, profile, slots, weighIns, programs, sessions } = useStore();
-  const ml = waterOn(water), st = streak(meals, profile);
+  const drunk = waterOn(water), food = foodWaterOn(meals), ml = drunk + food, st = streak(meals, profile);
   const micros = sumMicros(todays.map((m) => m.micros));
   const now = new Date();
   const date = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -136,11 +136,12 @@ export default function Dashboard({ navigation }: any) {
             <Label>Eau</Label>
             <Text style={{ color: c.text, fontFamily: font.num, fontSize: 30 }}>{(ml / 1000).toFixed(1).replace('.', ',')} L</Text>
             <T mute size={11}>sur {(settings.waterGoalMl / 1000).toFixed(1).replace('.', ',')} L</T>
+            <T mute size={11}>dont {n(drunk)} ml bu · {n(food)} ml dans tes aliments</T>
           </View>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 10 }}>
           {[{ l: 'Verre', ml: 200 }, { l: 'Grand verre', ml: 300 }, { l: 'Bouteille 50 cl', ml: 500 }, { l: 'Grande bouteille 1,5 L', ml: 1500 }].map((v) => <Chip key={v.l} color={c.cyan} label={`+ ${v.l}`} onPress={() => { play('water'); setWater((p) => [...p, { id: uid(), date: today(), ml: v.ml }]); }} />)}
-          {ml > 0 && <Chip label="Annuler" onPress={() => setWater((p) => { const i = [...p].reverse().findIndex((x) => x.date === today()); return i < 0 ? p : p.filter((_, j) => j !== p.length - 1 - i); })} />}
+          {drunk > 0 && <Chip label="Annuler" onPress={() => setWater((p) => { const i = [...p].reverse().findIndex((x) => x.date === today()); return i < 0 ? p : p.filter((_, j) => j !== p.length - 1 - i); })} />}
         </View>
       </Card>
 

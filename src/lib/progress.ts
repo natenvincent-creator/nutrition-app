@@ -20,6 +20,8 @@ export function streak(meals: MealEntry[], profile: Profile): number {
   while (ok(d)) { n++; d = dayShift(d, -1); }
   return n;
 }
+/** Eau contenue dans les aliments mangés (ml). Estimation : poids de la portion moins ses protéines, glucides, lipides, fibres et ~1 % de minéraux. */
+export const foodWaterOn = (meals: MealEntry[], d = today()) => Math.round(meals.filter((m) => m.date === d).reduce((a, m) => a + Math.max(0, m.grams - m.protein - m.carbs - m.fat - (m.micros?.fiber ?? 0) - m.grams * 0.01), 0));
 export const waterOn = (water: WaterLog[], d = today()) => water.filter((w) => w.date === d).reduce((a, w) => a + w.ml, 0);
 
 export interface TrendInfo { series: { date: string; w: number; t: number }[]; ratePerWeek: number | null; latest: number | null }
@@ -39,12 +41,12 @@ export function weightTrend(ws: WeighIn[]): TrendInfo {
 
 const B = (id: string, label: string) => ({ id, label });
 /** Badges motivants (jamais culpabilisants). Retourne ceux à décerner maintenant. */
-export function newBadges(have: Badge[], meals: MealEntry[], sessions: Session[], weighIns: WeighIn[], water: WaterLog[], waterGoal: number, st: number) {
+export function newBadges(have: Badge[], meals: MealEntry[], sessions: Session[], weighIns: WeighIn[], water: WaterLog[], waterGoal: number, st: number, foodWaterMl = 0) {
   const ids = new Set(have.map((b) => b.id));
   const cand = [
     meals.length >= 1 && B('first-meal', 'Premier repas noté'), st >= 3 && B('streak-3', '3 jours d\'affilée'), st >= 7 && B('streak-7', 'Une semaine parfaite'), st >= 30 && B('streak-30', '30 jours de régularité'),
     sessions.length >= 1 && B('first-session', 'Première séance'), sessions.length >= 10 && B('sessions-10', '10 séances'), weighIns.length >= 4 && B('weigh-4', '4 pesées suivies'),
-    waterOn(water) >= waterGoal && B('water', 'Hydratation atteinte'),
+    waterOn(water) + foodWaterMl >= waterGoal && B('water', 'Hydratation atteinte'),
   ].filter(Boolean) as { id: string; label: string }[];
   return cand.filter((b) => !ids.has(b.id));
 }
