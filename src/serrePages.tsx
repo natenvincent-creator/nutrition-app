@@ -111,7 +111,7 @@ export function SerreJournal({ total, target, jars, onJar, recent = [], onDrop }
         return (<>
           <DayGlow cx={195 * k} cy={Y(160)} pct={target ? total / target : 0} v={r.v} />
           <Svg width={W} height={400 * k} viewBox="0 70 390 400" style={{ position: 'absolute' }} pointerEvents="none">
-            <Defs>{list.map((j, i) => <SvgLinear key={`g${j.id}`} id={`jg${i}`} gradientUnits="userSpaceOnUse" x1="0" y1={JAR_Y} x2="0" y2={JAR_Y + JAR_H}><Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} /><Stop offset="0.12" stopColor={j.color} stopOpacity={0.95} /><Stop offset="1" stopColor={j.color} stopOpacity={0.55} /></SvgLinear>)}{list.map((j, i) => <ClipPath key={j.id} id={`jc${i}`}><Rect x={jx(i) - jw / 2} y={JAR_Y} width={jw} height={JAR_H} rx={12} /></ClipPath>)}</Defs>
+            <Defs><RadialGradient id="ovg" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#FFE9B0" stopOpacity={0.9} /><Stop offset="0.45" stopColor="#FFC857" stopOpacity={0.35} /><Stop offset="1" stopColor="#FFC857" stopOpacity={0} /></RadialGradient>{list.map((j, i) => <SvgLinear key={`g${j.id}`} id={`jg${i}`} gradientUnits="userSpaceOnUse" x1="0" y1={JAR_Y} x2="0" y2={JAR_Y + JAR_H}><Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} /><Stop offset="0.12" stopColor={j.color} stopOpacity={0.95} /><Stop offset="1" stopColor={j.color} stopOpacity={0.55} /></SvgLinear>)}{list.map((j, i) => <ClipPath key={j.id} id={`jc${i}`}><Rect x={jx(i) - jw / 2} y={JAR_Y} width={jw} height={JAR_H} rx={12} /></ClipPath>)}</Defs>
             {list.map((j, i) => <JarShape key={j.id} i={i} x={jx(i)} w={jw} pct={Math.min(1, per ? j.kcal / per : 0)} over={per > 0 && j.kcal > per * 1.02} color={j.color} v={r.v} hot={hover === i} />)}
           </Svg>
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: Y(228), alignItems: 'center' }, text]}>
@@ -180,7 +180,7 @@ function JarShape({ i, x, w, pct, over, color, v, hot }: { i: number; x: number;
     sparkOn.value = 1; ov.value = 0;
     ov.value = withRepeat(withTiming(1, { duration: 2400 }), 3, false, (fin) => { if (fin) sparkOn.value = 0; });
   }, [over, focused]);
-  const ovHalo = useAnimatedProps(() => ({ opacity: over ? 0.16 + 0.14 * Math.sin(ov.value * Math.PI) : 0 }));
+  const ovHalo = useAnimatedProps(() => ({ opacity: over ? 0.45 + 0.4 * Math.sin(ov.value * Math.PI) : 0 }));
   const lidUp = useAnimatedProps(() => ({ y: JAR_Y - 9 - (over ? 5 * Math.sin(ov.value * Math.PI) : 0) }));
   const spark = (k: number) => useAnimatedProps(() => { const t = (ov.value + k / 3) % 1; return { cx: x + (k - 1) * w * 0.22 + (k - 1) * 8 * t, cy: JAR_Y - 6 - 46 * t, opacity: over ? sparkOn.value * Math.sin(t * Math.PI) * 0.9 : 0 }; });
   const sp0 = spark(0), sp1 = spark(1), sp2 = spark(2);
@@ -193,10 +193,10 @@ function JarShape({ i, x, w, pct, over, color, v, hot }: { i: number; x: number;
       glow.value = withDelay(520, withSequence(withTiming(1, { duration: 160 }), withTiming(0, { duration: 900 })));
     } else lv.value = withTiming(pct, { duration: 500 });
   }, [pct]);
-  const H = () => { 'worklet'; return JAR_H * 0.9 * lv.value * cl((v.value - 0.3 - d) / 0.5); };
+  const H = () => { 'worklet'; return JAR_H * 0.9 * lv.value * cl((v.value - 0.05 - 0.04 * i) / 0.35); };
   const fill = useAnimatedProps(() => { const y = JAR_Y + JAR_H - H(); return { d: `M${x - w / 2} ${y} H${x + w / 2} V${JAR_Y + JAR_H + 1} H${x - w / 2}Z`, opacity: lv.value > 0 ? 1 : 0 }; });
   const tint = useAnimatedProps(() => { const y = JAR_Y + JAR_H - H(); return { d: `M${x - w / 2} ${y} H${x + w / 2} V${JAR_Y + JAR_H + 1} H${x - w / 2}Z`, opacity: lv.value > 0 ? 1 : 0 }; });
-  const surf = useAnimatedProps(() => { const y = JAR_Y + JAR_H - H(); return { d: `M${x - w / 2} ${y} q${w / 4} -3 ${w / 2} 0 t${w / 2} 0`, opacity: lv.value > 0 && v.value > 0.3 + d ? 1 : 0 }; });
+  const surf = useAnimatedProps(() => { const y = JAR_Y + JAR_H - H(); return { d: `M${x - w / 2} ${y} q${w / 4} -3 ${w / 2} 0 t${w / 2} 0`, opacity: lv.value > 0 && v.value > 0.1 + 0.04 * i ? 1 : 0 }; });
   const sprout = useAnimatedProps(() => ({ opacity: lv.value > 0 ? cl((v.value - 0.6 - d) / 0.3) : 0 }));
   const dropP = useAnimatedProps(() => {
     const t = drop.value, y1 = JAR_Y + JAR_H - H();
@@ -210,7 +210,7 @@ function JarShape({ i, x, w, pct, over, color, v, hot }: { i: number; x: number;
     <G>
       <Ellipse cx={x} cy={JAR_Y + JAR_H + 2} rx={w / 2 + 4} ry={5} fill="#000" opacity={0.5} />
       <ACircle cx={x} cy={JAR_Y + JAR_H / 2} r={w * 0.7} fill={color} animatedProps={halo} />
-      <ACircle cx={x} cy={JAR_Y + JAR_H / 2} r={w * 0.85} fill="#FFC857" animatedProps={ovHalo} />
+      <ACircle cx={x} cy={JAR_Y + JAR_H / 2} r={w * 1.15} fill="url(#ovg)" animatedProps={ovHalo} />
       <G clipPath={`url(#jc${i})`}>
         <APath fill={`url(#jg${i})`} animatedProps={fill} />
         <G opacity={0.18}><APath fill={color} animatedProps={tint} /></G>
