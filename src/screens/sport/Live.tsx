@@ -22,6 +22,7 @@ import { bestScore, better, finisher, scoreText, suggestFinisher } from '../../d
 import { cooldownItems, finisherItem, warmupItems } from '../../sport/blocks';
 import { ADDED, BLOCK_COLOR, BLOCK_NAME, Flames } from '../../sport/blockKit';
 import { finisherBus, pickBus } from '../../sport/pick';
+import { focusAvailable, isPinned, pinScreen, unpinScreen } from '../../sport/focus';
 import { MUSIC_APPS, MusicId, appName, musicCommand, openMusicAccess, openMusicApp, useNowPlaying } from '../../services/music';
 import { useOrbActions } from '../../orb/OrbContext';
 import { play } from '../../orb/sounds';
@@ -84,8 +85,19 @@ export default function Live({ navigation }: any) {
   const [view, setView] = useState<'focus' | 'list'>('focus');
   const [focusEx, setFocusEx] = useState<number | null>(null);
   const [sheet, setSheet] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  // Mode focus (épinglage) : on le quitte toujours en sortant de la séance.
+  useEffect(() => () => { if (isPinned()) unpinScreen(); }, []);
+  const togglePin = () => {
+    hTap();
+    if (pinned) { unpinScreen(); setPinned(false); return; }
+    alert('Mode focus', 'Holmos reste à l\'écran et les autres apps sont bloquées jusqu\'à ce que tu quittes le focus. Android va te demander de confirmer. Ta musique reste pilotable ici.', [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Activer', onPress: () => { if (pinScreen()) setPinned(true); } },
+    ]);
+  };
   useEffect(() => { play('start'); }, []);
-  useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
+  useEffect(() => { const t = setInterval(() => { tick((x) => x + 1); if (focusAvailable) setPinned(isPinned()); }, 1000); return () => clearInterval(t); }, []);
   useEffect(() => { if (!l && navigation.isFocused()) navigation.goBack(); }, [!l]);
   if (!l) return null;
 
@@ -198,7 +210,7 @@ export default function Live({ navigation }: any) {
   const skipBlock = (b: Block) => { hTap(); stopRest(); live.set((x) => ({ ...x, items: x.items.map((y) => (y.block === b && y.drill ? { ...y, sets: y.sets.map((t) => ({ ...t, done: true })) } : y)) })); setFocusEx(null); };
 
   const save = (x: LiveT) => {
-    stopRest();
+    stopRest(); unpinScreen();
     const exercises = x.items.filter((it) => !it.drill).map((it) => ({ exerciseId: it.exerciseId, name: it.name, sets: it.sets.filter((t) => countedSet(it, t)).map((t) => ({ reps: t.reps, weightKg: t.kg })) })).filter((e) => e.sets.length);
     const mins = Math.max(1, Math.round((Date.now() - x.startedAt) / 60000));
     const records = exercises.filter((e) => {
@@ -220,7 +232,7 @@ export default function Live({ navigation }: any) {
     if (allDone) return save(l);
     alert('Terminer la séance ?', n ? `${n} série${n > 1 ? 's' : ''} validée${n > 1 ? 's' : ''}. Seules les séries cochées sont enregistrées.` : 'Aucune série cochée pour l\'instant.', [
       { text: 'Continuer', style: 'cancel' },
-      { text: 'Abandonner', style: 'destructive', onPress: () => { stopRest(); live.set(null); } },
+      { text: 'Abandonner', style: 'destructive', onPress: () => { stopRest(); unpinScreen(); live.set(null); } },
       ...(n ? [{ text: 'Terminer et enregistrer', onPress: () => save(l) }] : []),
     ]);
   };
@@ -239,6 +251,7 @@ export default function Live({ navigation }: any) {
           <Text style={st.topTitle} numberOfLines={1}>{l.title}</Text>
           <Text style={st.topTime}>{fmt(elapsed)}</Text>
         </View>
+        {focusAvailable && <IconBtn name="lock" size={38} onPress={togglePin} label={pinned ? 'Quitter le mode focus' : 'Mode focus'} tint={pinned ? c.amber : undefined} color={pinned ? c.amber : c.text} />}
         <Pressable onPress={() => { hTap(); finish(); }} style={st.finish}><Text style={st.finishT}>Terminer</Text></Pressable>
       </View>
       {view === 'list' && <View style={st.stats}>

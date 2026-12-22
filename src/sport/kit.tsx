@@ -10,6 +10,7 @@ import { GROUP_LOOK, info, liftGroup } from '../data/liftInfo';
 import { live, useLive } from './live';
 import { play } from '../orb/sounds';
 import { cancel, restAlarm } from '../services/notify';
+import { clearChrono, showChrono } from './focus';
 import { useOrbActions } from '../orb/OrbContext';
 
 export const groupColor = (id: string) => { const g = liftGroup(id); return g ? GROUP_LOOK[g].color : c.accentSoft; };
@@ -69,6 +70,7 @@ let notifId: string | null = null;
 export function startRest(sec: number, exerciseId?: string, kind: 'rest' | 'timer' = 'rest') {
   cancel(notifId); notifId = null;
   const at = Date.now() + sec * 1000;
+  { const cur = live.get(); const it = cur?.items.find((x) => x.exerciseId === exerciseId); showChrono(at, kind === 'rest' ? 'Repos' : (it?.name ?? 'Minuteur'), kind === 'rest' ? `Ensuite : ${it?.name ?? 'série suivante'}` : 'En cours'); }
   (kind === 'rest' ? restAlarm('Repos terminé', 'Série suivante, on y retourne.', at) : restAlarm('Temps écoulé', 'On passe à la suite.', at)).then((id) => (notifId = id));
   live.set((l) => ({ ...l, restEnd: Date.now() + sec * 1000, restTotal: sec, restFor: exerciseId, restKind: kind }));
 }
@@ -76,9 +78,10 @@ export function adjustRest(d: number) {
   const l = live.get(); if (!l?.restEnd) return;
   const end = Math.max(Date.now() + 1000, l.restEnd + d * 1000);
   cancel(notifId); restAlarm(l.restKind === 'timer' ? 'Temps écoulé' : 'Repos terminé', l.restKind === 'timer' ? 'On passe à la suite.' : 'Série suivante, on y retourne.', end).then((id) => (notifId = id));
+  showChrono(end, l.restKind === 'timer' ? 'Minuteur' : 'Repos', 'Temps ajusté');
   live.set((x) => ({ ...x, restEnd: end, restTotal: Math.max(1, x.restTotal + d) }));
 }
-export function stopRest() { cancel(notifId); notifId = null; live.set((l) => ({ ...l, restEnd: null })); }
+export function stopRest() { cancel(notifId); notifId = null; clearChrono(); live.set((l) => ({ ...l, restEnd: null })); }
 
 /**
  * Veille globale (montée une fois dans l'app) : décompte sonore sur les 3 dernières secondes,
