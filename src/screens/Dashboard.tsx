@@ -3,7 +3,7 @@ import { AskOlos } from '../AskOlos';
 import React, { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
-import { MICROS, sum, sumMicros, today } from '../lib/nutrition';
+import { sum, today } from '../lib/nutrition';
 import { useDay } from '../lib/day';
 import { coachTip } from '../services/coach';
 import { Bar, Card, Chip, Label, PressScale, T, c, font, s } from '../ui';
@@ -22,6 +22,8 @@ import { useRecovery } from '../sport/recoveryKit';
 import { startLive, useLive } from '../sport/live';
 import { weekStart } from '../lib/training';
 import { slotForHour } from '../lib/nutrition';
+import { BilanNutritionnel, MacroMore, MicroGroups, DayCtx } from '../NutrientCards';
+import { NutrientKey } from '../lib/nutrientInfo';
 
 const MICRO_COLORS = [c.mint, c.cyan, c.indigo, c.amber, c.coral, c.orange, c.accentSoft];
 const SLOT_COLORS = [c.accentSoft, c.amber, c.mint, c.cyan, c.indigo, c.coral];
@@ -36,7 +38,8 @@ export default function Dashboard({ navigation }: any) {
   const { target, eaten, burned, planned, todays } = useDay();
   const { ready, water, setWater, settings, setSettings, supplements, suppLogs, setSuppLogs, meals, profile, slots, weighIns, programs, sessions } = useStore();
   const drunk = waterOn(water), food = foodWaterOn(meals), ml = drunk + food, st = streak(meals, profile);
-  const micros = sumMicros(todays.map((m) => m.micros));
+  const [openN, setOpenN] = React.useState<NutrientKey | null>(null);
+  const ctx: DayCtx = useMemo(() => ({ todays, slots, macroTarget: target, pace: target.kcal ? eaten.kcal / target.kcal : 0 }), [todays, slots, target, eaten.kcal]);
   const now = new Date();
   const date = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const name = profile.about?.name;
@@ -92,6 +95,8 @@ export default function Dashboard({ navigation }: any) {
         { label: 'Lipides', value: eaten.fat, target: target.fat, unit: 'g', color: '#8FD9B6' },
         { label: 'Eau', value: ml / 1000, target: settings.waterGoalMl / 1000, unit: 'L', color: '#BCD9F5', fmt: (v) => v.toFixed(1).replace('.', ','), onPress: () => { play('water'); setWater((p) => [...p, { id: uid(), date: today(), ml: 250 }]); } },
       ]} />
+      <MacroMore ctx={ctx} open={openN} setOpen={setOpenN} onAdd={() => navigation.navigate('Ajouter')} />
+      <BilanNutritionnel ctx={ctx} onOpen={setOpenN} />
 
       {/* Premiers pas : guide un nouvel utilisateur jusqu'à ce que l'app ait de quoi le suivre */}
       {!settings.firstStepsHidden && (() => {
@@ -163,11 +168,7 @@ export default function Dashboard({ navigation }: any) {
         </View>
       </Card>
 
-      <Card>
-        <Label>Micronutriments</Label>
-        {(Object.keys(MICROS) as (keyof typeof MICROS)[]).map((k, i) => (
-          <Bar key={k} label={`${MICROS[k].label} (${MICROS[k].unit})`} value={micros[k] ?? 0} target={MICROS[k].target} color={MICRO_COLORS[i % MICRO_COLORS.length]} />))}
-      </Card>
+      <MicroGroups ctx={ctx} open={openN} setOpen={setOpenN} onAdd={() => navigation.navigate('Ajouter')} />
     </ScrollView>
   );
 }
