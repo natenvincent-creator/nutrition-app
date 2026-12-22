@@ -54,7 +54,9 @@ export function useReveal(opts?: { color?: string; hint?: string; fkey?: string;
         const node = ref.current, A = aRef.current;
         if (!node?.measureInWindow) return go(200);
         node.measureInWindow((x: number, y: number, w: number, h: number) => {
-          if (!w || y > A.H - 40 || y + h < 0) return go(140);
+          if (!w) return go(140);
+          // hors de l'écran : déjà construite (personne ne la voit se construire, et ça libère l'écran visible)
+          if (y > A.H - 40 || y + h < 0) { v.value = 1; return; }
           const p = (o.current?.point ?? fluidPoint)(x, y, w, h);
           const delay = arrivalMs(A.cx, A.cy, p.x, p.y);
           fluidTargets.set(id.current, { id: id.current, gen: g, at: Date.now(), x, y, w, h, px: p.x, py: p.y, delay, color: o.current?.color, hint: o.current?.hint, key: o.current?.fkey, node });
@@ -122,7 +124,14 @@ const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
  * Une ligne écrite par Olos : un point de lumière passe de gauche à droite et dépose la ligne derrière lui.
  * `at` = moment (0 → 1) où la ligne commence à s'écrire dans la construction de la carte.
  */
-export const Writ = ({ v, at, span = 0.24, color, children }: { v: SharedValue<number>; at: number; span?: number; color: string; children: React.ReactNode }) => {
+/** Vrai pendant la construction (0 < v < 1) : les éclats et traînées ne restent montés que le temps de l'animation. */
+function useBuilding(v: SharedValue<number>) {
+  const [b, setB] = useState(true);
+  useAnimatedReaction(() => v.value < 0.999, (on, prev) => { if (on !== prev) runOnJS(setB)(on); });
+  return b;
+}
+
+export const Writ = ({ v, at, span = 0.24, color, children, building = true }: { v: SharedValue<number>; at: number; span?: number; color: string; children: React.ReactNode; building?: boolean }) => {
   const [w, setW] = useState(0);
   // Rideau par transformations seulement (avant : la largeur était animée = mise en page recalculée à chaque image,
   // pour chaque ligne de chaque carte). La fenêtre glisse vers la droite, le contenu glisse en sens inverse : il reste en place.
@@ -144,11 +153,13 @@ export const Writ = ({ v, at, span = 0.24, color, children }: { v: SharedValue<n
       {w === 0 ? <View style={{ opacity: 0 }}>{children}</View> : (
         <>
           <Animated.View style={[{ overflow: 'hidden', width: w }, clip]}><Animated.View style={[{ width: w }, unclip]}>{children}</Animated.View></Animated.View>
+          {building && <>
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: '50%', marginTop: -1, width: 46, height: 2, borderRadius: 1, transformOrigin: 'right center' } as any, trail]}>
             <LinearGradient colors={[`${color}00`, `${color}AA`, '#FFF4DE']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
           </Animated.View>
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: '50%', marginTop: -4, width: 8, height: 8, borderRadius: 1.5, backgroundColor: '#FFFAF0', shadowColor: '#FFD9A0', shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } }, head]} />
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: -9, top: '50%', marginTop: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: `${color}55`, borderWidth: 1, borderColor: '#FFF1D6' }, flash]} />
+          </>}
         </>)}
     </View>);
 };
@@ -193,7 +204,8 @@ export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line
   const n = items.length, span = 0.26;
   // la dernière ligne finit à 92 % de la construction : la fin de l'animation (très lente) ne laisse pas d'éclat traîner
   const at = (i: number) => 0.3 + (0.62 - span) * (n > 1 ? i / (n - 1) : 0);
-  const lines = items.map((ch, i) => <Writ key={i} v={r.v} at={at(i)} span={span} color={accent ?? fluid}>{ch}</Writ>);
+  const building = useBuilding(r.v);
+  const lines = items.map((ch, i) => <Writ key={i} v={r.v} at={at(i)} span={span} color={accent ?? fluid} building={building}>{ch}</Writ>);
   const onLayout = (e: any) => { const { width, height } = e.nativeEvent.layout; if (Math.abs(width - w) > 1 || Math.abs(height - h) > 1) setSz({ w: width, h: height }); };
   const lineTrace = useAnimatedStyle(() => ({ opacity: 0.85 * (1 - cl((r.v.value - 0.75) / 0.25)), transform: [{ scaleX: Math.max(0.001, cl(r.v.value / 0.3)) }] }));
   if (line) {
@@ -201,7 +213,7 @@ export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line
       <View ref={r.ref} collapsable={false} onLayout={onLayout} style={[{ marginBottom: 0 }, style]}>
         {w > 0 && (
           <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, width: w, height: 1, backgroundColor: 'rgba(255,255,255,0.08)' }}>
-            <Animated.View style={[{ width: w, height: 1.2, backgroundColor: fluid, transformOrigin: 'left center' } as any, lineTrace]} />
+            {building && <Animated.View style={[{ width: w, height: 1.2, backgroundColor: fluid, transformOrigin: 'left center' } as any, lineTrace]} />}
           </View>)}
         <View style={{ paddingVertical: pad }}>{lines}</View>
       </View>);
@@ -210,8 +222,8 @@ export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line
     <View ref={r.ref} collapsable={false} onLayout={onLayout} style={[s.cardShell, style]}>
       {/* fond mat : pas de flou ni de reflet, une matière sobre posée par Olos */}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.cardFrame, glow && { borderColor: `${accent ?? c.accent}55`, backgroundColor: `${accent ?? c.accent}12` }, body]} />
-      {M === 1 && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: R, borderWidth: 1.5, borderColor: c.amber, shadowColor: c.amber, shadowOpacity: 1, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } }, ignite]} />}
-      {w > 0 && (
+      {M === 1 && building && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: R, borderWidth: 1.5, borderColor: c.amber, shadowColor: c.amber, shadowOpacity: 1, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } }, ignite]} />}
+      {w > 0 && building && (
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fade]}>
           {/* moitié haute : bord gauche (monte), haut, bord droit (descend) ; moitié basse en miroir */}
           <Animated.View style={[{ position: 'absolute', left: 0, top: R, width: 1.5, height: sideL, backgroundColor: accent ?? fluid, transformOrigin: 'center bottom' } as any, sideIn]} />
@@ -224,8 +236,8 @@ export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line
           <Animated.View style={[s.comet, headDn]} />
         </Animated.View>)}
       {/* les deux traits se rejoignent : l'éclat s'allume */}
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: -14, top: h / 2 - 14, width: 28, height: 28, borderRadius: 14, backgroundColor: `${accent ?? fluid}44`, borderWidth: 1.2, borderColor: '#FFF1D6', shadowColor: '#FFD9A0', shadowOpacity: 1, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } }, burst]} />
-      {M === 2 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -4, right: -4, top: 0, height: 2, borderRadius: 1, backgroundColor: '#F2EDFF', shadowColor: fluid, shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } }, scanBar]} />}
+      {building && <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: -14, top: h / 2 - 14, width: 28, height: 28, borderRadius: 14, backgroundColor: `${accent ?? fluid}44`, borderWidth: 1.2, borderColor: '#FFF1D6', shadowColor: '#FFD9A0', shadowOpacity: 1, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } }, burst]} />}
+      {M === 2 && building && <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -4, right: -4, top: 0, height: 2, borderRadius: 1, backgroundColor: '#F2EDFF', shadowColor: fluid, shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } }, scanBar]} />}
       <View style={{ padding: pad }}>{lines}</View>
     </View>);
 };
