@@ -76,21 +76,21 @@ function Row({ k, ctx, open, onToggle, first, onAdd }: { k: NutrientKey; ctx: Da
   const color = COLOR[k], ph = part ? Math.min(0.12, 1 - pct) : 0;
   return (
     <View style={{ borderTopWidth: first ? 0 : 0.5, borderTopColor: 'rgba(255,255,255,0.09)' }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${info.label}, en savoir plus`} accessibilityState={{ expanded: open }} onPress={() => { hTap(); onToggle(); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 }}>
-        <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${info.label}, en savoir plus`} accessibilityState={{ expanded: open }} onPress={() => { hTap(); onToggle(); }} style={{ paddingVertical: 11 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
             <Text style={{ color: c.text, fontFamily: font.medium, fontSize: 14.5 }}>{info.label}</Text>
             {STATUS_LABEL[st] ? <Text style={{ color: PILL[st], fontFamily: font.semi, fontSize: 10.5, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: `${PILL[st]}26`, overflow: 'hidden' }}>{STATUS_LABEL[st]}</Text> : null}
           </View>
-          <View style={{ height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.1)', marginTop: 7, overflow: 'hidden', flexDirection: 'row' }}>
-            <View style={{ width: `${pct * 100}%`, backgroundColor: color, borderRadius: 3 }} />
-            {ph > 0 ? <View style={{ width: `${ph * 100}%`, backgroundColor: 'rgba(255,255,255,0.28)' }} /> : null}
-          </View>
+          <Text style={{ color: c.text, fontFamily: font.num, fontSize: 13.5, textAlign: 'right', flexShrink: 0 }}>
+            {part && b.total > 0 ? <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11 }}>au moins </Text> : null}{!b.total && b.unknown.length ? '—' : fmt(b.total)}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11 }}> / {fmt(target)} {info.unit}</Text>
+          </Text>
+          <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}><Icon name="chevron" size={15} color={open ? c.accentSoft : c.mute} /></View>
         </View>
-        <Text style={{ color: c.text, fontFamily: font.num, fontSize: 13.5, textAlign: 'right', minWidth: 84 }}>
-          {part ? <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11 }}>au moins </Text> : null}{st === 'sparse' && !b.total ? '—' : fmt(b.total)}<Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11 }}> / {fmt(target)} {info.unit}</Text>
-        </Text>
-        <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}><Icon name="chevron" size={15} color={open ? c.accentSoft : c.mute} /></View>
+        <View style={{ height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.1)', marginTop: 8, overflow: 'hidden', flexDirection: 'row' }}>
+          <View style={{ width: `${pct * 100}%`, backgroundColor: color, borderRadius: 3 }} />
+          {ph > 0 && b.total > 0 ? <View style={{ width: `${ph * 100}%`, backgroundColor: 'rgba(255,255,255,0.28)' }} /> : null}
+        </View>
       </Pressable>
       {open ? <NutrientFiche k={k} ctx={ctx} onAdd={onAdd} /> : null}
     </View>);
