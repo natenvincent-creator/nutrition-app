@@ -92,7 +92,7 @@ function PagerTabsNavigator({ id, initialRouteName, backBehavior, children, scre
           </Animated.View>
         </GestureDetector>
         {overlay && (
-          <Animated.View key={focused.key} entering={FadeIn.duration(180)} exiting={FadeOut.duration(140)} style={StyleSheet.absoluteFill}>
+          <Animated.View key={focused.key} entering={FadeIn.duration(180)} exiting={FadeOut.duration(140)} style={[StyleSheet.absoluteFill, { backgroundColor: '#09080C' }]}>
             {overlay.render()}
           </Animated.View>)}
       </View>
