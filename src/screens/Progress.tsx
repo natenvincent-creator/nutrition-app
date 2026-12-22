@@ -14,6 +14,8 @@ import { hSuccess } from '../haptics';
 import { useOrbActions } from '../orb/OrbContext';
 import { Bar, Delta, Head, QuickRow, Row, Seg, h } from '../hubKit';
 import { PageHeader } from '../kit';
+import { MachineAVoyager } from '../Gadgets';
+import { forecast } from '../lib/forecast';
 import { AccountButton } from '../AccountButton';
 
 type Period = '7' | '30' | '90' | 'all';
@@ -47,6 +49,7 @@ export default function Progress({ navigation }: any) {
   const score = weekScore(wk, profile, g), prevScore = weekScore(pw, profile, g), look = scoreLook(score.total), tr = TRACK_TEXT[g.onTrack];
   const scored = wk.days >= 3 || sessions.length > 0 || weighIns.length > 1;
   const tip = weekTips(wk, pw, profile, g).find((t) => !t.good);
+  const fc = useMemo(() => forecast(profile, weighIns), [profile, weighIns]);
   const b = bmi(g.nowKg, profile.heightCm), bz = bmiZone(b);
   const recs = strengthRecords(sessions).slice(0, 3);
   const night = checkins.slice().sort((a, z) => z.date.localeCompare(a.date)).find((x) => sleepHours(x) != null);
@@ -92,6 +95,8 @@ export default function Progress({ navigation }: any) {
         <Text style={{ color: c.text, fontFamily: font.display, fontSize: 17, marginTop: 8 }}>{Math.abs(g.leftKg) < 0.1 ? 'Objectif atteint' : `Encore ${fnum(Math.abs(g.leftKg))} kg`}</Text>
         <View style={{ flexDirection: 'row', marginTop: 8 }}><Pill text={tr.label} color={tr.color} /></View>
       </SerreProgres>
+
+      {fc ? <MachineAVoyager fc={fc} /> : null}
 
       <Card pad={14}>
         <QuickRow color={c.accentSoft} items={[

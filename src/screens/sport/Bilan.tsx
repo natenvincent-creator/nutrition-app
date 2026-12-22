@@ -21,6 +21,9 @@ import { useRecovery } from '../../sport/recoveryKit';
 import { MUSCLE_LABEL, MuscleKey, liftMuscles } from '../../sport/muscles';
 import { etaText, pctColor } from '../../lib/recovery';
 import { useDay } from '../../lib/day';
+import { TonContreToi } from '../../Gadgets';
+import { trajectories, versus } from '../../lib/versus';
+import { today } from '../../lib/nutrition';
 
 /**
  * Fin de séance : le bilan, les records, le score du finisher, puis ce qui a changé par rapport à la séance type
@@ -29,7 +32,9 @@ import { useDay } from '../../lib/day';
 export default function Bilan({ route, navigation }: any) {
   const { title, minutes, kcal, exercises, records, programId, saved, items = [], fin, finPrev, warm, cool } = route.params as { title: string; minutes: number; kcal: number; exercises: ExerciseLog[]; records: string[]; programId?: string; saved: boolean; items?: LiveItem[]; fin?: FinisherResult; finPrev?: number | null; warm?: boolean; cool?: boolean };
   useEffect(() => { play('goal'); }, []);
-  const { setPrograms, programs } = useStore();
+  const { setPrograms, programs, sessions: past } = useStore();
+  const vs = React.useMemo(() => (saved ? versus(past, { title, date: today(), exercises }) : null), []);
+  const trj = React.useMemo(() => (saved ? trajectories(past, { date: today(), exercises }) : []), []);
   const prog = programs.find((x) => x.id === programId);
   const [changes, setChanges] = useState<Change[]>(() => (prog && saved ? diffSession(prog, items) : []));
   const [decided, setDecided] = useState<string | null>(null);
@@ -83,6 +88,7 @@ export default function Bilan({ route, navigation }: any) {
             {warm && <View style={[st.blk, { borderColor: `${BLOCK_COLOR.warmup}55` }]}><Icon name="bolt" size={14} color={BLOCK_COLOR.warmup} /><Text style={st.blkT}>Échauffement fait</Text></View>}
             {cool && <View style={[st.blk, { borderColor: `${BLOCK_COLOR.cooldown}55` }]}><Icon name="stretch" size={14} color={BLOCK_COLOR.cooldown} /><Text style={st.blkT}>Étirements faits</Text></View>}
           </View>)}
+        {saved && <TonContreToi v={vs} tr={trj} title={title} />}
         {saved && <Next exercises={exercises} navigation={navigation} />}
         {prog && changes.length > 0 && (
           <Card pad={14} style={{ marginTop: 14 }}>

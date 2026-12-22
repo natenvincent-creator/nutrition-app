@@ -24,6 +24,9 @@ import { weekStart } from '../lib/training';
 import { slotForHour } from '../lib/nutrition';
 import { BilanNutritionnel, MacroTabs, MicroGroups, DayCtx } from '../NutrientCards';
 import { NutrientKey } from '../lib/nutrientInfo';
+import { LeSavaisTu, RestantEnAliments, SauveMaJournee, SauveMaJourneeButton } from '../Gadgets';
+import { discoveries } from '../lib/discoveries';
+import { candidates, Cand } from '../lib/gadgets';
 import { HydrationDetails, PaceLine } from '../HydrationDetails';
 import { paceMl } from '../lib/hydration';
 
@@ -38,7 +41,7 @@ const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
  */
 export default function Dashboard({ navigation }: any) {
   const { target, eaten, burned, planned, todays } = useDay();
-  const { ready, water, setWater, settings, setSettings, supplements, suppLogs, setSuppLogs, meals, profile, slots, weighIns, programs, sessions } = useStore();
+  const { ready, water, setWater, settings, setSettings, supplements, suppLogs, setSuppLogs, meals, profile, slots, weighIns, programs, sessions, addMeal } = useStore();
   const drunk = waterOn(water), food = foodWaterOn(meals), ml = drunk + food, st = streak(meals, profile);
   const [openN, setOpenN] = React.useState<NutrientKey | null>(null);
   const [macroN, setMacroN] = React.useState<NutrientKey | null>(null);
@@ -52,6 +55,12 @@ export default function Dashboard({ navigation }: any) {
   const pLeft = Math.max(0, target.protein - eaten.protein);
   const reviewEnd = ready ? reviewDue(settings, meals) : null;
   const rec = useRecovery();
+  const { checkins } = useStore();
+  const facts = useMemo(() => discoveries(meals, sessions, checkins), [meals.length, sessions.length, checkins.length]);
+  const [rescue, setRescue] = React.useState(false);
+  const gSlot = slotForHour(slots, now.getHours());
+  const cands = useMemo(() => candidates(meals, gSlot), [meals.length, gSlot]);
+  const addCands = (items: Cand[]) => items.forEach((x) => addMeal({ ...x.entry, date: today(), meal: gSlot }));
   const live = useLive();
   const wk = useMemo(() => {
     const st = weekStart(), td = today(), fmt = (t: number) => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
@@ -90,6 +99,10 @@ export default function Dashboard({ navigation }: any) {
 
       {/* La serre : l'éclat dans sa cloche, la sève d'Olos monte au niveau des calories consommées */}
       <SerreHome left={left} eaten={eaten.kcal} target={target.kcal} burned={burned} planned={planned} />
+
+      {left >= 80 && eaten.kcal > 0 && left < target.kcal * 0.9 ? <RestantEnAliments left={{ kcal: left, protein: pLeft }} cands={cands} onAdd={addCands} /> : null}
+      {now.getHours() >= 18 && pLeft >= 20 && left >= 60 ? <SauveMaJourneeButton pLeft={pLeft} onPress={() => setRescue(true)} /> : null}
+      <SauveMaJournee open={rescue} onClose={() => setRescue(false)} left={{ kcal: left, protein: pLeft }} pTarget={target.protein} pEaten={eaten.protein} cands={cands} onAdd={addCands} />
 
       {/* Les fioles : macronutriments et eau (toucher la fiole d'eau = un verre) */}
       <VialRack items={[
@@ -135,6 +148,7 @@ export default function Dashboard({ navigation }: any) {
 
 
       {/* Forme du jour, plan de la journée (repas, séance, avant/après) et semaine */}
+      <LeSavaisTu items={facts} />
       <FormeDuJour rec={rec} onPress={() => navigation.navigate('SportRecup')} />
       <PlanDuJour plan={plan} onStep={onStep} />
       <WeekStrip days={wk} streak={st} />
@@ -170,6 +184,7 @@ export default function Dashboard({ navigation }: any) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
           <AskOlos onPress={() => navigation.navigate('Olos')} />
           <Chip label="Menu du restaurant" onPress={() => navigation.navigate('Menu')} />
+          <Chip label="Protéines pas chères" onPress={() => navigation.navigate('ProteinPrices')} />
         </View>
       </Card>
 

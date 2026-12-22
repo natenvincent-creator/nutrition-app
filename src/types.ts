@@ -50,6 +50,8 @@ export interface CalorieAdjustment { id: string; weekStart: string; fromKcal: nu
 export interface Settings { /** Cibles adaptées aux jours de séance (défaut : oui). */ adaptiveTargets?: boolean; waterGoalMl: number; notifications: { missedMeal: boolean; calorieBehind: boolean; supplements: boolean; dailyRecap: boolean }; cloudBackup: boolean; music?: 'spotify' | 'apple' | 'youtube' | 'deezer'; sounds: boolean; aiSuggestions: boolean; onboarded: boolean; goalCelebrated?: number; healthConnect?: boolean; olosPresented?: boolean; firstStepsHidden?: boolean; quickIntro?: boolean; devTools?: boolean;
   /** Bilan hebdo d'Olos : jour (0 = dimanche … 6), heure, et dernière semaine traitée (date de fin). Défaut : dimanche 19 h. */
   reviewDay?: number; reviewHour?: number; reviewDone?: string; reviewNotif?: boolean;
+  /** Prix au kilo modifiés par l'utilisateur (page « Protéines pas chères »). */
+  proteinPrices?: Record<string, number>;
   /** Fluidité : animations allégées, et mesure affichée à l'écran. */
   lightFx?: boolean; perfHud?: boolean;
   /** Mannequin des exercices : corps (h/f, défaut selon le profil), couleur du muscle travaillé, vignettes animées. */
