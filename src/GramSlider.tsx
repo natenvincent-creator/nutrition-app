@@ -7,10 +7,11 @@ import { hTick } from './haptics';
 import { T, c } from './ui';
 
 /** Curseur de grammes : pas proportionnel à la portion de départ (200 g -> 10 g, 50 g -> 2 g), retour haptique à chaque cran. */
-export function GramSlider({ value, base, onChange }: { value: number; base: number; onChange: (g: number) => void }) {
+export function GramSlider({ value, base, onChange, marks, unit = 'g' }: { value: number; base: number; onChange: (g: number) => void; marks?: { g: number; label: string }[]; unit?: string }) {
   // La plage est figée à l'ouverture : sinon, quand base = valeur courante, le maximum grandit avec le curseur (effet boule de neige).
   const [ref] = useState(() => base > 0 && isFinite(base) ? base : 100);
-  const step = gramStep(ref), max = Math.max(ref * 3, 100);
+  const top = marks?.length ? Math.max(...marks.map((m) => m.g)) : 0;
+  const step = gramStep(ref), max = Math.max(ref * 3, top * 1.4, 100);
   const wRef = useRef(1), valRef = useRef(value), cb = useRef(onChange);
   valRef.current = value; cb.current = onChange;
   const [, setW] = useState(1);
@@ -32,7 +33,14 @@ export function GramSlider({ value, base, onChange }: { value: number; base: num
           <View style={{ position: 'absolute', left: `${pct * 100}%`, marginLeft: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', shadowColor: c.accent, shadowOpacity: 1, shadowRadius: 8 }} />
         </View>
       </GestureDetector>
-      <T mute size={12}>pas de {step} g</T>
+      {!!marks?.length && (
+        <View style={{ height: 34 }}>
+          {marks.map((m) => (
+            <View key={m.label + m.g} pointerEvents="none" style={{ position: 'absolute', left: `${Math.min(92, (m.g / max) * 100)}%`, alignItems: 'center', marginLeft: -26, width: 52 }}>
+              <View style={{ width: 1, height: 7, backgroundColor: 'rgba(201,184,255,0.6)' }} /><T mute size={10}>{m.label}</T>
+            </View>))}
+        </View>)}
+      <T mute size={12}>pas de {step} {unit}</T>
     </View>
   );
 }

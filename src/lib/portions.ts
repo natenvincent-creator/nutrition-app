@@ -72,7 +72,8 @@ export function unitsFor(food: Pick<Food, 'id' | 'portions'> & { name?: string }
   }
   const ps: Portion[] = food.portions ?? [];
   const specific = ps.filter((p) => !isGeneric(p));
-  const fromPortions = (list: Portion[]): Unit[] => list.map((p) => { const measure = /^\d+([.,]\d+)?\s*(g|kg|mg|ml|cl|dl|l|oz)\b/i.test(p.label.trim()); const m = measure ? null : /^(\d+)\s+(.+)$/.exec(p.label); const nm = measure ? `portion de ${p.label.trim()}` : m ? m[2] : p.label; return { label: nm, plural: nm, grams: p.grams, step: p.grams < 80 ? 1 : 0.5 }; });
+  const plur = (l: string) => { const [w, ...r] = l.split(' '); const pw = /[sx]$/.test(w) ? w : `${w}s`; return [pw, ...r].join(' '); };
+  const fromPortions = (list: Portion[]): Unit[] => list.map((p) => { const measure = /^\d+([.,]\d+)?\s*(g|kg|mg|ml|cl|dl|l|oz)\b/i.test(p.label.trim()); const m = measure ? null : /^(\d+)\s+(.+)$/.exec(p.label); const nm = measure ? `portion de ${p.label.trim()}` : m ? m[2] : p.label; return { label: nm, plural: measure ? nm : plur(nm), grams: p.grams, step: p.grams < 80 ? 1 : 0.5 }; });
   if (specific.length) return fromPortions(specific);
   const byName = ruleUnits(food.name);
   if (byName) return byName;
@@ -86,3 +87,14 @@ export const describeQty = (qty: number, un: Unit) => `${fmtQty(qty)} ${qty > 1 
 /** Nombre d'unités le plus proche (au pas près) pour un poids donné : sert à la correction après photo. */
 export const qtyFromGrams = (g: number, un: Unit) => { const st = unitStep(un); return Math.max(st, Math.round(g / un.grams / st) * st); };
 export const foodById = byId;
+
+/** Boisson ou liquide : on affiche des ml (1 ml ≈ 1 g) plutôt que des grammes. */
+const LIQ = /^(eau|jus|nectar|smoothie|soda|cola|limonade|boisson|lait|the\b|cafe|infusion|tisane|biere|vin|cidre|sirop|bouillon|soupe|huile|cocktail|kombucha|diabolo|alcool)/;
+export const isLiquid = (f: { name?: string; liquid?: boolean }) => f.liquid ?? LIQ.test((f.name ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''));
+export const qtyUnit = (f: { name?: string; liquid?: boolean }) => (isLiquid(f) ? 'ml' : 'g');
+/** Repères nommés pour le curseur : le poids de chaque unité, sans doublons trop proches. */
+export const marksFor = (units: Unit[], max: number): { g: number; label: string }[] => {
+  const out: { g: number; label: string }[] = [];
+  [...units].sort((a, b) => a.grams - b.grams).forEach((u) => { if (u.grams > 0 && u.grams <= max && !out.some((m) => Math.abs(m.g - u.grams) / max < 0.1)) out.push({ g: u.grams, label: u.label.replace(/\s*\(.*\)$/, '') }); });
+  return out;
+};
