@@ -1,8 +1,8 @@
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { Live, live } from './live';
 import { startRest } from './kit';
-import { ensurePermission } from '../services/notify';
+import { cancel, ensurePermission, inSeconds } from '../services/notify';
 
 /**
  * Séance sur l'écran verrouillé : une notification persistante montre l'exercice, la série à faire et la fin du repos.
@@ -85,4 +85,18 @@ export function startLiveNotif() {
   };
   live.subscribe(sync);
   sync();
+  // Mode focus doux : si on quitte Holmos pendant une séance (hors repos, qui a déjà son alarme),
+  // un rappel arrive 20 s plus tard ; il est annulé si on revient avant.
+  let away: string | null = null;
+  AppState.addEventListener('change', (st) => {
+    const l = live.get();
+    if (st === 'active') { cancel(away); away = null; return; }
+    if (st !== 'background' || !l || away) return;
+    const resting = !!l.restEnd && l.restEnd > Date.now();
+    const it = l.items[l.idx];
+    const delay = resting ? Math.max(20, (l.restEnd! - Date.now()) / 1000 + 45) : 20;
+    inSeconds('Ta séance t\'attend', it ? `Reviens sur ${it.name} : la série suivante est prête.` : 'Reviens dans Holmos pour continuer.', delay).then((id) => {
+      if (AppState.currentState === 'active') cancel(id); else away = id;
+    });
+  });
 }
