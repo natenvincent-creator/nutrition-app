@@ -59,13 +59,15 @@ export default function Biblio({ route, navigation }: any) {
   // Seuls les mannequins visibles s'animent (4 au plus) : le défilement reste fluide.
   const onView = useRef(({ viewableItems }: { viewableItems: { key: string }[] }) => setVisible(viewableItems.slice(0, 4).map((v) => v.key))).current;
   const state = useMemo(() => (m ? { [m]: c.accentSoft } : {}), [m]);
+  // Avant le premier calcul de visibilité : les trois premières cartes s'animent.
+  const live = visible.length ? visible : list.slice(0, 3).map((l) => l.id);
 
   return (
     <View style={{ flex: 1 }}>
       <FlatList
         style={s.screen} data={list} keyExtractor={(l) => l.id}
         contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-        initialNumToRender={6} maxToRenderPerBatch={6} windowSize={7} removeClippedSubviews extraData={[sel, visible, records]}
+        initialNumToRender={6} maxToRenderPerBatch={6} windowSize={7} removeClippedSubviews extraData={[sel, live, records]}
         onViewableItemsChanged={onView} viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
         ListHeaderComponent={
           <View>
@@ -104,7 +106,7 @@ export default function Biblio({ route, navigation }: any) {
             <Icon name="chevron" size={18} color={c.mute} />
           </Pressable>}
         ListEmptyComponent={<Text style={[st.createS, { textAlign: 'center', marginVertical: 24 }]}>Aucun exercice avec ces filtres.</Text>}
-        renderItem={({ item: l }) => <Cell l={l} on={sel.includes(l.id)} pick={pick} animate={visible.includes(l.id)} rec={records.get(l.id)} onTap={tap} />}
+        renderItem={({ item: l }) => <Cell l={l} on={sel.includes(l.id)} pick={pick} animate={live.includes(l.id)} rec={records.get(l.id)} onTap={tap} />}
       />
       {pick && sel.length > 0 && <View style={foot}><BigBtn icon="plus" title={`Ajouter ${sel.length} exercice${sel.length > 1 ? 's' : ''}`} onPress={done} /></View>}
     </View>);

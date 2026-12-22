@@ -59,7 +59,7 @@ export default function RoutineScreen({ route, navigation }: any) {
         {rt.moves.map((_, i) => <View key={i} style={st.bar}><View style={[st.fill, { backgroundColor: rt.color, width: i < cur.i ? '100%' : i === cur.i ? `${Math.round((1 - left / cur.m.secs) * 100)}%` : '0%' }]} /></View>)}
       </View>
       <View style={[st.hero, { backgroundColor: `${rt.color}10` }]}>
-        <Mannequin key={cur.m.pose} pose={cur.m.pose} size={Math.min(280, width - 80)} animate={!paused} />
+        <Mannequin key={cur.m.pose} pose={cur.m.pose} size={Math.min(280, width - 80)} animate paused={paused} bare />
       </View>
       <Text style={st.title}>{cur.m.name}</Text>
       <Text style={st.cue}>{cur.m.cue}</Text>

@@ -102,7 +102,7 @@ export default function Recup({ navigation }: any) {
       <Card pad={10}>
         {routines.map((x, i) => (
           <Pressable key={x.id} onPress={() => { hTap(); navigation.navigate('SportRoutine', { id: x.id }); }} style={[st.routine, i > 0 && st.line]}>
-            <View style={[st.thumb, { borderColor: `${x.color}40`, backgroundColor: `${x.color}12` }]}><Mannequin pose={x.pose} size={54} /></View>
+            <View style={[st.thumb, { borderColor: `${x.color}40`, backgroundColor: `${x.color}12` }]}><Mannequin pose={x.pose} size={54} bare /></View>
             <View style={{ flex: 1 }}>
               <Text style={h.rowT}>{x.title}</Text>
               <Text style={h.rowS}>{Math.round(routineSecs(x) / 60)} min · {x.moves.length} mouvements{i === 0 && r.trained ? ' · conseillée' : ''}</Text>

@@ -50,6 +50,7 @@ export default function Exercice({ route, navigation }: any) {
   const [heights, setHeights] = useState<number[]>([0, 0, 0, 0]);
   const [open, setOpen] = useState<Record<string, boolean>>({ steps: true, effort: true, feel: true, muscles: true, doms: true, prog: true });
   const pager = useRef<any>(null);
+  const lock = useRef(0);
   const inf = info(id), gd = useMemo(() => guide(id), [id]), g = liftGroup(id), col = g ? GROUP_LOOK[g].color : c.accentSoft;
   const ms = useMemo(() => liftMuscles(id), [id]);
   useLayoutEffect(() => { navigation.setOptions({ title: '' }); }, [id]);
@@ -64,7 +65,7 @@ export default function Exercice({ route, navigation }: any) {
   const mRec = rec.muscles.find((x) => x.m === ms.primary)!;
 
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
-  const goTab = (i: number) => { hTap(); setTab(i); pager.current?.scrollTo({ x: i * width, animated: true }); };
+  const goTab = (i: number) => { hTap(); setTab(i); lock.current = Date.now(); pager.current?.scrollTo({ x: i * width, animated: true }); };
   const onPage = (i: number) => (e: any) => { const hh = Math.ceil(e.nativeEvent.layout.height); setHeights((p) => (p[i] === hh ? p : p.map((v, j) => (j === i ? hh : v)))); };
   const tempo = gd.tempo.split('-');
   const heroW = Math.min(280, width - 80);
@@ -105,7 +106,7 @@ export default function Exercice({ route, navigation }: any) {
       <View style={st.hint}><Icon name="swap" size={13} color={c.mute} /><Text style={st.hintT}>Glisse pour passer d'un onglet à l'autre</Text></View>
 
       <RNScroll ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, height: heights[tab] || undefined }}
-        contentContainerStyle={{ alignItems: 'flex-start' }} onMomentumScrollEnd={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / width); if (i !== tab) { hTick(); setTab(i); } }}>
+        contentContainerStyle={{ alignItems: 'flex-start' }} onMomentumScrollEnd={(e) => { if (Date.now() - lock.current < 700) return; const i = Math.round(e.nativeEvent.contentOffset.x / width); if (i !== tab) { hTick(); setTab(i); } }}>
         {page(0, <>
           <Acc title="Pas à pas" sub={`${gd.steps.length} étapes`} icon="play" col={col} open={!!open.steps} onToggle={() => toggle('steps')}>
             {gd.steps.map((x, i) => (
