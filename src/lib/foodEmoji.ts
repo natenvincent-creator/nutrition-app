@@ -86,7 +86,7 @@ const R: [string, RegExp][] = [
   ['🫑', /poivron/],
   ['🍆', /aubergine/],
   ['🌽', /\bmais\b|epi de mais|pop.?corn|polenta|semoule de mais|maïs|mais doux/],
-  ['🧅', /oignon|echalote|ciboulette|poireau|ciboule|fenouil|celeri/],
+  ['🧅', /oignon|echalote|ciboulette|ciboule/],
   ['🧄', /\bail\b|aillet/],
   ['🍄', /champignon|cepe|girolle|truffe|morille|pleurote|shiitake|chanterelle|trompette de la mort|paris\b|cremini|portobello|lentin/],
   ['🥬', /epinard|blette|cardon|oseille|mesclun|bette|chou chinois|kale|pissenlit|feuilles?\b/],
@@ -108,22 +108,30 @@ const R: [string, RegExp][] = [
   ['🍰', /meringue|canele|creme brulee|liegeois|\bgelee\b|mousse au|ile flottante/],
   ['🍕', /pissaladiere|focaccia/],
   ['🥧', /tielle/],
-  ['🥬', /batavia|scarole|asperge|artichaut|rhubarbe/],
+  ['🥬', /batavia|scarole/],
   ['🍐', /\bcoing/],
   ['🥜', /melange aperitif|aperitif de/],
   ['🧂', /\bsel\b|fleur de sel|bicarbonate|sel marin/],
-  ['🌿', /kombu|wakame|dulse|fucus|spiruline|\bagar\b|\bnori\b|algue|lichen de mer|ascophylle/],
   ['🍲', /\bmiso\b/],
   ['🍬', /fructose|glucose|dextrose|melasse/],
   ['🥛', /\bcreme (?!brulee|dessert|glacee|de marron|de cassis|de pruneaux)|^creme\b/],
+  ['art:figue', /\bfigues?\b/],
+  ['art:artichaut', /artichaut/],
+  ['art:asperge', /asperge/],
+  ['art:gombo', /gombo|okra/],
+  ['art:rhubarbe', /rhubarbe/],
+  ['art:radis', /\bradis|raifort|rave\b/],
+  ['art:poireau', /poireau/],
+  ['art:celeri', /celeri|fenouil/],
+  ['art:algue', /kombu|wakame|dulse|fucus|spiruline|\bagar\b|\bnori\b|algue|lichen de mer|ascophylle/],
+  ['art:canele', /canele|madeleine/],
   ['🍽️', /aliment moyen|plat compose|repas|menu\b|assiette|dejeuner|diner|buffet|entree\b/],
 ];
 
 const strip = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/œ/g, 'oe');
 const memo = new Map<string, string | null>();
 
-/** Émoji de l'aliment, ou null quand aucun ne correspond de façon sûre (l'écran prend alors l'illustration dessinée). */
-export function foodEmoji(name: string): string | null {
+function match(name: string): string | null {
   const hit = memo.get(name);
   if (hit !== undefined) return hit;
   const n = strip(name);
@@ -135,3 +143,7 @@ export function foodEmoji(name: string): string | null {
   memo.set(name, best);
   return best;
 }
+/** Émoji de l'aliment, ou null quand aucun ne correspond de façon sûre. */
+export function foodEmoji(name: string): string | null { const m = match(name); return m && !m.startsWith('art:') ? m : null; }
+/** Identifiant d'une illustration dessinée (aliment courant sans émoji), ou null. */
+export function foodArtId(name: string): string | null { const m = match(name); return m && m.startsWith('art:') ? m.slice(4) : null; }
