@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
+import { NavigationContext } from '@react-navigation/native';
 import { BlurMask, Canvas, Group, LinearGradient, Oval, Path, SkPath, Skia, usePathInterpolation, vec } from '@shopify/react-native-skia';
 import { Easing, SharedValue, cancelAnimation, useDerivedValue, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { Anim, KEY_T, REP_S, Sex, shapes, sidesOf } from './engine';
@@ -29,6 +30,11 @@ export function MannequinView({ anim, sex, size, accent, paused, speed = 1 }: { 
   }, [anim, sex]);
 
   const p = useSharedValue(0);
+  // page cachée (une autre page par-dessus, autre onglet) : l'animation s'arrête, elle redessinait le canevas pour rien
+  const nav = useContext(NavigationContext);
+  const [shown, setShown] = useState(() => nav?.isFocused() ?? true);
+  useEffect(() => { if (!nav) return; const a = nav.addListener('focus', () => setShown(true)), b = nav.addListener('blur', () => setShown(false)); return () => { a(); b(); }; }, [nav]);
+  paused = paused || !shown;
   useEffect(() => {
     if (paused) { cancelAnimation(p); p.value = withTiming(0, { duration: 300 }); return; }
     const e = Easing.inOut(Easing.cubic), rep = REP_MS / speed, up = rep * 0.4, hold = rep * 0.1;

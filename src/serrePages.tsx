@@ -2,6 +2,7 @@ import React, { memo, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, SharedValue, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { useIsFocused } from '@react-navigation/native';
 import { hSuccess, hTap } from './haptics';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { c, font, Counted, useCountUp, useReveal } from './ui';
@@ -171,10 +172,17 @@ function JarShape({ i, x, w, pct, over, color, v, hot }: { i: number; x: number;
   const first = useRef(true);
   // Dépassement de la part du repas : le bocal rayonne, le couvercle se soulève, quelques étincelles s'échappent (transformations et opacité seulement, boucle lente).
   const ov = useSharedValue(0);
-  useEffect(() => { ov.value = over ? withRepeat(withTiming(1, { duration: 2400 }), -1, false) : 0; }, [over]);
+  // trois respirations quand la page est affichée, puis repos (une boucle sans fin redessinait tout le SVG des bocaux à chaque image, même onglet caché)
+  const focused = useIsFocused();
+  const sparkOn = useSharedValue(0);
+  useEffect(() => {
+    if (!over || !focused) { ov.value = 0; sparkOn.value = 0; return; }
+    sparkOn.value = 1; ov.value = 0;
+    ov.value = withRepeat(withTiming(1, { duration: 2400 }), 3, false, (fin) => { if (fin) sparkOn.value = 0; });
+  }, [over, focused]);
   const ovHalo = useAnimatedProps(() => ({ opacity: over ? 0.16 + 0.14 * Math.sin(ov.value * Math.PI) : 0 }));
   const lidUp = useAnimatedProps(() => ({ y: JAR_Y - 9 - (over ? 5 * Math.sin(ov.value * Math.PI) : 0) }));
-  const spark = (k: number) => useAnimatedProps(() => { const t = (ov.value + k / 3) % 1; return { cx: x + (k - 1) * w * 0.22 + (k - 1) * 8 * t, cy: JAR_Y - 6 - 46 * t, opacity: over ? Math.sin(t * Math.PI) * 0.9 : 0 }; });
+  const spark = (k: number) => useAnimatedProps(() => { const t = (ov.value + k / 3) % 1; return { cx: x + (k - 1) * w * 0.22 + (k - 1) * 8 * t, cy: JAR_Y - 6 - 46 * t, opacity: over ? sparkOn.value * Math.sin(t * Math.PI) * 0.9 : 0 }; });
   const sp0 = spark(0), sp1 = spark(1), sp2 = spark(2);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
