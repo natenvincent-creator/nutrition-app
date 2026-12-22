@@ -27,7 +27,7 @@ export async function claudeText(content: any[], maxTokens = 800, system?: strin
     // Production : proxy Supabase (clé Claude côté serveur, quota par utilisateur).
     const session = (await (await getClient())?.auth.getSession())?.data.session;
     if (!session) throw Object.assign(new Error('Connecte-toi pour utiliser Olos.'), { status: 401 });
-    r = await fetchT(`${SUPABASE_URL}/functions/v1/ai`, {
+    r = await fetchT(`${SUPABASE_URL}/functions/v1/ia`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON },
       body: JSON.stringify({ max_tokens: maxTokens, ...(system ? { system } : {}), messages }),

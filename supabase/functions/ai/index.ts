@@ -1,4 +1,4 @@
-// Proxy IA Holmos : garde la clé Anthropic côté serveur, applique un quota par utilisateur et par jour.
+// Proxy IA Holmos (déployé sous le nom « ia » : https://kqdcgylmmvbewwvztsaj.supabase.co/functions/v1/ia) : garde la clé Anthropic côté serveur, applique un quota par utilisateur et par jour.
 // Secrets requis (supabase secrets set) : ANTHROPIC_API_KEY. SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY sont fournis automatiquement.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
