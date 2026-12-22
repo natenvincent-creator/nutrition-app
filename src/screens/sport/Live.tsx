@@ -13,6 +13,7 @@ import { Icon } from '../../icons';
 import { c, font } from '../../ui';
 import { e1rm, today, workoutKcal } from '../../lib/nutrition';
 import { info, liftName } from '../../data/liftInfo';
+import { gearCat } from '../../data/liftGuide';
 import { IconBtn, Stepper, Thumb, adjustRest, groupColor, startRest, stopRest } from '../../sport/kit';
 import { Block, Live as LiveT, LiveItem, LiveSet, SetType, countedSet, fmt, live, makeItem, useLive } from '../../sport/live';
 import { uid } from '../../store';
@@ -46,6 +47,14 @@ const ssGroup = (items: LiveItem[], i: number) => { const g = items[i]?.superset
 export function finScore(it: LiveItem) {
   if (!it.fin) return 0; const f = finisher(it.fin.id); const d = it.sets.filter((t) => t.done);
   return f.score === 'time' ? it.fin.score ?? 0 : f.score === 'rounds' ? d.length : d.reduce((a, t) => a + t.reps, 0);
+}
+/** Disques à charger de chaque côté d'une barre olympique de 20 kg. */
+const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
+export function platesText(kg: number) {
+  if (kg <= 20) return 'Barre seule (20 kg)';
+  let side = (kg - 20) / 2; const out: number[] = [];
+  for (const p of PLATES) while (side >= p - 1e-6) { out.push(p); side -= p; }
+  return `Par côté : ${out.map((x) => String(x).replace('.', ',')).join(' + ')}${side > 0.01 ? ' (≈)' : ''} · barre 20 kg`;
 }
 const num = (v: string) => { const n = parseFloat(v.replace(',', '.')); return isFinite(n) ? n : null; };
 
@@ -538,6 +547,7 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
                   <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.08)' }} />
                   <BigStepper label={set.unit === 's' ? 'Tenue (s)' : 'Répétitions'} value={set.reps} step={set.unit === 's' ? 5 : 1} onChange={(v) => patchSet(exIdx, j, { reps: Math.round(v) })} />
                 </View>)}
+              {!it.drill && !chrono && gearCat(it.exerciseId) === 'Barre' && set.kg > 0 && <Text style={st.plates}>{platesText(set.kg)}</Text>}
               {!it.drill && !chrono && <Text style={st.fLast}>{set.prevKg != null ? `Dernière fois : ${set.prevKg.toLocaleString('fr-FR')} kg × ${set.prevReps}` : 'Première fois sur cet exercice'} · {(set.rest ?? it.restSec) ? `repos ${fmt(set.rest ?? it.restSec)}` : 'on enchaîne'}</Text>}
             </View>)}
 
@@ -738,6 +748,7 @@ const st = StyleSheet.create({
   stepBtn: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   bigNum: { color: c.text, fontFamily: font.num, fontSize: 38, textAlign: 'center', padding: 0, minWidth: 64, fontVariant: ['tabular-nums'] },
   fUnit: { color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: -2 },
+  plates: { color: c.amber, fontFamily: font.medium, fontSize: 13, textAlign: 'center', fontVariant: ['tabular-nums'] },
   fLast: { color: c.mute, fontFamily: font.regular, fontSize: 13, textAlign: 'center' },
   validate: { height: 58, borderRadius: 18, backgroundColor: '#E9B872', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   validateT: { color: '#1A1205', fontFamily: font.bold, fontSize: 17 },

@@ -17,6 +17,10 @@ import { Change, applyChanges, diffSession, programFromItems } from '../../sport
 import { better, finisher, scoreText } from '../../data/finishers';
 import { liftName } from '../../data/liftInfo';
 import { ADDED, BLOCK_COLOR, Check, Flames } from '../../sport/blockKit';
+import { useRecovery } from '../../sport/recoveryKit';
+import { MUSCLE_LABEL, MuscleKey, liftMuscles } from '../../sport/muscles';
+import { etaText, pctColor } from '../../lib/recovery';
+import { useDay } from '../../lib/day';
 
 /**
  * Fin de séance : le bilan, les records, le score du finisher, puis ce qui a changé par rapport à la séance type
@@ -79,6 +83,7 @@ export default function Bilan({ route, navigation }: any) {
             {warm && <View style={[st.blk, { borderColor: `${BLOCK_COLOR.warmup}55` }]}><Icon name="bolt" size={14} color={BLOCK_COLOR.warmup} /><Text style={st.blkT}>Échauffement fait</Text></View>}
             {cool && <View style={[st.blk, { borderColor: `${BLOCK_COLOR.cooldown}55` }]}><Icon name="stretch" size={14} color={BLOCK_COLOR.cooldown} /><Text style={st.blkT}>Étirements faits</Text></View>}
           </View>)}
+        {saved && <Next exercises={exercises} navigation={navigation} />}
         {prog && changes.length > 0 && (
           <Card pad={14} style={{ marginTop: 14 }}>
             <Text style={st.chT}>Tu as modifié {prog.name}</Text>
@@ -118,7 +123,45 @@ export default function Bilan({ route, navigation }: any) {
     </View>);
 }
 
+/**
+ * « Et maintenant » : la séance relie la récupération et la nutrition. Quand chaque muscle travaillé sera prêt,
+ * combien de protéines il reste à manger aujourd'hui, et un geste pour noter le repas qui suit.
+ */
+function Next({ exercises, navigation }: { exercises: ExerciseLog[]; navigation: any }) {
+  const rec = useRecovery();
+  const { target, eaten } = useDay();
+  const ms = Array.from(new Set(exercises.map((e) => liftMuscles(e.exerciseId).primary))) as MuscleKey[];
+  const rows = ms.map((m) => rec.muscles.find((x) => x.m === m)).filter(Boolean).slice(0, 4) as { m: MuscleKey; pct: number; hoursLeft: number }[];
+  const protLeft = Math.max(0, Math.round(target.protein - eaten.protein));
+  return (
+    <Card pad={14} style={{ marginTop: 14 }}>
+      <Text style={st.chT}>Et maintenant</Text>
+      <Text style={st.meta}>Ce que cette séance change pour les prochains jours.</Text>
+      <View style={{ marginTop: 10, gap: 8 }}>
+        {rows.map((r) => (
+          <View key={r.m} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: pctColor(r.pct) }} />
+            <Text style={[st.name, { flex: 1 }]}>{MUSCLE_LABEL[r.m]}</Text>
+            <Text style={st.meta}>{etaText(r.hoursLeft)}</Text>
+          </View>))}
+      </View>
+      <View style={[st.rec, { marginTop: 12, borderColor: 'rgba(188,217,245,0.35)', backgroundColor: 'rgba(188,217,245,0.06)' }]}>
+        <Icon name="drop" size={18} color={c.cyan} />
+        <View style={{ flex: 1 }}>
+          <Text style={st.recT}>{protLeft > 0 ? `Encore ${protLeft} g de protéines aujourd'hui` : 'Objectif de protéines atteint aujourd\'hui'}</Text>
+          <Text style={st.meta}>{protLeft > 0 ? 'Un repas avec 30 à 40 g de protéines dans les 2 heures aide les muscles à se réparer.' : 'Pense à boire et à bien dormir : c\'est là que les muscles se reconstruisent.'}</Text>
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+        <Pressable onPress={() => { hTap(); navigation.navigate('Ajouter'); }} style={st.nBtn}><Icon name="plus" size={16} color={c.accentSoft} /><Text style={st.nBtnT}>Noter un repas</Text></Pressable>
+        <Pressable onPress={() => { hTap(); navigation.navigate('SportRecup'); }} style={st.nBtn}><Icon name="leaf" size={16} color={c.accentSoft} /><Text style={st.nBtnT}>Récupération</Text></Pressable>
+      </View>
+    </Card>);
+}
+
 const st = StyleSheet.create({
+  nBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(201,184,255,0.4)' },
+  nBtnT: { color: c.accentSoft, fontFamily: font.semi, fontSize: 13.5 },
   badge: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(52,211,153,0.5)', backgroundColor: 'rgba(52,211,153,0.1)', shadowColor: c.mint, shadowOpacity: 0.6, shadowRadius: 20, shadowOffset: { width: 0, height: 0 } },
   title: { color: c.text, fontFamily: font.bold, fontSize: 26, marginTop: 14, letterSpacing: -0.5 },
   sub: { color: c.mute, fontFamily: font.regular, fontSize: 14, marginTop: 2 },

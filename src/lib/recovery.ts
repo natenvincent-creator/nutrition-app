@@ -5,7 +5,7 @@ import { sleepHours, sleepScore } from './suivi';
 
 const H = 36e5, DAY = 24 * H;
 /** Les séances n'ont qu'une date : on les place à 18 h. */
-const at = (d: string) => new Date(d.length === 10 ? `${d}T18:00:00` : d).getTime();
+const atDay = (d: string) => new Date(d.length === 10 ? `${d}T18:00:00` : d).getTime();
 const iso = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 /** Heures de récupération de base après ~6 séries lourdes (gros muscles plus lents). */
@@ -39,6 +39,8 @@ export const pctText = (p: number) => `${Math.round(p * 100)} %`;
  */
 export function recoveryReport(o: { sessions: Session[]; meals: MealEntry[]; checkins: CheckIn[]; water: WaterLog[]; profile: Profile; settings: Settings }, now = Date.now()): RecoveryReport {
   const { sessions, meals, checkins, water, profile, settings } = o;
+  // Une séance n'a qu'une date : on la place à 18 h, sans jamais dépasser maintenant (séance du jour faite avant 18 h).
+  const at = (d: string) => Math.min(atDay(d), now);
   const today = iso(now), yest = iso(now - DAY);
   // Facteurs de la veille
   const ci = checkins.filter((c) => c.date === today || c.date === yest).sort((a, b) => b.date.localeCompare(a.date))[0];
