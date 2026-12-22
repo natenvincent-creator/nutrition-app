@@ -1,6 +1,7 @@
 import React from 'react';
 import Svg, { Path, G } from 'react-native-svg';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
+import { foodEmoji } from './lib/foodEmoji';
 import { c } from './ui';
 
 /**
@@ -161,9 +162,10 @@ export function FoodIcon({ name, cat, size = 28, color = '#F4F1FF', glow = true 
 
 /** Pastille sombre arrondie portant l'icône, à placer à gauche d'une ligne d'aliment. */
 export function FoodBadge({ name, size = 40 }: { name: string; size?: number }) {
+  const emoji = foodEmoji(name);
   return (
     <View style={{ width: size, height: size, borderRadius: size * 0.32, backgroundColor: 'rgba(124,92,255,0.10)', borderWidth: 1, borderColor: 'rgba(160,140,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>
-      <FoodIcon name={name} size={size * 0.62} />
+      {emoji ? <Text allowFontScaling={false} style={{ fontSize: size * 0.54, lineHeight: size * 0.66, includeFontPadding: false, textAlign: 'center' }}>{emoji}</Text> : <FoodIcon name={name} size={size * 0.62} />}
     </View>
   );
 }
