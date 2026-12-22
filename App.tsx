@@ -80,7 +80,7 @@ import Recup from './src/screens/sport/Recup';
 import MuscleScreen from './src/screens/sport/Muscle';
 import RoutineScreen from './src/screens/sport/Routine';
 import { LiveTicker } from './src/sport/kit';
-import { KeyboardLift, startKeyboard } from './src/keyboard';
+import { KeyboardLift, startKeyboard, useKeyboardOpen } from './src/keyboard';
 import { PerfHud, usePerfSettings } from './src/perf';
 import { SheetHost } from './src/kit';
 
@@ -164,6 +164,19 @@ function FirstRun() {
   return null;
 }
 
+
+/** Cadre d'une page empilée : le dock d'Olos réserve le bas de page, sauf clavier ouvert (sinon le vide s'ajoute à la hauteur du clavier). */
+function StackFrame({ children, route, dockH, headerH }: any) {
+  const kbOpen = useKeyboardOpen();
+  const dock = route.name !== 'Tabs' && !NO_DOCK.includes(route.name) && !kbOpen;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Backdrop />
+      <View style={{ flex: 1, paddingTop: route.name === 'Tabs' || route.name === 'SportLive' ? 0 : headerH, paddingBottom: dock ? dockH : 0 }}>{route.name === 'Tabs' ? children : <KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift>}</View>
+      {dock && <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.94)']} locations={[0, 0.4]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: dockH + 18 }} />}
+    </View>);
+}
+
 function Shell() {
   const { setRoute } = useOrbActions();
   // En-tête transparent : le décor passe dessous, le contenu commence sous l'en-tête.
@@ -171,15 +184,7 @@ function Shell() {
   const insBottom = useSafeAreaInsets().bottom;
   // Pages empilées : un « dock » en bas de page où Olos se pose (le contenu s'arrête au-dessus, rien n'est jamais caché).
   const dockH = Math.max(insBottom, 8) + 74;
-  const stackLayout = React.useCallback(({ children, route }: any) => {
-    const dock = route.name !== 'Tabs' && !NO_DOCK.includes(route.name);
-    return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
-        <Backdrop />
-        <View style={{ flex: 1, paddingTop: route.name === 'Tabs' || route.name === 'SportLive' ? 0 : headerH, paddingBottom: dock ? dockH : 0 }}>{route.name === 'Tabs' ? children : <KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift>}</View>
-        {dock && <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.94)']} locations={[0, 0.4]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: dockH + 18 }} />}
-      </View>);
-  }, [dockH, headerH]);
+  const stackLayout = React.useCallback(({ children, route }: any) => <StackFrame route={route} dockH={dockH} headerH={headerH}>{children}</StackFrame>, [dockH, headerH]);
   talk.open = () => { if (nav.getCurrentRoute()?.name !== 'Olos') nav.navigate('Olos'); };
   return (
     <NavigationContainer navigationInChildEnabled theme={theme} ref={nav} linking={LINKING} onReady={() => setRoute(nav.getCurrentRoute()?.name ?? 'Accueil')} onStateChange={() => { setRoute(nav.getCurrentRoute()?.name ?? 'Accueil'); onNavDepth(nav.getRootState()?.routes?.length ?? 1); }}>

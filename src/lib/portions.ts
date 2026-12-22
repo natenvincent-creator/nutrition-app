@@ -72,7 +72,7 @@ export function unitsFor(food: Pick<Food, 'id' | 'portions'> & { name?: string }
   }
   const ps: Portion[] = food.portions ?? [];
   const specific = ps.filter((p) => !isGeneric(p));
-  const fromPortions = (list: Portion[]): Unit[] => list.map((p) => { const m = /^(\d+)\s+(.+)$/.exec(p.label); const nm = m ? m[2] : p.label; return { label: nm, plural: nm, grams: p.grams, step: p.grams < 80 ? 1 : 0.5 }; });
+  const fromPortions = (list: Portion[]): Unit[] => list.map((p) => { const measure = /^\d+([.,]\d+)?\s*(g|kg|mg|ml|cl|dl|l|oz)\b/i.test(p.label.trim()); const m = measure ? null : /^(\d+)\s+(.+)$/.exec(p.label); const nm = measure ? `portion de ${p.label.trim()}` : m ? m[2] : p.label; return { label: nm, plural: nm, grams: p.grams, step: p.grams < 80 ? 1 : 0.5 }; });
   if (specific.length) return fromPortions(specific);
   const byName = ruleUnits(food.name);
   if (byName) return byName;
