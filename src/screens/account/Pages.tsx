@@ -5,6 +5,7 @@ import * as Updates from 'expo-updates';
 import { useStore } from '../../store';
 import { bmr, dailyTargets, surplus, tdee } from '../../lib/nutrition';
 import { weightTrend } from '../../lib/progress';
+import { estSessionKcal } from '../../lib/plan';
 import { HealthCard } from '../../services/useHealthSync';
 import { deleteAccount, saveConfig, syncNow, useAccountInfo, pendingSyncCount } from '../../services/cloud';
 import { getApiKey, setApiKey } from '../../services/secrets';
@@ -38,7 +39,7 @@ export function SwitchRow({ label, sub, value, onChange }: { label: string; sub?
 
 // ───────────────────────── Mon plan ─────────────────────────
 export function ComptePlan() {
-  const { profile, setProfile, weighIns } = useStore();
+  const { profile, setProfile, weighIns, sessions, settings, setSettings } = useStore();
   const [editing, setEditing] = useState(false);
   const [more, setMore] = useState(false);
   const init = () => ({ age: String(profile.age), weightKg: String(profile.weightKg), heightCm: String(profile.heightCm), targetKg: String(profile.targetKg) });
@@ -48,6 +49,7 @@ export function ComptePlan() {
   const [gain, setGain] = useState(profile.gainKgPerWeek);
   useEffect(() => { if (!editing) { setF(init()); setSex(profile.sex); setAct(profile.activity); setGain(profile.gainKgPerWeek); } }, [editing, profile]);
   const t = dailyTargets(profile);
+  const est = estSessionKcal(sessions), tt = dailyTargets(profile, est);
   const tr = useMemo(() => weightTrend(weighIns), [weighIns]);
   const cur = tr.latest ?? profile.weightKg;
   const start = tr.series.length ? tr.series[0].w : profile.weightKg;
@@ -82,6 +84,20 @@ export function ComptePlan() {
           <P mute>Surplus pour ton rythme : +{surplus(profile)} kcal par jour</P>
           <P mute>IMC {fr(bmi)} · {bmiLabel}</P>
         </>}
+      </Panel>
+      <SectionTitle title="Jours d'entraînement" />
+      <Panel>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {[{ l: 'Jour de repos', t, hi: false }, { l: "Jour d'entraînement", t: tt, hi: true }].map((x) => (
+            <View key={x.l} style={{ flex: 1, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: x.hi ? 'rgba(185,163,255,0.5)' : 'rgba(255,255,255,0.09)', backgroundColor: x.hi ? 'rgba(155,123,255,0.09)' : 'rgba(255,255,255,0.03)' }}>
+              <Text style={{ color: x.hi ? c.accentSoft : c.mute, fontFamily: font.semi, fontSize: 11.5 }}>{x.l.toUpperCase()}</Text>
+              <Text style={{ color: c.text, fontFamily: font.num, fontSize: 26, marginTop: 4 }}>{x.t.kcal.toLocaleString('fr-FR')}</Text>
+              <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12 }}>kcal</Text>
+              <Text style={{ color: c.text, fontFamily: font.regular, fontSize: 13, marginTop: 6, lineHeight: 19 }}>Protéines {x.t.protein} g{'\n'}Glucides {x.t.carbs} g{'\n'}Lipides {x.t.fat} g</Text>
+            </View>))}
+        </View>
+        <SwitchRow label="Adapter mes cibles les jours de séance" sub={`Les jours où une séance est prévue, la cible monte d'environ ${est} kcal (moyenne de tes dernières séances), surtout en glucides.`} value={settings.adaptiveTargets !== false} onChange={(v) => setSettings({ ...settings, adaptiveTargets: v })} />
+        <Pressable onPress={() => { hTap(); alert('Pourquoi des cibles différentes ?', `Ta cible de base couvre ta vie de tous les jours (hors sport) plus ton surplus pour prendre du poids. Une séance dépense environ ${est} kcal : sans les ajouter, tu manques d'énergie et tu récupères moins bien. Les calories en plus sont surtout des glucides, car ce sont eux qui alimentent l'effort. Estimation, pas un avis médical.`); }} hitSlop={8}><Text style={{ color: c.accentSoft, fontFamily: font.medium, fontSize: 14 }}>Pourquoi ?</Text></Pressable>
       </Panel>
       <SectionTitle title="Mes informations" right={!editing ? <Pressable onPress={() => { hTap(); setEditing(true); }} hitSlop={10}><Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 14 }}>Modifier</Text></Pressable> : undefined} />
       {!editing ? (
