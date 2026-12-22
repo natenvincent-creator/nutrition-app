@@ -4,8 +4,8 @@ import { dailyTargets, sum, today } from './nutrition';
 import { Mood } from '../orb/types';
 import { estSessionKcal, likelyTrainingDay } from './plan';
 
-/** Part de la journée « normalement » écoulée pour les repas (7 h -> 22 h). */
-export const expectedShare = (hour: number) => Math.max(0, Math.min(1, (hour - 7) / 15));
+export { expectedShare } from './pace';
+import { expectedShare } from './pace';
 export const moodFor = (progress: number, hour: number): Mood => {
   const gap = expectedShare(hour) - progress;
   return gap > 0.35 ? 'angry' : gap > 0.18 ? 'late' : 'ok';

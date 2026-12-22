@@ -17,21 +17,24 @@ const fmt = (v: number) => (Math.abs(v) < 10 && v % 1 ? v.toFixed(1).replace('.'
 export type DayCtx = { todays: MealEntry[]; slots: MealSlot[]; macroTarget: { protein: number; carbs: number; fat: number }; pace: number };
 
 /** Détail d'un nutriment : d'où il vient aujourd'hui, où en trouver, pourquoi. */
-export function NutrientFiche({ k, ctx, onAdd }: { k: NutrientKey; ctx: DayCtx; onAdd?: () => void }) {
+export function NutrientFiche({ k, ctx, onAdd, compact }: { k: NutrientKey; ctx: DayCtx; onAdd?: () => void; compact?: boolean }) {
   const info = NUTRIENTS[k], b = breakdown(ctx.todays, k, ctx.slots);
   const top = b.sources.slice(0, 5), rest = b.sources.slice(5).reduce((a, x) => a + x.amount, 0);
   const parts = [...top.map((x) => x.amount), ...(rest > 0 ? [rest] : [])], tot = parts.reduce((a, x) => a + x, 0);
+  // macros : la barre suit les repas (petit-déjeuner, déjeuner…), les micros suivent les aliments
+  const byMeal = compact ? ctx.slots.map((sl, i) => ({ name: sl.name, color: DOTS[i % 5], v: b.sources.filter((x) => x.meal === sl.name).reduce((a, x) => a + x.amount, 0) })).filter((x) => x.v > 0) : [];
   return (
     <Animated.View entering={FadeIn.duration(220)} style={{ paddingBottom: 6 }}>
       <Text style={sub}>D'où il vient aujourd'hui</Text>
       {tot > 0 ? (
         <>
           <View style={{ flexDirection: 'row', height: 9, borderRadius: 5, overflow: 'hidden', gap: 2, marginBottom: 8 }}>
-            {parts.map((v, i) => <View key={i} style={{ width: `${(v / tot) * 100}%`, backgroundColor: DOTS[i % 5] }} />)}
+            {(byMeal.length ? byMeal.map((x) => ({ v: x.v, color: x.color })) : parts.map((v, i) => ({ v, color: DOTS[i % 5] }))).map((x, i) => <View key={i} style={{ width: `${(x.v / tot) * 100}%`, backgroundColor: x.color }} />)}
           </View>
+          {byMeal.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 8 }}>{byMeal.map((x) => <View key={x.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: x.color }} /><Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11.5 }}>{x.name}</Text></View>)}</View> : null}
           {top.map((x, i) => (
             <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: DOTS[i % 5] }} />
+              {compact ? null : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: DOTS[i % 5] }} />}
               <Text numberOfLines={1} style={{ flex: 1, color: c.text, fontFamily: font.regular, fontSize: 13 }}>{x.name}<Text style={{ color: c.mute }}> · {x.meal}</Text></Text>
               <Text style={{ color: c.text, fontFamily: font.medium, fontSize: 13 }}>{fmt(x.amount)} {info.unit}</Text>
             </View>))}
@@ -46,7 +49,7 @@ export function NutrientFiche({ k, ctx, onAdd }: { k: NutrientKey; ctx: DayCtx; 
           </Text>
         </View>) : null}
 
-      <Text style={sub}>Où en trouver</Text>
+      {compact ? null : <><Text style={sub}>Où en trouver</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {info.where.map(([n, v]) => (
           <View key={n} style={{ borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 14, paddingVertical: 6, paddingHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.04)' }}>
@@ -54,7 +57,7 @@ export function NutrientFiche({ k, ctx, onAdd }: { k: NutrientKey; ctx: DayCtx; 
             <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11 }}>≈ {fmt(v)} {info.unit} / 100 g</Text>
           </View>))}
       </View>
-      <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 10.5, marginTop: 4 }}>Valeurs approximatives, table Ciqual (Anses).</Text>
+      <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 10.5, marginTop: 4 }}>Valeurs approximatives, table Ciqual (Anses).</Text></>}
 
       <Text style={sub}>{info.limit ? 'Pourquoi le surveiller' : 'Pourquoi c\'est important'}</Text>
       <Text style={body}>{info.why}</Text>
@@ -108,24 +111,21 @@ export function MicroGroups({ ctx, open, setOpen, onAdd }: { ctx: DayCtx; open: 
     </>);
 }
 
-/** Lien « En savoir plus » sous chaque fiole de macronutriment, et fiche en dessous. */
-export function MacroMore({ ctx, open, setOpen, onAdd }: { ctx: DayCtx; open: NutrientKey | null; setOpen: (k: NutrientKey | null) => void; onAdd?: () => void }) {
-  const ks: ('protein' | 'carbs' | 'fat')[] = ['protein', 'carbs', 'fat'], cur = ks.find((k) => k === open);
+/** Origine des macronutriments, directement dans l'accueil : une carte à onglets. */
+export function MacroTabs({ ctx, open, setOpen, onAdd }: { ctx: DayCtx; open: NutrientKey | null; setOpen: (k: NutrientKey | null) => void; onAdd?: () => void }) {
+  const ks: ('protein' | 'carbs' | 'fat')[] = ['protein', 'carbs', 'fat'];
+  const cur = ks.find((k) => k === open) ?? 'protein', b = breakdown(ctx.todays, cur, ctx.slots);
   return (
-    <View style={{ marginTop: -12, marginBottom: 14 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+    <Card pad={14} style={{ marginTop: -6, marginBottom: 14 }}>
+      <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12, padding: 3, marginBottom: 10 }}>
         {ks.map((k) => (
-          <Pressable key={k} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${NUTRIENTS[k].label}, en savoir plus`} onPress={() => { hTap(); setOpen(open === k ? null : k); }} style={{ width: 80, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 2, paddingVertical: 4 }}>
-            <Text numberOfLines={1} style={{ color: open === k ? c.text : c.accentSoft, fontFamily: font.medium, fontSize: 11.5 }}>Détails</Text>
-            <View style={{ transform: [{ rotate: open === k ? '90deg' : '0deg' }] }}><Icon name="chevron" size={11} color={open === k ? c.text : c.accentSoft} /></View>
+          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: cur === k }} onPress={() => { hTap(); setOpen(k); }} style={{ flex: 1, paddingVertical: 7, borderRadius: 9, alignItems: 'center', backgroundColor: cur === k ? 'rgba(185,163,255,0.22)' : 'transparent' }}>
+            <Text style={{ color: cur === k ? c.text : c.mute, fontFamily: font.medium, fontSize: 13 }}>{NUTRIENTS[k].label}</Text>
           </Pressable>))}
-        <View style={{ width: 80 }} />
       </View>
-      {cur ? <Card pad={14} style={{ marginTop: 8 }}>
-        <Text style={{ color: c.text, fontFamily: font.display, fontSize: 18, marginBottom: 2 }}>{NUTRIENTS[cur].label} · {fmt(breakdown(ctx.todays, cur, ctx.slots).total)} / {fmt(ctx.macroTarget[cur])} g</Text>
-        <NutrientFiche k={cur} ctx={ctx} onAdd={onAdd} />
-      </Card> : null}
-    </View>);
+      <Text style={{ color: c.mute, fontFamily: font.semi, fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' }}>Origine · {fmt(b.total)} / {fmt(ctx.macroTarget[cur])} g</Text>
+      <View style={{ marginTop: 6 }}><NutrientFiche key={cur} k={cur} ctx={ctx} onAdd={onAdd} compact /></View>
+    </Card>);
 }
 
 /** Bilan du jour : ce qui manque, avec quelques idées. N'apparaît qu'une fois la journée bien entamée. */
