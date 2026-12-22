@@ -10,7 +10,7 @@ import { hSuccess } from '../haptics';
 import { play } from '../orb/sounds';
 import { PortionStepper } from '../PortionStepper';
 import { Btn, Card, H, T, c, font, s } from '../ui';
-import { ErrorState, SkeletonRows, alert, humanError } from '../kit';
+import { EmptyState, ErrorState, SkeletonRows, alert, humanError } from '../kit';
 import { Food } from '../types';
 import { AUTO_ADD_CONFIDENCE } from '../lib/nutrition';
 import { dropReview, enqueuePhoto, useQueue } from '../services/queue';
@@ -57,7 +57,7 @@ export default function Analyse({ route, navigation }: any) {
   };
   const beamSt = useAnimatedStyle(() => ({ top: `${beam.value * 100}%`, opacity: beam.value > 0 ? 1 : 0 }));
   const onLayout = (e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
-  if (!base64 && !rv) return <View style={s.screen}><T mute>{review ? 'Rien à vérifier.' : 'Aucune photo.'}</T></View>;
+  if (!base64 && !rv) return <View style={s.screen}><EmptyState icon="camera" title={review ? 'Rien à vérifier' : 'Aucune photo'} body="Prends ton repas en photo : Olos reconnaît les aliments et estime les portions." action="Prendre une photo" onAction={() => navigation.navigate('Tabs', { screen: 'Photo' })} /></View>;
   const total = items ? sum(items.filter((i) => i.food).map((i) => scale(i.food as Food, i.grams))) : null;
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }}>

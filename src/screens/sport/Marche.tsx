@@ -1,3 +1,4 @@
+import { EmptyState } from '../../kit';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
@@ -69,7 +70,7 @@ export default function Marche() {
               <Row key={w.start} first={i === 0} title={`${hm(w.start)} · ${walkMinutes(w)} min`} sub={`${km(w.meters)} · ${w.steps.toLocaleString('fr-FR')} pas · ${Math.round(w.steps / Math.max(1, walkMinutes(w)))} pas/min`} right={`${walkKcal(w, profile.weightKg)} kcal`} />))}
           </Card>
         </View>))}
-      {!days.some((d) => d.walks.length) ? <Card><Text style={st.t}>Aucune marche détectée</Text><Text style={[h.muted, { marginTop: 4, lineHeight: 18 }]}>Une marche est comptée à partir de 8 minutes d'affilée. Garde ton téléphone sur toi : Santé Connect transmet tes pas à Holmos.</Text></Card> : null}
+      {!days.some((d) => d.walks.length) ? <EmptyState icon="run" title="Aucune marche détectée" body="Une marche est comptée à partir de 8 minutes d'affilée. Garde ton téléphone sur toi : Santé Connect transmet tes pas à Holmos." /> : null}
 
       <Card pad={14}>
         <Text style={st.t}>Comment c'est calculé</Text>

@@ -1,3 +1,4 @@
+import { EmptyState } from '../kit';
 import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
@@ -101,7 +102,7 @@ export default function Carnet({ navigation, route }: any) {
             {x.exercises.map((e) => <T key={e.exerciseId} mute size={12}>{e.name} : {e.sets.map((t) => `${t.weightKg}×${t.reps}`).join(' ')} · record 1RM est. {best(e.exerciseId)} kg</T>)}
           </Card>
         </Pressable>))}</FluxRail>}
-      {tab === 'hist' && !sessions.length && <Card><T bold>Aucune séance pour l'instant</T><T mute>Lance une séance depuis l'onglet Sport, ou note une séance déjà faite avec la saisie rapide : elle apparaîtra ici avec tes records.</T></Card>}
+      {tab === 'hist' && !sessions.length && <EmptyState icon="dumbbell" title="Aucune séance pour l'instant" body="Tes séances terminées apparaîtront ici avec tes records." action="Lancer une séance" onAction={() => navigation.navigate('Tabs', { screen: 'Sport' })} />}
       {tab === 'hist' && sessions.length > 0 && <T mute size={12}>Appui long sur une séance pour la supprimer.</T>}
     </ScrollView>
   );

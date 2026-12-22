@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Dots } from '../kit';
 import { ActivityIndicator, NativeScrollEvent, NativeSyntheticEvent, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useStore, uid } from '../store';
 import { dailyTargets } from '../lib/nutrition';
@@ -163,7 +164,7 @@ export default function WeeklyReview({ navigation, route }: any) {
         <Page>
           <Kick>Mot d'Olos</Kick><H>À la semaine prochaine</H>
           <Card glow pad={20}>
-            {comment == null ? <ActivityIndicator color={c.accentSoft} /> : <Text style={{ color: c.text, fontFamily: font.regular, fontSize: 15.5, lineHeight: 23 }}>{comment}</Text>}
+            {comment == null ? <Dots /> : <Text style={{ color: c.text, fontFamily: font.regular, fontSize: 15.5, lineHeight: 23 }}>{comment}</Text>}
           </Card>
           {decided === 'accepted' && <Card><Text style={{ color: c.ok, fontFamily: font.semi }}>{test ? `Aperçu : ton objectif passerait à ${p.next.kcal} kcal/jour.` : `Nouvel objectif appliqué : ${p.next.kcal} kcal/jour.`}</Text></Card>}
           {decided === 'kept' && <Card><Text style={{ color: c.mute, fontFamily: font.regular }}>Objectifs inchangés.</Text></Card>}

@@ -1,3 +1,4 @@
+import { EmptyState } from '../kit';
 import React, { useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
@@ -40,7 +41,7 @@ export default function Recettes() {
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }}>
       <Card><H>Mes recettes</H>
-        {!recipes.length && <T mute>Aucune recette. Crée la première ci-dessous.</T>}
+        {!recipes.length && <EmptyState icon="book2" title="Aucune recette" body="Enregistre un plat que tu cuisines souvent : il s'ajoutera en un toucher, portion comprise. Crée la première ci-dessous." style={{ marginTop: 8 }} />}
         {recipes.map((r) => { const p = per(r); return (
           <View key={r.id} style={{ marginVertical: 6 }}>
             <View style={s.row}><T bold>{r.name}</T><T mute>{Math.round(p.kcal / r.servings)} kcal / portion</T></View>

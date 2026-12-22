@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Dots as Loading } from '../../kit';
 import { ActivityIndicator, Text, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
 import { useStore, uid } from '../../store';
@@ -214,7 +215,7 @@ export function BilanPage({ navigation }: any) {
             <Text style={{ flex: 1, color: c.text, fontFamily: font.regular, fontSize: 14, lineHeight: 20 }}>{t.text}</Text>
           </View>))}
         <BigBtn style={{ marginTop: 10 }} icon="sparkle" title="Demander un plan à Olos" onPress={askPlan} />
-        {busy && <ActivityIndicator color={c.accentSoft} style={{ marginTop: 12 }} />}
+        {busy && <View style={{ marginTop: 12, alignItems: 'center' }}><Loading /></View>}
         {plan && <Text style={{ color: c.text, fontFamily: font.regular, fontSize: 14, lineHeight: 21, marginTop: 12 }}>{plan}</Text>}
       </Card>
 

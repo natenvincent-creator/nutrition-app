@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Dots } from '../kit';
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { fetchAnalysis, gradeColor, identifyProduct, ProductAnalysis, searchCandidates, Candidate, Point } from '../services/productAnalysis';
@@ -91,7 +92,7 @@ export default function Produit({ route, navigation }: any) {
     navigation.navigate('Accueil');
   };
 
-  if (loading) return <View style={[s.screen, { alignItems: 'center', justifyContent: 'center' }]}>{uri && <Image source={{ uri }} style={{ width: 140, height: 140, borderRadius: 20, marginBottom: 20, opacity: 0.8 }} />}<ActivityIndicator color={c.accentSoft} /><View style={{ height: 10 }} /><T mute>Olos analyse le produit...</T></View>;
+  if (loading) return <View style={[s.screen, { alignItems: 'center', justifyContent: 'center' }]}>{uri && <Image source={{ uri }} style={{ width: 140, height: 140, borderRadius: 20, marginBottom: 20, opacity: 0.8 }} />}<Dots /><View style={{ height: 10 }} /><T mute>Olos analyse le produit...</T></View>;
   if (err) return <View style={s.screen}><Card><T color={c.warn}>{err}</T><Btn title="Réessayer" ghost onPress={() => navigation.goBack()} /></Card></View>;
   if (cands) return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }}>
