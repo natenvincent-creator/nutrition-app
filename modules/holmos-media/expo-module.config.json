@@ -1,4 +1,12 @@
 {
-  "platforms": ["android"],
-  "android": { "modules": ["expo.modules.holmosmedia.HolmosMediaModule", "expo.modules.holmosmedia.HolmosFocusModule"] }
+  "platforms": [
+    "android"
+  ],
+  "android": {
+    "modules": [
+      "expo.modules.holmosmedia.HolmosMediaModule",
+      "expo.modules.holmosmedia.HolmosFocusModule",
+      "expo.modules.holmosmedia.HolmosSleepModule"
+    ]
+  }
 }
