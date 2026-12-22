@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 import { FIGURE_PNG } from './figureMap';
 import { info } from '../data/liftInfo';
@@ -27,15 +27,26 @@ function bareOf(a: Anim): Anim {
 export const Mannequin = React.memo(function Mannequin({ id, pose, size, animate, sex: forced, speed, paused, bare }: { id?: string; pose?: string; size: number; animate?: boolean; sex?: 'h' | 'f'; speed?: number; paused?: boolean; bare?: boolean }) {
   const prefs = useMannequinPrefs();
   const sex = forced ?? prefs.sex;
+  const src = (id && FIGURE_PNG[`${id}|${sex}`]) || FIGURE_PNG[`pose-${pose ?? (id ? info(id).pose : 'bench')}|${sex}`] || FIGURE_PNG['pose-bench|h'];
+  const still = (
+    <>
+      <Image source={src[0]} fadeDuration={0} style={{ position: 'absolute', width: size, height: size }} />
+      <Image source={src[1]} fadeDuration={0} style={{ position: 'absolute', width: size, height: size, tintColor: prefs.color, opacity: 0.55 }} />
+    </>);
   if ((animate && prefs.anim) || bare) {
     const a0 = id ? animOf(id) : animOfPose(pose ?? 'bench'), anim = bare ? bareOf(a0) : a0;
-    return <MannequinView anim={anim} sex={sex} size={size} accent={prefs.color} speed={speed} paused={paused || !(animate && prefs.anim)} />;
+    // l'image fixe reste affichée le temps que le dessin animé se prépare : plus de case vide en défilant
+    return <Live size={size} still={bare ? null : still}><MannequinView anim={anim} sex={sex} size={size} accent={prefs.color} speed={speed} paused={paused || !(animate && prefs.anim)} /></Live>;
   }
-  const src = (id && FIGURE_PNG[`${id}|${sex}`]) || FIGURE_PNG[`pose-${pose ?? (id ? info(id).pose : 'bench')}|${sex}`] || FIGURE_PNG['pose-bench|h'];
+  return <View style={{ width: size, height: size }}>{still}</View>;
+});
+
+function Live({ size, still, children }: { size: number; still: React.ReactNode; children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => { let b = 0; const a = requestAnimationFrame(() => { b = requestAnimationFrame(() => setReady(true)); }); return () => { cancelAnimationFrame(a); cancelAnimationFrame(b); }; }, []);
   return (
     <View style={{ width: size, height: size }}>
-      <Image source={src[0]} fadeDuration={0} style={{ width: size, height: size }} />
-      <Image source={src[1]} fadeDuration={0} style={{ position: 'absolute', width: size, height: size, tintColor: prefs.color, opacity: 0.55 }} />
-    </View>
-  );
-});
+      {!ready && still}
+      {children}
+    </View>);
+}

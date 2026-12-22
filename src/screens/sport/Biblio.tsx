@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { hTap, hTick } from '../../haptics';
 import { Icon } from '../../icons';
@@ -57,7 +57,14 @@ export default function Biblio({ route, navigation }: any) {
   const pickMuscle = useCallback((k: MuscleKey) => { hTick(); setM((p) => (p === k ? null : k)); }, []);
   const setSex = (x: 'h' | 'f') => { hTick(); setSettings({ ...settings, mannequin: x }); };
   // Seuls les mannequins visibles s'animent (4 au plus) : le défilement reste fluide.
-  const onView = useRef(({ viewableItems }: { viewableItems: { key: string }[] }) => setVisible(viewableItems.slice(0, 4).map((v) => v.key))).current;
+  // on attend que le défilement se pose (250 ms) avant d'animer : pas de dessins préparés à la volée pendant le geste
+  const viewT = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const onView = useRef(({ viewableItems }: { viewableItems: { key: string }[] }) => {
+    const keys = viewableItems.slice(0, 4).map((v) => v.key);
+    if (viewT.current) clearTimeout(viewT.current);
+    viewT.current = setTimeout(() => setVisible(keys), 250);
+  }).current;
+  useEffect(() => () => { if (viewT.current) clearTimeout(viewT.current); }, []);
   const state = useMemo(() => (m ? { [m]: c.accentSoft } : {}), [m]);
   // Avant le premier calcul de visibilité : les trois premières cartes s'animent.
   const live = visible.length ? visible : list.slice(0, 3).map((l) => l.id);
