@@ -28,5 +28,28 @@ export async function weeklyAt(title: string, body: string, weekday: number, hou
   if (!(await ensurePermission())) return null;
   try { return await Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday, hour, minute } }); } catch { return null; }
 }
+/**
+ * Fin de repos (ou de minuteur) en séance : canal dédié haute priorité (bannière, son, vibration, visible écran verrouillé),
+ * planifiée à une heure précise. « alarmClock » est livrée à la seconde, même en économie d'énergie, dès que l'app a
+ * l'autorisation d'alarme exacte (nouvel APK) ; sans elle, Android la livre au mieux.
+ */
+let restReady = false;
+export async function restAlarm(title: string, body: string, at: number): Promise<string | null> {
+  if (!(await ensurePermission())) return null;
+  try {
+    if (Platform.OS === 'android' && !restReady) {
+      await Notifications.setNotificationChannelAsync('rest', {
+        name: 'Fin du repos', description: 'Sonne quand ton temps de repos est terminé, même hors de l\'app.',
+        importance: Notifications.AndroidImportance.MAX, sound: 'default', vibrationPattern: [0, 400, 200, 400, 200, 400], enableVibrate: true,
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      });
+      restReady = true;
+    }
+    return await Notifications.scheduleNotificationAsync({
+      content: { title, body, sound: 'default', priority: Notifications.AndroidNotificationPriority.MAX, vibrate: [0, 400, 200, 400, 200, 400], data: { rest: true } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: Math.max(Date.now() + 1000, at), channelId: 'rest', delivery: 'alarmClock' } as any,
+    });
+  } catch { return inSeconds(title, body, (at - Date.now()) / 1000); }
+}
 export const cancel = (id: string | null) => { if (id) Notifications.cancelScheduledNotificationAsync(id).catch(() => {}); };
 export const cancelAll = () => Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});

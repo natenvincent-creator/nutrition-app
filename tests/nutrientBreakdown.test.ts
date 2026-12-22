@@ -29,3 +29,19 @@ describe('détail des nutriments', () => {
     expect(statusOf('sodium', b, 2300, 0.9, 1)).toBe('over');
   });
 });
+
+describe('états', () => {
+  const e2 = (id: string, kcal: number, micros: MealEntry['micros']): MealEntry => ({ id, date: 'd', meal: 'lunch', name: id, grams: 100, kcal, protein: 0, carbs: 0, fat: 0, micros });
+  it('objectif dépassé : « atteint », même avec des données partielles', () => {
+    const b = breakdown([e2('a', 100, { potassium: 5000 }), e2('b', 600, undefined)], 'potassium', slots);
+    expect(statusOf('potassium', b, 3500, 0.9, 2)).toBe('reached');
+  });
+  it('l\'eau ou le café ne comptent pas comme manque de donnée', () => {
+    const b = breakdown([e2('a', 300, { zinc: 3 }), e2('eau', 0, undefined)], 'zinc', slots);
+    expect(b.unknown).toHaveLength(0); expect(b.coverage).toBe(1);
+  });
+  it('couverture pondérée par les calories', () => {
+    const b = breakdown([e2('a', 100, { zinc: 1 }), e2('b', 900, undefined)], 'zinc', slots);
+    expect(b.coverage).toBeCloseTo(0.1);
+  });
+});
