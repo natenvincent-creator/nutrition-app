@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEFAULT_PROFILE, DEFAULT_SLOTS, localRepo as repo, reloadListeners } from './db';
 import { Badge, BodyMeasure, CalorieAdjustment, CheckIn, DEFAULT_SETTINGS, FavoriteMeal, MealEntry, MealSlot, Profile, Program, Recipe, Session, Settings, Supplement, SupplementLog, WaterLog, WeighIn, WorkoutEntry } from './types';
 
@@ -76,6 +77,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [adjustments, setAdjustments] = usePersisted<CalorieAdjustment[]>('adjustments', []);
   const [badges, setBadges] = usePersisted<Badge[]>('badges', []);
   const [settings, setSettings, r2] = usePersisted<Settings>('settings', DEFAULT_SETTINGS);
+  // Réparation unique : le créneau « Dîner » avait pu être perdu (suppression ou synchro). On le remet une seule fois ;
+  // s'il est supprimé ensuite à la main, il reste supprimé.
+  React.useEffect(() => {
+    if (!rS) return;
+    AsyncStorage.getItem('slots_dinner_fix').then((f) => {
+      if (f) return;
+      AsyncStorage.setItem('slots_dinner_fix', '1').catch(() => {});
+      if (!slots.some((x) => x.id === 'dinner')) setSlots((p) => [...p, { id: 'dinner', name: 'Dîner' }]);
+    }).catch(() => {});
+  }, [rS]);
   // Nettoyage : les aliments rattachés à un repas supprimé (anciennes données) ne comptent plus.
   const cleaned = React.useRef(false);
   React.useEffect(() => {
