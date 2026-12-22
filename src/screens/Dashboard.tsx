@@ -24,6 +24,8 @@ import { weekStart } from '../lib/training';
 import { slotForHour } from '../lib/nutrition';
 import { BilanNutritionnel, MacroMore, MicroGroups, DayCtx } from '../NutrientCards';
 import { NutrientKey } from '../lib/nutrientInfo';
+import { RestantEnAliments, SauveMaJournee, SauveMaJourneeButton } from '../Gadgets';
+import { candidates, Cand } from '../lib/gadgets';
 
 const MICRO_COLORS = [c.mint, c.cyan, c.indigo, c.amber, c.coral, c.orange, c.accentSoft];
 const SLOT_COLORS = [c.accentSoft, c.amber, c.mint, c.cyan, c.indigo, c.coral];
@@ -36,7 +38,7 @@ const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
  */
 export default function Dashboard({ navigation }: any) {
   const { target, eaten, burned, planned, todays } = useDay();
-  const { ready, water, setWater, settings, setSettings, supplements, suppLogs, setSuppLogs, meals, profile, slots, weighIns, programs, sessions } = useStore();
+  const { ready, water, setWater, settings, setSettings, supplements, suppLogs, setSuppLogs, meals, profile, slots, weighIns, programs, sessions, addMeal } = useStore();
   const drunk = waterOn(water), food = foodWaterOn(meals), ml = drunk + food, st = streak(meals, profile);
   const [openN, setOpenN] = React.useState<NutrientKey | null>(null);
   const ctx: DayCtx = useMemo(() => ({ todays, slots, macroTarget: target, pace: target.kcal ? eaten.kcal / target.kcal : 0 }), [todays, slots, target, eaten.kcal]);
@@ -49,6 +51,10 @@ export default function Dashboard({ navigation }: any) {
   const pLeft = Math.max(0, target.protein - eaten.protein);
   const reviewEnd = ready ? reviewDue(settings, meals) : null;
   const rec = useRecovery();
+  const [rescue, setRescue] = React.useState(false);
+  const gSlot = slotForHour(slots, now.getHours());
+  const cands = useMemo(() => candidates(meals, gSlot), [meals.length, gSlot]);
+  const addCands = (items: Cand[]) => items.forEach((x) => addMeal({ ...x.entry, date: today(), meal: gSlot }));
   const live = useLive();
   const wk = useMemo(() => {
     const st = weekStart(), td = today(), fmt = (t: number) => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
@@ -87,6 +93,10 @@ export default function Dashboard({ navigation }: any) {
 
       {/* La serre : l'éclat dans sa cloche, la sève d'Olos monte au niveau des calories consommées */}
       <SerreHome left={left} eaten={eaten.kcal} target={target.kcal} burned={burned} planned={planned} />
+
+      {left >= 80 && eaten.kcal > 0 && left < target.kcal * 0.9 ? <RestantEnAliments left={{ kcal: left, protein: pLeft }} cands={cands} onAdd={addCands} /> : null}
+      {now.getHours() >= 18 && pLeft >= 20 && left >= 60 ? <SauveMaJourneeButton pLeft={pLeft} onPress={() => setRescue(true)} /> : null}
+      <SauveMaJournee open={rescue} onClose={() => setRescue(false)} left={{ kcal: left, protein: pLeft }} pTarget={target.protein} pEaten={eaten.protein} cands={cands} onAdd={addCands} />
 
       {/* Les fioles : macronutriments et eau (toucher la fiole d'eau = un verre) */}
       <VialRack items={[

@@ -26,6 +26,8 @@ import { MUSIC_APPS, MusicId, appName, musicCommand, openMusicAccess, openMusicA
 import { useOrbActions } from '../../orb/OrbContext';
 import { play } from '../../orb/sounds';
 import { alert } from '../../kit';
+import { MachinePrise } from '../../Gadgets';
+import { Equivalent, equivalents } from '../../lib/gadgets';
 
 const KeepAwake = () => { try { useKeepAwake(); } catch {} return null; };
 
@@ -75,7 +77,7 @@ function NumInput({ value, onChange, color, done, decimals }: { value: number; o
 export default function Live({ navigation }: any) {
   const l = useLive();
   const ins = useSafeAreaInsets();
-  const { sessions, addSession, profile } = useStore();
+  const { sessions, addSession, profile, setPrograms } = useStore();
   const { say } = useOrbActions();
   const [closed, setClosed] = useState<Record<number, boolean>>({});
   const [menu, setMenu] = useState<number | null>(null);
@@ -156,6 +158,24 @@ export default function Live({ navigation }: any) {
     { text: 'Retirer', style: 'destructive', onPress: () => { setMenu(null); setClosed({}); live.set((x) => ({ ...x, items: x.items.filter((_, k) => k !== i), idx: 0 })); } },
   ]);
   const newItem = (id: string, extra?: Partial<LiveItem>): LiveItem => ({ ...makeItem({ exerciseId: id, name: liftName(id), sets: 3, reps: 10, restSec: info(id).rest }, sessions), block: 'main', added: true, ...extra });
+  const [swapIdx, setSwapIdx] = useState<number | null>(null);
+  /** Machine prise : remplace les séries restantes par un exercice équivalent (les séries déjà faites restent sur l'original). */
+  const swapTo = (i: number, e: Equivalent, forever: boolean) => {
+    const it = l.items[i]; if (!it) return;
+    setSwapIdx(null); setClosed({});
+    const left = it.sets.filter((t) => !t.done);
+    const fresh = makeItem({ exerciseId: e.id, name: liftName(e.id), sets: Math.max(1, left.length), reps: it.reps, restSec: info(e.id).rest, weightKg: e.kg || undefined }, sessions);
+    const ni: LiveItem = { ...fresh, block: it.block ?? 'main', added: !forever, superset: it.superset };
+    if (e.kg && !e.fromHistory) ni.sets = ni.sets.map((t) => ({ ...t, kg: e.kg }));
+    live.set((x) => {
+      const items = [...x.items]; const done = it.sets.filter((t) => t.done);
+      if (done.length) { items[i] = { ...it, sets: done }; items.splice(i + 1, 0, ni); } else items[i] = ni;
+      const swapEx = (p: any) => (p.exerciseId === it.exerciseId ? { ...p, exerciseId: e.id, name: liftName(e.id) } : p);
+      return { ...x, items, base: forever && x.base ? { ...x.base, exercises: x.base.exercises.map(swapEx) } : x.base };
+    });
+    if (forever && live.get()?.programId) setPrograms((p) => p.map((g) => (g.id === live.get()?.programId ? { ...g, exercises: g.exercises.map((x) => (x.exerciseId === it.exerciseId ? { ...x, exerciseId: e.id, name: liftName(e.id) } : x)) } : g)));
+    say(`${liftName(e.id)} à la place de ${it.name}${forever ? ', dans ta séance type aussi' : ''}.`, 'ok');
+  };
   const addExercises = () => {
     setSheet(false);
     pickBus.onPick = (ids) => live.set((x) => { const items = [...x.items]; items.splice(mainEnd(items), 0, ...ids.map((id) => newItem(id))); return { ...x, items }; });
@@ -251,7 +271,7 @@ export default function Live({ navigation }: any) {
 
       {view === 'focus' ? (
         <Focus l={l} sessions={sessions} exIdx={Math.min(focusEx ?? activeIdx, Math.max(0, l.items.length - 1))} setExIdx={setFocusEx} allDone={allDone} left={left} nextSet={nextSet || nextLabel(l)}
-          patchSet={patchSet} validate={validate} onList={() => { hTap(); setView('list'); }} onAdd={() => { hTap(); setSheet(true); }} onAddEx={addExercises} onFinish={finish} navigation={navigation} onSkipBlock={skipBlock} />
+          patchSet={patchSet} validate={validate} onList={() => { hTap(); setView('list'); }} onAdd={() => { hTap(); setSheet(true); }} onAddEx={addExercises} onFinish={finish} navigation={navigation} onSkipBlock={skipBlock}  onSwap={(k) => setSwapIdx(k)}/>
       ) : (<>
       <Pressable onPress={() => { hTap(); setView('focus'); setFocusEx(null); }} style={st.backFocus}><Icon name="target" size={15} color={c.accentSoft} /><Text style={st.link}>Revenir à la série en cours</Text></Pressable>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 250 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -349,6 +369,7 @@ export default function Live({ navigation }: any) {
         {l.restEnd && view === 'list' ? <Rest left={left} total={l.restTotal} next={nextSet || nextLabel(l)} timer={l.restKind === 'timer'} /> : null}
         <Music />
       </View>
+      {swapIdx != null && l.items[swapIdx] && <MachinePrise name={l.items[swapIdx].name} eq={equivalents(l.items[swapIdx].exerciseId, l.items[swapIdx].reps, sessions, Math.max(0, ...l.items[swapIdx].sets.map((t) => t.kg)))} onPick={(e, f) => swapTo(swapIdx, e, f)} onClose={() => setSwapIdx(null)} bottom={ins.bottom} />}
       {sheet && <AddSheet l={l} onClose={() => setSheet(false)} onEx={addExercises} onSuperset={() => addSuperset(focusEx ?? activeIdx)} onFinisher={addFinisher} onWarmup={addWarmup} onCooldown={addCooldown} bottom={ins.bottom} />}
     </View>);
 }
@@ -417,10 +438,10 @@ function AddSheet({ l, onClose, onEx, onSuperset, onFinisher, onWarmup, onCooldo
 }
 
 /** Mode focus : une série à la fois, gros chiffres, gros bouton ; pendant le repos, le minuteur prend toute la place. */
-function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet, validate, onList, onAdd, onAddEx, onFinish, navigation, onSkipBlock }: {
+function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet, validate, onList, onAdd, onAddEx, onFinish, navigation, onSkipBlock, onSwap }: {
   l: LiveT; sessions: any[]; exIdx: number; setExIdx: (i: number | null) => void; allDone: boolean; left: number; nextSet: string;
   patchSet: (i: number, j: number, p: Partial<LiveSet>, spread?: boolean) => void; validate: (i: number, j: number) => number | null | undefined;
-  onList: () => void; onAdd: () => void; onAddEx: () => void; onFinish: () => void; navigation: any; onSkipBlock: (b: Block) => void;
+  onList: () => void; onAdd: () => void; onAddEx: () => void; onFinish: () => void; navigation: any; onSkipBlock: (b: Block) => void; onSwap: (i: number) => void;
 }) {
   const [selSet, setSelSet] = useState<number | null>(null);
   useEffect(() => { setSelSet(null); }, [exIdx]);
@@ -471,6 +492,7 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: BLOCK_COLOR[bk] }} />
           <Text style={[st.fMeta, { flex: 1 }]} numberOfLines={1}>{blockText}</Text>
+          {!it.drill && !it.fin && !exDone && <Pressable onPress={() => { hTap(); onSwap(exIdx); }} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="swap" size={16} color={c.accentSoft} /><Text style={st.fLink}>Machine prise</Text></Pressable>}
           <Pressable onPress={onAdd} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="plus" size={16} color={c.accentSoft} /><Text style={st.fLink}>Ajouter</Text></Pressable>
           <Pressable onPress={onList} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="list" size={16} color={c.accentSoft} /><Text style={st.fLink}>Séance</Text></Pressable>
         </View>
