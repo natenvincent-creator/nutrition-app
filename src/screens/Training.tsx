@@ -222,6 +222,7 @@ export default function Training({ navigation }: any) {
 
       <Card pad={14}>
         <Row first title="Bibliothèque d'exercices" sub="Chaque exercice animé, fiches complètes" onPress={nav('SportBiblio')} />
+        <Row title="Finishers" sub="6 protocoles intenses, ton record à battre" color={c.coral} onPress={nav('SportFinishers')} />
         <Row title="Historique complet" sub="Séances et records" onPress={nav('Carnet', { tab: 'hist' })} />
         <Row title="Boutique et compléments" sub="Doses, rappels et offres" color={c.amber} onPress={nav('SportSuppl')} />
       </Card>

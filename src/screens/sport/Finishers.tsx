@@ -7,7 +7,7 @@ import { Icon } from '../../icons';
 import { Card, c, font, s } from '../../ui';
 import { Group } from '../../data/exercises';
 import { liftGroup, liftName } from '../../data/liftInfo';
-import { FINISHERS, FIN_DEFAULT, Finisher, bestScore, finExerciseChoices, scoreText } from '../../data/finishers';
+import { FINISHERS, FIN_DEFAULT, Finisher, bestScore, better, finExerciseChoices, scoreText } from '../../data/finishers';
 import { BigBtn, Thumb, useFooter } from '../../sport/kit';
 import { BLOCK_COLOR, Flames } from '../../sport/blockKit';
 import { Chip } from '../../sport/recoveryKit';
@@ -56,6 +56,8 @@ export default function Finishers({ route, navigation }: any) {
         {list.map((f) => {
           const on = open === f.id;
           const best = bestScore(sessions, f.id, target);
+          // Hors choix : meilleur score, quel que soit l'exercice.
+          const anyBest = sessions.map((x) => x.finisher).filter((x) => x && x.id === f.id && x.score > 0).sort((a, b) => (better(f.score, a!.score, b!.score) ? -1 : 1))[0];
           const ideal = group && f.best.includes(group);
           return (
             <Card key={f.id} pad={14} style={{ marginBottom: 10, borderColor: on ? `${F}88` : undefined } as any}>
@@ -97,10 +99,10 @@ export default function Finishers({ route, navigation }: any) {
                     </View>
                   </>)}
                   <View style={st.rec}>
-                    <Icon name="trophy" size={15} color={best != null ? c.amber : c.mute} />
-                    <Text style={st.recT}>{best != null ? `Ton record sur ${liftName(target).toLowerCase()} : ${scoreText(f.score, best)}. À battre.` : `Pas encore de score sur ${liftName(target).toLowerCase()} : le premier sera ta référence.`}</Text>
+                    <Icon name="trophy" size={15} color={(pick ? best != null : !!anyBest) ? c.amber : c.mute} />
+                    <Text style={st.recT}>{!pick ? (anyBest ? `Ton record : ${scoreText(f.score, anyBest.score)} sur ${liftName(anyBest.exerciseId).toLowerCase()}.` : 'Pas encore de score : le premier sera ta référence.') : best != null ? `Ton record sur ${liftName(target).toLowerCase()} : ${scoreText(f.score, best)}. À battre.` : `Pas encore de score sur ${liftName(target).toLowerCase()} : le premier sera ta référence.`}</Text>
                   </View>
-                  <Text style={st.note}>Compte dans la récupération{liftGroup(target) ? ` des ${liftGroup(target)!.toLowerCase()}` : ''}, comme une série de travail.</Text>
+                  <Text style={st.note}>{pick ? `Compte dans la récupération${liftGroup(target) ? ` des ${liftGroup(target)!.toLowerCase()}` : ''}, comme une série de travail.` : 'Ajoute-le à une séance depuis « Modifier » ou au lancement, ou pendant la séance avec « Ajouter ».'}</Text>
                 </View>)}
             </Card>);
         })}
