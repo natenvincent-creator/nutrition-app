@@ -33,7 +33,7 @@ const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
  * puis macros en éprouvettes, eau en réservoir, conseil et micronutriments. Tout est rempli par le fluide d'Olos.
  */
 export default function Dashboard({ navigation }: any) {
-  const { target, eaten, burned, todays } = useDay();
+  const { target, eaten, burned, planned, todays } = useDay();
   const { ready, water, setWater, settings, setSettings, supplements, suppLogs, setSuppLogs, meals, profile, slots, weighIns, programs, sessions } = useStore();
   const drunk = waterOn(water), food = foodWaterOn(meals), ml = drunk + food, st = streak(meals, profile);
   const micros = sumMicros(todays.map((m) => m.micros));
@@ -83,7 +83,7 @@ export default function Dashboard({ navigation }: any) {
         </PressScale>) : null}
 
       {/* La serre : l'éclat dans sa cloche, la sève d'Olos monte au niveau des calories consommées */}
-      <SerreHome left={left} eaten={eaten.kcal} target={target.kcal} burned={burned} />
+      <SerreHome left={left} eaten={eaten.kcal} target={target.kcal} burned={burned} planned={planned} />
 
       {/* Les fioles : macronutriments et eau (toucher la fiole d'eau = un verre) */}
       <VialRack items={[

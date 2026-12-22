@@ -27,7 +27,7 @@ const Scene = memo(({ w, h }: { w: number; h: number }) => <SvgImage xml={SERRE_
 /** Position de la cloche à l'écran (pour que l'intro se termine exactement sur l'accueil). */
 export const homeAnchor: { y?: number } = {};
 
-export function SerreHome({ left, eaten, target, burned }: { left: number; eaten: number; target: number; burned: number }) {
+export function SerreHome({ left, eaten, target, burned, planned = 0 }: { left: number; eaten: number; target: number; burned: number; planned?: number }) {
   const { width: W } = useWindowDimensions();
   const k = W / 390, H = VB_H * k;
   const r = useReveal({ color: c.accent, dur: 1900, point: (x, y, ww, hh) => ({ x: x + 60 * k, y: y + hh - 40 * k }) });
@@ -72,6 +72,7 @@ export function SerreHome({ left, eaten, target, burned }: { left: number; eaten
       <View pointerEvents="none" style={{ position: 'absolute', left: 88 * k, width: 214 * k, top: Y(418), height: 26 * k, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: '#E3DAFF', fontFamily: font.regular, fontSize: 11 }}>{n(eaten)} consommées · objectif {n(target)}</Text>
       </View>
+      {burned <= 0 && planned > 0 && <Text style={{ position: 'absolute', alignSelf: 'center', top: Y(452), color: c.amber, fontFamily: font.medium, fontSize: 12 }}>+{n(planned)} kcal prévus pour ta séance</Text>}
       {burned > 0 && <Text style={{ position: 'absolute', alignSelf: 'center', top: Y(452), color: c.amber, fontFamily: font.medium, fontSize: 12 }}>+{n(burned)} kcal grâce au sport</Text>}
     </View>);
 }
