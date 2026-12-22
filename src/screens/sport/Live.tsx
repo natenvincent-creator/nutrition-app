@@ -539,6 +539,10 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
                   <BigStepper label={set.unit === 's' ? 'Tenue (s)' : 'Répétitions'} value={set.reps} step={set.unit === 's' ? 5 : 1} onChange={(v) => patchSet(exIdx, j, { reps: Math.round(v) })} />
                 </View>)}
               {!it.drill && !chrono && <Text style={st.fLast}>{set.prevKg != null ? `Dernière fois : ${set.prevKg.toLocaleString('fr-FR')} kg × ${set.prevReps}` : 'Première fois sur cet exercice'} · {(set.rest ?? it.restSec) ? `repos ${fmt(set.rest ?? it.restSec)}` : 'on enchaîne'}</Text>}
+              {!it.drill && !chrono && !set.done && (set.type ?? 'n') === 'n' && set.prevKg != null && set.kg > set.prevKg && (
+                <Pressable hitSlop={8} onPress={() => { hTap(); alert('Pourquoi cette charge ?', `La dernière fois tu as réussi toutes tes répétitions (${set.prevKg!.toLocaleString('fr-FR')} kg × ${set.prevReps}). Quand toutes les séries sont réussies, on ajoute ${(set.kg - set.prevKg!).toLocaleString('fr-FR')} kg : c'est la double progression, la façon la plus simple de continuer à progresser. Si c'est trop lourd aujourd'hui (nuit courte, fatigue), baisse la charge : ce n'est pas un échec. Conseil, pas un avis médical.`); }} style={{ alignSelf: 'center', marginTop: 6, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(185,163,255,0.5)' }}>
+                  <Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 13 }}>Charge conseillée : +{(set.kg - set.prevKg).toLocaleString('fr-FR')} kg · Pourquoi ?</Text>
+                </Pressable>)}
             </View>)}
 
           {allDone ? (
