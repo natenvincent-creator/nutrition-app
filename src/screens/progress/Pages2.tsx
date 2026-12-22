@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
 import { Dots as Loading } from '../../kit';
 import { ActivityIndicator, Text, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
@@ -16,7 +17,8 @@ import { Ring } from '../../Ring';
 import { Icon } from '../../icons';
 import { BigBtn, IconBtn, Pill, SectionHead, Stepper, Thumb } from '../../sport/kit';
 import { Area, DeltaRow, Dots, Hypno, Kicker, Sub, Title, k } from '../../progress/kit';
-import { SleepDial } from '../../progress/SleepDial';
+import { SleepTimeline } from '../../progress/SleepTimeline';
+import { detectLastNight, openSleepAccess, sleepAccess, sleepDetectAvailable } from '../../services/sleepDetect';
 import { hSuccess } from '../../haptics';
 import * as Updates from 'expo-updates';
 import { play } from '../../orb/sounds';
@@ -36,6 +38,14 @@ export function SommeilPage() {
   const draft = { id: cur?.id ?? '', date, bed, wake, sleepQ: q, mood, energy: en };
   const h = sleepHours(draft)!, score = sleepScore(draft)!, ph = useMemo(() => sleepPhases(h), [h]);
   const save = () => { setCheckins((p) => [...p.filter((x) => x.date !== date), { ...draft, id: cur?.id ?? uid() }]); hSuccess(); };
+  const curId = cur?.id;
+  const [access, setAccess] = useState(false), [guess, setGuess] = useState<ReturnType<typeof detectLastNight>>(null);
+  useEffect(() => {
+    const read = () => { const a = sleepAccess(); setAccess(a); setGuess(a ? detectLastNight() : null); };
+    read(); const sub = AppState.addEventListener('change', (st) => { if (st === 'active') read(); }); return () => sub.remove();
+  }, []);
+  const showGuess = guess && !checkins.some((x) => x.date === guess.date && x.bed != null);
+  const guessDraft = guess && date === guess.date ? guess : null;
   const hist = checkins.slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
   const sh = hist.filter((x) => sleepHours(x) != null);
   const look = scoreLook(score);
@@ -46,7 +56,24 @@ export function SommeilPage() {
         <View style={{ flexDirection: 'row', marginBottom: 12 }}>
           <Chip label="Cette nuit" on={day === 'today'} onPress={() => setDay('today')} /><Chip label="La nuit d'avant" on={day === 'yest'} onPress={() => setDay('yest')} />
         </View>
-        <SleepDial bed={bed} wake={wake} onChange={(b, w) => { setBed(b); setWake(w); }} />
+        {sleepDetectAvailable && !access ? (
+          <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.border, padding: 12, marginBottom: 14 }}>
+            <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 14 }}>Détecter ma nuit automatiquement</Text>
+            <Text style={[k.mute, { marginTop: 4 }]}>Holmos lit au réveil les heures où ton écran s'est éteint et rallumé. Rien ne tourne la nuit, rien ne quitte ton téléphone. Android demande d'autoriser « Holmos » dans l'accès aux données d'utilisation.</Text>
+            <BigBtn style={{ marginTop: 10 }} icon="moon" title="Activer la détection" onPress={openSleepAccess} />
+          </View>
+        ) : null}
+        {showGuess && guessDraft && cur?.bed == null ? (
+          <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.indigo + '66', backgroundColor: c.indigo + '14', padding: 12, marginBottom: 14 }}>
+            <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 14 }}>Nuit détectée : {hhmm(guess!.bed)} → {hhmm(guess!.wake)}</Text>
+            <Text style={[k.mute, { marginTop: 4 }]}>Estimation d'après ton écran (confiance {guess!.confidence}, précision environ ± 20 min). C'est bien ça ?</Text>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+              <View style={{ flex: 1 }}><BigBtn icon="check" title="Oui" onPress={() => { setBed(guess!.bed); setWake(guess!.wake); setCheckins((p) => [...p.filter((x) => x.date !== date), { ...draft, bed: guess!.bed, wake: guess!.wake, id: curId ?? uid() }]); hSuccess(); }} /></View>
+              <View style={{ flex: 1 }}><BigBtn icon="edit" title="Corriger" onPress={() => { setBed(guess!.bed); setWake(guess!.wake); }} /></View>
+            </View>
+          </View>
+        ) : null}
+        <SleepTimeline bed={bed} wake={wake} yesterday={(() => { const y = checkins.find((x) => x.date === dayShift(date, -1)); return y?.bed != null && y?.wake != null ? { bed: y.bed, wake: y.wake } : null; })()} onChange={(b, w) => { setBed(b); setWake(w); }} />
         <View style={{ alignItems: 'center', marginVertical: 18 }}>
           <Ring value={score} target={100} size={170} stroke={11} color={c.indigo} label={dur(h)} sub={`score ${score}/100`} hint="Ta nuit" />
         </View>
