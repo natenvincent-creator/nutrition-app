@@ -78,7 +78,7 @@ function Dish({ basket, total, drop }: { basket: { key: string; food: Food }[]; 
 export default function AddFood({ route, navigation }: any) {
   const { slots, meals, addMeal } = useStore();
   const { say, absorb } = useOrbActions();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState<string>(route?.params?.q ?? '');
   const [meal, setMeal] = useState<MealType>(route?.params?.meal ?? slotForHour(slots));
   useEffect(() => { if (route?.params?.meal) setMeal(route.params.meal); }, [route?.params?.meal]);
   const [extra, setExtra] = useState<Food[]>([]);
