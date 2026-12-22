@@ -6,6 +6,8 @@ import { Icon } from './icons';
 import { FoodBadge } from './foodIcons';
 import { Discovery } from './lib/discoveries';
 import { Forecast } from './lib/forecast';
+import { Round, Trajectory, Versus } from './lib/versus';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { hSuccess, hTap } from './haptics';
 import { Thumb } from './sport/kit';
 import { Cand, Equivalent, restEquivalents, rescueSnacks, candText, snackTitle, snackTotal } from './lib/gadgets';
@@ -126,6 +128,8 @@ const st = StyleSheet.create({
   bar: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden', marginTop: 6 },
   barFill: { height: 6, borderRadius: 3, backgroundColor: c.accentSoft },
   snack: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, marginTop: 8, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  pill: { marginTop: 8, paddingVertical: 7, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1 },
+  round: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: 'rgba(255,255,255,0.08)' },
   check: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
 });
 
@@ -210,4 +214,51 @@ export function MachineAVoyager({ fc }: { fc: Forecast }) {
           </Card>
         </Animated.View>))}
     </View>);
+}
+
+const Spark = ({ pts, color, w = 240, h = 40 }: { pts: number[]; color: string; w?: number; h?: number }) => {
+  const mn = Math.min(...pts), mx = Math.max(...pts), X = (i: number) => 4 + (i * (w - 8)) / (pts.length - 1), Y = (v: number) => h - 6 - ((v - mn) / (mx - mn || 1)) * (h - 14);
+  return (
+    <Svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`}>
+      <Path d={pts.map((v, i) => `${i ? 'L' : 'M'}${X(i)} ${Y(v)}`).join(' ')} stroke={color} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <Circle cx={X(pts.length - 1)} cy={Y(pts[pts.length - 1])} r={4.5} fill="#fff" />
+    </Svg>);
+};
+
+/** « Toi contre toi » en fin de séance : pastille et phrase, duel exercice par exercice, trajectoire de force sur 3 mois. */
+export function TonContreToi({ v, tr, title }: { v: Versus | null; tr: Trajectory[]; title: string }) {
+  if (!v && !tr.length) return null;
+  const d = v ? new Date(v.date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';
+  const col = (x: Round['verdict']) => (x === 'win' ? c.mint : x === 'loss' ? c.amber : c.mute);
+  return (
+    <Card accent={c.accentSoft} pad={14} style={{ marginTop: 14 }}>
+      <Text style={st.lab}>TOI CONTRE TOI · {title.toUpperCase()}</Text>
+      {v && <>
+        <View style={{ alignItems: 'center', marginTop: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+            <View style={{ alignItems: 'center' }}><Text style={st.itemS}>{d}</Text><Text style={{ color: c.mute, fontFamily: font.num, fontSize: 40 }}>{v.losses}</Text></View>
+            <Text style={st.itemS}>contre</Text>
+            <View style={{ alignItems: 'center' }}><Text style={{ color: c.mint, fontFamily: font.semi, fontSize: 12 }}>Aujourd'hui</Text><Text style={{ color: c.mint, fontFamily: font.num, fontSize: 40 }}>{v.wins}</Text></View>
+          </View>
+          {v.pct != null && <View style={[st.pill, { borderColor: v.pct >= 0 ? 'rgba(143,217,182,0.5)' : 'rgba(233,184,114,0.5)', backgroundColor: v.pct >= 0 ? 'rgba(143,217,182,0.14)' : 'rgba(233,184,114,0.12)' }]}><Text style={{ color: v.pct >= 0 ? c.mint : c.amber, fontFamily: font.semi, fontSize: 14 }}>{v.pct >= 0 ? '+' : '−'}{Math.abs(v.pct)} % de volume vs {d}</Text></View>}
+          <Text style={[st.itemS, { marginTop: 8, textAlign: 'center' }]}>{v.phrase}</Text>
+        </View>
+        <View style={{ marginTop: 6 }}>
+          {v.rounds.map((r, i) => (
+            <Animated.View key={r.id} entering={FadeInDown.delay(i * 120).duration(300)} style={st.round}>
+              <View style={{ flex: 1 }}><Text style={st.itemT}>{r.name}</Text><Text style={st.itemS}>avant {r.before} · maintenant {r.after}</Text></View>
+              <Text style={{ color: col(r.verdict), fontFamily: font.semi, fontSize: 14 }}>{r.delta}</Text>
+            </Animated.View>))}
+        </View>
+      </>}
+      {tr.length > 0 && <>
+        <Text style={[st.lab, { marginTop: 14 }]}>TA FORCE SUR 3 MOIS</Text>
+        {tr.map((t) => (
+          <View key={t.id} style={{ paddingVertical: 6, borderTopWidth: 0.5, borderTopColor: 'rgba(255,255,255,0.08)', marginTop: 6 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={st.itemT}>{t.name}</Text><Text style={{ color: t.delta >= 0 ? c.mint : c.amber, fontFamily: font.semi, fontSize: 14 }}>{t.delta >= 0 ? '+' : '−'}{n(Math.abs(t.delta))} kg</Text></View>
+            <Spark pts={t.pts} color={t.delta >= 0 ? c.mint : c.amber} />
+          </View>))}
+        <Text style={[st.itemS, { marginTop: 4 }]}>Force estimée (1RM) par séance.</Text>
+      </>}
+    </Card>);
 }

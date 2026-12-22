@@ -28,3 +28,17 @@ describe('forecast', () => {
   it('pas de prévision avec moins de 3 pesées', () => expect(forecast(p, ws(2, 0.4), new Date(END))).toBeNull());
   it('signale un poids stable', () => expect(forecast(p, ws(6, 0), new Date(END))!.cards[0].tone).toBe('warn'));
 });
+import { trajectories, versus } from '../src/lib/versus';
+describe('versus', () => {
+  const ex = (kg: number, reps = 8) => [{ exerciseId: 'bench', name: 'Développé couché', sets: [{ weightKg: kg, reps }, { weightKg: kg, reps }] }];
+  const s = (date: string, kg: number): Session => ({ id: date, date, title: 'Pecs', minutes: 50, kcal: 300, exercises: ex(kg) }) as Session;
+  it('compare à la séance d\'il y a 4 semaines', () => {
+    const v = versus([s('2026-11-24', 80)], { title: 'Pecs', date: '2026-12-22', exercises: ex(82.5) })!;
+    expect(v.wins).toBe(1); expect(v.rounds[0].delta).toBe('+2,5 kg'); expect(v.pct).toBe(3);
+  });
+  it('rien si la séance est trop récente', () => expect(versus([s('2026-12-15', 80)], { title: 'Pecs', date: '2026-12-22', exercises: ex(82.5) })).toBeNull());
+  it('trajectoire avec au moins 3 points', () => {
+    const t = trajectories([s('2026-10-20', 70), s('2026-11-10', 75), s('2026-11-24', 80)], { date: '2026-12-22', exercises: ex(82.5) });
+    expect(t[0].pts.length).toBe(4); expect(t[0].delta).toBeGreaterThan(0);
+  });
+});
