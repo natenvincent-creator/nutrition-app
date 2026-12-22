@@ -7,7 +7,7 @@ import { c, font, s } from '../../ui';
 import { Icon } from '../../icons';
 import { GROUP_LOOK, info, liftGroup, liftName } from '../../data/liftInfo';
 import { e1rm } from '../../lib/nutrition';
-import { Figure } from '../../sport/Figure';
+import { Mannequin } from '../../sport/Mannequin';
 import { Pill } from '../../sport/kit';
 import { fmt } from '../../sport/live';
 import { BarChart } from '../../charts';
@@ -28,7 +28,7 @@ export default function Exercice({ route, navigation }: any) {
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
       <View style={[st.hero, { borderColor: `${col}40` }]}>
         <LinearGradient colors={[`${col}30`, 'rgba(255,255,255,0.01)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
-        <Figure pose={inf.pose} size={Math.min(260, width - 80)} accent={col} animate={anim} />
+        <Mannequin id={id} size={Math.min(260, width - 80)} animate={anim} />
         <Pressable onPress={() => setAnim((v) => !v)} hitSlop={10} style={st.animBtn}><Icon name={anim ? 'pause' : 'play'} size={15} color={col} /><Text style={[st.animT, { color: col }]}>{anim ? 'Pause' : 'Animation'}</Text></Pressable>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>

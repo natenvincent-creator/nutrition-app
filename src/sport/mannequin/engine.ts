@@ -1,0 +1,282 @@
+/**
+ * Mannequin Holmos (style « matière d'Olos ») : géométrie pure, sans rendu.
+ * Repère 0-100, sol à y = 88, vue de profil (ou de face si `face`).
+ * Une animation = deux images clés A (départ) et B (arrivée) ; toutes les formes gardent
+ * la même structure d'une image à l'autre, ce qui permet de les interpoler (Skia) ou de les
+ * animer en SVG.
+ */
+export type P = [number, number];
+export type Sex = 'h' | 'f';
+export type Muscle = 'pec' | 'abs' | 'obliques' | 'glutes' | 'lombaires' | 'lats' | 'traps' | 'biceps' | 'triceps' | 'delt' | 'forearm' | 'quads' | 'ischios' | 'calves' | 'adductors';
+export type Eq =
+  | { t: 'bench'; a: P; b: P }
+  | { t: 'plate'; p: P; r?: number; back?: boolean }
+  | { t: 'ez'; p: P; r?: number }
+  | { t: 'db'; p: P; rot?: [number, number] }
+  | { t: 'kb'; p: P }
+  | { t: 'wheel'; p: P }
+  | { t: 'bar'; a: P; b: P }
+  | { t: 'post'; a: P; b: P }
+  | { t: 'pad'; a: P; b: P; w?: number; behind?: boolean }
+  | { t: 'cable'; a: P; b: P }
+  | { t: 'cableh'; a: P; b: P }
+  | { t: 'rope'; a: P; b: P }
+  | { t: 'lever'; a: P; b: P }
+  | { t: 'band'; a: P; b: P };
+export interface Frame {
+  hd: P; n: P; h: P; e: P; w: P; k: P; f: P;
+  e2?: P; w2?: P; k2?: P; f2?: P; s?: P; s2?: P;
+}
+export interface Anim {
+  A: Frame & { face?: boolean; torso?: 1 | -1 };
+  B?: Partial<Frame> & { shift?: Record<number, P> };
+  eq?: Eq[];
+  mus: Muscle[];
+  /** Sens du mouvement : A -> B est la phase « effort » si true (sinon B -> A). */
+  ecc?: boolean;
+}
+
+const add = (a: P, b: P): P => [a[0] + b[0], a[1] + b[1]];
+const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1]];
+const mul = (a: P, k: number): P => [a[0] * k, a[1] * k];
+const len = (a: P) => Math.hypot(a[0], a[1]) || 1e-6;
+const norm = (a: P) => mul(a, 1 / len(a));
+const perp = (a: P): P => [-a[1], a[0]];
+const dot = (a: P, b: P) => a[0] * b[0] + a[1] * b[1];
+export const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const f = (n: number) => (Math.round(n * 10) / 10).toString();
+const pt = (p: P) => `${f(p[0])} ${f(p[1])}`;
+
+function spline(ps: P[], closed: boolean) {
+  const n = ps.length, g = (i: number) => (closed ? ps[(i + n) % n] : ps[Math.max(0, Math.min(n - 1, i))]);
+  let d = `M${pt(ps[0])}`;
+  const m = closed ? n : n - 1;
+  for (let i = 0; i < m; i++) {
+    const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
+    d += `C${pt(add(p1, mul(sub(p2, p0), 1 / 6)))} ${pt(sub(p2, mul(sub(p3, p1), 1 / 6)))} ${pt(p2)}`;
+  }
+  return d + (closed ? 'Z' : '');
+}
+const T5 = [0, 0.25, 0.5, 0.75, 1];
+type R5 = number[];
+/** Membre galbé : deux bords lissés + bouts arrondis. */
+function limb(a: P, b: P, r: R5) {
+  const dir = norm(sub(b, a)), nr = perp(dir);
+  const L = T5.map((t, i) => add(lerp(a, b, t), mul(nr, r[i]))), R = T5.map((t, i) => add(lerp(a, b, t), mul(nr, -r[i])));
+  return spline([...L, add(b, mul(dir, r[4] * 0.95)), ...R.slice().reverse(), add(a, mul(dir, -r[0] * 0.95))], true);
+}
+function band(a: P, b: P, r: R5, side: number, t0: number, t1: number, w: number) {
+  const dir = norm(sub(b, a)), nr = mul(perp(dir), side), ts = T5.map((x) => t0 + (t1 - t0) * x);
+  const rad = (tt: number) => { const t = Math.max(0, Math.min(1, tt)), i = Math.min(3, Math.floor(t * 4)), u = t * 4 - i; return r[i] + (r[i + 1] - r[i]) * u; };
+  const outer = ts.map((t) => add(lerp(a, b, t), mul(nr, rad(t) * 0.92)));
+  const inner = ts.map((t, i) => add(lerp(a, b, t), mul(nr, rad(t) * (0.92 - 2 * w * Math.sin(Math.PI * (0.15 + 0.7 * i / 4))))));
+  return spline([...outer, ...inner.reverse()], true);
+}
+const circ = (c: P, r: number) => `M${f(c[0] - r)} ${f(c[1])}A${f(r)} ${f(r)} 0 1 0 ${f(c[0] + r)} ${f(c[1])}A${f(r)} ${f(r)} 0 1 0 ${f(c[0] - r)} ${f(c[1])}Z`;
+function headShape(c: P, n: P, fv: P | null, hr: [number, number]) {
+  const ax = norm(sub(c, n)), ps: P[] = [];
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; ps.push(add(c, [Math.cos(a) * hr[0], Math.sin(a) * hr[1]])); }
+  if (fv) { const chin = add(add(c, mul(fv, 3.4)), mul(ax, -3.9)); let bi = 0, bd = 1e9; ps.forEach((p, i) => { const dd = len(sub(p, chin)); if (dd < bd) { bd = dd; bi = i; } }); ps[bi] = chin; }
+  return spline(ps, true);
+}
+
+type Prof = [number, number][];
+const BODY: Record<Sex, { F: Prof; B: Prof; UA: R5; FA: R5; TH: R5; SH: R5; head: [number, number] }> = {
+  h: {
+    F: [[1, 1.9], [0.93, 3.6], [0.82, 6.2], [0.68, 6.6], [0.57, 5.0], [0.4, 4.0], [0.22, 4.1], [0.06, 4.6], [-0.07, 3.2]],
+    B: [[-0.1, -3.6], [-0.02, -5.9], [0.13, -5.3], [0.3, -3.7], [0.48, -4.4], [0.68, -5.7], [0.86, -5.4], [0.96, -3.4], [1.02, -1.9]],
+    UA: [3.5, 3.2, 3.05, 2.6, 2.2], FA: [2.3, 2.55, 2.2, 1.8, 1.45], TH: [5.2, 4.9, 4.3, 3.6, 2.8], SH: [2.8, 3.15, 2.7, 2.0, 1.55], head: [4.6, 4.9],
+  },
+  f: {
+    F: [[1, 1.7], [0.93, 3.0], [0.8, 5.4], [0.7, 6.0], [0.6, 4.3], [0.42, 3.2], [0.24, 3.6], [0.06, 4.6], [-0.07, 3.3]],
+    B: [[-0.12, -3.8], [-0.03, -6.6], [0.13, -5.8], [0.3, -3.5], [0.48, -3.7], [0.68, -4.6], [0.86, -4.4], [0.96, -2.9], [1.02, -1.7]],
+    UA: [3.0, 2.75, 2.6, 2.25, 1.95], FA: [2.05, 2.2, 1.95, 1.6, 1.3], TH: [5.6, 5.2, 4.4, 3.6, 2.7], SH: [2.6, 2.95, 2.5, 1.85, 1.45], head: [4.3, 4.6],
+  },
+};
+type MDef = { torso: Prof } | { limb: 'ua' | 'fa' | 'th' | 'sh'; side: number; t: [number, number]; w: number };
+const MUSCLES: Record<Muscle, MDef> = {
+  pec: { torso: [[0.9, 1.2], [0.86, 4.6], [0.74, 5.6], [0.63, 5.2], [0.62, 1.4]] },
+  abs: { torso: [[0.56, 1.2], [0.55, 3.9], [0.3, 3.5], [0.1, 3.9], [0.1, 1.0]] },
+  obliques: { torso: [[0.55, 0.2], [0.52, 3.2], [0.3, 3.0], [0.12, 3.4], [0.14, -0.4], [0.35, -1.2]] },
+  glutes: { torso: [[0.2, -2.2], [0.14, -4.9], [-0.02, -5.5], [-0.1, -3.2], [0.0, -1.8]] },
+  lombaires: { torso: [[0.45, -1.4], [0.46, -4.0], [0.3, -3.5], [0.16, -4.4], [0.18, -1.4]] },
+  lats: { torso: [[0.86, -1.6], [0.84, -4.8], [0.68, -5.3], [0.5, -4.1], [0.46, -1.6]] },
+  traps: { torso: [[1.02, -0.6], [0.97, -2.9], [0.84, -4.6], [0.8, -2.0]] },
+  biceps: { limb: 'ua', side: 1, t: [0.2, 0.86], w: 0.42 },
+  triceps: { limb: 'ua', side: -1, t: [0.18, 0.86], w: 0.42 },
+  delt: { limb: 'ua', side: 0, t: [-0.05, 0.36], w: 0.5 },
+  forearm: { limb: 'fa', side: 1, t: [0.06, 0.55], w: 0.4 },
+  quads: { limb: 'th', side: 1, t: [0.08, 0.9], w: 0.46 },
+  ischios: { limb: 'th', side: -1, t: [0.12, 0.88], w: 0.4 },
+  adductors: { limb: 'th', side: -1, t: [0.05, 0.55], w: 0.3 },
+  calves: { limb: 'sh', side: -1, t: [0.08, 0.55], w: 0.5 },
+};
+
+const MOVING: Eq['t'][] = ['plate', 'db', 'wheel', 'ez', 'kb'];
+const ENDS: Eq['t'][] = ['cable', 'rope', 'lever', 'cableh', 'band'];
+type EqF = Eq & { r0?: number };
+function frameOf(an: Anim, t: number) {
+  const A = an.A as any, B = (an.B || {}) as any, d: any = { ...A };
+  for (const k of ['hd', 'n', 'h', 'e', 'w', 'k', 'f', 'e2', 'w2', 'k2', 'f2', 's', 's2']) if (A[k]) d[k] = B[k] ? lerp(A[k], B[k], t) : A[k];
+  const joints: [P, P][] = [[A.w, d.w], [A.w2, d.w2], [A.f, d.f], [A.f2, d.f2], [A.h, d.h], [A.n, d.n]].filter((x) => x[0] && x[1]) as [P, P][];
+  const near = (p: P) => { let best: [P, P] | null = null, bd = 5.01; for (const [o, n2] of joints) { const dd = Math.hypot(o[0] - p[0], o[1] - p[1]); if (dd < bd) { bd = dd; best = [o, n2]; } } return best; };
+  const mv = (p: P, i: number): P => { const j = near(p); if (j) return add(p, sub(j[1], j[0])); const sh = B.shift?.[i]; return sh ? add(p, mul(sh, t)) : p; };
+  d.eq = (an.eq || []).map((q: any, i: number): EqF => {
+    if (MOVING.includes(q.t)) return { ...q, p: mv(q.p, i), r0: q.rot ? q.rot[0] + (q.rot[1] - q.rot[0]) * t : 0 };
+    if (ENDS.includes(q.t)) return { ...q, b: near(q.b) ? mv(q.b, i) : q.b };
+    if ((q.t === 'bar' || q.t === 'pad' || q.t === 'post' || q.t === 'bench') && B.shift?.[i]) return { ...q, a: add(q.a, mul(B.shift[i], t)), b: add(q.b, mul(B.shift[i], t)) };
+    return q;
+  });
+  return d as Frame & { eq: EqF[]; face?: boolean };
+}
+
+export interface Sides { torso: number; ua: number; th: number; feet: number; sex: Sex }
+export function sidesOf(an: Anim, sex: Sex): Sides {
+  const A = frameOf(an, 0), B = frameOf(an, 1);
+  const u = norm(sub(A.n, A.h)), cand = perp(u);
+  let torso: number;
+  if (Math.abs(u[1]) < 0.55) { const mid = lerp(A.h, A.n, 0.6); torso = dot(sub(A.w, mid), cand) >= 0 ? 1 : -1; }
+  else torso = cand[0] >= 0 ? 1 : -1;
+  if (an.A.torso) torso = an.A.torso;
+  const v = mul(cand, torso);
+  const sideToward = (a: P, b: P, c: P) => dot(sub(c, b), perp(norm(sub(b, a))));
+  let best = 0;
+  for (const F of [A, B]) { const sh = lerp(F.n, F.h, 0.1), x = sideToward(sh, F.e, F.w); if (Math.abs(x) > Math.abs(best)) best = x; }
+  const ua = Math.abs(best) > 1.2 ? Math.sign(best) : (dot(perp(norm(sub(A.e, lerp(A.n, A.h, 0.1)))), v) >= 0 ? 1 : -1);
+  best = 0;
+  for (const F of [A, B]) { const x = sideToward(F.h, F.k, F.f); if (Math.abs(x) > Math.abs(best)) best = x; }
+  const th = Math.abs(best) > 1.2 ? -Math.sign(best) : (dot(perp(norm(sub(A.k, A.h))), v) >= 0 ? 1 : -1);
+  const dk = A.k[0] - A.h[0];
+  const feet = Math.abs(dk) > 3 ? Math.sign(dk) : (v[0] >= 0 ? 1 : -1);
+  return { torso, ua, th, feet, sex };
+}
+
+export interface Gear { kind: 'bench' | 'bar' | 'post' | 'pad' | 'cable' | 'rope' | 'lever' | 'plate' | 'ez' | 'db' | 'band'; front?: boolean; d: string; d2?: string; d3?: string }
+function gearOf(eq: EqF[]): Gear[] {
+  return eq.map((q): Gear => {
+    switch (q.t) {
+      case 'bench': {
+        const dir = norm(sub(q.b, q.a)), nr = perp(dir);
+        const p = [add(q.a, mul(nr, -1.2)), add(q.b, mul(nr, -1.2)), add(q.b, mul(nr, 2.6)), add(q.a, mul(nr, 2.6))];
+        const legs = [add(q.a, mul(dir, 5)), add(q.b, mul(dir, -5))].map((x) => (x[1] < 84 ? `M${pt(add(x, [0, 2.6]))}V87M${f(x[0] - 4)} 87.6H${f(x[0] + 4)}` : `M${pt(x)}L${pt(x)}`)).join('');
+        return { kind: 'bench', d: `M${pt(p[0])}L${pt(p[1])}L${pt(p[2])}L${pt(p[3])}Z`, d2: legs };
+      }
+      case 'bar': return { kind: 'bar', d: `M${pt(q.a)}L${pt(q.b)}` };
+      case 'post': return { kind: 'post', d: `M${pt(q.a)}L${pt(q.b)}` };
+      case 'band': return { kind: 'band', d: `M${pt(q.a)}L${pt(q.b)}` };
+      case 'pad': {
+        const dir = norm(sub(q.b, q.a)), nr = perp(dir), w = q.w ?? 1.8;
+        return { kind: 'pad', front: !q.behind, d: `M${pt(add(q.a, mul(nr, w)))}L${pt(add(q.b, mul(nr, w)))}Q${pt(add(q.b, mul(dir, w)))} ${pt(add(q.b, mul(nr, -w)))}L${pt(add(q.a, mul(nr, -w)))}Q${pt(add(q.a, mul(dir, -w)))} ${pt(add(q.a, mul(nr, w)))}Z` };
+      }
+      case 'cable': return { kind: 'cable', d: `M${pt(q.a)}L${pt(q.b)}`, d2: circ(q.a, 2.4) };
+      case 'cableh': { const nr = perp(norm(sub(q.b, q.a))); return { kind: 'cable', d: `M${pt(q.a)}L${pt(q.b)}M${pt(add(q.b, mul(nr, 2.4)))}L${pt(add(q.b, mul(nr, -2.4)))}`, d2: circ(q.a, 2.4) }; }
+      case 'rope': {
+        const dir = norm(sub(q.b, q.a)), nr = perp(dir), m = add(q.b, mul(dir, -1.4));
+        return { kind: 'rope', d: `M${pt(q.a)}L${pt(m)}`, d2: circ(q.a, 2.4), d3: `M${pt(m)}L${pt(add(add(q.b, mul(dir, 3.2)), mul(nr, 1.6)))}M${pt(m)}L${pt(add(add(q.b, mul(dir, 3.2)), mul(nr, -1.6)))}` };
+      }
+      case 'lever': return { kind: 'lever', front: true, d: `M${pt(q.a)}L${pt(q.b)}`, d2: circ(q.a, 1.8), d3: circ(q.b, 1.4) };
+      case 'plate': { const r = q.r ?? 9; return { kind: 'plate', front: !q.back, d: circ(q.p, r), d2: circ(q.p, r * 0.7), d3: circ(q.p, r * 0.2) }; }
+      case 'wheel': return { kind: 'plate', d: circ(q.p, 4.2), d2: circ(q.p, 3), d3: circ(q.p, 1.1) };
+      case 'ez': { const r = q.r ?? 6, p = q.p; return { kind: 'ez', front: true, d: circ(p, r), d2: circ(p, r * 0.7), d3: `M${f(p[0] - r * 0.55)} ${f(p[1] + 0.6)}L${f(p[0] - r * 0.2)} ${f(p[1] - 0.9)}L${f(p[0] + r * 0.2)} ${f(p[1] + 0.9)}L${f(p[0] + r * 0.55)} ${f(p[1] - 0.6)}` }; }
+      case 'kb': { const p = q.p; return { kind: 'db', front: true, d: `M${f(p[0] - 1.8)} ${f(p[1])}A2.2 2.2 0 1 1 ${f(p[0] + 1.8)} ${f(p[1])}L${f(p[0] + 1.8)} ${f(p[1])}A4.2 4.2 0 1 1 ${f(p[0] - 1.8)} ${f(p[1])}Z` }; }
+      default: {
+        const p = q.p, a = ((q as EqF).r0 || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+        const R = (x: number, y: number) => `${f(p[0] + x * ca - y * sa)} ${f(p[1] + x * sa + y * ca)}`;
+        return { kind: 'db', front: true, d: `M${R(-5.4, -2.8)}L${R(-2, -2.8)}L${R(-2, 2.8)}L${R(-5.4, 2.8)}ZM${R(2, -2.8)}L${R(5.4, -2.8)}L${R(5.4, 2.8)}L${R(2, 2.8)}ZM${R(-2, -0.8)}L${R(2, -0.8)}L${R(2, 0.8)}L${R(-2, 0.8)}Z` };
+      }
+    }
+  });
+}
+
+export interface Shapes {
+  /** corps proche (torse, cou, tête, cheveux, jambe proche) */
+  near: string[];
+  /** bras proche */
+  arm: string[];
+  /** membres éloignés */
+  far: string[];
+  /** muscles travaillés (principal en premier) */
+  mus: string;
+  /** lignes anatomiques (grand format) */
+  detail: string;
+  /** fibres (dans le muscle travaillé) */
+  fib: string;
+  gear: Gear[];
+}
+
+export function shapes(an: Anim, t: number, sides: Sides): Shapes {
+  const BD = BODY[sides.sex], FRONT = BD.F, BACK = BD.B;
+  const d = frameOf(an, t), u0 = sub(d.n, d.h), L = len(u0), u = norm(u0), k = L / 25;
+  const face = !!an.A.face;
+  const v = mul(perp(u), sides.torso);
+  const T = (s: number, off: number) => add(add(d.h, mul(u, s * L)), mul(v, off * k));
+  let torso: string;
+  if (face) {
+    const sw = Math.abs((d.s2 as P)[0] - (d.s as P)[0]) / 2 + 1.2;
+    const half: [number, number][] = [[1, 2], [0.93, sw], [0.8, sw - 0.6], [0.6, sides.sex === 'f' ? 4.8 : 5.6], [0.4, sides.sex === 'f' ? 4.2 : 4.9], [0.15, sides.sex === 'f' ? 6 : 5.4], [0, sides.sex === 'f' ? 6.2 : 5.8], [-0.06, 3.5]];
+    const side: P = [1, 0];
+    torso = spline([...half.map(([s, w]) => add(add(d.h, mul(u, s * L)), mul(side, w * k))), ...half.slice().reverse().map(([s, w]) => add(add(d.h, mul(u, s * L)), mul(side, -w * k)))], true);
+  } else torso = spline([...FRONT, ...BACK].map(([s, o]) => T(s, o)), true);
+  const sh = face ? (d.s as P) : lerp(d.n, d.h, 0.1), sh2 = face ? (d.s2 as P) : lerp(d.n, d.h, 0.12);
+  const hand = (e: P, w: P) => limb(w, add(w, mul(norm(sub(w, e)), 2.6)), [1.6, 1.65, 1.6, 1.45, 1.3]);
+  const foot = (kn: P, fo: P, dirx: number) => {
+    const sd = norm(sub(fo, kn)); let fv = perp(sd); if (fv[0] * dirx < 0) fv = mul(fv, -1);
+    if (face) return limb(add(fo, mul(sd, -0.4)), add(fo, mul(sd, 2.2)), [1.9, 1.8, 1.6, 1.4, 1.2]);
+    return limb(add(add(fo, mul(fv, -1.3)), mul(sd, 0.6)), add(add(fo, mul(fv, 4.6)), mul(sd, 1.5)), [1.9, 1.8, 1.6, 1.3, 1.1]);
+  };
+  const near = [torso, limb(d.n, lerp(d.n, d.hd, 0.62), [2.3, 2.2, 2.1, 2.05, 2.0]), headShape(d.hd, d.n, face ? null : v, BD.head), limb(d.h, d.k, BD.TH), limb(d.k, d.f, BD.SH), foot(d.k, d.f, sides.feet)];
+  if (sides.sex === 'f') {
+    const ax = norm(sub(d.hd, d.n)), back: P = face ? [0, 0] : mul(v, -1), sw = Math.sin(t * Math.PI) * 1.2;
+    const p0 = add(add(d.hd, mul(back, 3.4)), mul(ax, 2.2)), p1 = add(add(d.hd, mul(back, 6.2)), mul(ax, 0.6));
+    const p2 = add(add(add(d.hd, mul(back, 7.2)), mul(ax, -3.2)), [sw, 0]), p3 = add(add(add(d.hd, mul(back, 6.6)), mul(ax, -6.4)), [sw * 1.6, 0]);
+    if (face) near.push(limb(add(d.hd, mul(ax, 3.6)), add(d.hd, mul(ax, 5.2)), [2.2, 2.4, 2.4, 2.1, 1.6]));
+    else near.push(limb(p0, p1, [1.9, 1.8, 1.7, 1.6, 1.5]), spline([p1, add(p2, mul(perp(ax), 1.4)), add(p3, mul(perp(ax), 0.5)), p3, add(p2, mul(perp(ax), -1.2)), add(p1, mul(perp(ax), -1.1))], true));
+  }
+  const far: string[] = [];
+  if (d.e2) far.push(limb(sh2, d.e2, BD.UA), limb(d.e2, d.w2 || d.e2, BD.FA), hand(d.e2, d.w2 || d.e2));
+  if (d.k2) far.push(limb(lerp(d.h, d.n, 0.03), d.k2, BD.TH), limb(d.k2, d.f2 || d.k2, BD.SH), foot(d.k2, d.f2 || d.k2, sides.feet));
+  const arm = [limb(sh, d.e, BD.UA), limb(d.e, d.w, BD.FA), hand(d.e, d.w)];
+  const lim: Record<string, [P, P, R5, number]> = { ua: [sh, d.e, BD.UA, sides.ua], fa: [d.e, d.w, BD.FA, sides.ua], th: [d.h, d.k, BD.TH, sides.th], sh: [d.k, d.f, BD.SH, sides.th] };
+  const musOf = (name: Muscle) => {
+    const m = MUSCLES[name];
+    if ('torso' in m) {
+      if (!face) return spline(m.torso.map(([s, o]) => T(s, o)), true);
+      // vue de face : on dessine le muscle des deux côtés, en miroir
+      const pts = m.torso.map(([s, o]) => add(add(d.h, mul(u, s * L)), [Math.abs(o) * k * 0.9, 0])) as P[];
+      const mir = pts.map((p) => [2 * d.h[0] - p[0], p[1]] as P);
+      return spline(pts, true) + spline(mir, true);
+    }
+    const [a, b, r, sg] = lim[m.limb];
+    if (m.side === 0) return band(a, b, r, 1, m.t[0], m.t[1], m.w) + band(a, b, r, -1, m.t[0], m.t[1], m.w);
+    let s = band(a, b, r, m.side * sg, m.t[0], m.t[1], m.w);
+    if (m.limb === 'ua' && d.e2) s += band(sh2, d.e2, r, m.side * sg, m.t[0], m.t[1], m.w);
+    if (m.limb === 'fa' && d.e2) s += band(d.e2, d.w2 || d.e2, r, m.side * sg, m.t[0], m.t[1], m.w);
+    if (m.limb === 'th' && d.k2) s += band(lerp(d.h, d.n, 0.03), d.k2, r, m.side * sg, m.t[0], m.t[1], m.w);
+    if (m.limb === 'sh' && d.k2) s += band(d.k2, d.f2 || d.k2, r, m.side * sg, m.t[0], m.t[1], m.w);
+    return s;
+  };
+  let detail = '';
+  if (!face) {
+    const ua = sides.ua, th = sides.th;
+    const ln = (a: P, b: P, r: R5, sgn: number, t0: number, t1: number, off: number) => spline([t0, (t0 + t1) / 2, t1].map((tt) => add(lerp(a, b, tt), mul(perp(norm(sub(b, a))), sgn * off * r[2]))), false);
+    detail = [
+      spline([T(0.64, 5.3), T(0.61, 3.4), T(0.63, 1.2)], false),
+      spline([T(0.52, 2.0), T(0.33, 1.9), T(0.12, 2.2)], false),
+      spline([T(0.47, 3.6), T(0.45, 2.1)], false), spline([T(0.33, 3.5), T(0.31, 2.1)], false),
+      spline([T(0.86, -4.7), T(0.66, -3.6), T(0.5, -2.2)], false),
+      ln(sh, d.e, BD.UA, ua, 0.3, 0.85, 0.15), ln(d.h, d.k, BD.TH, th, 0.2, 0.85, 0.25), ln(d.k, d.f, BD.SH, -th, 0.12, 0.5, 0.2),
+    ].join('');
+  }
+  const fibL = (a: P, b: P, r: R5, ks: number[]) => ks.map((kk) => spline(T5.map((tt, i) => add(lerp(a, b, tt), mul(perp(norm(sub(b, a))), kk * r[i] * 0.85))), false)).join('');
+  const prof = (list: Prof, x: number) => { for (let i = 0; i < list.length - 1; i++) { const [s0, o0] = list[i], [s1, o1] = list[i + 1]; if ((x - s0) * (x - s1) <= 0) return o0 + (o1 - o0) * ((x - s0) / ((s1 - s0) || 1)); } return list[0][1]; };
+  const FR = FRONT.slice().reverse(), BK = BACK;
+  const tf = face ? '' : [0.18, 0.38, 0.6, 0.82].map((fr) => spline([0.02, 0.22, 0.42, 0.62, 0.82, 0.95].map((x) => T(x, prof(BK, x) + (prof(FR, x) - prof(BK, x)) * fr)), false)).join('');
+  const K4 = [-0.6, -0.2, 0.2, 0.6];
+  const fib = [tf, fibL(sh, d.e, BD.UA, K4), fibL(d.e, d.w, BD.FA, [-0.4, 0.4]), fibL(d.h, d.k, BD.TH, K4), fibL(d.k, d.f, BD.SH, [-0.4, 0.4])].join('')
+    + (d.e2 ? fibL(sh2, d.e2, BD.UA, [-0.4, 0.4]) : '') + (d.k2 ? fibL(lerp(d.h, d.n, 0.03), d.k2, BD.TH, [-0.4, 0.4]) : '');
+  return { near, arm, far, mus: an.mus.map(musOf).join(''), detail, fib, gear: gearOf(d.eq) };
+}
+
+/** Rythme d'une répétition : montée 40 %, pause, descente 40 %, pause (images clés pour SVG/Skia). */
+export const REP_S = 3.4;
+export const KEY_T = [0, 0.25, 0.5, 0.75, 1];

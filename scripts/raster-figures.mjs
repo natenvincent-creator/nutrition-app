@@ -1,54 +1,40 @@
-// Pré-rendu des vignettes d'exercices (Figure) en PNG, une par (posture, couleur du groupe, petite/grande).
-// Pourquoi : chaque vignette SVG crée des dizaines de vues natives ; la bibliothèque en affichait 130 d'un coup.
-// Usage : node scripts/raster-figures.mjs  (à relancer quand Figure.tsx, poseB.ts ou les exercices changent)
-import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
+// Pré-rendu des vignettes d'exercices (mannequin « matière d'Olos ») en PNG.
+// Pour chaque exercice et chaque corps (h/f) : le corps (couleurs fixes) et le halo du muscle travaillé
+// (blanc, teinté à l'affichage avec tintColor). Plus les 29 mouvements types pour les exercices créés.
+// Usage : node scripts/raster-figures.mjs  (à relancer quand le mannequin, les animations ou les exercices changent)
+// Demande Python 3 + Pillow pour réduire la palette des PNG (fichiers ~4x plus légers).
+import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import vm from 'node:vm';
+import { load } from './ts-load.mjs';
 const require = createRequire(import.meta.url);
-const ts = require('typescript');
-const React = require('react');
-const { renderToStaticMarkup } = require('react-dom/server');
 const { Resvg } = require('@resvg/resvg-js');
 
-// react-native-svg -> balises SVG du DOM (React connaît déjà strokeWidth, stopColor...)
-const tag = (t) => (p) => React.createElement(t, p);
-const SvgShim = { __esModule: true, default: (p) => React.createElement('svg', { xmlns: 'http://www.w3.org/2000/svg', ...p }) };
-for (const n of ['Circle', 'ClipPath', 'Defs', 'Ellipse', 'G', 'LinearGradient', 'Path', 'RadialGradient', 'Rect', 'Stop', 'Line']) SvgShim[n] = tag(n[0].toLowerCase() + n.slice(1));
-
-const cache = new Map();
-function load(file) {
-  if (cache.has(file)) return cache.get(file).exports;
-  const src = ts.transpileModule(readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.React, esModuleInterop: true } }).outputText;
-  const mod = { exports: {} }; cache.set(file, mod);
-  const req = (id) => {
-    if (id === 'react') return React;
-    if (id === 'react-native-svg') return SvgShim;
-    if (id.startsWith('.')) { const b = path.resolve(path.dirname(file), id); for (const e of ['.ts', '.tsx', '/index.ts']) if (existsSync(b + e)) return load(b + e); }
-    const stub = () => Promise.resolve(null);
-    return new Proxy({}, { get: (_, k) => (k === '__esModule' ? true : k === 'default' ? new Proxy({}, { get: () => stub }) : stub) });
-  };
-  vm.runInNewContext(src, { module: mod, exports: mod.exports, require: req, console, Math, Date, Object, Array, JSON, String, Number });
-  return mod.exports;
-}
-const { Figure } = load(path.resolve('src/sport/Figure.tsx'));
+load(path.resolve('src/data/liftInfo.ts')); // ajoute les exercices supplémentaires à LIFTS
 const { LIFTS } = load(path.resolve('src/data/exercises.ts'));
-const { info, GROUP_LOOK } = load(path.resolve('src/data/liftInfo.ts'));
-
-const combos = new Set();
-for (const l of LIFTS) combos.add(`${info(l.id).pose}|${GROUP_LOOK[l.group].color}`);
-for (const g of Object.values(GROUP_LOOK)) combos.add(`${g.pose}|${g.color}`);
-rmSync('assets/figures', { recursive: true, force: true }); mkdirSync('assets/figures', { recursive: true });
-const rows = []; let bytes = 0;
-for (const cmb of [...combos].sort()) {
-  const [pose, color] = cmb.split('|');
-  for (const [v, size, zoom] of [['s', 60, 2.4], ['l', 110, 3]]) {
-    const svg = renderToStaticMarkup(React.createElement(Figure, { pose, size, accent: color }));
-    const png = new Resvg(svg, { fitTo: { mode: 'zoom', value: zoom } }).render().asPng();
-    const name = `${pose}-${color.slice(1).toLowerCase()}-${v}`;
-    writeFileSync(`assets/figures/${name}.png`, png); bytes += png.length;
-    rows.push(`  '${cmb}|${v}': require('../../assets/figures/${name}.png'),`);
+const { ANIMS, BASE } = load(path.resolve('src/sport/mannequin/anims.ts'));
+const { mannequinSvg } = load(path.resolve('src/sport/mannequin/svg.ts'));
+const OUT = 'assets/figures';
+rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
+const jobs = [...LIFTS.filter((l) => ANIMS[l.id]).map((l) => [l.id, ANIMS[l.id]]), ...Object.entries(BASE).map(([k, a]) => [`pose-${k}`, a])];
+const rows = [], bodies = [];
+for (const [key, an] of jobs) {
+  for (const sex of ['h', 'f']) {
+    const name = `${key}-${sex}`;
+    const body = new Resvg(mannequinSvg(an, { sex, size: 100, t: 0, layer: 'body', detail: true }), { fitTo: { mode: 'width', value: 240 } }).render().asPng();
+    const halo = new Resvg(mannequinSvg(an, { sex, size: 100, t: 0, layer: 'halo' }), { fitTo: { mode: 'width', value: 72 } }).render().asPng();
+    writeFileSync(`${OUT}/${name}.png`, body); writeFileSync(`${OUT}/${name}-halo.png`, halo); bodies.push(`${OUT}/${name}.png`);
+    rows.push(`  '${key}|${sex}': [require('../../assets/figures/${name}.png'), require('../../assets/figures/${name}-halo.png')],`);
   }
 }
-writeFileSync('src/sport/figureMap.ts', `// Généré par scripts/raster-figures.mjs, ne pas modifier à la main.\n// Clé : "posture|couleur|s" (petite vignette) ou "|l" (grande, flèche de mouvement).\nexport const FIGURE_PNG: Record<string, number> = {\n${rows.join('\n')}\n};\n`);
-console.log(combos.size, 'combos,', rows.length, 'images,', Math.round(bytes / 1024), 'Ko');
+// Palette réduite (128 couleurs, transparence conservée).
+execFileSync('python3', ['-I', '-c', `
+import sys
+from PIL import Image
+for p in sys.argv[1:]:
+    im = Image.open(p).convert('RGBA')
+    im.quantize(colors=128, method=Image.FASTOCTREE).save(p, optimize=True)
+`, ...bodies]);
+writeFileSync('src/sport/figureMap.ts', `// Généré par scripts/raster-figures.mjs, ne pas modifier à la main.\n// Clé : "<id d'exercice>|h" ou "pose-<posture>|f" -> [corps, halo du muscle (à teinter)].\nexport const FIGURE_PNG: Record<string, [number, number]> = {\n${rows.join('\n')}\n};\n`);
+console.log(jobs.length, 'animations,', rows.length * 2, 'images');

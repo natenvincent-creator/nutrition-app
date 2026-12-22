@@ -51,7 +51,9 @@ export interface Settings { waterGoalMl: number; notifications: { missedMeal: bo
   /** Bilan hebdo d'Olos : jour (0 = dimanche … 6), heure, et dernière semaine traitée (date de fin). Défaut : dimanche 19 h. */
   reviewDay?: number; reviewHour?: number; reviewDone?: string; reviewNotif?: boolean;
   /** Fluidité : animations allégées, et mesure affichée à l'écran. */
-  lightFx?: boolean; perfHud?: boolean }
+  lightFx?: boolean; perfHud?: boolean;
+  /** Mannequin des exercices : corps (h/f, défaut selon le profil), couleur du muscle travaillé, vignettes animées. */
+  mannequin?: 'h' | 'f'; muscleColor?: string; animThumbs?: boolean }
 export const DEFAULT_SETTINGS: Settings = { waterGoalMl: 3000, notifications: { missedMeal: true, calorieBehind: true, supplements: true, dailyRecap: true }, cloudBackup: false, sounds: true, aiSuggestions: true, onboarded: false };
 /** Résultat d'analyse photo : auto-ajout si confiance >= seuil, sinon écran de validation. */
 export interface DetectedItem { name: string; grams: number; foodId?: string }
