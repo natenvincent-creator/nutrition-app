@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useState } from 'react';
+import { Dots } from '../../kit';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
 import { hSuccess, hTap } from '../../haptics';
@@ -50,7 +51,7 @@ export default function NouvelExo({ route, navigation }: any) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {GROUPS.map((g) => <Pressable key={g} onPress={() => { hTap(); setGroup(g); setDraft((d) => (d ? { ...d, group: g } : d)); }} style={[st.chip, (draft?.group ?? group) === g && { backgroundColor: `${GROUP_LOOK[g].color}26`, borderColor: GROUP_LOOK[g].color }]}><Text style={[st.chipT, (draft?.group ?? group) === g && { color: '#fff' }]}>{g}</Text></Pressable>)}
         </View>
-        {!draft && (busy ? <View style={st.busy}><ActivityIndicator color={c.accentSoft} /><Text style={st.busyT}>Olos imagine ton exercice…</Text></View> :
+        {!draft && (busy ? <View style={st.busy}><Dots /><Text style={st.busyT}>Olos imagine ton exercice…</Text></View> :
           <BigBtn icon="sparkle" title="Olos prépare la fiche" onPress={imagine} style={{ marginTop: 18 }} />)}
         {draft && (
           <View style={[st.card, { borderColor: `${col}55` }]}>

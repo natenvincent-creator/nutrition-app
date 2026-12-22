@@ -1,3 +1,4 @@
+import { EmptyState } from '../../kit';
 import React, { useMemo, useRef, useState } from 'react';
 import {Image, PanResponder, Pressable, Text, View, useWindowDimensions} from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
@@ -79,7 +80,7 @@ export function PoidsPage() {
 
       <SectionHead title="Historique" />
       <Card>
-        {!weighIns.length && <Sub>Aucune pesée pour l'instant. Pèse-toi depuis l'onglet Progrès.</Sub>}
+        {!weighIns.length && <EmptyState icon="scale" title="Aucune pesée" body="Pèse-toi le matin, à jeun, une à deux fois par semaine : la courbe de tendance lisse les variations." style={{ borderWidth: 0, backgroundColor: 'transparent' }} />}
         {weighIns.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12).map((w) => (
           <View key={w.id} style={[k.deltaRow, { justifyContent: 'space-between' }]}>
             <Text style={k.deltaLabel}>{frDate(w.date, { weekday: 'short', day: 'numeric', month: 'short' })}</Text>

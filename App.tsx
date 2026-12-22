@@ -162,7 +162,7 @@ function FirstRun() {
   if (!ready) return null;
   // Olos se présente une fois (avant le profil au premier lancement, ou une fois après la mise à jour)
   if (!settings.olosPresented) return <OlosPresentation onDone={() => setSettings({ ...settings, olosPresented: true })} />;
-  if (!settings.onboarded) return <Onboarding />;
+  if (!settings.onboarded) return <Onboarding onAccount={(create) => { if (nav.isReady()) nav.navigate('Connexion', { create }); }} />;
   return null;
 }
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { KScroll as ScrollView } from '../keyboard';
 import { OlosArt } from '../orb/OlosArt';
@@ -12,7 +12,8 @@ import { Button } from '../kit';
 /** Page de connexion : « Créer un compte » (e-mail, nom d'utilisateur, mot de passe + confirmation) ou « Se connecter » (e-mail ou identifiant + mot de passe). */
 export default function Auth() {
   const nav = useNavigation<any>();
-  const [create, setCreate] = useState(false);
+  const route = useRoute<any>();
+  const [create, setCreate] = useState<boolean>(!!route.params?.create);
   const [f, setF] = useState({ email: '', user: '', pw: '', pw2: '', login: '' });
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<{ t: string; bad?: boolean } | null>(null);
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });

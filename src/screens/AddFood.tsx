@@ -25,7 +25,7 @@ import { describePlat, fromTemplate, PlatResult } from '../services/plat';
 import { loadPlats, MonPlat, savePlat } from '../lib/mesPlats';
 import { resolveFood } from '../services/vision';
 import { Food, MealType } from '../types';
-import { alert } from '../kit';
+import { alert, SkeletonRows } from '../kit';
 
 type Line = { key: string; food: Food; grams: number; unit?: { label: string; plural: string; grams: number } };
 const defaultGrams = (f: Food) => { const u = unitsFor(f)[0]; return u ? gramsOf(u.dq ?? 1, u) : 100; };
@@ -232,7 +232,7 @@ export default function AddFood({ route, navigation }: any) {
         {phrase && <Pressable onPress={() => { phrase.forEach((l) => push(l.food, l.grams)); }} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(155,123,255,0.14)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.5)', borderRadius: 16, padding: 10, marginBottom: 8 }}>
           <View style={{ flex: 1 }}><T bold>Combo · {phrase.length} aliments</T><T mute size={12}>{phrase.map((l) => `${l.food.name.split(' ')[0]} ${l.grams} g`).join(' + ')}</T></View><T bold color={c.accentSoft}>Tout ajouter</T></Pressable>}
         {!phrase && q.trim().length > 6 && /,|\bet\b|\+|\bavec\b/i.test(q) && <Btn title="Combo : laisser Olos découper la phrase" onPress={() => combo()} ghost small />}
-        {busy && <T mute size={12}>Recherche…</T>}
+        {busy && <SkeletonRows n={3} />}
 
         {!q.trim() && frequent.length > 0 && (<>
           <T mute size={12}>FRÉQUENTS</T>
