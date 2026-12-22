@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Image, Pressable, StyleSheet, Text, Vibration, View, ViewStyle } from 'react-native';
+import { AppState, Image, Pressable, StyleSheet, Text, Vibration, View, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from '../icons';
@@ -9,7 +9,7 @@ import { Mannequin } from './Mannequin';
 import { GROUP_LOOK, info, liftGroup } from '../data/liftInfo';
 import { live, useLive } from './live';
 import { play } from '../orb/sounds';
-import { cancel, inSeconds } from '../services/notify';
+import { cancel, restAlarm } from '../services/notify';
 import { useOrbActions } from '../orb/OrbContext';
 
 export const groupColor = (id: string) => { const g = liftGroup(id); return g ? GROUP_LOOK[g].color : c.accentSoft; };
@@ -68,14 +68,14 @@ let notifId: string | null = null;
 /** kind 'timer' : minuteur d'un mouvement guidé (cardio, tenue, étirement) au lieu d'un repos. */
 export function startRest(sec: number, exerciseId?: string, kind: 'rest' | 'timer' = 'rest') {
   cancel(notifId); notifId = null;
-  if (kind === 'rest') inSeconds('Repos terminé', 'Série suivante, on y retourne.', sec).then((id) => (notifId = id));
-  else inSeconds('Temps écoulé', 'On passe à la suite.', sec).then((id) => (notifId = id));
+  const at = Date.now() + sec * 1000;
+  (kind === 'rest' ? restAlarm('Repos terminé', 'Série suivante, on y retourne.', at) : restAlarm('Temps écoulé', 'On passe à la suite.', at)).then((id) => (notifId = id));
   live.set((l) => ({ ...l, restEnd: Date.now() + sec * 1000, restTotal: sec, restFor: exerciseId, restKind: kind }));
 }
 export function adjustRest(d: number) {
   const l = live.get(); if (!l?.restEnd) return;
   const end = Math.max(Date.now() + 1000, l.restEnd + d * 1000);
-  cancel(notifId); inSeconds('Repos terminé', 'Série suivante, on y retourne.', (end - Date.now()) / 1000).then((id) => (notifId = id));
+  cancel(notifId); restAlarm(l.restKind === 'timer' ? 'Temps écoulé' : 'Repos terminé', l.restKind === 'timer' ? 'On passe à la suite.' : 'Série suivante, on y retourne.', end).then((id) => (notifId = id));
   live.set((x) => ({ ...x, restEnd: end, restTotal: Math.max(1, x.restTotal + d) }));
 }
 export function stopRest() { cancel(notifId); notifId = null; live.set((l) => ({ ...l, restEnd: null })); }
@@ -96,8 +96,10 @@ export function LiveTicker() {
       if (left <= 3 && left > 0 && beeped.current !== left) { beeped.current = left; play('tap', true); hTick(); }
       if (left <= 0) {
         clearInterval(t); beeped.current = 0;
-        play('alarm', true); hSuccess(); Vibration.vibrate([0, 350, 180, 350]);
-        cancel(notifId); notifId = null;
+        // App ouverte : l'alarme d'Holmos sonne et remplace la notification. App en arrière-plan : on laisse la
+        // notification système sonner (l'annuler ici, au même instant, l'empêchait parfois de s'afficher).
+        if (AppState.currentState === 'active') { play('alarm', true); hSuccess(); Vibration.vibrate([0, 350, 180, 350]); cancel(notifId); }
+        notifId = null;
         say(live.get()?.restKind === 'timer' ? 'Temps écoulé. On enchaîne.' : 'Repos terminé. Série suivante.', 'ok');
         live.set((x) => (x.restEnd === end ? { ...x, restEnd: null } : x));
       }
