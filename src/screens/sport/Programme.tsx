@@ -9,7 +9,9 @@ import { GROUP_LOOK, info, liftGroup } from '../../data/liftInfo';
 import { Group } from '../../data/exercises';
 import { BigBtn, Pill, Thumb } from '../../sport/kit';
 import { useFooter } from '../../sport/kit';
-import { estMinutes, fmt, startLive, useLive } from '../../sport/live';
+import { estMinutes, fmt, useLive } from '../../sport/live';
+import { BLOCK_COLOR } from '../../sport/blockKit';
+import { finisher } from '../../data/finishers';
 
 /** Page d'une séance enregistrée : aperçu complet, accès aux fiches d'exercice, lancement. */
 export default function Programme({ route, navigation }: any) {
@@ -24,7 +26,7 @@ export default function Programme({ route, navigation }: any) {
   const groups = Array.from(new Set(p.exercises.map((e) => liftGroup(e.exerciseId)).filter(Boolean))) as Group[];
   const sets = p.exercises.reduce((t, e) => t + e.sets, 0);
   const done = sessions.filter((x) => x.title === p.name);
-  const launch = () => { if (!l) startLive(p.name, p.exercises, sessions, p.id); navigation.navigate('SportLive'); };
+  const launch = () => { if (l) navigation.navigate('SportLive'); else navigation.navigate('SportAvant', { id: p.id }); };
   return (
     <View style={{ flex: 1 }}>
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
@@ -33,6 +35,11 @@ export default function Programme({ route, navigation }: any) {
             <View key={x.l} style={st.stat}><Text style={st.statV}>{x.v}</Text><Text style={st.statL}>{x.l}</Text></View>))}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>{groups.map((g) => <Pill key={g} text={g} color={GROUP_LOOK[g].color} />)}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+          {p.warmup !== 'off' && <Pill text="Échauffement auto" color={BLOCK_COLOR.warmup} />}
+          {p.finisher && <Pill text={`Finisher · ${finisher(p.finisher.id).name}`} color={BLOCK_COLOR.finisher} />}
+          {p.cooldown && <Pill text="Retour au calme" color={BLOCK_COLOR.cooldown} />}
+        </View>
 
         <Text style={st.section}>Déroulé</Text>
         {p.exercises.map((e, i) => {

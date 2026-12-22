@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
 import { uid, useStore } from '../../store';
 import { Icon } from '../../icons';
@@ -9,19 +9,44 @@ import { info } from '../../data/liftInfo';
 import { play } from '../../orb/sounds';
 import { ExerciseLog } from '../../types';
 import { useOrbActions } from '../../orb/OrbContext';
+import { hSuccess, hTap } from '../../haptics';
+import { Card } from '../../ui';
+import { FinisherResult } from '../../types';
+import type { LiveItem } from '../../sport/live';
+import { Change, applyChanges, diffSession, programFromItems } from '../../sport/changes';
+import { better, finisher, scoreText } from '../../data/finishers';
+import { liftName } from '../../data/liftInfo';
+import { ADDED, BLOCK_COLOR, Check, Flames } from '../../sport/blockKit';
 
-/** Fin de séance : le bilan, les records, et la possibilité de garder une séance libre comme séance type. */
+/**
+ * Fin de séance : le bilan, les records, le score du finisher, puis ce qui a changé par rapport à la séance type
+ * (cases à cocher) : mettre à jour la séance type, en faire une nouvelle, ou la garder telle quelle.
+ */
 export default function Bilan({ route, navigation }: any) {
-  const { title, minutes, kcal, exercises, records, programId, saved } = route.params as { title: string; minutes: number; kcal: number; exercises: ExerciseLog[]; records: string[]; programId?: string; saved: boolean };
+  const { title, minutes, kcal, exercises, records, programId, saved, items = [], fin, finPrev, warm, cool } = route.params as { title: string; minutes: number; kcal: number; exercises: ExerciseLog[]; records: string[]; programId?: string; saved: boolean; items?: LiveItem[]; fin?: FinisherResult; finPrev?: number | null; warm?: boolean; cool?: boolean };
   useEffect(() => { play('goal'); }, []);
-  const { setPrograms } = useStore();
+  const { setPrograms, programs } = useStore();
+  const prog = programs.find((x) => x.id === programId);
+  const [changes, setChanges] = useState<Change[]>(() => (prog && saved ? diffSession(prog, items) : []));
+  const [decided, setDecided] = useState<string | null>(null);
+  const onN = changes.filter((x) => x.on).length;
+  const toggle = (k: string) => { hTap(); setChanges((cs) => cs.map((x) => (x.key === k ? { ...x, on: !x.on } : x))); };
+  const update = () => { if (!prog) return; setPrograms((ps) => ps.map((x) => (x.id === prog.id ? applyChanges(x, items, changes) : x))); hSuccess(); setDecided(`« ${prog.name} » mise à jour (${onN} changement${onN > 1 ? 's' : ''}).`); say('Séance type mise à jour.', 'ok'); };
+  const asNew = () => {
+    if (!prog) return;
+    const n = applyChanges({ ...prog, id: uid(), name: `${prog.name} · ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` }, items, changes);
+    setPrograms((ps) => [...ps, n]); hSuccess(); setDecided(`Nouvelle séance « ${n.name} » enregistrée. « ${prog.name} » ne change pas.`); say('Nouvelle séance enregistrée.', 'ok');
+  };
+  const keepAsIs = () => { hTap(); setDecided(`« ${prog?.name} » reste telle quelle.`); };
+  const finRec = fin && finPrev != null && better(finisher(fin.id).score, fin.score, finPrev);
   const { say } = useOrbActions();
   const [kept, setKept] = useState(false);
   const foot = useFooter();
   const sets = exercises.reduce((t, e) => t + e.sets.length, 0);
   const vol = exercises.reduce((t, e) => t + e.sets.reduce((u, x) => u + x.weightKg * x.reps, 0), 0);
   const keep = () => {
-    setPrograms((p) => [...p, { id: uid(), name: title === 'Séance libre' ? `Séance du ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : title, exercises: exercises.map((e) => ({ exerciseId: e.exerciseId, name: e.name, sets: e.sets.length, reps: e.sets[e.sets.length - 1].reps, weightKg: e.sets[e.sets.length - 1].weightKg || undefined, restSec: info(e.exerciseId).rest })) }]);
+    const name = title === 'Séance libre' ? `Séance du ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : title;
+    setPrograms((p) => [...p, items.length ? programFromItems(uid(), name, items) : { id: uid(), name, exercises: exercises.map((e) => ({ exerciseId: e.exerciseId, name: e.name, sets: e.sets.length, reps: e.sets[e.sets.length - 1].reps, weightKg: e.sets[e.sets.length - 1].weightKg || undefined, restSec: info(e.exerciseId).rest })) }]);
     setKept(true); say('Séance ajoutée à tes séances.', 'ok');
   };
   return (
@@ -41,6 +66,44 @@ export default function Bilan({ route, navigation }: any) {
             <Icon name="trophy" size={20} color={c.amber} />
             <Text style={st.recT}>{records.length > 1 ? 'Nouveaux records' : 'Nouveau record'} : {records.join(', ')}</Text>
           </View>)}
+        {fin && fin.score > 0 && (
+          <View style={[st.rec, { borderColor: 'rgba(240,138,108,0.45)', backgroundColor: 'rgba(240,138,108,0.08)' }]}>
+            <Flames n={finisher(fin.id).flames} />
+            <View style={{ flex: 1 }}>
+              <Text style={st.recT}>Finisher · {fin.name} sur {liftName(fin.exerciseId).toLowerCase()} : {scoreText(finisher(fin.id).score, fin.score)}</Text>
+              <Text style={st.meta}>{finRec ? `Nouveau record (avant : ${scoreText(finisher(fin.id).score, finPrev!)}).` : finPrev != null ? `Record : ${scoreText(finisher(fin.id).score, finPrev)}. Holmos te proposera de le battre.` : 'Premier score : il devient ta référence.'}</Text>
+            </View>
+          </View>)}
+        {(warm || cool) && (
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+            {warm && <View style={[st.blk, { borderColor: `${BLOCK_COLOR.warmup}55` }]}><Icon name="bolt" size={14} color={BLOCK_COLOR.warmup} /><Text style={st.blkT}>Échauffement fait</Text></View>}
+            {cool && <View style={[st.blk, { borderColor: `${BLOCK_COLOR.cooldown}55` }]}><Icon name="stretch" size={14} color={BLOCK_COLOR.cooldown} /><Text style={st.blkT}>Étirements faits</Text></View>}
+          </View>)}
+        {prog && changes.length > 0 && (
+          <Card pad={14} style={{ marginTop: 14 }}>
+            <Text style={st.chT}>Tu as modifié {prog.name}</Text>
+            <Text style={st.meta}>Coche ce que tu veux garder pour la prochaine fois.</Text>
+            <View style={{ marginTop: 8 }}>
+              {changes.map((x) => (
+                <Pressable key={x.key} disabled={!!decided} onPress={() => toggle(x.key)} style={st.chRow}>
+                  <Check on={x.on} color={x.kind === 'skip' ? c.coral : ADDED} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={st.name}>{x.title}</Text>
+                    <Text style={st.meta}>{x.detail}</Text>
+                  </View>
+                  {x.exerciseId && <Thumb id={x.exerciseId} size={36} />}
+                </Pressable>))}
+            </View>
+            {decided ? (
+              <View style={[st.rec, { marginTop: 10, borderColor: 'rgba(143,217,182,0.4)', backgroundColor: 'rgba(143,217,182,0.08)' }]}><Icon name="check" size={18} color={c.mint} /><Text style={st.recT}>{decided}</Text></View>
+            ) : (
+              <View style={{ gap: 8, marginTop: 12 }}>
+                <BigBtn icon="check" title={onN ? `Mettre à jour ${prog.name} (${onN} changement${onN > 1 ? 's' : ''})` : 'Aucun changement coché'} onPress={onN ? update : () => {}} color={onN ? c.accent : 'rgba(255,255,255,0.12)'} />
+                <BigBtn ghost icon="plus" title="Enregistrer comme nouvelle séance" onPress={asNew} />
+                <Pressable onPress={keepAsIs} style={{ alignSelf: 'center', padding: 8 }}><Text style={{ color: c.mute, fontFamily: font.semi, fontSize: 14 }}>Garder {prog.name} tel quel</Text></Pressable>
+              </View>)}
+            <Text style={[st.meta, { textAlign: 'center', marginTop: 6 }]}>Ta séance d'aujourd'hui est enregistrée dans ton historique dans tous les cas.</Text>
+          </Card>)}
         {exercises.map((e) => (
           <View key={e.exerciseId} style={st.row}>
             <Thumb id={e.exerciseId} size={46} />
@@ -68,4 +131,8 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)', marginTop: 10 },
   name: { color: c.text, fontFamily: font.semi, fontSize: 14.5 },
   meta: { color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 3 },
+  chT: { color: c.text, fontFamily: font.semi, fontSize: 17 },
+  chRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
+  blk: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, borderWidth: 1 },
+  blkT: { color: c.text, fontFamily: font.medium, fontSize: 12.5 },
 });

@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ProgramExercise, Session } from '../types';
+import { FinisherPlan, Program, ProgramExercise, Session } from '../types';
 import { info } from '../data/liftInfo';
 import { restFor } from '../lib/nutrition';
+import { WarmMode, cooldownItems, finisherItem, warmupItems } from './blocks';
 
 /**
  * Séance en cours, partagée par toute l'app : on peut quitter la page (pour noter un repas, changer de musique)
@@ -11,12 +12,28 @@ import { restFor } from '../lib/nutrition';
  */
 /** Type de série : n normale, w échauffement (non comptée), d dégressive, f échec. */
 export type SetType = 'n' | 'w' | 'd' | 'f';
-export interface LiveSet { kg: number; reps: number; done: boolean; prevKg?: number; prevReps?: number; type?: SetType }
-export interface LiveItem { exerciseId: string; name: string; reps: number; restSec: number; sets: LiveSet[]; note?: string }
+/**
+ * added : série non prévue au départ ; label : nom affiché (« Activation », « Bas »…) ; rest : repos propre à la série
+ * (0 = on enchaîne) ; unit 's' : la valeur « reps » est une durée en secondes (tenue, cardio, étirement).
+ */
+export interface LiveSet { kg: number; reps: number; done: boolean; prevKg?: number; prevReps?: number; type?: SetType; added?: boolean; label?: string; rest?: number; unit?: 's' }
+/** Bloc de la séance : échauffement, corps de séance, finisher, retour au calme. */
+export type Block = 'warmup' | 'main' | 'finisher' | 'cooldown';
+/** Mouvement guidé sans charge (cardio léger, mobilité, étirement) : affiché avec une posture du mannequin. */
+export interface Drill { pose: string; cue: string }
+export interface LiveItem {
+  exerciseId: string; name: string; reps: number; restSec: number; sets: LiveSet[]; note?: string;
+  block?: Block; added?: boolean; superset?: string; drill?: Drill;
+  fin?: { id: string; startedAt?: number; score?: number };
+}
 export interface Live {
   title: string; programId?: string; startedAt: number;
   items: LiveItem[]; idx: number;
   restEnd: number | null; restTotal: number; restFor?: string; // exercice dont on attend la série suivante
+  restKind?: 'rest' | 'timer'; // timer : minuteur d'un mouvement guidé (cardio, tenue), pas un repos
+  note?: string;
+  /** Séance type telle qu'elle était au lancement, pour lister les changements à la fin. */
+  base?: { exercises: ProgramExercise[]; finisher?: FinisherPlan | null };
 }
 
 let cur: Live | null = null;
@@ -50,9 +67,21 @@ export function makeItem(p: ProgramExercise, sessions: Session[]): LiveItem {
   };
 }
 
-export function startLive(title: string, plan: ProgramExercise[], sessions: Session[], programId?: string) {
-  live.set({ title, programId, startedAt: Date.now(), items: plan.map((p) => makeItem(p, sessions)), idx: 0, restEnd: null, restTotal: 0 });
+export interface LaunchOpts { warmup: WarmMode; finisher: FinisherPlan | null; cooldown: boolean }
+/** Choix par défaut d'une séance type (feuille « Avant de commencer » ou lancement direct depuis un raccourci). */
+export const defaultOpts = (p?: Program | null): LaunchOpts => ({ warmup: p && p.warmup !== 'off' && p.exercises.length ? 'full' : 'off', finisher: p?.finisher ?? null, cooldown: !!p?.cooldown });
+
+export function startLive(title: string, plan: ProgramExercise[], sessions: Session[], programId?: string, opts?: LaunchOpts) {
+  const main: LiveItem[] = plan.map((p) => ({ ...makeItem(p, sessions), block: 'main' as Block, superset: p.superset }));
+  const items: LiveItem[] = [...main];
+  const o = opts ?? { warmup: 'off', finisher: null, cooldown: false };
+  if (o.warmup !== 'off') items.unshift(...warmupItems(main, o.warmup));
+  if (o.finisher) items.push(finisherItem(o.finisher, sessions, plan));
+  if (o.cooldown) items.push(...cooldownItems(items));
+  live.set({ title, programId, startedAt: Date.now(), items, idx: 0, restEnd: null, restTotal: 0, base: programId ? { exercises: plan, finisher: o.finisher } : undefined });
 }
 
 export const fmt = (sec: number) => `${Math.floor(Math.max(0, sec) / 60)}:${String(Math.max(0, Math.floor(sec)) % 60).padStart(2, '0')}`;
+/** Série comptée dans le volume, les records et la récupération (ni approche, ni mouvement guidé, ni tenue). */
+export const countedSet = (it: LiveItem, t: LiveSet) => t.done && (t.type ?? 'n') !== 'w' && !it.drill && t.unit !== 's';
 export const estMinutes = (plan: ProgramExercise[]) => Math.round(plan.reduce((t, p) => t + p.sets * (45 + (p.restSec ?? info(p.exerciseId).rest)), 0) / 60);
