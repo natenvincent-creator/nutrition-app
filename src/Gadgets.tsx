@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Card, PressScale, c, font } from './ui';
 import { Icon } from './icons';
-import { FoodIcon } from './foodIcons';
+import { FoodBadge } from './foodIcons';
+import { Discovery } from './lib/discoveries';
+import { Forecast } from './lib/forecast';
 import { hSuccess, hTap } from './haptics';
 import { Thumb } from './sport/kit';
 import { Cand, Equivalent, restEquivalents, rescueSnacks, candText, snackTitle, snackTotal } from './lib/gadgets';
@@ -14,7 +16,7 @@ const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
 function Item({ x, i }: { x: Cand; i: number }) {
   return (
     <Animated.View entering={FadeInDown.delay(i * 90).duration(320)} style={st.item}>
-      <FoodIcon name={x.name} size={26} />
+      <FoodBadge name={x.name} size={34} />
       <View>
         <Text style={st.itemT}>{candText(x)}</Text>
         <Text style={st.itemS}>{n(x.macros.kcal)} kcal · {n(x.macros.protein)} g de protéines</Text>
@@ -92,7 +94,7 @@ export function SauveMaJournee({ open, onClose, left, pTarget, pEaten, cands, on
         {snacks.map((s, i) => { const tt = snackTotal(s), on = sel.has(i); return (
           <Animated.View key={i} entering={FadeInDown.delay(80 + i * 90).duration(300)}>
             <Pressable onPress={() => toggle(i)} style={[st.snack, on && { borderColor: c.accent, backgroundColor: 'rgba(155,123,255,0.12)' }]}>
-              <FoodIcon name={s[0].name} size={28} />
+              <FoodBadge name={s[0].name} size={38} />
               <View style={{ flex: 1 }}>
                 <Text style={st.itemT} numberOfLines={2}>{snackTitle(s)}</Text>
                 <Text style={st.itemS}>{s[0].kind === 'sale' ? 'Salé' : s[0].kind === 'sucre' ? 'Sucré' : 'Boisson'} · {n(tt.kcal)} kcal</Text>
@@ -156,5 +158,56 @@ export function MachinePrise({ name, eq, onPick, onClose, bottom }: { name: stri
           <Pressable onPress={() => { hSuccess(); onPick(cur, true); }} style={[st.solid, { backgroundColor: 'transparent', borderWidth: 1, borderColor: 'rgba(185,163,255,0.5)' }]}><Text style={[st.solidT, { color: c.accentSoft }]}>Pour toujours</Text></Pressable>
         </View>}
       </View>
+    </View>);
+}
+
+/** « Le savais-tu ? » : jusqu'à 3 découvertes tirées de tes données, à balayer. Le calcul et le nombre de jours restent visibles. */
+export function LeSavaisTu({ items }: { items: Discovery[] }) {
+  const [w, setW] = useState(0);
+  const [page, setPage] = useState(0);
+  if (!items.length) return null;
+  return (
+    <Card accent={c.accentSoft} pad={14}>
+      <Text style={st.lab}>LE SAVAIS-TU ?</Text>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginTop: 8 }}>
+        {w > 0 && <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / w))}>
+          {items.map((d) => {
+            const mx = Math.max(d.a.v, d.b.v, 1);
+            return (
+              <View key={d.id} style={{ width: w, paddingRight: 4 }}>
+                <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15, lineHeight: 21 }}>{d.text}</Text>
+                {[d.a, d.b].map((r, i) => (
+                  <View key={r.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                    <Text style={[st.itemS, { width: 86 }]}>{r.label}</Text>
+                    <View style={[st.bar, { flex: 1, marginTop: 0 }]}><View style={[st.barFill, { width: `${(r.v / mx) * 100}%`, backgroundColor: i ? c.mint : c.accentSoft }]} /></View>
+                    <Text style={[st.itemS, { width: 62, textAlign: 'right', color: c.text }]}>{n(r.v)} {d.unit}</Text>
+                  </View>))}
+                <Text style={[st.itemS, { marginTop: 8 }]}>{d.detail}</Text>
+              </View>);
+          })}
+        </ScrollView>}
+      </View>
+      {items.length > 1 && <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 5, marginTop: 8 }}>{items.map((d, i) => <View key={d.id} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: i === page ? c.accentSoft : 'rgba(255,255,255,0.2)' }} />)}</View>}
+    </Card>);
+}
+
+const f1 = (v: number) => v.toFixed(1).replace('.', ',');
+/** « Machine à voyager » : trois cartes (1, 3 et 6 mois) avec le poids estimé et ce qu'il faut ajuster. */
+export function MachineAVoyager({ fc }: { fc: Forecast }) {
+  return (
+    <View>
+      <Text style={[st.lab, { marginHorizontal: 20, marginBottom: 2 }]}>MACHINE À VOYAGER</Text>
+      <Text style={[st.itemS, { marginHorizontal: 20, marginBottom: 6 }]}>Ton poids si tu gardes ton rythme des 4 dernières semaines ({fc.rate >= 0 ? '+' : ''}{f1(fc.rate)} kg par semaine). Une estimation, pas une promesse.</Text>
+      {fc.cards.map((m, i) => (
+        <Animated.View key={m.months} entering={FadeInDown.delay(i * 110).duration(320)}>
+          <Card pad={14}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <Text style={st.lab}>DANS {m.months} MOIS</Text>
+              <Text style={{ color: m.tone === 'ok' ? c.mint : c.amber, fontFamily: font.semi, fontSize: 14 }}>{m.delta >= 0 ? '+' : '−'}{f1(Math.abs(m.delta))} kg</Text>
+            </View>
+            <Text style={{ color: c.text, fontFamily: font.num, fontSize: 30, marginTop: 2 }}>{f1(m.kg)} kg</Text>
+            <Text style={[st.itemS, { marginTop: 2 }]}>{m.text}</Text>
+          </Card>
+        </Animated.View>))}
     </View>);
 }

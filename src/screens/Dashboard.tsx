@@ -24,7 +24,8 @@ import { weekStart } from '../lib/training';
 import { slotForHour } from '../lib/nutrition';
 import { BilanNutritionnel, MacroMore, MicroGroups, DayCtx } from '../NutrientCards';
 import { NutrientKey } from '../lib/nutrientInfo';
-import { RestantEnAliments, SauveMaJournee, SauveMaJourneeButton } from '../Gadgets';
+import { LeSavaisTu, RestantEnAliments, SauveMaJournee, SauveMaJourneeButton } from '../Gadgets';
+import { discoveries } from '../lib/discoveries';
 import { candidates, Cand } from '../lib/gadgets';
 
 const MICRO_COLORS = [c.mint, c.cyan, c.indigo, c.amber, c.coral, c.orange, c.accentSoft];
@@ -51,6 +52,8 @@ export default function Dashboard({ navigation }: any) {
   const pLeft = Math.max(0, target.protein - eaten.protein);
   const reviewEnd = ready ? reviewDue(settings, meals) : null;
   const rec = useRecovery();
+  const { checkins } = useStore();
+  const facts = useMemo(() => discoveries(meals, sessions, checkins), [meals.length, sessions.length, checkins.length]);
   const [rescue, setRescue] = React.useState(false);
   const gSlot = slotForHour(slots, now.getHours());
   const cands = useMemo(() => candidates(meals, gSlot), [meals.length, gSlot]);
@@ -142,6 +145,7 @@ export default function Dashboard({ navigation }: any) {
 
 
       {/* Forme du jour, plan de la journée (repas, séance, avant/après) et semaine */}
+      <LeSavaisTu items={facts} />
       <FormeDuJour rec={rec} onPress={() => navigation.navigate('SportRecup')} />
       <PlanDuJour plan={plan} onStep={onStep} />
       <WeekStrip days={wk} streak={st} />
