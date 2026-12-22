@@ -28,6 +28,7 @@ import { useOrbActions } from '../../orb/OrbContext';
 import { play } from '../../orb/sounds';
 import { alert } from '../../kit';
 import { MachinePrise } from '../../Gadgets';
+import { RecordRain } from '../../RecordRain';
 import { Equivalent, equivalents } from '../../lib/gadgets';
 
 const KeepAwake = () => { try { useKeepAwake(); } catch {} return null; };
@@ -147,7 +148,7 @@ export default function Live({ navigation }: any) {
     patchSet(i, j, { done: true });
     live.set((x) => ({ ...x, idx: i }));
     hSuccess(); play('set');
-    if (type !== 'w' && set.unit !== 's' && !it.fin && prevBest > 0 && e1rm(set.kg, set.reps) > prevBest) { say(`Record sur ${it.name} : ${set.kg} kg × ${set.reps}.`, 'tap'); play('pr'); }
+    if (type !== 'w' && set.unit !== 's' && !it.fin && prevBest > 0 && e1rm(set.kg, set.reps) > prevBest) { say(`Record sur ${it.name} : ${set.kg} kg × ${set.reps}.`, 'tap'); play('pr'); if (!rained.current) { rained.current = true; setRain(Date.now()); } }
     // Superset : on passe au partenaire suivant qui a encore une série, sans repos.
     const grp = ssGroup(l.items, i);
     const undone = (k: number) => l.items[k].sets.some((t, m) => !t.done && !(k === i && m === j));
@@ -174,6 +175,8 @@ export default function Live({ navigation }: any) {
   ]);
   const newItem = (id: string, extra?: Partial<LiveItem>): LiveItem => ({ ...makeItem({ exerciseId: id, name: liftName(id), sets: 3, reps: 10, restSec: info(id).rest }, sessions), block: 'main', added: true, ...extra });
   const [swapIdx, setSwapIdx] = useState<number | null>(null);
+  const [rain, setRain] = useState<number | null>(null);
+  const rained = React.useRef(false);
   /** Machine prise : remplace les séries restantes par un exercice équivalent (les séries déjà faites restent sur l'original). */
   const swapTo = (i: number, e: Equivalent, forever: boolean) => {
     const it = l.items[i]; if (!it) return;
@@ -385,6 +388,7 @@ export default function Live({ navigation }: any) {
         {l.restEnd && view === 'list' ? <Tick>{(now) => <Rest left={l.restEnd ? Math.max(0, (l.restEnd - now) / 1000) : 0} total={l.restTotal} next={nextSet || nextLabel(l)} timer={l.restKind === 'timer'} />}</Tick> : null}
         <Music />
       </View>
+      {rain != null && <RecordRain key={rain} onDone={() => setRain(null)} />}
       {swapIdx != null && l.items[swapIdx] && <MachinePrise name={l.items[swapIdx].name} eq={equivalents(l.items[swapIdx].exerciseId, l.items[swapIdx].reps, sessions, Math.max(0, ...l.items[swapIdx].sets.map((t) => t.kg)))} onPick={(e, f) => swapTo(swapIdx, e, f)} onClose={() => setSwapIdx(null)} bottom={ins.bottom} />}
       {sheet && <AddSheet l={l} onClose={() => setSheet(false)} onEx={addExercises} onSuperset={() => addSuperset(focusEx ?? activeIdx)} onFinisher={addFinisher} onWarmup={addWarmup} onCooldown={addCooldown} bottom={ins.bottom} />}
     </View>);

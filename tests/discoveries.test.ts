@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+vi.mock('../src/foodIcons', () => ({ foodCategory: (n: string) => (/yaourt|skyr/i.test(n) ? 'yaourt' : 'defaut') }));
 import { discoveries } from '../src/lib/discoveries';
 import { forecast } from '../src/lib/forecast';
 import { dayShift } from '../src/lib/progress';
@@ -40,5 +41,21 @@ describe('versus', () => {
   it('trajectoire avec au moins 3 points', () => {
     const t = trajectories([s('2026-10-20', 70), s('2026-11-10', 75), s('2026-11-24', 80)], { date: '2026-12-22', exercises: ex(82.5) });
     expect(t[0].pts.length).toBe(4); expect(t[0].delta).toBeGreaterThan(0);
+  });
+});
+import { smartSwap } from '../src/lib/swap';
+describe('swap', () => {
+  const f = (id: string, name: string, kcal: number, protein: number) => ({ id, name, kcal, protein, carbs: 10, fat: 2, per100g: true, source: 'ciqual' }) as any;
+  it('propose le laitage plus protéiné à calories égales', () => {
+    const r = smartSwap(f('a', 'Yaourt aux fruits', 96, 3.2), 125, [f('b', 'Skyr nature', 63, 11), f('c', 'Yaourt sucré', 100, 3)]);
+    expect(r?.food.id).toBe('b'); expect(r!.dProtein).toBeGreaterThan(4);
+  });
+  it('rien si le gain est faible', () => expect(smartSwap(f('a', 'Skyr nature', 63, 11), 150, [f('c', 'Yaourt nature', 60, 4)])).toBeNull());
+});
+import { PRICES, costFor20g } from '../src/data/proteinPrices';
+describe('prix des protéines', () => {
+  it('les œufs coûtent moins que la whey pour 20 g', () => {
+    const c = (id: string) => costFor20g(PRICES.find((p) => p.id === id)!);
+    expect(c('oeufs')).toBeLessThan(c('whey')); expect(c('oeufs')).toBeCloseTo(0.66, 1);
   });
 });

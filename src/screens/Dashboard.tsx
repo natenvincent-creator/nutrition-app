@@ -184,6 +184,7 @@ export default function Dashboard({ navigation }: any) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
           <AskOlos onPress={() => navigation.navigate('Olos')} />
           <Chip label="Menu du restaurant" onPress={() => navigation.navigate('Menu')} />
+          <Chip label="Protéines pas chères" onPress={() => navigation.navigate('ProteinPrices')} />
         </View>
       </Card>
 

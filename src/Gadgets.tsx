@@ -7,6 +7,7 @@ import { FoodBadge } from './foodIcons';
 import { Discovery } from './lib/discoveries';
 import { Forecast } from './lib/forecast';
 import { Round, Trajectory, Versus } from './lib/versus';
+import { Swap } from './lib/swap';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { hSuccess, hTap } from './haptics';
 import { Thumb } from './sport/kit';
@@ -130,6 +131,8 @@ const st = StyleSheet.create({
   snack: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, marginTop: 8, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   pill: { marginTop: 8, paddingVertical: 7, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1 },
   round: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: 'rgba(255,255,255,0.08)' },
+  tag: { paddingVertical: 4, paddingHorizontal: 9, borderRadius: 999, backgroundColor: 'rgba(143,217,182,0.15)' },
+  tagT: { color: c.mint, fontFamily: font.semi, fontSize: 12 },
   check: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
 });
 
@@ -261,4 +264,32 @@ export function TonContreToi({ v, tr, title }: { v: Versus | null; tr: Trajector
         <Text style={[st.itemS, { marginTop: 4 }]}>Force estimée (1RM) par séance.</Text>
       </>}
     </Card>);
+}
+
+/** « Échange malin » dans la fiche d'un aliment : un équivalent mieux adapté à l'objectif, remplaçable en un appui. */
+export function EchangeMalin({ swap, onReplace }: { swap: Swap; onReplace: () => void }) {
+  const [hidden, setHidden] = useState(false);
+  if (hidden) return null;
+  return (
+    <Animated.View entering={FadeInDown.duration(320)}>
+      <Card accent={c.accentSoft} pad={14}>
+        <Text style={st.lab}>ÉCHANGE MALIN</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+          <FoodBadge name={swap.food.name} size={42} />
+          <View style={{ flex: 1 }}>
+            <Text style={st.itemT} numberOfLines={2}>{swap.food.name}</Text>
+            <Text style={st.itemS}>{swap.label} · {n(swap.kcal)} kcal · {n(swap.protein)} g de protéines</Text>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+          <View style={st.tag}><Text style={st.tagT}>+{swap.dProtein} g de protéines</Text></View>
+          {swap.dSugar != null && swap.dSugar <= -3 && <View style={st.tag}><Text style={st.tagT}>−{Math.abs(swap.dSugar)} g de sucres</Text></View>}
+          <View style={[st.tag, { backgroundColor: 'rgba(255,255,255,0.06)' }]}><Text style={[st.tagT, { color: c.mute }]}>mêmes calories</Text></View>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+          <Pressable onPress={() => { hTap(); setHidden(true); }} style={st.ghost}><Text style={st.ghostT}>Garder</Text></Pressable>
+          <Pressable onPress={() => { hSuccess(); onReplace(); setHidden(true); }} style={st.solid}><Text style={st.solidT}>Remplacer</Text></Pressable>
+        </View>
+      </Card>
+    </Animated.View>);
 }

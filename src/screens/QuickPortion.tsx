@@ -12,6 +12,9 @@ import { SerreSpecimen } from '../serrePages';
 import { VialRack } from '../serreHome';
 import { FoodThumb, NutriDot } from '../foodThumb';
 import { useDay } from '../lib/day';
+import { EchangeMalin } from '../Gadgets';
+import { smartSwap } from '../lib/swap';
+import { allFoods } from '../lib/foodSearch';
 
 /** Saisie rapide : questions de précision (type, taille) puis nombre d'unités ; calories en direct. Params : { specId } ou { food } (+ meal). */
 export default function QuickPortion({ route, navigation }: any) {
@@ -22,7 +25,8 @@ export default function QuickPortion({ route, navigation }: any) {
   const [answers, setAnswers] = useState<number[]>(() => (spec?.questions ?? []).map((q) => q.defaultIndex ?? 0));
   const picked = (spec?.questions ?? []).map((q, i) => q.options[answers[i]]);
   const foodId = [...picked].reverse().find((o) => o?.foodId)?.foodId ?? spec?.foodId;
-  const food: Food | undefined = spec ? foodById(foodId!) : p.food;
+  const [over, setOver] = useState<Food | null>(null);
+  const food: Food | undefined = over ?? (spec ? foodById(foodId!) : p.food);
   const unitGrams = [...picked].reverse().find((o) => o?.unitGrams)?.unitGrams;
   const [grams, setGrams] = useState<number>(() => {
     if (!food) return 100;
@@ -30,6 +34,7 @@ export default function QuickPortion({ route, navigation }: any) {
     return gramsOf(spec?.defaultQty ?? u0.dq ?? 1, { ...u0, grams: unitGrams ?? u0.grams });
   });
   const meal = p.meal ?? slotForHour(slots);
+  const swap = useMemo(() => (food && !over ? smartSwap(food, grams, allFoods()) : null), [food?.id, !!over]);
   const m = useMemo(() => (food ? scale(food, grams) : null), [food, grams]);
   if (!food) return <View style={s.screen}><T mute>Aliment introuvable.</T></View>;
   // Quand une réponse change l'aliment ou la taille, on recalcule la quantité en gardant le même nombre d'unités.
@@ -63,6 +68,7 @@ export default function QuickPortion({ route, navigation }: any) {
         <T mute>Quantité</T>
         <PortionStepper key={food.id} food={food} grams={grams} onChange={setGrams} unitGrams={unitGrams} />
       </Card>
+      {swap && <EchangeMalin key={swap.food.id} swap={swap} onReplace={() => { setOver(swap.food); setGrams(swap.grams); }} />}
       {m && (<>
         <View style={{ alignItems: 'center', marginVertical: 6 }}>
           <T bold size={26}>{Math.round(m.kcal)} kcal</T><T mute size={12}>{grams} g · part de ta journée : {Math.round((m.kcal / Math.max(1, target.kcal)) * 100)} %</T>
