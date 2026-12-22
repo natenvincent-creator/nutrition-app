@@ -9,7 +9,8 @@ import { useOrbActions } from '../orb/OrbContext';
 import { OlosArt } from '../orb/OlosArt';
 import { Backdrop } from '../Backdrop';
 import { Ring } from '../Ring';
-import { dailyTargets } from '../lib/nutrition';
+import { bmr, dailyTargets, surplus, tdee } from '../lib/nutrition';
+import { useSignedIn } from '../services/cloud';
 import { setApiKey } from '../services/secrets';
 import { ensurePermission } from '../services/notify';
 import { DIETS, SPORTS } from '../data/sports';
@@ -65,9 +66,10 @@ function Segments({ n, at }: { n: number; at: number }) {
  * Onboarding premium : décor d'aurore, Olos qui accompagne chaque question, transitions.
  * Questions plus poussées (corpulence, sports, niveau, habitudes) pour qu'Olos personnalise ses messages.
  */
-export default function Onboarding() {
+export default function Onboarding({ onAccount }: { onAccount?: (create: boolean) => void }) {
   const { profile, setProfile, settings, setSettings } = useStore();
   const { setRoute, say, energize } = useOrbActions();
+  const signedIn = useSignedIn();
   const ins = useSafeAreaInsets();
   const [step, setStep] = useState(0);
   const [f, setF] = useState({ age: String(profile.age), weightKg: String(profile.weightKg), heightCm: String(profile.heightCm), targetKg: String(profile.targetKg) });
@@ -81,12 +83,13 @@ export default function Onboarding() {
   const p = { ...profile, sex, age: +f.age || profile.age, weightKg: +f.weightKg || profile.weightKg, heightCm: +f.heightCm || profile.heightCm, targetKg: +f.targetKg || profile.targetKg, gainKgPerWeek: gain, activity: act, about: { ...ab, name: ab.name?.trim() || undefined } };
   const tg = dailyTargets(p);
   const toggle = (k: 'sports' | 'diet', v: string) => setAb((a) => ({ ...a, [k]: a[k]?.includes(v) ? a[k]!.filter((x) => x !== v) : [...(a[k] ?? []), v] }));
-  const done = async () => {
+  const done = async (account?: 'create' | 'login') => {
     setProfile(p);
     setSettings({ ...settings, onboarded: true, mannequin: mq ?? (sex === 'female' ? 'f' : 'h') }); setRoute('Accueil'); energize();
     try { if (key.trim()) await setApiKey(key); } catch { /* clé modifiable dans Profil */ }
     ensurePermission().catch(() => {});
     say(`${p.about.name ? `C'est parti, ${p.about.name}. ` : 'C’est parti. '}Objectif du jour : ${tg.kcal} kcal.`, 'ok');
+    if (account) setTimeout(() => onAccount?.(account === 'create'), 400);
   };
   const F = (k: keyof typeof f, l: string, unit: string) => (
     <View key={k} style={{ flex: 1 }}><Label>{l}</Label>
@@ -94,9 +97,8 @@ export default function Onboarding() {
     </View>);
   const name = ab.name?.trim();
 
-  const steps: { olos: string; title: string; body: React.ReactNode; ok?: boolean }[] = [
-    { olos: 'Faisons connaissance.', title: 'Ton coach, ton énergie', body: <T mute>Je compte, je relance, je t’accompagne à chaque repas et chaque séance. Quelques questions pour te connaître, ça prend deux minutes.</T> },
-    { olos: 'Comment je t’appelle ?', title: 'Ton prénom', body: <Input placeholder="Prénom" autoCapitalize="words" value={ab.name ?? ''} onChangeText={(v) => setAb({ ...ab, name: v })} /> },
+  const steps: { olos: string; title: string; body: React.ReactNode; ok?: boolean; bare?: boolean }[] = [
+    { olos: 'Faisons connaissance. Comment je t’appelle ?', title: 'Ton prénom', body: <Input placeholder="Prénom" autoCapitalize="words" value={ab.name ?? ''} onChangeText={(v) => setAb({ ...ab, name: v })} /> },
     { olos: name ? `Enchanté, ${name}.` : 'Enchanté.', title: 'Toi', body: (<>
       <Label>Sexe</Label>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>{([['male', 'Homme'], ['female', 'Femme']] as const).map(([v, l]) => <View key={v} style={{ flex: 1 }}><Option title={l} on={sex === v} onPress={() => setSex(v)} /></View>)}</View>
@@ -143,7 +145,7 @@ export default function Onboarding() {
       <Label>Tu as déjà compté tes calories ?</Label>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}><Chip label="Oui" on={ab.trackedBefore === true} onPress={() => setAb({ ...ab, trackedBefore: true })} /><Chip label="Jamais" on={ab.trackedBefore === false} onPress={() => setAb({ ...ab, trackedBefore: false })} /></View>
     </>) },
-    { olos: name ? `Tout est prêt, ${name}.` : 'Tout est prêt.', title: 'Ton plan', ok: true, body: (<>
+    { olos: name ? `Tout est prêt, ${name}.` : 'Tout est prêt.', title: 'Ton plan', ok: true, bare: true, body: (<>
       <View style={{ alignItems: 'center', marginTop: 4 }}>
         <Text style={{ color: '#CFC9DE', fontFamily: font.regular, fontSize: 13.5 }}>Calories par jour</Text>
         <SeamNumber value={tg.kcal.toLocaleString('fr-FR')} size={72} />
@@ -155,14 +157,35 @@ export default function Onboarding() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: col as string }} /><T mute size={12}>{l}</T></View>
           </View>))}
       </View>
-      {HAS_BACKEND ? <T mute size={12.5}>Tu pourras ajuster ces cibles à tout moment dans ton compte. On te demandera aussi l'autorisation des notifications.</T> : <>
+      <View style={st.panel}>
+        <Text style={st.why}>Comment c’est calculé</Text>
+        {[[`Ton corps au repos`, `${Math.round(bmr(p)).toLocaleString('fr-FR')} kcal`], [`Avec ton quotidien`, `${Math.round(tdee(p)).toLocaleString('fr-FR')} kcal`], [`Pour prendre +${String(gain).replace('.', ',')} kg/sem.`, `+${surplus(p)} kcal`]].map(([l, v]) => (
+          <View key={l} style={st.calcRow}><T mute size={13.5}>{l}</T><Text style={st.calcV}>{v}</Text></View>))}
+        <T mute size={12.5}>Les jours d'entraînement, la dépense de ta séance s'ajoute. Protéines : 2 g par kg de poids.</T>
+        {p.targetKg > p.weightKg && <T size={13.5}>{`${String(p.weightKg).replace('.', ',')} → ${String(p.targetKg).replace('.', ',')} kg : environ ${Math.max(1, Math.ceil(Math.max(0, p.targetKg - p.weightKg) / Math.max(0.1, gain)))} semaines.`}</T>}
+      </View>
+      <View style={{ height: 10 }} />
+      {HAS_BACKEND ? <T mute size={12.5}>Modifiable à tout moment dans Mon compte, Mon plan.</T> : <>
         <Label>Clé API Claude (optionnel)</Label>
         <Input placeholder="sk-ant-..." secureTextEntry autoCapitalize="none" value={key} onChangeText={setKey} />
-        <T mute size={12}>Pour l'analyse photo. Elle reste sur ton téléphone, modifiable dans Profil. On te demandera aussi l'autorisation des notifications.</T>
+        <T mute size={12}>Pour l'analyse photo. Elle reste sur ton téléphone, modifiable dans Mon compte.</T>
       </>}
     </>) },
+    ...(HAS_BACKEND && signedIn === false ? [{ olos: 'Garde ton plan en sécurité.', title: 'Ton compte', bare: true, body: (<>
+      <View style={st.panel}>
+        {[['cloud', 'Tes données sauvegardées et retrouvées sur un autre téléphone'], ['sparkle', 'Olos répond à tes questions'], ['camera', 'L’analyse de tes repas en photo']].map(([ic, t]) => (
+          <View key={t} style={st.perk}><Icon name={ic as any} size={18} color={c.accentSoft} /><T size={14}>{t}</T></View>))}
+      </View>
+      <View style={{ gap: 10, marginTop: 16 }}>
+        <Btn title="Créer mon compte" onPress={() => done('create')} />
+        <Pressable onPress={() => done('login')} hitSlop={6} style={st.ghost}><Text style={st.ghostT}>J'ai déjà un compte</Text></Pressable>
+        <Pressable onPress={() => done()} hitSlop={6} style={{ alignItems: 'center', paddingVertical: 10 }}><Text style={{ color: c.mute, fontFamily: font.medium, fontSize: 14.5 }}>Plus tard</Text></Pressable>
+        <T mute size={12}>Gratuit. Sans compte, tout reste sur ce téléphone.</T>
+      </View>
+    </>) }] : []),
   ];
   const cur = steps[step], last = step === steps.length - 1;
+  const accountStep = cur.title === 'Ton compte';
   return (
     <View style={[StyleSheet.absoluteFill, { zIndex: 50, backgroundColor: c.bg }]}>
       <Backdrop intensity={1.2} />
@@ -174,27 +197,33 @@ export default function Onboarding() {
           <Text style={st.count}>{step + 1}<Text style={{ color: c.mute }}>/{steps.length}</Text></Text>
         </View>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <View style={{ alignItems: 'center', marginTop: step === 0 ? 28 : 6 }}>
-            <OlosArt size={step === 0 ? 190 : 104} bandana={step === 5} flash={flash} />
+          <View style={{ alignItems: 'center', marginTop: 6 }}>
+            <OlosArt size={104} bandana={step === 4} flash={flash} />
             <Animated.View key={`o${step}`} entering={FadeIn.duration(420)} style={st.bubble}>
               <View style={st.tail} />
               <Text style={st.olos}>{cur.olos}</Text>
             </Animated.View>
           </View>
           <Animated.View key={step} entering={FadeInRight.duration(380).easing(Easing.out(Easing.cubic))} exiting={FadeOutLeft.duration(180)} style={{ marginTop: 22 }}>
-            <Text style={[st.title, step === 0 && { textAlign: 'center' }]}>{cur.title}</Text>
-            {step > 0 && !last ? <View style={st.panel}>{cur.body}</View> : cur.body}
+            <Text style={st.title}>{cur.title}</Text>
+            {cur.bare ? cur.body : <View style={st.panel}>{cur.body}</View>}
           </Animated.View>
         </ScrollView>
         <View style={{ paddingHorizontal: 20, paddingBottom: ins.bottom + 14, paddingTop: 10 }}>
           <LinearGradient pointerEvents="none" colors={['rgba(5,7,7,0)', 'rgba(5,7,7,0.92)']} style={{ position: 'absolute', left: 0, right: 0, top: -26, bottom: 0 }} />
-          <Btn title={step === 0 ? 'Commencer' : last ? 'C’est parti' : 'Continuer'} onPress={last ? done : () => setStep(step + 1)} />
+          {!accountStep && <Btn title={last ? 'C’est parti' : cur.title === 'Ton plan' ? 'Valider mon plan' : 'Continuer'} onPress={last ? () => done() : () => setStep(step + 1)} />}
         </View>
       </View></KeyboardLift>
     </View>
   );
 }
 const st = StyleSheet.create({
+  why: { color: c.text, fontFamily: font.semi, fontSize: 14.5, marginBottom: 6 },
+  calcRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
+  calcV: { color: c.text, fontFamily: font.num, fontSize: 16 },
+  perk: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  ghost: { height: 50, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  ghostT: { color: c.text, fontFamily: font.medium, fontSize: 15 },
   mq: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.03)', marginBottom: 12 },
   mqOn: { borderColor: c.accentSoft, backgroundColor: 'rgba(155,123,255,0.12)' },
   mqT: { color: c.mute, fontFamily: font.semi, fontSize: 14, marginTop: 4 },
