@@ -65,10 +65,12 @@ export const BigBtn = ({ title, icon, onPress, color = c.accent, ghost, style }:
 
 // ───── Minuteur de repos ─────
 let notifId: string | null = null;
-export function startRest(sec: number, exerciseId?: string) {
+/** kind 'timer' : minuteur d'un mouvement guidé (cardio, tenue, étirement) au lieu d'un repos. */
+export function startRest(sec: number, exerciseId?: string, kind: 'rest' | 'timer' = 'rest') {
   cancel(notifId); notifId = null;
-  inSeconds('Repos terminé', 'Série suivante, on y retourne.', sec).then((id) => (notifId = id));
-  live.set((l) => ({ ...l, restEnd: Date.now() + sec * 1000, restTotal: sec, restFor: exerciseId }));
+  if (kind === 'rest') inSeconds('Repos terminé', 'Série suivante, on y retourne.', sec).then((id) => (notifId = id));
+  else inSeconds('Temps écoulé', 'On passe à la suite.', sec).then((id) => (notifId = id));
+  live.set((l) => ({ ...l, restEnd: Date.now() + sec * 1000, restTotal: sec, restFor: exerciseId, restKind: kind }));
 }
 export function adjustRest(d: number) {
   const l = live.get(); if (!l?.restEnd) return;
@@ -96,7 +98,7 @@ export function LiveTicker() {
         clearInterval(t); beeped.current = 0;
         play('alarm', true); hSuccess(); Vibration.vibrate([0, 350, 180, 350]);
         cancel(notifId); notifId = null;
-        say('Repos terminé. Série suivante.', 'ok');
+        say(live.get()?.restKind === 'timer' ? 'Temps écoulé. On enchaîne.' : 'Repos terminé. Série suivante.', 'ok');
         live.set((x) => (x.restEnd === end ? { ...x, restEnd: null } : x));
       }
     }, 250);

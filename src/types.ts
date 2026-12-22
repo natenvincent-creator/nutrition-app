@@ -34,7 +34,7 @@ export interface WorkoutEntry { id: string; date: string; exerciseId: string; na
 // Carnet d'entraînement : séances > exercices > séries (charge x reps), + calories estimées par MET.
 export interface SetLog { reps: number; weightKg: number }
 export interface ExerciseLog { exerciseId: string; name: string; sets: SetLog[] }
-export interface Session { id: string; date: string; title: string; minutes: number; kcal: number; exercises: ExerciseLog[] }
+export interface Session { id: string; date: string; title: string; minutes: number; kcal: number; exercises: ExerciseLog[]; finisher?: FinisherResult; warmup?: boolean; cooldown?: boolean; note?: string }
 
 // ───── Modèles préparés pour la suite (écrans à construire par étapes) ─────
 export interface Recipe { id: string; name: string; servings: number; ingredients: { foodId: string; name: string; grams: number }[]; favorite?: boolean }
@@ -60,6 +60,12 @@ export const DEFAULT_SETTINGS: Settings = { waterGoalMl: 3000, notifications: { 
 /** Résultat d'analyse photo : auto-ajout si confiance >= seuil, sinon écran de validation. */
 export interface DetectedItem { name: string; grams: number; foodId?: string }
 
-export interface ProgramExercise { exerciseId: string; name: string; sets: number; reps: number; weightKg?: number; restSec?: number }
-export interface Program { id: string; name: string; exercises: ProgramExercise[] }
+/** superset : identifiant partagé par les exercices enchaînés sans repos. */
+export interface ProgramExercise { exerciseId: string; name: string; sets: number; reps: number; weightKg?: number; restSec?: number; superset?: string }
+/** Finisher prévu : protocole du catalogue (src/data/finishers.ts) appliqué à un exercice. */
+export interface FinisherPlan { id: string; exerciseId: string }
+/** Séance type en 4 blocs : échauffement généré (auto / off), corps de séance, finisher, retour au calme. */
+export interface Program { id: string; name: string; exercises: ProgramExercise[]; warmup?: 'auto' | 'off'; finisher?: FinisherPlan | null; cooldown?: boolean }
+/** Résultat d'un finisher, pour proposer de battre son score la fois suivante. */
+export interface FinisherResult { id: string; exerciseId: string; name: string; score: number; kg?: number }
 export interface Badge { id: string; label: string; date: string }

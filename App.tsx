@@ -79,6 +79,8 @@ import NouvelExo from './src/screens/sport/NouvelExo';
 import Recup from './src/screens/sport/Recup';
 import MuscleScreen from './src/screens/sport/Muscle';
 import RoutineScreen from './src/screens/sport/Routine';
+import Avant from './src/screens/sport/Avant';
+import Finishers from './src/screens/sport/Finishers';
 import { LiveTicker } from './src/sport/kit';
 import { KeyboardLift, startKeyboard, useKeyboardOpen } from './src/keyboard';
 import { PerfHud, usePerfSettings } from './src/perf';
@@ -245,6 +247,8 @@ function Shell() {
         <Stack.Screen name="SportRecup" component={Recup} options={{ title: 'Récupération' }} />
         <Stack.Screen name="SportMuscle" component={MuscleScreen} options={{ title: 'Muscle' }} />
         <Stack.Screen name="SportRoutine" component={RoutineScreen} options={{ title: 'Routine' }} />
+        <Stack.Screen name="SportAvant" component={Avant} options={{ title: 'Avant de commencer' }} />
+        <Stack.Screen name="SportFinishers" component={Finishers} options={{ title: 'Finishers' }} />
         <Stack.Screen name="SportMarche" component={Marche} options={{ title: 'Marche' }} />
         <Stack.Screen name="SportSuppl" component={Suppl} options={{ title: 'Compléments' }} />
         <Stack.Screen name="SportNouvelExo" component={NouvelExo} options={{ title: 'Créer un exercice' }} />

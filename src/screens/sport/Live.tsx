@@ -14,8 +14,13 @@ import { c, font } from '../../ui';
 import { e1rm, today, workoutKcal } from '../../lib/nutrition';
 import { info, liftName } from '../../data/liftInfo';
 import { IconBtn, Stepper, Thumb, adjustRest, groupColor, startRest, stopRest } from '../../sport/kit';
-import { Live as LiveT, LiveItem, LiveSet, SetType, fmt, live, makeItem, useLive } from '../../sport/live';
-import { pickBus } from '../../sport/pick';
+import { Block, Live as LiveT, LiveItem, LiveSet, SetType, countedSet, fmt, live, makeItem, useLive } from '../../sport/live';
+import { uid } from '../../store';
+import { FinisherPlan, FinisherResult } from '../../types';
+import { bestScore, better, finisher, scoreText, suggestFinisher } from '../../data/finishers';
+import { cooldownItems, finisherItem, warmupItems } from '../../sport/blocks';
+import { ADDED, BLOCK_COLOR, BLOCK_NAME, Flames } from '../../sport/blockKit';
+import { finisherBus, pickBus } from '../../sport/pick';
 import { MUSIC_APPS, MusicId, appName, musicCommand, openMusicAccess, openMusicApp, useNowPlaying } from '../../services/music';
 import { useOrbActions } from '../../orb/OrbContext';
 import { play } from '../../orb/sounds';
@@ -30,6 +35,18 @@ const TYPES: { id: SetType; short: string; name: string; color: string }[] = [
   { id: 'f', short: 'F', name: 'Échec', color: '#FB7185' },
 ];
 const typeOf = (t?: SetType) => TYPES.find((x) => x.id === (t ?? 'n'))!;
+/** Miniature : posture du mannequin pour un mouvement guidé, sinon l'animation de l'exercice. */
+const thumbOf = (it: LiveItem) => (it.drill ? { pose: it.drill.pose, color: BLOCK_COLOR[it.block ?? 'warmup'] } : { id: it.exerciseId });
+const blockOf = (it?: LiveItem): Block => it?.block ?? 'main';
+/** Position d'insertion d'un exercice ajouté : avant le finisher et le retour au calme. */
+const mainEnd = (items: LiveItem[]) => { const k = items.findIndex((x) => x.block === 'finisher' || x.block === 'cooldown'); return k < 0 ? items.length : k; };
+/** Partenaires de superset (indices, dans l'ordre de la séance). */
+const ssGroup = (items: LiveItem[], i: number) => { const g = items[i]?.superset; return g ? items.map((x, k) => (x.superset === g ? k : -1)).filter((k) => k >= 0) : [i]; };
+/** Score d'un finisher selon son type. */
+export function finScore(it: LiveItem) {
+  if (!it.fin) return 0; const f = finisher(it.fin.id); const d = it.sets.filter((t) => t.done);
+  return f.score === 'time' ? it.fin.score ?? 0 : f.score === 'rounds' ? d.length : d.reduce((a, t) => a + t.reps, 0);
+}
 const num = (v: string) => { const n = parseFloat(v.replace(',', '.')); return isFinite(n) ? n : null; };
 
 /** Champ numérique intégré à la ligne de série : on tape directement la charge ou les reps. */
@@ -57,15 +74,15 @@ export default function Live({ navigation }: any) {
   const [, tick] = useState(0);
   const [view, setView] = useState<'focus' | 'list'>('focus');
   const [focusEx, setFocusEx] = useState<number | null>(null);
+  const [sheet, setSheet] = useState(false);
   useEffect(() => { play('start'); }, []);
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
   useEffect(() => { if (!l && navigation.isFocused()) navigation.goBack(); }, [!l]);
   if (!l) return null;
 
-  const counted = (t: LiveSet) => t.done && (t.type ?? 'n') !== 'w';
   const allSets = l.items.flatMap((it) => it.sets);
   const doneN = allSets.filter((t) => t.done).length;
-  const volume = Math.round(l.items.reduce((v, it) => v + it.sets.filter(counted).reduce((a, t) => a + t.kg * t.reps, 0), 0));
+  const volume = Math.round(l.items.reduce((v, it) => v + it.sets.filter((t) => countedSet(it, t)).reduce((a, t) => a + t.kg * t.reps, 0), 0));
   const allDone = l.items.length > 0 && allSets.every((t) => t.done);
   const elapsed = (Date.now() - l.startedAt) / 1000;
   const minutes = Math.max(1, Math.round(elapsed / 60));
@@ -79,20 +96,47 @@ export default function Live({ navigation }: any) {
     ...it, sets: it.sets.map((t, k) => (k === j ? { ...t, ...p } : spread && k > j && !t.done && p.kg != null ? { ...t, kg: p.kg } : t)),
   }));
 
-  const validate = (i: number, j: number) => {
+  /**
+   * Valide une série. Renvoie l'exercice à afficher ensuite quand il change (superset : on enchaîne sur le partenaire
+   * sans repos), null pour revenir au suivi automatique, undefined pour rester.
+   */
+  const validate = (i: number, j: number): number | null | undefined => {
     const it = l.items[i]; const set = it.sets[j];
     const type = set.type ?? 'n';
+    const remaining = l.items.reduce((t, x, k) => t + x.sets.filter((s2, m) => !s2.done && !(k === i && m === j)).length, 0);
+    // Mouvement guidé : une durée lance le minuteur, des répétitions se cochent simplement.
+    if (it.drill) {
+      patchSet(i, j, { done: true }); hSuccess(); play('set');
+      if (set.unit === 's') startRest(set.reps, it.exerciseId, 'timer');
+      return undefined;
+    }
+    // Finisher au chrono : premier appui = départ, second = arrivée.
+    if (it.fin && finisher(it.fin.id).score === 'time') {
+      if (!it.fin.startedAt) { hTap(); patchItem(i, (x) => ({ ...x, fin: { ...x.fin!, startedAt: Date.now() } })); return undefined; }
+      patchItem(i, (x) => ({ ...x, fin: { ...x.fin!, score: Math.round((Date.now() - x.fin!.startedAt!) / 1000) }, sets: x.sets.map((t, k) => (k === j ? { ...t, done: true } : t)) }));
+      hSuccess(); play('pr');
+      return undefined;
+    }
     const prevBest = Math.max(0, ...sessions.flatMap((x) => x.exercises.filter((e) => e.exerciseId === it.exerciseId).flatMap((e) => e.sets.map((t) => e1rm(t.weightKg, t.reps)))));
     patchSet(i, j, { done: true });
     live.set((x) => ({ ...x, idx: i }));
     hSuccess(); play('set');
-    if (type !== 'w' && prevBest > 0 && e1rm(set.kg, set.reps) > prevBest) { say(`Record sur ${it.name} : ${set.kg} kg × ${set.reps}.`, 'tap'); play('pr'); }
-    const remaining = l.items.reduce((t, x, k) => t + x.sets.filter((s, m) => !s.done && !(k === i && m === j)).length, 0);
-    if (remaining > 0) startRest(type === 'w' ? Math.min(it.restSec, 45) : type === 'd' ? Math.min(it.restSec, 20) : it.restSec, it.exerciseId);
+    if (type !== 'w' && set.unit !== 's' && !it.fin && prevBest > 0 && e1rm(set.kg, set.reps) > prevBest) { say(`Record sur ${it.name} : ${set.kg} kg × ${set.reps}.`, 'tap'); play('pr'); }
+    // Superset : on passe au partenaire suivant qui a encore une série, sans repos.
+    const grp = ssGroup(l.items, i);
+    const undone = (k: number) => l.items[k].sets.some((t, m) => !t.done && !(k === i && m === j));
+    if (grp.length > 1 && type !== 'w') {
+      const after = grp.slice(grp.indexOf(i) + 1).find(undone);
+      if (after != null) { stopRest(); return after; }
+    }
+    const rest = set.rest ?? (type === 'w' ? Math.min(it.restSec, 45) : type === 'd' ? Math.min(it.restSec, 20) : it.restSec);
+    if (remaining > 0 && rest > 0) startRest(rest, it.exerciseId);
+    if (grp.length > 1) { const first = grp.find(undone); return first ?? null; }
+    return undefined;
   };
-  const toggle = (i: number, j: number) => (l.items[i].sets[j].done ? patchSet(i, j, { done: false }) : validate(i, j));
+  const toggle = (i: number, j: number) => { if (l.items[i].sets[j].done) patchSet(i, j, { done: false }); else validate(i, j); };
   const cycleType = (i: number, j: number) => { hTap(); const t = l.items[i].sets[j].type ?? 'n'; patchSet(i, j, { type: TYPES[(TYPES.findIndex((x) => x.id === t) + 1) % TYPES.length].id }); };
-  const addSet = (i: number) => { hTap(); patchItem(i, (it) => { const lst = it.sets[it.sets.length - 1]; return { ...it, sets: [...it.sets, { kg: lst?.kg ?? 0, reps: lst?.reps ?? it.reps, done: false }] }; }); };
+  const addSet = (i: number) => { hTap(); patchItem(i, (it) => { const lst = it.sets[it.sets.length - 1]; return { ...it, sets: [...it.sets, { kg: lst?.kg ?? 0, reps: lst?.reps ?? it.reps, done: false, unit: lst?.unit, added: true }] }; }); };
   const delSet = (i: number, j: number) => alert('Supprimer cette série ?', undefined, [
     { text: 'Annuler', style: 'cancel' },
     { text: 'Supprimer', style: 'destructive', onPress: () => patchItem(i, (it) => ({ ...it, sets: it.sets.filter((_, k) => k !== j) })) },
@@ -102,26 +146,68 @@ export default function Live({ navigation }: any) {
     { text: 'Annuler', style: 'cancel' },
     { text: 'Retirer', style: 'destructive', onPress: () => { setMenu(null); setClosed({}); live.set((x) => ({ ...x, items: x.items.filter((_, k) => k !== i), idx: 0 })); } },
   ]);
+  const newItem = (id: string, extra?: Partial<LiveItem>): LiveItem => ({ ...makeItem({ exerciseId: id, name: liftName(id), sets: 3, reps: 10, restSec: info(id).rest }, sessions), block: 'main', added: true, ...extra });
   const addExercises = () => {
-    pickBus.onPick = (ids) => live.set((x) => ({ ...x, items: [...x.items, ...ids.map((id) => makeItem({ exerciseId: id, name: liftName(id), sets: 3, reps: 10, restSec: info(id).rest }, sessions))] }));
+    setSheet(false);
+    pickBus.onPick = (ids) => live.set((x) => { const items = [...x.items]; items.splice(mainEnd(items), 0, ...ids.map((id) => newItem(id))); return { ...x, items }; });
     navigation.navigate('SportBiblio', { pick: true });
   };
+  /** Superset : l'exercice choisi s'insère juste après l'exercice en cours et s'enchaîne avec lui. */
+  const addSuperset = (at: number) => {
+    setSheet(false);
+    pickBus.onPick = (ids) => { if (!ids[0]) return; live.set((x) => {
+      const items = x.items.map((y) => ({ ...y }));
+      const k = Math.min(Math.max(0, at), items.length - 1); const cur = items[k];
+      if (!cur || cur.drill) { items.splice(mainEnd(items), 0, newItem(ids[0])); return { ...x, items }; }
+      const g = cur.superset ?? uid(); cur.superset = g;
+      const left = Math.max(1, cur.sets.filter((t) => !t.done && (t.type ?? 'n') !== 'w').length);
+      const it = newItem(ids[0], { superset: g }); it.sets = it.sets.slice(0, 1).concat(Array.from({ length: left - 1 }, () => ({ ...it.sets[0] }))).map((t) => ({ ...t }));
+      const end = ssGroup(items, k); items.splice(end[end.length - 1] + 1, 0, it);
+      return { ...x, items };
+    }); hSuccess(); say('Superset créé : enchaîne les deux exercices, repos après le second.', 'ok'); };
+    navigation.navigate('SportBiblio', { pick: true });
+  };
+  const addFinisher = () => {
+    setSheet(false);
+    const plan = l.items.filter((x) => blockOf(x) === 'main').map((x) => ({ exerciseId: x.exerciseId, name: x.name, sets: x.sets.length, reps: x.reps }));
+    const cur = l.items.find((x) => x.block === 'finisher' && x.fin);
+    finisherBus.onPick = (f: FinisherPlan) => live.set((x) => {
+      const items = x.items.filter((y) => !(y.block === 'finisher' && !y.sets.some((t) => t.done)));
+      const fi = finisherItem(f, sessions, x.base?.exercises ?? []);
+      fi.added = !(x.base?.finisher && x.base.finisher.id === f.id && x.base.finisher.exerciseId === f.exerciseId);
+      const k = items.findIndex((y) => y.block === 'cooldown'); items.splice(k < 0 ? items.length : k, 0, fi);
+      return { ...x, items };
+    });
+    navigation.navigate('SportFinishers', { pick: true, exercises: plan, current: cur?.fin ? { id: cur.fin.id, exerciseId: cur.exerciseId } : suggestFinisher(plan) });
+  };
+  const addWarmup = () => {
+    setSheet(false); hSuccess();
+    live.set((x) => { const main = x.items.map((y) => ({ ...y, sets: y.sets.map((t) => ({ ...t })) })); const drills = warmupItems(main.filter((y) => blockOf(y) === 'main' && !y.sets.some((t) => t.done)), 'full').map((d) => ({ ...d, added: true })); return { ...x, items: [...drills, ...main] }; });
+    setFocusEx(0);
+  };
+  const addCooldown = () => { setSheet(false); hSuccess(); live.set((x) => ({ ...x, items: [...x.items, ...cooldownItems(x.items).map((d) => ({ ...d, added: true }))] })); };
+  const skipBlock = (b: Block) => { hTap(); stopRest(); live.set((x) => ({ ...x, items: x.items.map((y) => (y.block === b && y.drill ? { ...y, sets: y.sets.map((t) => ({ ...t, done: true })) } : y)) })); setFocusEx(null); };
 
   const save = (x: LiveT) => {
     stopRest();
-    const exercises = x.items.map((it) => ({ exerciseId: it.exerciseId, name: it.name, sets: it.sets.filter(counted).map((t) => ({ reps: t.reps, weightKg: t.kg })) })).filter((e) => e.sets.length);
+    const exercises = x.items.filter((it) => !it.drill).map((it) => ({ exerciseId: it.exerciseId, name: it.name, sets: it.sets.filter((t) => countedSet(it, t)).map((t) => ({ reps: t.reps, weightKg: t.kg })) })).filter((e) => e.sets.length);
     const mins = Math.max(1, Math.round((Date.now() - x.startedAt) / 60000));
     const records = exercises.filter((e) => {
       const prev = Math.max(0, ...sessions.flatMap((s) => s.exercises.filter((y) => y.exerciseId === e.exerciseId).flatMap((y) => y.sets.map((t) => e1rm(t.weightKg, t.reps)))));
       return prev > 0 && Math.max(...e.sets.map((t) => e1rm(t.weightKg, t.reps))) > prev;
     }).map((e) => e.name);
+    const fi = x.items.find((it) => it.block === 'finisher' && it.fin && it.sets.some((t) => t.done));
+    const fin: FinisherResult | undefined = fi?.fin ? { id: fi.fin.id, exerciseId: fi.exerciseId, name: finisher(fi.fin.id).name, score: finScore(fi), kg: Math.max(0, ...fi.sets.map((t) => t.kg)) || undefined } : undefined;
+    const finPrev = fin ? bestScore(sessions, fin.id, fin.exerciseId) : null;
     const kc = workoutKcal(5, profile.weightKg, mins);
-    if (exercises.length) addSession({ date: today(), title: x.title, minutes: mins, kcal: kc, exercises });
+    const warm = x.items.some((it) => it.block === 'warmup' && it.sets.some((t) => t.done));
+    const cool = x.items.some((it) => it.block === 'cooldown' && it.sets.some((t) => t.done));
+    if (exercises.length) addSession({ date: today(), title: x.title, minutes: mins, kcal: kc, exercises, finisher: fin && fin.score > 0 ? fin : undefined, warmup: warm || undefined, cooldown: cool || undefined, note: x.note || undefined });
     setTimeout(() => live.set(null), 300);
-    navigation.replace('SportBilan', { title: x.title, minutes: mins, kcal: kc, exercises, records, programId: x.programId, saved: exercises.length > 0 });
+    navigation.replace('SportBilan', { title: x.title, minutes: mins, kcal: kc, exercises, records, programId: x.programId, saved: exercises.length > 0, items: x.items, fin, finPrev, warm, cool });
   };
   const finish = () => {
-    const n = allSets.filter(counted).length;
+    const n = l.items.reduce((t, it) => t + it.sets.filter((x) => countedSet(it, x)).length, 0);
     if (allDone) return save(l);
     alert('Terminer la séance ?', n ? `${n} série${n > 1 ? 's' : ''} validée${n > 1 ? 's' : ''}. Seules les séries cochées sont enregistrées.` : 'Aucune série cochée pour l\'instant.', [
       { text: 'Continuer', style: 'cancel' },
@@ -156,7 +242,7 @@ export default function Live({ navigation }: any) {
 
       {view === 'focus' ? (
         <Focus l={l} sessions={sessions} exIdx={Math.min(focusEx ?? activeIdx, Math.max(0, l.items.length - 1))} setExIdx={setFocusEx} allDone={allDone} left={left} nextSet={nextSet || nextLabel(l)}
-          patchSet={patchSet} validate={validate} onList={() => { hTap(); setView('list'); }} onAdd={addExercises} onFinish={finish} navigation={navigation} />
+          patchSet={patchSet} validate={validate} onList={() => { hTap(); setView('list'); }} onAdd={() => { hTap(); setSheet(true); }} onAddEx={addExercises} onFinish={finish} navigation={navigation} onSkipBlock={skipBlock} />
       ) : (<>
       <Pressable onPress={() => { hTap(); setView('focus'); setFocusEx(null); }} style={st.backFocus}><Icon name="target" size={15} color={c.accentSoft} /><Text style={st.link}>Revenir à la série en cours</Text></Pressable>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 250 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -165,16 +251,21 @@ export default function Live({ navigation }: any) {
           const isActive = i === activeIdx && !allDone;
           const done = it.sets.every((t) => t.done);
           const open = closed[i] === undefined ? !done || isActive : !closed[i];
-          const shown = it.sets.filter(counted).length;
+          const shown = it.sets.filter((t) => countedSet(it, t)).length;
+          const newBlock = i === 0 || blockOf(l.items[i - 1]) !== blockOf(it);
+          const ss = ssGroup(l.items, i);
           const exKcal = Math.round(workoutKcal(5, profile.weightKg, (shown * (45 + it.restSec)) / 60));
           let n = 0;
           return (
-            <View key={i} style={[st.card, isActive && { borderColor: `${col}88` }]}>
+            <React.Fragment key={i}>
+            {newBlock && (l.items.some((x) => blockOf(x) !== 'main')) && <BlockLabel b={blockOf(it)} />}
+            <View style={[st.card, isActive && { borderColor: `${col}88` }, ss.length > 1 && { borderLeftWidth: 3, borderLeftColor: c.accentSoft }]}>
               <Pressable onPress={() => { hTap(); setClosed((x) => ({ ...x, [i]: open })); }} style={st.cardHead}>
-                <Pressable onPress={() => navigation.navigate('SportExercice', { id: it.exerciseId })}><Thumb id={it.exerciseId} size={isActive ? 78 : 54} animate={isActive} /></Pressable>
+                <Pressable disabled={!!it.drill} onPress={() => navigation.navigate('SportExercice', { id: it.exerciseId })}><Thumb {...thumbOf(it)} size={isActive ? 78 : 54} animate={isActive} /></Pressable>
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text style={st.exName} numberOfLines={1}>{it.name}</Text>
-                  <Text style={[st.exSub, done && { color: c.mint }]}>{done ? `Terminé · ${shown} série${shown > 1 ? 's' : ''}` : `${it.sets.length} × ${it.reps} · repos ${fmt(it.restSec)}`}{shown ? ` · ≈ ${exKcal} kcal` : ''}</Text>
+                  <Tags it={it} items={l.items} i={i} />
+                  <Text style={[st.exSub, done && { color: c.mint }]}>{it.drill ? (done ? 'Fait' : it.sets[0]?.unit === 's' ? fmt(it.sets[0].reps) : `${it.sets.length > 1 ? `${it.sets.length} × ` : ''}${it.reps} reps`) : done ? `Terminé · ${shown} série${shown > 1 ? 's' : ''}` : `${it.sets.length} × ${it.reps}${it.fin ? '' : ` · repos ${fmt(it.restSec)}`}`}{shown ? ` · ≈ ${exKcal} kcal` : ''}</Text>
                 </View>
                 <IconBtn name="list" size={36} onPress={() => setMenu(menu === i ? null : i)} label="Options de l'exercice" tint={menu === i ? col : undefined} />
               </Pressable>
@@ -194,7 +285,18 @@ export default function Live({ navigation }: any) {
                 {(noteOpen[i] || it.note) ? (
                   <TextInput value={it.note ?? ''} onChangeText={(t) => patchItem(i, (x) => ({ ...x, note: t }))} placeholder="Note (réglage machine, sensation…)" placeholderTextColor={c.mute} multiline style={st.note} />
                 ) : null}
-                <View style={st.thRow}>{['Série', 'Précédent', 'kg', 'Reps', ''].map((h, k) => <Text key={k} style={[st.th, k === 0 && { flex: 0.8 }, k === 1 && { flex: 1.5 }, k === 4 && { flex: 0.8 }]}>{h}</Text>)}</View>
+                {it.drill ? (
+                  <View style={{ marginTop: 8, gap: 4 }}>
+                    <Text style={st.hint2}>{it.drill.cue}</Text>
+                    {it.sets.map((t, j) => (
+                      <Pressable key={j} onPress={() => toggle(i, j)} style={[st.tr, t.done && { backgroundColor: 'rgba(52,211,153,0.07)' }]}>
+                        <Text style={[st.prev, { flex: 1, textAlign: 'left', paddingLeft: 8 }]}>{it.sets.length > 1 ? `Série ${j + 1}` : t.unit === 's' ? 'Durée' : 'Répétitions'}</Text>
+                        <Text style={[st.prev, { color: c.text }]}>{t.unit === 's' ? fmt(t.reps) : `${t.reps} reps`}</Text>
+                        <View style={{ flex: 0.8, alignItems: 'center' }}><View style={[st.check, t.done && { backgroundColor: c.mint, borderColor: c.mint }]}>{t.done && <Icon name="check" size={16} color="#05130D" stroke={2.6} />}</View></View>
+                      </Pressable>))}
+                  </View>
+                ) : (<>
+                <View style={st.thRow}>{['Série', 'Précédent', 'kg', it.sets.every((t) => t.unit === 's') ? 'Durée' : 'Reps', ''].map((h, k) => <Text key={k} style={[st.th, k === 0 && { flex: 0.8 }, k === 1 && { flex: 1.5 }, k === 4 && { flex: 0.8 }]}>{h}</Text>)}</View>
                 {it.sets.map((t, j) => {
                   const ty = typeOf(t.type); if ((t.type ?? 'n') === 'n') n++;
                   const next = isActive && j === it.sets.findIndex((x) => !x.done);
@@ -202,6 +304,7 @@ export default function Live({ navigation }: any) {
                     <Pressable key={j} onLongPress={() => delSet(i, j)} delayLongPress={450} style={[st.tr, next && { backgroundColor: `${col}1A`, borderColor: `${col}55` }, t.done && { backgroundColor: 'rgba(52,211,153,0.07)' }]}>
                       <Pressable onPress={() => cycleType(i, j)} hitSlop={6} style={{ flex: 0.8, alignItems: 'center' }}>
                         <View style={[st.badge, { borderColor: `${ty.color}66`, backgroundColor: `${ty.color}18` }]}><Text style={[st.badgeT, { color: ty.color }]}>{ty.short || n}</Text></View>
+                        {t.added && <View style={st.addedDot} />}
                       </Pressable>
                       <Text style={[st.prev]}>{t.prevKg != null ? `${t.prevKg} × ${t.prevReps}` : '—'}</Text>
                       <View style={st.cell}><NumInput decimals value={t.kg} done={t.done} color={col} onChange={(v) => patchSet(i, j, { kg: v }, true)} /></View>
@@ -215,8 +318,10 @@ export default function Live({ navigation }: any) {
                   <Pressable onPress={() => addSet(i)} style={st.addSet}><Icon name="plus" size={15} color={c.accentSoft} /><Text style={st.link}>Série</Text></Pressable>
                   <Text style={st.hint}>Touche le rond pour changer le type · appui long pour supprimer</Text>
                 </View>
+                </>)}
               </>)}
-            </View>);
+            </View>
+            </React.Fragment>);
         })}
         {l.items.length === 0 && (
           <View style={{ alignItems: 'center', paddingTop: 30 }}>
@@ -224,7 +329,7 @@ export default function Live({ navigation }: any) {
             <Text style={[st.exName, { textAlign: 'center', marginTop: 14 }]}>Séance libre</Text>
             <Text style={[st.exSub, { textAlign: 'center' }]}>Ajoute ton premier exercice, je gère le reste.</Text>
           </View>)}
-        <Pressable onPress={() => { hTap(); addExercises(); }} style={st.addEx}><Icon name="plus" size={18} color={c.accentSoft} /><Text style={st.link}>Ajouter un exercice</Text></Pressable>
+        <Pressable onPress={() => { hTap(); setSheet(true); }} style={st.addEx}><Icon name="plus" size={18} color={c.accentSoft} /><Text style={st.link}>Ajouter pendant la séance</Text></Pressable>
         {l.items.length > 0 && <Pressable onPress={() => { hTap(); finish(); }} style={st.endBtn}><Text style={st.endT}>{allDone ? 'Terminer la séance' : 'Terminer la séance'}</Text></Pressable>}
       </ScrollView>
 
@@ -232,9 +337,10 @@ export default function Live({ navigation }: any) {
       {/* Zone fixe en bas : repos en cours + musique */}
       <View style={[st.dock, { paddingBottom: Math.max(ins.bottom, 10) + 8 }]}>
         <LinearGradient pointerEvents="none" colors={['transparent', 'rgba(7,6,12,0.92)', '#07060C']} locations={[0, 0.25, 1]} style={StyleSheet.absoluteFill} />
-        {l.restEnd && view === 'list' ? <Rest left={left} total={l.restTotal} next={nextSet || nextLabel(l)} /> : null}
+        {l.restEnd && view === 'list' ? <Rest left={left} total={l.restTotal} next={nextSet || nextLabel(l)} timer={l.restKind === 'timer'} /> : null}
         <Music />
       </View>
+      {sheet && <AddSheet l={l} onClose={() => setSheet(false)} onEx={addExercises} onSuperset={() => addSuperset(focusEx ?? activeIdx)} onFinisher={addFinisher} onWarmup={addWarmup} onCooldown={addCooldown} bottom={ins.bottom} />}
     </View>);
 }
 
@@ -244,11 +350,68 @@ const OK = '#8FD9B6';
 /** Plus petit nombre de reps qui bat le record estimé (1RM) à cette charge, ou null. */
 const repsToBeat = (kg: number, best: number) => { if (!(best > 0) || !(kg > 0)) return null; for (let r = 1; r <= 30; r++) if (e1rm(kg, r) > best) return r; return null; };
 
+/** Petits repères d'un exercice : ajouté pendant la séance, superset, finisher. */
+function Tags({ it, items, i }: { it: LiveItem; items: LiveItem[]; i: number }) {
+  const ss = ssGroup(items, i);
+  const partner = ss.length > 1 ? items[ss.find((k) => k !== i)!] : null;
+  if (!it.added && !partner && !it.fin) return null;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 3 }}>
+      {it.fin && <View style={[st.tag, { borderColor: `${BLOCK_COLOR.finisher}66` }]}><Icon name="flame" size={11} color={BLOCK_COLOR.finisher} /><Text style={[st.tagT, { color: BLOCK_COLOR.finisher }]}>{finisher(it.fin.id).name}</Text></View>}
+      {partner && <View style={[st.tag, { borderColor: 'rgba(201,184,255,0.45)' }]}><Icon name="link" size={11} color={c.accentSoft} /><Text style={[st.tagT, { color: c.accentSoft }]} numberOfLines={1}>Superset · {partner.name}</Text></View>}
+      {it.added && <View style={[st.tag, { borderColor: `${ADDED}66` }]}><Text style={[st.tagT, { color: ADDED }]}>Ajouté</Text></View>}
+    </View>);
+}
+
+function BlockLabel({ b }: { b: Block }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, marginBottom: 8, paddingHorizontal: 4 }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: BLOCK_COLOR[b] }} />
+      <Text style={{ color: BLOCK_COLOR[b], fontFamily: font.semi, fontSize: 13 }}>{BLOCK_NAME[b]}</Text>
+    </View>);
+}
+
+/** « Ajouter pendant la séance » : exercice, superset, finisher, note, et les blocs qui manquent. */
+function AddSheet({ l, onClose, onEx, onSuperset, onFinisher, onWarmup, onCooldown, bottom }: { l: LiveT; onClose: () => void; onEx: () => void; onSuperset: () => void; onFinisher: () => void; onWarmup: () => void; onCooldown: () => void; bottom: number }) {
+  const [note, setNote] = useState(false);
+  const hasWarm = l.items.some((x) => x.block === 'warmup');
+  const started = l.items.some((x) => (x.block ?? 'main') === 'main' && x.sets.some((t) => t.done));
+  const hasCool = l.items.some((x) => x.block === 'cooldown');
+  const hasFin = l.items.some((x) => x.block === 'finisher');
+  const hasMain = l.items.some((x) => (x.block ?? 'main') === 'main');
+  const tiles = [
+    { icon: 'dumbbell', t: 'Exercice', sub: 'À la suite de la séance', f: onEx, col: c.accentSoft },
+    ...(hasMain ? [{ icon: 'link', t: 'Superset', sub: 'Enchaîné avec l\'exercice en cours', f: onSuperset, col: c.accentSoft }] : []),
+    { icon: 'flame', t: hasFin ? 'Changer le finisher' : 'Finisher', sub: 'Le dernier effort', f: onFinisher, col: BLOCK_COLOR.finisher },
+    { icon: 'edit', t: 'Note', sub: 'Sensations, réglages', f: () => setNote((v) => !v), col: c.cyan },
+    ...(!hasWarm && !started && hasMain ? [{ icon: 'bolt', t: 'Échauffement', sub: 'Généré pour cette séance', f: onWarmup, col: BLOCK_COLOR.warmup }] : []),
+    ...(!hasCool && hasMain ? [{ icon: 'stretch', t: 'Retour au calme', sub: 'Étirements à la fin', f: onCooldown, col: BLOCK_COLOR.cooldown }] : []),
+  ] as { icon: any; t: string; sub: string; f: () => void; col: string }[];
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <Pressable onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(4,3,8,0.6)' }]} />
+      <View style={[st.sheet, { paddingBottom: Math.max(bottom, 12) + 84 }]}>
+        <View style={st.grab} />
+        <Text style={st.sheetT}>Ajouter pendant la séance</Text>
+        <Text style={st.sheetS}>Tout ce que tu ajoutes est marqué. À la fin, tu choisis ce que tu gardes dans ta séance type.</Text>
+        <View style={st.tiles}>
+          {tiles.map((x) => (
+            <Pressable key={x.t} onPress={() => { hTap(); x.f(); }} style={({ pressed }) => [st.tile, { borderColor: `${x.col}40` }, pressed && { opacity: 0.7 }]}>
+              <View style={[st.tileIc, { backgroundColor: `${x.col}1A` }]}><Icon name={x.icon} size={20} color={x.col} /></View>
+              <Text style={st.tileT}>{x.t}</Text>
+              <Text style={st.tileS} numberOfLines={2}>{x.sub}</Text>
+            </Pressable>))}
+        </View>
+        {note && <TextInput autoFocus value={l.note ?? ''} onChangeText={(t) => live.set((x) => ({ ...x, note: t }))} placeholder="Ex. épaule un peu raide, réglage du banc en 4…" placeholderTextColor={c.mute} multiline style={[st.note, { marginTop: 12 }]} />}
+      </View>
+    </View>);
+}
+
 /** Mode focus : une série à la fois, gros chiffres, gros bouton ; pendant le repos, le minuteur prend toute la place. */
-function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet, validate, onList, onAdd, onFinish, navigation }: {
+function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet, validate, onList, onAdd, onAddEx, onFinish, navigation, onSkipBlock }: {
   l: LiveT; sessions: any[]; exIdx: number; setExIdx: (i: number | null) => void; allDone: boolean; left: number; nextSet: string;
-  patchSet: (i: number, j: number, p: Partial<LiveSet>, spread?: boolean) => void; validate: (i: number, j: number) => void;
-  onList: () => void; onAdd: () => void; onFinish: () => void; navigation: any;
+  patchSet: (i: number, j: number, p: Partial<LiveSet>, spread?: boolean) => void; validate: (i: number, j: number) => number | null | undefined;
+  onList: () => void; onAdd: () => void; onAddEx: () => void; onFinish: () => void; navigation: any; onSkipBlock: (b: Block) => void;
 }) {
   const [selSet, setSelSet] = useState<number | null>(null);
   useEffect(() => { setSelSet(null); }, [exIdx]);
@@ -257,111 +420,147 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, paddingBottom: 140, gap: 10 }}>
       <Thumb pose="bench" size={120} />
       <Text style={[st.fName, { marginTop: 10 }]}>Séance libre</Text>
-      <Text style={st.fSub}>Ajoute ton premier exercice pour commencer.</Text>
-      <Pressable onPress={() => { hTap(); onAdd(); }} style={[st.validate, { alignSelf: 'stretch', marginTop: 16 }]}><Icon name="plus" size={20} color="#1A1205" stroke={2.4} /><Text style={st.validateT}>Ajouter un exercice</Text></Pressable>
+      <Text style={st.fSub}>Ajoute ton premier exercice. Tu pourras aussi ajouter un échauffement, des supersets et un finisher.</Text>
+      <Pressable onPress={() => { hTap(); onAddEx(); }} style={[st.validate, { alignSelf: 'stretch', marginTop: 16 }]}><Icon name="plus" size={20} color="#1A1205" stroke={2.4} /><Text style={st.validateT}>Ajouter un exercice</Text></Pressable>
     </View>);
-  const col = groupColor(it.exerciseId);
+  const bk = blockOf(it);
+  const col = it.drill ? BLOCK_COLOR[bk] : groupColor(it.exerciseId);
   const firstTodo = it.sets.findIndex((t) => !t.done);
   const j = selSet ?? (firstTodo >= 0 ? firstTodo : it.sets.length - 1);
   const set = it.sets[j];
   const exDone = it.sets.every((t) => t.done);
   const best = Math.max(0, ...sessions.flatMap((x: any) => x.exercises.filter((e: any) => e.exerciseId === it.exerciseId).flatMap((e: any) => e.sets.map((t: any) => e1rm(t.weightKg, t.reps)))));
-  const beat = set && (set.type ?? 'n') !== 'w' ? repsToBeat(set.kg, best) : null;
+  const beat = set && (set.type ?? 'n') !== 'w' && !it.fin && !it.drill ? repsToBeat(set.kg, best) : null;
   const normalIdx = (k: number) => it.sets.slice(0, k + 1).filter((t) => (t.type ?? 'n') !== 'w').length;
   const resting = !!l.restEnd;
   const prevDone = (() => { for (let k = it.sets.length - 1; k >= 0; k--) if (it.sets[k].done) return { k, t: it.sets[k] }; return null; })();
-  const segs = l.items.map((x) => x.sets.length ? x.sets.filter((t) => t.done).length / x.sets.length : 0);
   const kgStep = set && set.kg >= 20 ? 2.5 : 1;
+  const inBlock = l.items.map((x, k) => ({ x, k })).filter((y) => blockOf(y.x) === bk);
+  const posInBlock = inBlock.findIndex((y) => y.k === exIdx);
+  const blockText = bk === 'main' ? `Exercice ${posInBlock + 1} sur ${inBlock.length}` : bk === 'finisher' ? 'Finisher' : `${BLOCK_NAME[bk]} · ${posInBlock + 1} sur ${inBlock.length}`;
+  const fin = it.fin ? finisher(it.fin.id) : null;
+  const finBest = it.fin ? bestScore(sessions, it.fin.id, it.exerciseId) : null;
+  const chrono = fin?.score === 'time';
+  const timer = l.restKind === 'timer';
+  const go = () => { const r = validate(exIdx, j); setSelSet(null); if (r !== undefined) setExIdx(r); };
+  const setTitle = set ? set.label ?? ((set.type ?? 'n') === 'w' ? 'Échauffement' : it.drill ? (set.done ? 'Fait' : it.sets.length > 1 ? `Série ${j + 1} sur ${it.sets.length}` : set.unit === 's' ? 'Minuteur' : 'À faire') : `Série ${normalIdx(j)} sur ${it.sets.filter((t) => (t.type ?? 'n') !== 'w').length}`) : '';
 
   return (
     <View style={{ flex: 1 }}>
       <View style={{ paddingHorizontal: 16, marginTop: 12, gap: 8 }}>
         <View style={{ flexDirection: 'row', gap: 5 }}>
-          {segs.map((f, k) => (
-            <Pressable key={k} hitSlop={8} onPress={() => { hTap(); setExIdx(k); }} style={st.seg}>
-              <View style={[st.segFill, { backgroundColor: f >= 1 ? OK : AMB, transform: [{ translateX: `${(f - 1) * 100}%` as any }] }]} />
-              {k === exIdx && <View style={st.segCur} />}
-            </Pressable>))}
+          {l.items.map((x, k) => {
+            const f = x.sets.length ? x.sets.filter((t) => t.done).length / x.sets.length : 0;
+            const gap = k > 0 && blockOf(l.items[k - 1]) !== blockOf(x);
+            return (
+              <Pressable key={k} hitSlop={8} onPress={() => { hTap(); setExIdx(k); }} style={[st.seg, gap && { marginLeft: 6 }, x.added && { borderWidth: 1, borderColor: `${ADDED}80` }]}>
+                <View style={[st.segFill, { backgroundColor: f >= 1 ? OK : BLOCK_COLOR[blockOf(x)], transform: [{ translateX: `${(f - 1) * 100}%` as any }] }]} />
+                {k === exIdx && <View style={st.segCur} />}
+              </Pressable>);
+          })}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={st.fMeta}>Exercice {exIdx + 1} sur {l.items.length}</Text>
-          <Pressable onPress={onList} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="list" size={16} color={c.accentSoft} /><Text style={st.fLink}>Toute la séance</Text></Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: BLOCK_COLOR[bk] }} />
+          <Text style={[st.fMeta, { flex: 1 }]} numberOfLines={1}>{blockText}</Text>
+          <Pressable onPress={onAdd} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="plus" size={16} color={c.accentSoft} /><Text style={st.fLink}>Ajouter</Text></Pressable>
+          <Pressable onPress={onList} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="list" size={16} color={c.accentSoft} /><Text style={st.fLink}>Séance</Text></Pressable>
         </View>
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 140, gap: 14 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {resting ? (<>
-          {prevDone && (
+          {prevDone && !timer && (
             <View style={st.doneChip}>
               <Icon name="check" size={15} color={OK} stroke={2.4} />
               <Text style={st.doneChipT}>Série validée · {prevDone.t.kg.toLocaleString('fr-FR')} kg × {prevDone.t.reps}</Text>
               {prevDone.t.prevKg != null && prevDone.t.kg > prevDone.t.prevKg && <Text style={[st.doneChipT, { color: OK }]}>+{(prevDone.t.kg - prevDone.t.prevKg).toLocaleString('fr-FR')} kg</Text>}
             </View>)}
-          <BigRest left={left} total={l.restTotal} />
+          {timer && <Text style={[st.fName, { marginTop: 10 }]} numberOfLines={2}>{l.items.find((x) => x.exerciseId === l.restFor)?.name ?? ''}</Text>}
+          <BigRest left={left} total={l.restTotal} label={timer ? 'En cours' : 'Repos'} color={timer ? BLOCK_COLOR[blockOf(l.items.find((x) => x.exerciseId === l.restFor))] : undefined} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={() => { hTap(); adjustRest(-15); }} style={st.rBtn}><Text style={st.rBtnT}>−15 s</Text></Pressable>
             <Pressable onPress={() => { hTap(); adjustRest(15); }} style={st.rBtn}><Text style={st.rBtnT}>+15 s</Text></Pressable>
-            <Pressable onPress={() => { hTap(); stopRest(); }} style={[st.rBtn, { borderColor: 'rgba(201,184,255,0.5)' }]}><Text style={[st.rBtnT, { color: c.accentSoft }]}>Passer</Text></Pressable>
+            <Pressable onPress={() => { hTap(); stopRest(); }} style={[st.rBtn, { borderColor: 'rgba(201,184,255,0.5)' }]}><Text style={[st.rBtnT, { color: c.accentSoft }]}>{timer ? 'Terminer' : 'Passer'}</Text></Pressable>
           </View>
           {!!nextSet && (
             <View style={st.nextCard}>
-              <Thumb id={l.items[l.items.findIndex((x) => x.sets.some((t) => !t.done))]?.exerciseId ?? it.exerciseId} size={52} />
+              {(() => { const nx = l.items[l.items.findIndex((x) => x.sets.some((t) => !t.done))] ?? it; return <Thumb {...thumbOf(nx)} size={52} />; })()}
               <View style={{ flex: 1 }}><Text style={st.fMeta}>Ensuite</Text><Text style={st.nextT} numberOfLines={1}>{nextSet}</Text></View>
             </View>)}
         </>) : (<>
-          <Pressable onPress={() => navigation.navigate('SportExercice', { id: it.exerciseId })} style={{ alignItems: 'center', marginTop: 6 }}>
-            <Thumb id={it.exerciseId} size={150} animate />
+          <Pressable disabled={!!it.drill} onPress={() => navigation.navigate('SportExercice', { id: it.exerciseId })} style={{ alignItems: 'center', marginTop: 6 }}>
+            <Thumb {...thumbOf(it)} size={150} animate />
           </Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Pressable disabled={exIdx === 0} onPress={() => { hTap(); setExIdx(exIdx - 1); }} hitSlop={10} style={[st.arrow, exIdx === 0 && { opacity: 0.25 }]}><Icon name="back" size={18} color={c.text} /></Pressable>
             <View style={{ flex: 1, alignItems: 'center' }}>
               <Text style={st.fName} numberOfLines={2}>{it.name}</Text>
-              <Text style={st.fSub} numberOfLines={1}>{info(it.exerciseId).muscles}</Text>
+              <Text style={st.fSub} numberOfLines={3}>{it.drill ? it.drill.cue : info(it.exerciseId).muscles}</Text>
+              <View style={{ alignItems: 'center' }}><Tags it={it} items={l.items} i={exIdx} /></View>
             </View>
             <Pressable disabled={exIdx >= l.items.length - 1} onPress={() => { hTap(); setExIdx(exIdx + 1); }} hitSlop={10} style={[st.arrow, exIdx >= l.items.length - 1 && { opacity: 0.25 }]}><Icon name="chevron" size={18} color={c.text} /></Pressable>
           </View>
+          {fin && (
+            <View style={st.finCard}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Flames n={fin.flames} /><Text style={st.finT}>{fin.short}</Text></View>
+              <Text style={st.finRec}>{finBest != null ? `Record à battre : ${scoreText(fin.score, finBest)}` : 'Premier essai : ce score sera ta référence.'}</Text>
+            </View>)}
           <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 10 }}>
             {it.sets.map((t, k) => {
               const w = (t.type ?? 'n') === 'w';
               const curr = k === j && !exDone;
               return (
                 <Pressable key={k} onPress={() => { hTap(); setSelSet(k); }} accessibilityLabel={`Série ${k + 1}`}
-                  style={[st.pill, t.done && { backgroundColor: OK, borderColor: OK }, curr && { borderColor: AMB, borderWidth: 2 }, k === j && exDone && { borderColor: c.text }]}>
-                  {t.done && !w ? <Icon name="check" size={17} color="#05130D" stroke={2.6} /> : <Text style={[st.pillT, t.done && { color: '#05130D' }, curr && { color: c.text }]}>{w ? 'É' : normalIdx(k)}</Text>}
+                  style={[st.pill, t.added && { borderColor: ADDED, borderStyle: 'dashed' }, t.done && { backgroundColor: OK, borderColor: OK }, curr && { borderColor: AMB, borderWidth: 2 }, k === j && exDone && { borderColor: c.text }]}>
+                  {t.done && !w ? <Icon name="check" size={17} color="#05130D" stroke={2.6} /> : <Text style={[st.pillT, t.done && { color: '#05130D' }, curr && { color: c.text }]}>{w ? 'É' : it.drill ? k + 1 : normalIdx(k)}</Text>}
                 </Pressable>);
             })}
-            <Pressable onPress={() => { hTap(); patchSetAdd(it, exIdx); }} accessibilityLabel="Ajouter une série" style={[st.pill, { borderStyle: 'dashed' }]}><Icon name="plus" size={16} color={c.mute} /></Pressable>
+            {!it.drill && !chrono && <Pressable onPress={() => { hTap(); patchSetAdd(it, exIdx); }} accessibilityLabel="Ajouter une série" style={[st.pill, { borderStyle: 'dashed' }]}><Icon name="plus" size={16} color={c.mute} /></Pressable>}
           </View>
 
           {set && (
             <View style={[st.fCard, { borderColor: set.done ? 'rgba(143,217,182,0.35)' : 'rgba(255,255,255,0.08)' }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={st.fCardT}>{(set.type ?? 'n') === 'w' ? 'Échauffement' : `Série ${normalIdx(j)} sur ${it.sets.filter((t) => (t.type ?? 'n') !== 'w').length}`}{set.done ? ' · faite' : ''}</Text>
+                <Text style={st.fCardT}>{setTitle}{set.done && !it.drill ? ' · faite' : ''}{set.added ? <Text style={{ color: ADDED }}> · ajoutée</Text> : null}</Text>
                 {beat != null && !set.done && <View style={st.recChip}><Icon name="flame" size={13} color={AMB} /><Text style={st.recT}>Record si {set.kg.toLocaleString('fr-FR')} × {beat}</Text></View>}
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 10 }}>
-                <BigStepper label="Charge" unit="kg" value={set.kg} decimals step={kgStep} onChange={(v) => patchSet(exIdx, j, { kg: v }, true)} />
-                <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.08)' }} />
-                <BigStepper label="Répétitions" value={set.reps} step={1} onChange={(v) => patchSet(exIdx, j, { reps: Math.round(v) })} />
-              </View>
-              <Text style={st.fLast}>{set.prevKg != null ? `Dernière fois : ${set.prevKg.toLocaleString('fr-FR')} kg × ${set.prevReps}` : 'Première fois sur cet exercice'} · repos {fmt(it.restSec)}</Text>
+              {it.drill ? (
+                <BigStepper label={set.unit === 's' ? 'Durée (s)' : 'Répétitions'} value={set.reps} step={set.unit === 's' ? 15 : 1} onChange={(v) => patchSet(exIdx, j, { reps: Math.round(v) })} />
+              ) : chrono ? (
+                <View style={{ alignItems: 'center', gap: 4 }}>
+                  <Text style={st.fMeta}>{set.kg ? `${set.kg.toLocaleString('fr-FR')} kg · ` : ''}100 reps</Text>
+                  <Text style={st.restBig}>{it.fin?.score ? fmt(it.fin.score) : it.fin?.startedAt ? fmt((Date.now() - it.fin.startedAt) / 1000) : '0:00'}</Text>
+                  <Text style={st.fMeta}>{it.fin?.startedAt && !set.done ? 'Le chrono tourne, même pendant les pauses' : 'Touche « Démarrer » quand tu prends la charge'}</Text>
+                </View>
+              ) : (
+                <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 10 }}>
+                  <BigStepper label="Charge" unit="kg" value={set.kg} decimals step={kgStep} onChange={(v) => patchSet(exIdx, j, { kg: v }, true)} />
+                  <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.08)' }} />
+                  <BigStepper label={set.unit === 's' ? 'Tenue (s)' : 'Répétitions'} value={set.reps} step={set.unit === 's' ? 5 : 1} onChange={(v) => patchSet(exIdx, j, { reps: Math.round(v) })} />
+                </View>)}
+              {!it.drill && !chrono && <Text style={st.fLast}>{set.prevKg != null ? `Dernière fois : ${set.prevKg.toLocaleString('fr-FR')} kg × ${set.prevReps}` : 'Première fois sur cet exercice'} · {(set.rest ?? it.restSec) ? `repos ${fmt(set.rest ?? it.restSec)}` : 'on enchaîne'}</Text>}
             </View>)}
 
           {allDone ? (
             <Pressable onPress={() => { hTap(); onFinish(); }} style={[st.validate, { backgroundColor: OK }]}><Icon name="check" size={22} color="#05130D" stroke={2.6} /><Text style={[st.validateT, { color: '#05130D' }]}>Terminer la séance</Text></Pressable>
           ) : set && !set.done ? (
-            <Pressable onPress={() => { validate(exIdx, j); setSelSet(null); }} style={st.validate}><Icon name="check" size={22} color="#1A1205" stroke={2.6} /><Text style={st.validateT}>Valider la série</Text></Pressable>
+            <Pressable onPress={go} style={[st.validate, it.drill && { backgroundColor: col }]}>
+              <Icon name={it.drill && set.unit === 's' ? 'play' : chrono && !it.fin?.startedAt ? 'timer' : 'check'} size={22} color="#1A1205" stroke={2.6} />
+              <Text style={st.validateT}>{it.drill ? (set.unit === 's' ? `Démarrer · ${fmt(set.reps)}` : 'Fait') : chrono ? (it.fin?.startedAt ? 'Terminé · 100 reps' : 'Démarrer le chrono') : 'Valider la série'}</Text>
+            </Pressable>
           ) : exDone ? (
             <Pressable onPress={() => { hTap(); setExIdx(null); }} style={[st.validate, { backgroundColor: 'rgba(255,255,255,0.08)' }]}><Text style={[st.validateT, { color: c.text }]}>Exercice suivant</Text><Icon name="next" size={20} color={c.text} /></Pressable>
           ) : (
             <Pressable onPress={() => { hTap(); patchSet(exIdx, j, { done: false }); }} style={[st.validate, { backgroundColor: 'rgba(255,255,255,0.08)' }]}><Text style={[st.validateT, { color: c.text }]}>Annuler la validation</Text></Pressable>
           )}
+          {it.drill && !exDone && (bk === 'warmup' || bk === 'cooldown') && (
+            <Pressable onPress={() => onSkipBlock(bk)} hitSlop={8} style={{ alignSelf: 'center' }}><Text style={st.fLink}>{bk === 'warmup' ? 'Passer l\'échauffement' : 'Passer les étirements'}</Text></Pressable>)}
         </>)}
       </ScrollView>
     </View>);
 }
 // Ajout d'une série depuis le mode focus (copie la dernière).
-const patchSetAdd = (it: LiveItem, i: number) => live.set((x) => ({ ...x, items: x.items.map((y, k) => k !== i ? y : { ...y, sets: [...y.sets, { kg: y.sets[y.sets.length - 1]?.kg ?? 0, reps: y.sets[y.sets.length - 1]?.reps ?? y.reps, done: false }] }) }));
+const patchSetAdd = (it: LiveItem, i: number) => live.set((x) => ({ ...x, items: x.items.map((y, k) => k !== i ? y : { ...y, sets: [...y.sets, { kg: y.sets[y.sets.length - 1]?.kg ?? 0, reps: y.sets[y.sets.length - 1]?.reps ?? y.reps, done: false, unit: y.sets[y.sets.length - 1]?.unit, added: true }] }) }));
 
 /** Stepper géant : − / valeur (touchable pour taper) / +. */
 function BigStepper({ label, unit, value, step, decimals, onChange }: { label: string; unit?: string; value: number; step: number; decimals?: boolean; onChange: (v: number) => void }) {
@@ -390,17 +589,17 @@ function BigNum({ value, decimals, onChange }: { value: number; decimals?: boole
 }
 
 /** Minuteur de repos plein écran : anneau ambre qui se vide. */
-function BigRest({ left, total }: { left: number; total: number }) {
+function BigRest({ left, total, label = 'Repos', color = AMB }: { left: number; total: number; label?: string; color?: string }) {
   const S = 236, R = 98, C = 2 * Math.PI * R, p = total ? left / total : 0;
   return (
     <View style={{ width: S, height: S, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', marginVertical: 6 }}>
       <Svg width={S} height={S} style={StyleSheet.absoluteFill}>
         <Circle cx={S / 2} cy={S / 2} r={112} stroke="rgba(233,184,114,0.16)" strokeWidth={1} fill="none" strokeDasharray="2 6" />
         <Circle cx={S / 2} cy={S / 2} r={R} stroke="rgba(255,255,255,0.07)" strokeWidth={12} fill="none" />
-        <Circle cx={S / 2} cy={S / 2} r={R} stroke={left <= 3 ? '#FB7185' : AMB} strokeWidth={12} fill="none" strokeLinecap="round" strokeDasharray={`${C} ${C}`} strokeDashoffset={C * (1 - p)} rotation={-90} originX={S / 2} originY={S / 2} />
+        <Circle cx={S / 2} cy={S / 2} r={R} stroke={left <= 3 ? '#FB7185' : color} strokeWidth={12} fill="none" strokeLinecap="round" strokeDasharray={`${C} ${C}`} strokeDashoffset={C * (1 - p)} rotation={-90} originX={S / 2} originY={S / 2} />
         <Circle cx={S / 2} cy={S / 2} r={80} stroke="rgba(233,184,114,0.22)" strokeWidth={1} fill="none" />
       </Svg>
-      <Text style={st.fMeta}>Repos</Text>
+      <Text style={st.fMeta}>{label}</Text>
       <Text style={st.restBig}>{fmt(Math.ceil(left))}</Text>
       <Text style={st.fMeta}>sur {fmt(total)}</Text>
     </View>);
@@ -409,7 +608,7 @@ function BigRest({ left, total }: { left: number; total: number }) {
 const nextLabel = (l: LiveT) => { const it = l.items[l.idx]; return it ? it.name : ''; };
 
 /** Minuteur de repos : anneau qui se vide, ajustable à ±15 s. L'alarme est gérée globalement (LiveTicker). */
-function Rest({ left, total, next }: { left: number; total: number; next: string }) {
+function Rest({ left, total, next, timer }: { left: number; total: number; next: string; timer?: boolean }) {
   const R = 29, C = 2 * Math.PI * R, p = total ? left / total : 0;
   return (
     <View style={st.rest}>
@@ -421,7 +620,7 @@ function Rest({ left, total, next }: { left: number; total: number; next: string
         <Text style={st.restTime}>{fmt(Math.ceil(left))}</Text>
       </View>
       <View style={{ flex: 1, marginLeft: 10 }}>
-        <Text style={st.restLabel}>Repos</Text>
+        <Text style={st.restLabel}>{timer ? 'En cours' : 'Repos'}</Text>
         <Text style={st.restNext} numberOfLines={1}>Ensuite : {next}</Text>
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
           <Pressable onPress={() => { hTap(); adjustRest(-15); }} style={st.restBtn}><Text style={st.restBtnT}>−15</Text></Pressable>
@@ -549,4 +748,20 @@ const st = StyleSheet.create({
   rBtnT: { color: c.text, fontFamily: font.semi, fontSize: 15 },
   nextCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', backgroundColor: 'rgba(12,14,14,0.9)' },
   nextT: { color: c.text, fontFamily: font.semi, fontSize: 15 },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, borderWidth: 1, maxWidth: 220 },
+  tagT: { fontFamily: font.semi, fontSize: 11.5 },
+  addedDot: { position: 'absolute', top: -2, right: 6, width: 7, height: 7, borderRadius: 4, backgroundColor: ADDED },
+  hint2: { color: c.mute, fontFamily: font.regular, fontSize: 12.5, lineHeight: 17, paddingHorizontal: 4 },
+  finCard: { gap: 6, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(240,138,108,0.35)', backgroundColor: 'rgba(240,138,108,0.07)' },
+  finT: { flex: 1, color: c.text, fontFamily: font.medium, fontSize: 13, lineHeight: 18 },
+  finRec: { color: '#F08A6C', fontFamily: font.semi, fontSize: 13 },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 10, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 1, borderColor: c.border, backgroundColor: '#0E0C14' },
+  grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.18)', marginBottom: 12 },
+  sheetT: { color: c.text, fontFamily: font.semi, fontSize: 18 },
+  sheetS: { color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 4, lineHeight: 18 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },
+  tile: { width: '31%', flexGrow: 1, padding: 12, borderRadius: 18, borderWidth: 1, backgroundColor: 'rgba(255,255,255,0.03)', gap: 6 },
+  tileIc: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  tileT: { color: c.text, fontFamily: font.semi, fontSize: 14 },
+  tileS: { color: c.mute, fontFamily: font.regular, fontSize: 11.5, lineHeight: 15 },
 });

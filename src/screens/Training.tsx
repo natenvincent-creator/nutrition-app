@@ -59,7 +59,7 @@ export default function Training({ navigation }: any) {
   }), [programs, rec, sessions]);
   const [pick, setPick] = useState(0);
   const next = ranked.length ? ranked[pick % ranked.length] : undefined;
-  const launch = (p: Program) => { if (!l) startLive(p.name, p.exercises, sessions, p.id); navigation.navigate('SportLive'); };
+  const launch = (p: Program) => { if (l) navigation.navigate('SportLive'); else navigation.navigate('SportAvant', { id: p.id }); };
   const volPct = prevWeek.vol ? Math.round(((week.vol - prevWeek.vol) / prevWeek.vol) * 100) : null;
   const { width } = useWindowDimensions();
   const tileW = (width - 32 - 32 - 12) / 3;
