@@ -100,7 +100,7 @@ const bare = (w: string) => w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 /** « 2 œufs », « 1 pot de skyr », « 150 g de poulet » : quantité naturelle + nom, sans répéter l'unité. */
 export function candText(x: Cand): string {
   const name = x.name.toLowerCase(), first = bare(name.split(/[\s(]/)[0]);
-  if (first && x.label.split(' ').some((w) => bare(w) === first)) return `${x.label} ${name.replace(/\s*\(.*\)/, '').split(' ').slice(1).join(' ')}`.trim();
+  if (first && x.label.split(' ').some((w) => bare(w) === first)) return `${x.label} ${name.replace(/\s*\(.*\)/, '').split(' ').slice(1).join(' ').replace(/^entier$/, '')}`.trim();
   return `${x.label} ${/^[aeiouyhàâéèêîïôœ]/.test(name) ? "d'" : 'de '}${name.replace(/\s*\(.*\)/, '')}`;
 }
 export const snackTitle = (c: Cand[]) => c.map(candText).join(' + ');
