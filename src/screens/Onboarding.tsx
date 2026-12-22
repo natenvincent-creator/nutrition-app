@@ -20,6 +20,7 @@ import { Icon } from '../icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SeamNumber } from '../serre';
 import { HAS_BACKEND } from '../config';
+import { Mannequin } from '../sport/Mannequin';
 
 const ACT = [['Assis la plupart du temps', 'Études, bureau, peu de marche', 1.35], ['Souvent debout', 'Marche, déplacements, job actif', 1.5], ['Métier physique', 'Chantier, manutention, sport pro', 1.65]] as const;
 const MORPHO = [['ecto', 'Fin', 'Tu as du mal à prendre du poids'], ['meso', 'Athlétique', 'Tu prends du muscle assez facilement'], ['endo', 'Robuste', 'Tu prends vite, muscle comme gras']] as const;
@@ -72,6 +73,7 @@ export default function Onboarding() {
   const [f, setF] = useState({ age: String(profile.age), weightKg: String(profile.weightKg), heightCm: String(profile.heightCm), targetKg: String(profile.targetKg) });
   const [sex, setSex] = useState<Sex>(profile.sex);
   const [gain, setGain] = useState(profile.gainKgPerWeek), [act, setAct] = useState(profile.activity), [key, setKey] = useState('');
+  const [mq, setMq] = useState<'h' | 'f' | null>(settings.mannequin ?? null);
   const [ab, setAb] = useState<About>({ sports: [], diet: [], mealsPerDay: 4, sleepH: 8, sessionsPerWeek: 3, ...profile.about });
   const flash = useSharedValue(0);
   useEffect(() => { setRoute('Onboarding'); }, []);
@@ -81,7 +83,7 @@ export default function Onboarding() {
   const toggle = (k: 'sports' | 'diet', v: string) => setAb((a) => ({ ...a, [k]: a[k]?.includes(v) ? a[k]!.filter((x) => x !== v) : [...(a[k] ?? []), v] }));
   const done = async () => {
     setProfile(p);
-    setSettings({ ...settings, onboarded: true }); setRoute('Accueil'); energize();
+    setSettings({ ...settings, onboarded: true, mannequin: mq ?? (sex === 'female' ? 'f' : 'h') }); setRoute('Accueil'); energize();
     try { if (key.trim()) await setApiKey(key); } catch { /* clé modifiable dans Profil */ }
     ensurePermission().catch(() => {});
     say(`${p.about.name ? `C'est parti, ${p.about.name}. ` : 'C’est parti. '}Objectif du jour : ${tg.kcal} kcal.`, 'ok');
@@ -109,6 +111,20 @@ export default function Onboarding() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{[1, 2, 3, 4, 5, 6, 7].map((n) => <Chip key={n} label={`${n}`} on={ab.sessionsPerWeek === n} onPress={() => setAb({ ...ab, sessionsPerWeek: n })} />)}</View>
       <Label>Niveau en musculation</Label>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{([['debutant', 'Débutant'], ['intermediaire', 'Intermédiaire'], ['confirme', 'Confirmé']] as const).map(([v, l]) => <Chip key={v} label={l} on={ab.level === v} onPress={() => setAb({ ...ab, level: v })} />)}</View>
+    </>) },
+    { olos: 'Je te montre chaque mouvement.', title: 'Mannequin des exercices', body: (<>
+      <T mute>Chaque exercice est animé par un mannequin. Choisis le corps qui te ressemble ; le muscle travaillé s'allume.</T>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+        {(['h', 'f'] as const).map((x) => {
+          const on = (mq ?? (sex === 'female' ? 'f' : 'h')) === x;
+          return (
+            <Pressable key={x} onPress={() => setMq(x)} style={[st.mq, on && st.mqOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+              <Mannequin id="squat" size={128} sex={x} animate={on} />
+              <Text style={[st.mqT, on && { color: c.text }]}>{x === 'h' ? 'Homme' : 'Femme'}</Text>
+            </Pressable>);
+        })}
+      </View>
+      <T mute size={12}>Modifiable à tout moment dans ton compte et dans la bibliothèque d'exercices.</T>
     </>) },
     { olos: 'On vise où ?', title: 'Ton objectif', body: (<>
       <View style={{ flexDirection: 'row', gap: 10 }}>{F('targetKg', 'Poids visé', 'kg')}<View style={{ flex: 1 }} /></View>
@@ -179,6 +195,9 @@ export default function Onboarding() {
   );
 }
 const st = StyleSheet.create({
+  mq: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.03)', marginBottom: 12 },
+  mqOn: { borderColor: c.accentSoft, backgroundColor: 'rgba(155,123,255,0.12)' },
+  mqT: { color: c.mute, fontFamily: font.semi, fontSize: 14, marginTop: 4 },
   progress: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, marginBottom: 4 },
   back: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
   seg: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.1)' },

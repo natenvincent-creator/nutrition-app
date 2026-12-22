@@ -85,7 +85,7 @@ export default function ProfileScreen() {
 
       <SectionTitle title="Application" />
       <ListGroup>
-        <ListRow icon="settings" label="Préférences" sub="Sons, animations, hydratation" onPress={() => go('ComptePrefs')} />
+        <ListRow icon="settings" label="Préférences" sub="Sons, animations, mannequin, hydratation" onPress={() => go('ComptePrefs')} />
         <ListRow icon="bell" label="Notifications" value={`${Object.values(settings.notifications).filter(Boolean).length} actives`} onPress={() => go('CompteNotifs')} />
         <ListRow icon="heart" label="Santé Connect" value={settings.healthConnect ? 'Connecté' : 'Désactivé'} onPress={() => go('CompteSante')} />
       </ListGroup>

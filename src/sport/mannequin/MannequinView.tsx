@@ -18,7 +18,7 @@ function IPath({ p, frames, ...paint }: { p: SharedValue<number>; frames: SkPath
   return <Path path={path} {...paint} />;
 }
 
-export function MannequinView({ anim, sex, size, accent, paused }: { anim: Anim; sex: Sex; size: number; accent: string; paused?: boolean }) {
+export function MannequinView({ anim, sex, size, accent, paused, speed = 1 }: { anim: Anim; sex: Sex; size: number; accent: string; paused?: boolean; speed?: number }) {
   const F = useMemo(() => {
     const sides = sidesOf(anim, sex), S = KEY_T.map((t) => shapes(anim, t, sides));
     const col = (get: (i: number) => string) => KEY_T.map((_, i) => mk(get(i)));
@@ -31,10 +31,10 @@ export function MannequinView({ anim, sex, size, accent, paused }: { anim: Anim;
   const p = useSharedValue(0);
   useEffect(() => {
     if (paused) { cancelAnimation(p); p.value = withTiming(0, { duration: 300 }); return; }
-    const e = Easing.inOut(Easing.cubic), up = REP_MS * 0.4, hold = REP_MS * 0.1;
+    const e = Easing.inOut(Easing.cubic), rep = REP_MS / speed, up = rep * 0.4, hold = rep * 0.1;
     p.value = withRepeat(withSequence(withTiming(1, { duration: up, easing: e }), withTiming(1, { duration: hold }), withTiming(0, { duration: up, easing: e }), withTiming(0, { duration: hold })), -1);
     return () => cancelAnimation(p);
-  }, [paused, p]);
+  }, [paused, speed, p]);
   const pulse = useDerivedValue(() => 0.55 + 0.45 * p.value);
   const haloOp = useDerivedValue(() => 0.55 * (0.55 + 0.45 * p.value));
   const k = size / 100;

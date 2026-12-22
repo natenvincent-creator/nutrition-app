@@ -53,7 +53,9 @@ export interface Settings { waterGoalMl: number; notifications: { missedMeal: bo
   /** Fluidité : animations allégées, et mesure affichée à l'écran. */
   lightFx?: boolean; perfHud?: boolean;
   /** Mannequin des exercices : corps (h/f, défaut selon le profil), couleur du muscle travaillé, vignettes animées. */
-  mannequin?: 'h' | 'f'; muscleColor?: string; animThumbs?: boolean }
+  mannequin?: 'h' | 'f'; muscleColor?: string; animThumbs?: boolean;
+  /** Courbatures signalées le matin (muscle -> 1 légères, 2 moyennes, 3 fortes) ; routines de récupération faites. */
+  soreness?: { date: string; m: Record<string, number> }; routinesDone?: { date: string; id: string }[] }
 export const DEFAULT_SETTINGS: Settings = { waterGoalMl: 3000, notifications: { missedMeal: true, calorieBehind: true, supplements: true, dailyRecap: true }, cloudBackup: false, sounds: true, aiSuggestions: true, onboarded: false };
 /** Résultat d'analyse photo : auto-ajout si confiance >= seuil, sinon écran de validation. */
 export interface DetectedItem { name: string; grams: number; foodId?: string }

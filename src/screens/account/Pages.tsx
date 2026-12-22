@@ -9,6 +9,8 @@ import { HealthCard } from '../../services/useHealthSync';
 import { deleteAccount, saveConfig, syncNow, useAccountInfo, pendingSyncCount } from '../../services/cloud';
 import { getApiKey, setApiKey } from '../../services/secrets';
 import { HAS_BACKEND } from '../../config';
+import { Mannequin } from '../../sport/Mannequin';
+import { MUSCLE_COLORS } from '../../sport/mannequinPrefs';
 import { allJson, mealsCsv, saveFile, sessionsCsv, weightCsv } from '../../lib/exportData';
 import { LEGAL, LegalId, SUPPORT_EMAIL } from '../../legal';
 import { hTap } from '../../haptics';
@@ -110,8 +112,9 @@ export function ComptePlan() {
 
 // ───────────────────────── Préférences ─────────────────────────
 export function ComptePrefs() {
-  const { settings, setSettings } = useStore();
+  const { settings, setSettings, profile } = useStore();
   const s = (k: keyof typeof settings) => (v: boolean) => setSettings({ ...settings, [k]: v });
+  const mq = settings.mannequin ?? (profile.sex === 'female' ? 'f' : 'h');
   const water = (d: number) => setSettings({ ...settings, waterGoalMl: Math.max(1000, Math.min(6000, settings.waterGoalMl + d)) });
   return (
     <Page>
@@ -124,6 +127,33 @@ export function ComptePrefs() {
       <ListGroup>
         <SwitchRow label="Animations allégées" sub="Fondus simples, sans fluide ni plantes animées" value={!!settings.lightFx} onChange={s('lightFx')} />
         <SwitchRow label="Intro rapide" sub="Version courte de l'intro au lancement" value={!!settings.quickIntro} onChange={s('quickIntro')} />
+      </ListGroup>
+      <SectionTitle title="Sport" />
+      <ListGroup>
+        <View style={{ padding: 14 }}>
+          <Text style={{ color: c.text, fontFamily: font.medium, fontSize: 15 }}>Mannequin des exercices</Text>
+          <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>Le corps qui montre chaque mouvement</Text>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+            {(['h', 'f'] as const).map((x) => {
+              const on = mq === x;
+              return (
+                <Pressable key={x} onPress={() => { hTap(); setSettings({ ...settings, mannequin: x }); }} accessibilityRole="button" accessibilityState={{ selected: on }}
+                  style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: on ? c.accentSoft : 'rgba(255,255,255,0.1)', backgroundColor: on ? 'rgba(155,123,255,0.12)' : 'transparent' }}>
+                  <Mannequin id="curl" size={96} sex={x} />
+                  <Text style={{ color: on ? c.text : c.mute, fontFamily: font.semi, fontSize: 13.5 }}>{x === 'h' ? 'Homme' : 'Femme'}</Text>
+                </Pressable>);
+            })}
+          </View>
+          <Text style={{ color: c.text, fontFamily: font.medium, fontSize: 15, marginTop: 16 }}>Couleur du muscle travaillé</Text>
+          <View style={{ flexDirection: 'row', gap: 12, marginTop: 10 }}>
+            {MUSCLE_COLORS.map((col) => {
+              const on = (settings.muscleColor ?? MUSCLE_COLORS[0]) === col;
+              return <Pressable key={col} accessibilityLabel={`Couleur ${col}`} accessibilityState={{ selected: on }} onPress={() => { hTap(); setSettings({ ...settings, muscleColor: col }); }}
+                style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: col, borderWidth: on ? 3 : 0, borderColor: '#fff' }} />;
+            })}
+          </View>
+        </View>
+        <SwitchRow label="Vignettes animées" sub="Les mannequins visibles bougent dans la bibliothèque" value={settings.animThumbs !== false} onChange={(v) => setSettings({ ...settings, animThumbs: v })} />
       </ListGroup>
       <SectionTitle title="Hydratation" />
       <ListGroup>
