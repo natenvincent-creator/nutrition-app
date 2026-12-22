@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
-import Animated, { Easing, SharedValue, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, SharedValue, runOnJS, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { hSuccess, hTap } from './haptics';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -111,7 +111,7 @@ export function SerreJournal({ total, target, jars, onJar, recent = [], onDrop }
           <DayGlow cx={195 * k} cy={Y(160)} pct={target ? total / target : 0} v={r.v} />
           <Svg width={W} height={400 * k} viewBox="0 70 390 400" style={{ position: 'absolute' }} pointerEvents="none">
             <Defs>{list.map((j, i) => <SvgLinear key={`g${j.id}`} id={`jg${i}`} gradientUnits="userSpaceOnUse" x1="0" y1={JAR_Y} x2="0" y2={JAR_Y + JAR_H}><Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} /><Stop offset="0.12" stopColor={j.color} stopOpacity={0.95} /><Stop offset="1" stopColor={j.color} stopOpacity={0.55} /></SvgLinear>)}{list.map((j, i) => <ClipPath key={j.id} id={`jc${i}`}><Rect x={jx(i) - jw / 2} y={JAR_Y} width={jw} height={JAR_H} rx={12} /></ClipPath>)}</Defs>
-            {list.map((j, i) => <JarShape key={j.id} i={i} x={jx(i)} w={jw} pct={Math.min(1, per ? j.kcal / per : 0)} color={j.color} v={r.v} hot={hover === i} />)}
+            {list.map((j, i) => <JarShape key={j.id} i={i} x={jx(i)} w={jw} pct={Math.min(1, per ? j.kcal / per : 0)} over={per > 0 && j.kcal > per * 1.02} color={j.color} v={r.v} hot={hover === i} />)}
           </Svg>
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: Y(228), alignItems: 'center' }, text]}>
             <Text style={{ color: '#C9C2DD', fontFamily: font.regular, fontSize: 12 }}>Total du jour · objectif {n(target)}</Text>
@@ -165,10 +165,17 @@ function DragChip({ f, locate, hit, onHover, onDrop }: { f: RecentFood; locate: 
     </GestureDetector>);
 }
 
-function JarShape({ i, x, w, pct, color, v, hot }: { i: number; x: number; w: number; pct: number; color: string; v: any; hot?: boolean }) {
+function JarShape({ i, x, w, pct, over, color, v, hot }: { i: number; x: number; w: number; pct: number; over?: boolean; color: string; v: any; hot?: boolean }) {
   const d = 0.1 * i;
   const lv = useSharedValue(pct), drop = useSharedValue(1), glow = useSharedValue(0);
   const first = useRef(true);
+  // Dépassement de la part du repas : le bocal rayonne, le couvercle se soulève, quelques étincelles s'échappent (transformations et opacité seulement, boucle lente).
+  const ov = useSharedValue(0);
+  useEffect(() => { ov.value = over ? withRepeat(withTiming(1, { duration: 2400 }), -1, false) : 0; }, [over]);
+  const ovHalo = useAnimatedProps(() => ({ opacity: over ? 0.16 + 0.14 * Math.sin(ov.value * Math.PI) : 0 }));
+  const lidUp = useAnimatedProps(() => ({ y: JAR_Y - 9 - (over ? 5 * Math.sin(ov.value * Math.PI) : 0) }));
+  const spark = (k: number) => useAnimatedProps(() => { const t = (ov.value + k / 3) % 1; return { cx: x + (k - 1) * w * 0.22 + (k - 1) * 8 * t, cy: JAR_Y - 6 - 46 * t, opacity: over ? Math.sin(t * Math.PI) * 0.9 : 0 }; });
+  const sp0 = spark(0), sp1 = spark(1), sp2 = spark(2);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     if (pct > lv.value + 0.001) {
@@ -195,6 +202,7 @@ function JarShape({ i, x, w, pct, color, v, hot }: { i: number; x: number; w: nu
     <G>
       <Ellipse cx={x} cy={JAR_Y + JAR_H + 2} rx={w / 2 + 4} ry={5} fill="#000" opacity={0.5} />
       <ACircle cx={x} cy={JAR_Y + JAR_H / 2} r={w * 0.7} fill={color} animatedProps={halo} />
+      <ACircle cx={x} cy={JAR_Y + JAR_H / 2} r={w * 0.85} fill="#FFC857" animatedProps={ovHalo} />
       <G clipPath={`url(#jc${i})`}>
         <APath fill={`url(#jg${i})`} animatedProps={fill} />
         <G opacity={0.18}><APath fill={color} animatedProps={tint} /></G>
@@ -208,8 +216,9 @@ function JarShape({ i, x, w, pct, color, v, hot }: { i: number; x: number; w: nu
       </G>
       <Rect x={x - w / 2} y={JAR_Y} width={w} height={JAR_H} rx={12} fill="rgba(220,235,245,0.05)" stroke={hot ? '#EDE5FF' : '#B9C2C8'} strokeOpacity={hot ? 0.95 : 0.42} strokeWidth={hot ? 1.6 : 1} />
       <Rect x={x - w / 2 + 6} y={JAR_Y + 8} width={3} height={JAR_H - 26} rx={1.5} fill="#fff" opacity={0.22} />
-      <Rect x={x - w / 2 + 4} y={JAR_Y - 9} width={w - 8} height={10} rx={3} fill="#8C86A6" />
-      <Rect x={x - w / 2 + 4} y={JAR_Y - 9} width={w - 8} height={2} rx={1} fill="#E6E1F5" opacity={0.7} />
+      <ARect x={x - w / 2 + 4} width={w - 8} height={10} rx={3} fill="#8C86A6" animatedProps={lidUp} />
+      <ARect x={x - w / 2 + 4} width={w - 8} height={2} rx={1} fill="#E6E1F5" opacity={0.7} animatedProps={lidUp} />
+      <ACircle r={2.2} fill="#FFE2A0" animatedProps={sp0} /><ACircle r={2.2} fill="#FFE2A0" animatedProps={sp1} /><ACircle r={2.2} fill="#FFE2A0" animatedProps={sp2} />
       <ACircle r={3.4} fill="#F3EEFF" animatedProps={dropP} />
     </G>);
 }
