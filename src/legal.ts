@@ -7,7 +7,7 @@
 /** Adresse de contact affichée partout (support, données personnelles). À remplacer par l'adresse définitive. */
 export const SUPPORT_EMAIL = 'holmos.app@gmail.com';
 /** Adresse web publique des pages légales (vide tant qu'elles ne sont pas en ligne). */
-export const LEGAL_WEB = '';
+export const LEGAL_WEB = 'https://natenvincent-creator.github.io/holmos-legal/';
 export const LEGAL_DATE = '21 décembre 2026';
 
 export type LegalId = 'privacy' | 'terms' | 'health' | 'sources' | 'delete';
@@ -112,7 +112,7 @@ En cas d'urgence, appelle le 15 ou le 112.`,
   delete: {
     title: 'Supprimer ton compte Holmos',
     body: `## Depuis l'application
-Ouvre Holmos, touche ton avatar en haut à droite, puis Mon compte, Données, Supprimer mon compte. Confirme : c'est immédiat.
+Ouvre Holmos et touche ton avatar en haut à droite pour ouvrir Mon compte. Dans le groupe Données, choisis Supprimer mon compte, puis confirme : c'est immédiat.
 
 ## Sans l'application
 Écris à ${SUPPORT_EMAIL} depuis l'adresse de ton compte, avec pour objet « Suppression de compte ». La suppression est faite sous 30 jours et confirmée par e-mail.
