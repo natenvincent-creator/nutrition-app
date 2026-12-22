@@ -120,7 +120,7 @@ export default function Dashboard({ navigation }: any) {
           const empty = !items.length;
           return (
             <SpecimenTag key={slot.id} index={i + 1} title={slot.name} empty={empty} kcal={t.kcal} accent={col} morph={col}
-              onPress={() => navigation.navigate(empty ? 'Photo' : 'Journal')}
+              onPress={() => (empty ? navigation.navigate('Ajouter', { meal: slot.id }) : navigation.navigate('Journal'))}
               sub={empty
                 ? (slot.id === nextSlot?.id ? `À venir · vise ~${Math.round(perSlot.kcal)} kcal, ${Math.round(Math.min(pLeft, perSlot.protein * 1.2))} g de protéines` : 'À venir')
                 : `${items.slice(0, 2).map((m) => m.name).join(', ')}${items.length > 2 ? ` +${items.length - 2}` : ''}`} />);
