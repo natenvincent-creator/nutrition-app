@@ -37,9 +37,9 @@ export const today = () => { const d = new Date(); return `${d.getFullYear()}-${
 
 /** Micronutriments suivis dès la V1 : libellé, unité, cible journalière indicative (adulte, apports de référence). */
 export const MICROS: Record<MicroKey, { label: string; unit: string; target: number }> = {
-  fiber: { label: 'Fibres', unit: 'g', target: 30 }, sugar: { label: 'Sucres', unit: 'g', target: 90 },
-  sodium: { label: 'Sodium', unit: 'mg', target: 2300 }, calcium: { label: 'Calcium', unit: 'mg', target: 1000 },
-  iron: { label: 'Fer', unit: 'mg', target: 11 }, magnesium: { label: 'Magnésium', unit: 'mg', target: 400 },
+  fiber: { label: 'Fibres', unit: 'g', target: 25 }, sugar: { label: 'Sucres', unit: 'g', target: 100 },
+  sodium: { label: 'Sodium', unit: 'mg', target: 2000 }, calcium: { label: 'Calcium', unit: 'mg', target: 1000 },
+  iron: { label: 'Fer', unit: 'mg', target: 11 }, magnesium: { label: 'Magnésium', unit: 'mg', target: 380 },
   zinc: { label: 'Zinc', unit: 'mg', target: 11 }, potassium: { label: 'Potassium', unit: 'mg', target: 3500 },
   vitD: { label: 'Vitamine D', unit: 'µg', target: 15 }, b12: { label: 'Vitamine B12', unit: 'µg', target: 4 },
 };
