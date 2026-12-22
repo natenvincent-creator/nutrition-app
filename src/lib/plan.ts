@@ -1,0 +1,59 @@
+import { MealEntry, MealSlot, Profile, Program, Session } from '../types';
+import { RecoveryReport } from './recovery';
+import { liftMuscles, MuscleKey } from '../sport/muscles';
+import { sum, today } from './nutrition';
+import { estMinutes } from '../sport/live';
+
+/** Un moment de la journée : repas, avant/après séance, séance. */
+export interface PlanStep { key: string; time: string; at: number; title: string; sub: string; right?: string; kind: 'meal' | 'pre' | 'session' | 'post'; done: boolean; slotId?: string }
+export interface DayPlan { steps: PlanStep[]; trainingDay: boolean; sessionDone: boolean; program?: Program; restPct: number; why: string; estKcal: number }
+
+export const programMuscles = (p: Program) => Array.from(new Set(p.exercises.map((e) => liftMuscles(e.exerciseId).primary))) as MuscleKey[];
+const SLOT_H: Record<string, number> = { breakfast: 8, lunch: 12.5, snack: 16, dinner: 20 };
+const hhmm = (h: number) => `${Math.floor(h)} h${h % 1 ? ' 30' : ''}`;
+const SESSION_H = 18;
+
+/**
+ * Plan du jour, calculé sur le téléphone (aucun appel IA) : repas (faits et à venir), séance conseillée
+ * (la plus reposée, si l'objectif de la semaine n'est pas atteint), repas avant et après séance.
+ */
+export function dayPlan(o: { now?: Date; slots: MealSlot[]; todays: MealEntry[]; target: { kcal: number; protein: number }; eaten: { kcal: number; protein: number }; programs: Program[]; sessions: Session[]; rec: RecoveryReport; profile: Profile; weekCount: number }): DayPlan {
+  const { slots, todays, target, eaten, programs, sessions, rec, profile, weekCount } = o;
+  const d = today();
+  const goal = profile.about?.sessionsPerWeek ?? 4;
+  const sessionDone = sessions.some((s) => s.date === d);
+  const pctOf = (m: MuscleKey) => rec.muscles.find((x) => x.m === m)?.pct ?? 1;
+  const ranked = programs.slice().sort((a, b) => programMuscles(a).reduce((t, m) => t + (1 - pctOf(m)), 0) - programMuscles(b).reduce((t, m) => t + (1 - pctOf(m)), 0));
+  const program = ranked[0];
+  const ms = program ? programMuscles(program) : [];
+  const restPct = ms.length ? ms.reduce((a, m) => a + pctOf(m), 0) / ms.length : 1;
+  const trainingDay = !sessionDone && !!program && weekCount < goal && restPct >= 0.6;
+  const past = sessions.filter((s) => s.kcal > 0).slice(-6);
+  const estKcal = past.length ? Math.round(past.reduce((a, s) => a + s.kcal, 0) / past.length / 10) * 10 : 350;
+
+  const remaining = slots.filter((s) => !todays.some((m) => m.meal === s.id)).length;
+  const perSlot = Math.round(Math.max(0, target.kcal - eaten.kcal) / Math.max(1, remaining) / 10) * 10;
+  const pLeft = Math.max(0, target.protein - eaten.protein);
+  const hours = (i: number, id: string) => SLOT_H[id] ?? 8 + (i * 12) / Math.max(1, slots.length - 1);
+  const steps: PlanStep[] = slots.map((s, i) => {
+    const items = todays.filter((m) => m.meal === s.id), h = hours(i, s.id), t = sum(items);
+    return { key: `m-${s.id}`, time: hhmm(h), at: h, kind: 'meal' as const, slotId: s.id, done: items.length > 0, title: s.name,
+      sub: items.length ? `Noté : ${Math.round(t.kcal)} kcal, ${Math.round(t.protein)} g de protéines` : `Vise ${perSlot} kcal dont ${Math.round(Math.min(pLeft, Math.max(25, pLeft / Math.max(1, remaining))))} g de protéines`,
+      right: items.length ? '✓' : `${perSlot} kcal` };
+  });
+  const post = Math.min(40, Math.max(25, Math.round(profile.weightKg * 0.4)));
+  if (trainingDay && program) {
+    steps.push({ key: 'pre', time: hhmm(SESSION_H - 1.5), at: SESSION_H - 1.5, kind: 'pre', done: false, title: 'Avant la séance', sub: `${Math.round(profile.weightKg)} g de glucides, 1 à 2 h avant : banane, flocons, pain`, right: `${Math.round(profile.weightKg)} g G` });
+    steps.push({ key: 'session', time: hhmm(SESSION_H), at: SESSION_H, kind: 'session', done: false, title: program.name, sub: `${program.exercises.length} exercice${program.exercises.length > 1 ? 's' : ''}, environ ${estMinutes(program.exercises)} min`, right: 'Lancer' });
+    steps.push({ key: 'post', time: hhmm(SESSION_H + 1.5), at: SESSION_H + 1.5, kind: 'post', done: false, title: 'Après la séance', sub: `${post} g de protéines dans les 2 h, et de l'eau`, right: `${post} g P` });
+  } else if (sessionDone) {
+    steps.push({ key: 'session', time: 'Fait', at: 99, kind: 'session', done: true, title: 'Séance terminée', sub: `Pense à ${post} g de protéines dans les 2 h`, right: '✓' });
+  }
+  steps.sort((a, b) => a.at - b.at);
+  const why = trainingDay
+    ? `Séance conseillée : ${program!.name}. Ses muscles sont reposés à ${Math.round(restPct * 100)} % et tu as fait ${weekCount} séance${weekCount > 1 ? 's' : ''} sur ${goal} cette semaine. Les glucides avant la séance remplissent tes réserves d'énergie, les protéines après réparent le muscle. Estimation, pas un avis médical.`
+    : sessionDone ? 'Ta séance du jour est faite : le plus utile maintenant est de manger assez de protéines et de bien dormir pour récupérer.'
+    : programs.length ? (weekCount >= goal ? `Tu as déjà fait ${weekCount} séances sur ${goal} cette semaine : aujourd'hui, repos conseillé pour que le muscle progresse.` : 'Tes muscles principaux sont encore en récupération : une journée de repos ou de marche est plus utile qu\'une séance de plus.')
+    : 'Enregistre une séance type et Olos te dira chaque jour quand la faire, avec les repas adaptés.';
+  return { steps, trainingDay, sessionDone, program: trainingDay ? program : undefined, restPct, why, estKcal };
+}

@@ -1,6 +1,6 @@
 import { play } from '../orb/sounds';
 import { AskOlos } from '../AskOlos';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import { MICROS, sum, sumMicros, today } from '../lib/nutrition';
@@ -16,6 +16,12 @@ import { reviewDue } from '../lib/weeklyReview';
 import { Icon } from '../icons';
 import { PageHeader } from '../kit';
 import { AccountButton } from '../AccountButton';
+import { FormeDuJour, PlanDuJour, WeekStrip } from '../PlanDuJour';
+import { dayPlan, PlanStep } from '../lib/plan';
+import { useRecovery } from '../sport/recoveryKit';
+import { startLive, useLive } from '../sport/live';
+import { weekStart } from '../lib/training';
+import { slotForHour } from '../lib/nutrition';
 
 const MICRO_COLORS = [c.mint, c.cyan, c.indigo, c.amber, c.coral, c.orange, c.accentSoft];
 const SLOT_COLORS = [c.accentSoft, c.amber, c.mint, c.cyan, c.indigo, c.coral];
@@ -39,6 +45,19 @@ export default function Dashboard({ navigation }: any) {
   const nextSlot = slots.find((x) => !todays.some((m) => m.meal === x.id));
   const pLeft = Math.max(0, target.protein - eaten.protein);
   const reviewEnd = ready ? reviewDue(settings, meals) : null;
+  const rec = useRecovery();
+  const live = useLive();
+  const wk = useMemo(() => {
+    const st = weekStart(), td = today(), fmt = (t: number) => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    return Array.from({ length: 7 }, (_, i) => { const d = fmt(st + i * 864e5 + 36e5 * 12); return { letter: 'LMMJVSD'[i], noted: meals.some((m) => m.date === d), trained: sessions.some((x) => x.date === d), today: d === td, future: d > td }; });
+  }, [meals, sessions]);
+  const plan = useMemo(() => dayPlan({ slots, todays, target, eaten, programs, sessions, rec, profile, weekCount: wk.filter((d) => d.trained).length }), [slots, todays, target, eaten, programs, sessions, rec, profile, wk]);
+  const onStep = (st: PlanStep) => {
+    hTap();
+    if (st.kind === 'session') { if (plan.program && !st.done) { if (!live) startLive(plan.program.name, plan.program.exercises, sessions, plan.program.id); navigation.navigate('SportLive'); } return; }
+    if (st.kind === 'meal') { navigation.navigate(st.done ? 'Journal' : 'Ajouter', st.done ? undefined : { meal: st.slotId }); return; }
+    navigation.navigate('Ajouter', { meal: slotForHour(slots, st.kind === 'pre' ? 16 : 20) });
+  };
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }}>
       <PageHeader sub={date.charAt(0).toUpperCase() + date.slice(1)} title={`${greeting(now.getHours())}${name ? `, ${name}` : ''}`} right={<View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -107,25 +126,10 @@ export default function Dashboard({ navigation }: any) {
       })()}
 
 
-      {/* La journée sur le canal d'Olos */}
-      <View style={[s.row, { marginTop: 10, marginBottom: 4 }]}>
-        <Text style={{ color: c.text, fontFamily: font.display, fontSize: 20 }}>Repas du jour</Text>
-        <T mute size={12.5}>{todays.length} aliment{todays.length > 1 ? 's' : ''}</T>
-      </View>
-      <FluxRail>
-        {slots.map((slot, i) => {
-          const items = todays.filter((m) => m.meal === slot.id);
-          const t = sum(items);
-          const col = SLOT_COLORS[i % SLOT_COLORS.length];
-          const empty = !items.length;
-          return (
-            <SpecimenTag key={slot.id} index={i + 1} title={slot.name} empty={empty} kcal={t.kcal} accent={col} morph={col}
-              onPress={() => (empty ? navigation.navigate('Ajouter', { meal: slot.id }) : navigation.navigate('Journal'))}
-              sub={empty
-                ? (slot.id === nextSlot?.id ? `À venir · vise ~${Math.round(perSlot.kcal)} kcal, ${Math.round(Math.min(pLeft, perSlot.protein * 1.2))} g de protéines` : 'À venir')
-                : `${items.slice(0, 2).map((m) => m.name).join(', ')}${items.length > 2 ? ` +${items.length - 2}` : ''}`} />);
-        })}
-      </FluxRail>
+      {/* Forme du jour, plan de la journée (repas, séance, avant/après) et semaine */}
+      <FormeDuJour rec={rec} onPress={() => navigation.navigate('SportRecup')} />
+      <PlanDuJour plan={plan} onStep={onStep} />
+      <WeekStrip days={wk} streak={st} />
 
       <View style={{ height: 14 }} />
       {/* Eau : réservoir + ajout rapide dans la même bulle */}
