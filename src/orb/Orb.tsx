@@ -15,7 +15,7 @@ import { kb } from '../keyboard';
 import { LinearGradient } from 'expo-linear-gradient';
 
 export { OLOS_SIZE, useOlosAnchor };
-const COACH_ROUTES = ['Sport', 'Séance', 'Cardio', 'SportProgramme', 'SportEditeur', 'SportBiblio', 'SportExercice', 'SportLive', 'SportBilan', 'SportNouvelExo', 'Carnet', 'SeanceIA'];
+const COACH_ROUTES = ['Sport', 'Séance', 'Cardio', 'SportProgramme', 'SportEditeur', 'SportBiblio', 'SportExercice', 'SportLive', 'SportBilan', 'SportNouvelExo', 'SportRecup', 'SportMuscle', 'SportRoutine', 'Carnet', 'SeanceIA'];
 const WANDER_ROUTES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
 const TAB_ROUTES = ['Accueil', 'Journal', 'Photo', 'Sport', 'Progrès'];
 /** Hauteur de la barre d'onglets (au-dessus de laquelle Olos se tient sur les onglets). */

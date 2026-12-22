@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { setMannequinPrefs } from './sport/mannequinPrefs';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEFAULT_PROFILE, DEFAULT_SLOTS, localRepo as repo, reloadListeners } from './db';
 import { Badge, BodyMeasure, CalorieAdjustment, CheckIn, DEFAULT_SETTINGS, FavoriteMeal, MealEntry, MealSlot, Profile, Program, Recipe, Session, Settings, Supplement, SupplementLog, WaterLog, WeighIn, WorkoutEntry } from './types';
@@ -77,6 +78,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [adjustments, setAdjustments] = usePersisted<CalorieAdjustment[]>('adjustments', []);
   const [badges, setBadges] = usePersisted<Badge[]>('badges', []);
   const [settings, setSettings, r2] = usePersisted<Settings>('settings', DEFAULT_SETTINGS);
+  // Réglages du mannequin diffusés aux vignettes sans re-rendre tout l'arbre.
+  React.useEffect(() => { setMannequinPrefs({ sex: settings.mannequin ?? (profile.sex === 'female' ? 'f' : 'h'), color: settings.muscleColor ?? '#C9B8FF', anim: settings.animThumbs !== false }); }, [settings.mannequin, settings.muscleColor, settings.animThumbs, profile.sex]);
   // Réparation unique : le créneau « Dîner » avait pu être perdu (suppression ou synchro). On le remet une seule fois ;
   // s'il est supprimé ensuite à la main, il reste supprimé.
   React.useEffect(() => {

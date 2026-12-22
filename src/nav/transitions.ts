@@ -78,6 +78,24 @@ export function slide({ current, next, layouts: { screen } }: StackCardInterpola
   };
 }
 
+/**
+ * Fiche d'exercice : elle arrive de la gauche vers la droite d'un seul mouvement, la liste recule et s'assombrit.
+ * Retour par le même chemin (bouton, ou glisser vers la gauche depuis le bord droit : la fiche suit le doigt).
+ */
+export function fromLeft({ current, next, layouts: { screen } }: StackCardInterpolationProps): StackCardInterpolatedStyle {
+  const p = current.progress;
+  return {
+    cardStyle: {
+      opacity: p.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }),
+      transform: [
+        { translateX: p.interpolate({ inputRange: [0, 1], outputRange: [-screen.width, 0], extrapolate: 'clamp' }) },
+        ...behind(next),
+      ],
+    },
+    overlayStyle: { opacity: p.interpolate({ inputRange: [0, 1], outputRange: [0, 0.6], extrapolate: 'clamp' }) },
+  };
+}
+
 /** Fondu simple (bilan de séance). */
 export function fade({ current }: StackCardInterpolationProps): StackCardInterpolatedStyle {
   return { cardStyle: { opacity: current.progress } };

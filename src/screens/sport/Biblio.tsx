@@ -1,82 +1,166 @@
-import React, { memo, useCallback, useLayoutEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { hTap } from '../../haptics';
+import React, { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { hTap, hTick } from '../../haptics';
 import { Icon } from '../../icons';
 import { Input, c, font, s } from '../../ui';
-import { GROUPS, Group, LIFTS } from '../../data/exercises';
-import { GROUP_LOOK, useCustomLifts } from '../../data/liftInfo';
-import { BigBtn, Thumb } from '../../sport/kit';
-import { useFooter } from '../../sport/kit';
+import { useStore } from '../../store';
+import { Group, LIFTS } from '../../data/exercises';
+import { GROUP_LOOK, info, useCustomLifts } from '../../data/liftInfo';
+import { GEAR_CATS, GearCat, gearCat, guide } from '../../data/liftGuide';
+import { BigBtn, useFooter } from '../../sport/kit';
+import { Mannequin } from '../../sport/Mannequin';
+import { BodyMap } from '../../sport/BodyMap';
+import { MUSCLE_LABEL, MuscleKey, liftMuscles, liftTouches } from '../../sport/muscles';
+import { useMannequinPrefs } from '../../sport/mannequinPrefs';
 import { pickBus } from '../../sport/pick';
+import { fnum } from '../../lib/suivi';
 
-/** Bibliothèque d'exercices illustrés. En mode sélection, on coche plusieurs exercices puis « Ajouter ». */
+const LEVEL = { 'Débutant': 1, 'Intermédiaire': 2, 'Avancé': 3 } as const;
+
+/**
+ * Bibliothèque d'exercices : on touche un muscle sur le corps pour filtrer, puis le matériel.
+ * Les mannequins visibles à l'écran s'animent ; un appui ouvre la fiche, qui arrive de la gauche.
+ * En mode sélection, on coche plusieurs exercices puis « Ajouter ».
+ */
 export default function Biblio({ route, navigation }: any) {
   const foot = useFooter();
   const pick = !!route.params?.pick;
+  const { sessions, settings, setSettings } = useStore();
+  const prefs = useMannequinPrefs();
   const [q, setQ] = useState('');
-  const [g, setG] = useState<Group | null>(null);
+  const [m, setM] = useState<MuscleKey | null>(route.params?.muscle ?? null);
+  const [gear, setGear] = useState<GearCat | null>(null);
   const [sel, setSel] = useState<string[]>([]);
-  const { width } = useWindowDimensions();
+  const [visible, setVisible] = useState<string[]>([]);
   const cv = useCustomLifts();
-  const w = (width - 32 - 16) / 3;
-  useLayoutEffect(() => { navigation.setOptions({ title: pick ? 'Choisir des exercices' : 'Exercices' }); }, []);
-  const list = useMemo(() => LIFTS.filter((l) => (!g || l.group === g) && l.name.toLowerCase().includes(q.trim().toLowerCase())), [q, g, cv]);
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      title: pick ? 'Choisir des exercices' : 'Exercices',
+      headerRight: () => <Pressable hitSlop={10} accessibilityLabel="Créer un exercice" onPress={() => { hTap(); navigation.navigate('SportNouvelExo', { pick }); }} style={st.headBtn}><Icon name="plus" size={16} color={c.text} /><Text style={st.headBtnT}>Créer</Text></Pressable>,
+    });
+  }, []);
+
+  const byMuscle = useMemo(() => LIFTS.filter((l) => !m || liftTouches(l.id, m)).sort((a, b) => (m ? Number(liftMuscles(b.id).primary === m) - Number(liftMuscles(a.id).primary === m) : 0)), [m, cv]);
+  const list = useMemo(() => byMuscle.filter((l) => (!gear || gearCat(l.id) === gear) && l.name.toLowerCase().includes(q.trim().toLowerCase())), [byMuscle, gear, q]);
+  const records = useMemo(() => {
+    const r = new Map<string, number>();
+    sessions.forEach((x) => x.exercises.forEach((e) => e.sets.forEach((t) => { if (t.weightKg > (r.get(e.exerciseId) ?? -1)) r.set(e.exerciseId, t.weightKg); })));
+    return r;
+  }, [sessions]);
+
   const tap = useCallback((id: string) => {
     hTap();
     if (pick) setSel((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
     else navigation.navigate('SportExercice', { id });
   }, [pick]);
   const done = () => { pickBus.onPick?.(sel); pickBus.onPick = null; navigation.goBack(); };
+  const pickMuscle = useCallback((k: MuscleKey) => { hTick(); setM((p) => (p === k ? null : k)); }, []);
+  const setSex = (x: 'h' | 'f') => { hTick(); setSettings({ ...settings, mannequin: x }); };
+  // Seuls les mannequins visibles s'animent (4 au plus) : le défilement reste fluide.
+  const onView = useRef(({ viewableItems }: { viewableItems: { key: string }[] }) => setVisible(viewableItems.slice(0, 4).map((v) => v.key))).current;
+  const state = useMemo(() => (m ? { [m]: c.accentSoft } : {}), [m]);
+  // Avant le premier calcul de visibilité : les trois premières cartes s'animent.
+  const live = visible.length ? visible : list.slice(0, 3).map((l) => l.id);
+
   return (
     <View style={{ flex: 1 }}>
       <FlatList
-        style={s.screen} data={list} keyExtractor={(l) => l.id} numColumns={3} columnWrapperStyle={{ gap: 8 }}
-        contentContainerStyle={{ paddingBottom: 150, gap: 8 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-        initialNumToRender={12} maxToRenderPerBatch={9} windowSize={7} removeClippedSubviews extraData={sel}
+        style={s.screen} data={list} keyExtractor={(l) => l.id}
+        contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+        initialNumToRender={6} maxToRenderPerBatch={6} windowSize={7} removeClippedSubviews extraData={[sel, live, records]}
+        onViewableItemsChanged={onView} viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
         ListHeaderComponent={
           <View>
             <Input placeholder="Rechercher un exercice" value={q} onChangeText={setQ} />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 8 }} contentContainerStyle={{ gap: 6 }}>
-              {[null, ...GROUPS].map((x) => {
-                const on = g === x, col = x ? GROUP_LOOK[x].color : c.accentSoft;
-                return <Pressable key={x ?? 'all'} onPress={() => { hTap(); setG(x); }} style={[st.chip, on && { backgroundColor: `${col}26`, borderColor: col }]}><Text style={[st.chipT, on && { color: '#fff' }]}>{x ?? 'Tous'}</Text></Pressable>;
+            <View style={st.bodyCard}>
+              <View style={st.between}>
+                <Text style={st.cardT}>Touche un muscle</Text>
+                <View style={st.seg}>
+                  {(['h', 'f'] as const).map((x) => (
+                    <Pressable key={x} onPress={() => setSex(x)} style={[st.segI, prefs.sex === x && st.segOn]} accessibilityRole="button" accessibilityState={{ selected: prefs.sex === x }}>
+                      <Text style={[st.segT, prefs.sex === x && { color: c.ink }]}>{x === 'h' ? 'Homme' : 'Femme'}</Text>
+                    </Pressable>))}
+                </View>
+              </View>
+              <View style={st.bodies}>
+                <BodyMap side="face" state={state} width={76} sel={m} onPress={pickMuscle} />
+                <BodyMap side="dos" state={state} width={76} sel={m} onPress={pickMuscle} />
+              </View>
+              <Text style={st.hintT}>{m ? `${MUSCLE_LABEL[m]} · ${byMuscle.length} exercices` : 'Face à gauche, dos à droite'}</Text>
+            </View>
+            <View style={[st.between, { marginTop: 16, marginBottom: 8 }]}>
+              <Text style={st.sectT}>{m ? MUSCLE_LABEL[m] : 'Tous les exercices'}</Text>
+              {m ? <Pressable hitSlop={8} onPress={() => { hTick(); setM(null); }}><Text style={st.clear}>Tout afficher</Text></Pressable> : <Text style={st.count}>{list.length} exercices</Text>}
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }} contentContainerStyle={{ gap: 6 }}>
+              {[null, ...GEAR_CATS].map((x) => {
+                const on = gear === x;
+                return <Pressable key={x ?? 'all'} onPress={() => { hTick(); setGear(x); }} style={[st.chip, on && st.chipOn]}><Text style={[st.chipT, on && { color: '#fff' }]}>{x ?? 'Tout le matériel'}</Text></Pressable>;
               })}
             </ScrollView>
-            <Pressable onPress={() => { hTap(); navigation.navigate('SportNouvelExo', { pick }); }} style={st.create}>
-              <View style={st.createIcon}><Icon name="sparkle" size={20} color={c.accentSoft} /></View>
-              <View style={{ flex: 1 }}><Text style={st.createT}>Créer un exercice</Text><Text style={st.createS}>Un nom, quelques mots : Olos fait l'illustration et les astuces.</Text></View>
-              <Icon name="chevron" size={18} color={c.mute} />
-            </Pressable>
           </View>}
-        renderItem={({ item: l }) => <Cell l={l} w={w} on={sel.includes(l.id)} pick={pick} onTap={tap} />}
+        ListFooterComponent={
+          <Pressable onPress={() => { hTap(); navigation.navigate('SportNouvelExo', { pick }); }} style={st.create}>
+            <View style={st.createIcon}><Icon name="sparkle" size={20} color={c.accentSoft} /></View>
+            <View style={{ flex: 1 }}><Text style={st.createT}>Créer un exercice</Text><Text style={st.createS}>Un nom, quelques mots : Olos fait l'illustration et les astuces.</Text></View>
+            <Icon name="chevron" size={18} color={c.mute} />
+          </Pressable>}
+        ListEmptyComponent={<Text style={[st.createS, { textAlign: 'center', marginVertical: 24 }]}>Aucun exercice avec ces filtres.</Text>}
+        renderItem={({ item: l }) => <Cell l={l} on={sel.includes(l.id)} pick={pick} animate={live.includes(l.id)} rec={records.get(l.id)} onTap={tap} />}
       />
       {pick && sel.length > 0 && <View style={foot}><BigBtn icon="plus" title={`Ajouter ${sel.length} exercice${sel.length > 1 ? 's' : ''}`} onPress={done} /></View>}
     </View>);
 }
 
-/** Une case : ne se redessine que si elle change (cochée ou non). */
-const Cell = memo(function Cell({ l, w, on, pick, onTap }: { l: { id: string; name: string; group: Group }; w: number; on: boolean; pick: boolean; onTap: (id: string) => void }) {
+/** Une carte d'exercice : grand mannequin (animé s'il est à l'écran), muscles, matériel, niveau, record. */
+const Cell = memo(function Cell({ l, on, pick, animate, rec, onTap }: { l: { id: string; name: string; group: Group }; on: boolean; pick: boolean; animate: boolean; rec?: number; onTap: (id: string) => void }) {
   const col = GROUP_LOOK[l.group].color;
+  const inf = info(l.id), lv = LEVEL[guide(l.id).level];
   return (
-    <Pressable onPress={() => onTap(l.id)} style={({ pressed }) => [st.cell, { width: w }, on && { borderColor: col, backgroundColor: `${col}14` }, pressed && { opacity: 0.75 }]}>
-      <Thumb id={l.id} size={w - 16} />
-      <Text style={st.name} numberOfLines={2}>{l.name}</Text>
-      <Text style={[st.group, { color: col }]} numberOfLines={1}>{l.group}</Text>
-      {pick && <View style={[st.check, on && { backgroundColor: col, borderColor: col }]}>{on && <Icon name="check" size={14} color="#fff" stroke={2.4} />}</View>}
+    <Pressable onPress={() => onTap(l.id)} style={({ pressed }) => [st.cell, on && { borderColor: col, backgroundColor: `${col}14` }, { transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
+      <View style={[st.thumb, { borderColor: `${col}33`, backgroundColor: `${col}12` }]}><Mannequin id={l.id} size={100} animate={animate} /></View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={st.name} numberOfLines={2}>{l.name}</Text>
+        <Text style={st.mus} numberOfLines={1}>{inf.muscles || l.group}</Text>
+        <View style={st.meta}>
+          <Text style={st.gear} numberOfLines={1}>{gearCat(l.id)}</Text>
+          <View style={{ flexDirection: 'row', gap: 3 }}>{[1, 2, 3].map((i) => <View key={i} style={[st.dot, { backgroundColor: i <= lv ? col : 'rgba(255,255,255,0.14)' }]} />)}</View>
+        </View>
+        <Text style={[st.rec, { color: rec != null ? col : '#A29DB3' }]}>{rec != null ? (rec > 0 ? `Record ${fnum(rec)} kg` : 'Déjà fait') : 'Jamais fait'}</Text>
+      </View>
+      {pick ? <View style={[st.check, on && { backgroundColor: col, borderColor: col }]}>{on && <Icon name="check" size={14} color="#fff" stroke={2.4} />}</View> : <Icon name="chevron" size={18} color={c.mute} />}
     </Pressable>);
 });
 
 const st = StyleSheet.create({
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.035)' },
-  chipT: { color: c.mute, fontFamily: font.medium, fontSize: 13 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  cell: { padding: 7, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)' },
-  name: { color: c.text, fontFamily: font.semi, fontSize: 12.5, marginTop: 7, minHeight: 32, lineHeight: 16 },
-  group: { fontFamily: font.medium, fontSize: 10.5, marginTop: 2 },
-  check: { position: 'absolute', top: 11, right: 11, width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.4)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.3)' },
-  create: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(201,184,255,0.4)', backgroundColor: 'rgba(155,123,255,0.08)', marginBottom: 10 },
+  headBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 14, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: c.border },
+  headBtnT: { color: c.text, fontFamily: font.medium, fontSize: 12.5 },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  bodyCard: { marginTop: 10, padding: 12, borderRadius: 22, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
+  cardT: { color: c.text, fontFamily: font.semi, fontSize: 14.5 },
+  seg: { flexDirection: 'row', padding: 3, borderRadius: 12, borderWidth: 1, borderColor: c.border },
+  segI: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9 },
+  segOn: { backgroundColor: c.light },
+  segT: { color: c.mute, fontFamily: font.medium, fontSize: 12 },
+  bodies: { flexDirection: 'row', justifyContent: 'center', gap: 34, marginTop: 6 },
+  hintT: { color: c.mute, fontFamily: font.regular, fontSize: 12, textAlign: 'center', marginTop: 6 },
+  sectT: { color: c.text, fontFamily: font.display, fontSize: 19 },
+  clear: { color: c.accentSoft, fontFamily: font.medium, fontSize: 12.5 },
+  count: { color: c.mute, fontFamily: font.regular, fontSize: 12 },
+  chip: { paddingHorizontal: 13, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.035)' },
+  chipOn: { backgroundColor: 'rgba(201,184,255,0.16)', borderColor: c.accentSoft },
+  chipT: { color: c.mute, fontFamily: font.medium, fontSize: 12.5 },
+  cell: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, paddingRight: 12, marginBottom: 8, borderRadius: 22, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
+  thumb: { width: 104, height: 104, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  name: { color: c.text, fontFamily: font.semi, fontSize: 15, lineHeight: 19 },
+  mus: { color: c.mute, fontFamily: font.regular, fontSize: 12, marginTop: 2 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  gear: { color: '#D9D4E6', fontFamily: font.regular, fontSize: 12 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  rec: { fontFamily: font.medium, fontSize: 12, marginTop: 6 },
+  check: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.4)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.3)' },
+  create: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(201,184,255,0.4)', backgroundColor: 'rgba(155,123,255,0.08)', marginTop: 6 },
   createIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(155,123,255,0.18)' },
   createT: { color: c.text, fontFamily: font.semi, fontSize: 14.5 },
   createS: { color: c.mute, fontFamily: font.regular, fontSize: 12, marginTop: 2 },
-  footer: { position: 'absolute', left: 16, right: 16, bottom: 28 },
 });

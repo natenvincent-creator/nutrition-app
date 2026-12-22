@@ -7,7 +7,7 @@ import { Input, c, font, s } from '../../ui';
 import { GROUPS, Group } from '../../data/exercises';
 import { CustomLift, GROUP_LOOK, addCustomLift, sanitizeCustom } from '../../data/liftInfo';
 import { imagineExercise } from '../../services/olos';
-import { Figure } from '../../sport/Figure';
+import { Mannequin } from '../../sport/Mannequin';
 import { BigBtn, Pill, useFooter } from '../../sport/kit';
 import { fmt } from '../../sport/live';
 import { pickBus } from '../../sport/pick';
@@ -54,7 +54,7 @@ export default function NouvelExo({ route, navigation }: any) {
           <BigBtn icon="sparkle" title="Olos prépare la fiche" onPress={imagine} style={{ marginTop: 18 }} />)}
         {draft && (
           <View style={[st.card, { borderColor: `${col}55` }]}>
-            <View style={{ alignItems: 'center' }}><Figure pose={draft.info.pose} size={180} accent={col} /></View>
+            <View style={{ alignItems: 'center' }}><Mannequin pose={draft.info.pose} size={180} animate /></View>
             <Text style={st.name}>{draft.name}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}><Pill text={draft.group} color={col} /><Pill text={draft.info.gear} color={c.mute} /><Pill text={`Repos ${fmt(draft.info.rest)}`} color={c.cyan} /></View>
             <Text style={st.muscles}>{draft.info.muscles}</Text>

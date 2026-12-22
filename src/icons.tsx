@@ -2,9 +2,17 @@ import React from 'react';
 import Svg, { Path, Circle, G } from 'react-native-svg';
 import { c } from './ui';
 
-export type IconName = 'home' | 'book' | 'camera' | 'dumbbell' | 'chart' | 'user' | 'plus' | 'barcode' | 'search' | 'mic' | 'heart' | 'drop' | 'pill' | 'scale' | 'bolt' | 'check' | 'close' | 'flame' | 'trophy' | 'play' | 'pause' | 'music' | 'lock' | 'settings' | 'bell' | 'copy' | 'trash' | 'book2' | 'clock' | 'list' | 'chevron' | 'back' | 'next' | 'prev' | 'edit' | 'bulb' | 'up' | 'down' | 'run' | 'timer' | 'grid' | 'sparkle' | 'minus' | 'stop' | 'moon' | 'ruler' | 'target' | 'image' | 'scanner' | 'cloud' | 'help' | 'mail' | 'shield' | 'doc' | 'download';
+export type IconName = 'home' | 'book' | 'camera' | 'dumbbell' | 'chart' | 'user' | 'plus' | 'barcode' | 'search' | 'mic' | 'heart' | 'drop' | 'pill' | 'scale' | 'bolt' | 'check' | 'close' | 'flame' | 'trophy' | 'play' | 'pause' | 'music' | 'lock' | 'settings' | 'bell' | 'copy' | 'trash' | 'book2' | 'clock' | 'list' | 'chevron' | 'back' | 'next' | 'prev' | 'edit' | 'bulb' | 'up' | 'down' | 'run' | 'timer' | 'grid' | 'sparkle' | 'minus' | 'stop' | 'moon' | 'ruler' | 'target' | 'image' | 'scanner' | 'cloud' | 'help' | 'mail' | 'shield' | 'doc' | 'download' | 'leaf' | 'stretch' | 'warn' | 'wind' | 'swap' | 'eye' | 'info' | 'speed';
 
 const P: Record<IconName, string[]> = {
+  leaf: ['M5 19c0-8 5-13 14-14-1 9-6 14-14 14z', 'M5 19c3-4 6-7 9-9'],
+  stretch: ['M13 4.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3z', 'M5 11l5-2 4 1 4-3', 'M10 9l1 5-4 6M11 14l5 2 1 4'],
+  warn: ['M12 4l9 16H3z', 'M12 10v4.5M12 17.5h.01'],
+  wind: ['M3 9h11a3 3 0 10-3-3', 'M3 13h15a3 3 0 11-3 3', 'M3 17h6'],
+  swap: ['M7 4l-3 3 3 3M4 7h13', 'M17 14l3 3-3 3M20 17H7'],
+  eye: ['M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z', 'M12 15a3 3 0 100-6 3 3 0 000 6z'],
+  info: ['M12 3.5a8.5 8.5 0 110 17 8.5 8.5 0 010-17z', 'M12 11v5.5M12 7.5h.01'],
+  speed: ['M4.5 17a8 8 0 1115 0', 'M12 13l4-4.5', 'M12 13h.01'],
   cloud: ['M7 18h10a4 4 0 000-8 6 6 0 00-11.5 1.5A3.5 3.5 0 007 18z'],
   help: ['M12 3.5a8.5 8.5 0 110 17 8.5 8.5 0 010-17z', 'M9.5 9.5a2.5 2.5 0 114 2c-1 .6-1.5 1.2-1.5 2.5', 'M12 17h.01'],
   mail: ['M3.5 6h17v12h-17z', 'M4 7l8 6 8-6'],

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { View, Pressable, Platform, Text, Easing, Dimensions } from 'react-native';
 const SCREEN_W = Dimensions.get('window').width;
 // Pages with horizontal sliders keep a thin edge zone so dragging a slider never goes back.
-const NARROW_BACK = ['Analyse', 'Portion', 'Produit', 'Scan', 'ProgSommeil', 'ProgPhotos'];
+const NARROW_BACK = ['SportExercice', 'Analyse', 'Portion', 'Produit', 'Scan', 'ProgSommeil', 'ProgPhotos'];
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAutoUpdate, UpdateBanner } from './src/updates';
@@ -14,7 +14,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { createPagerTabs } from './src/nav/PagerTabs';
 import { createStackNavigator } from '@react-navigation/stack';
-import { CLOSE, OPEN, fade, fromBottom, fromRect, noAnim, originFor, slide } from './src/nav/transitions';
+import { CLOSE, OPEN, fade, fromBottom, fromLeft, fromRect, noAnim, originFor, slide } from './src/nav/transitions';
 import { useFonts, Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from '@expo-google-fonts/geist';
 import { StoreProvider } from './src/store';
 import { c, font } from './src/ui';
@@ -76,6 +76,9 @@ import Exercice from './src/screens/sport/Exercice';
 import LiveScreen from './src/screens/sport/Live';
 import Bilan from './src/screens/sport/Bilan';
 import NouvelExo from './src/screens/sport/NouvelExo';
+import Recup from './src/screens/sport/Recup';
+import MuscleScreen from './src/screens/sport/Muscle';
+import RoutineScreen from './src/screens/sport/Routine';
 import { LiveTicker } from './src/sport/kit';
 import { KeyboardLift, startKeyboard, useKeyboardOpen } from './src/keyboard';
 import { PerfHud, usePerfSettings } from './src/perf';
@@ -194,8 +197,8 @@ function Shell() {
           headerTransparent: true, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal',
           headerStyle: { backgroundColor: 'rgba(9,8,12,0.78)' }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 18 },
           cardStyle: { flex: 1, backgroundColor: 'transparent' }, cardOverlayEnabled: true, cardShadowEnabled: false,
-          gestureEnabled: true, gestureDirection: 'horizontal', gestureResponseDistance: NARROW_BACK.includes(route.name) ? 36 : Math.round(SCREEN_W * 0.4),
-          cardStyleInterpolator: o ? fromRect(o) : slide, transitionSpec: { open: OPEN, close: CLOSE },
+          gestureEnabled: true, gestureDirection: route.name === 'SportExercice' ? 'horizontal-inverted' : 'horizontal', gestureResponseDistance: NARROW_BACK.includes(route.name) ? 36 : Math.round(SCREEN_W * 0.4),
+          cardStyleInterpolator: route.name === 'SportExercice' ? fromLeft : o ? fromRect(o) : slide, transitionSpec: { open: OPEN, close: CLOSE },
         };
       }}>
         <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false, cardStyleInterpolator: noAnim }} />
@@ -239,6 +242,9 @@ function Shell() {
         <Stack.Screen name="SportEditeur" component={Editeur} options={{ title: 'Nouvelle séance' }} />
         <Stack.Screen name="SportBiblio" component={Biblio} options={{ title: 'Exercices' }} />
         <Stack.Screen name="SportExercice" component={Exercice} options={{ title: 'Exercice' }} />
+        <Stack.Screen name="SportRecup" component={Recup} options={{ title: 'Récupération' }} />
+        <Stack.Screen name="SportMuscle" component={MuscleScreen} options={{ title: 'Muscle' }} />
+        <Stack.Screen name="SportRoutine" component={RoutineScreen} options={{ title: 'Routine' }} />
         <Stack.Screen name="SportMarche" component={Marche} options={{ title: 'Marche' }} />
         <Stack.Screen name="SportSuppl" component={Suppl} options={{ title: 'Compléments' }} />
         <Stack.Screen name="SportNouvelExo" component={NouvelExo} options={{ title: 'Créer un exercice' }} />
