@@ -85,7 +85,8 @@ export default function Live({ navigation }: any) {
   const [focusEx, setFocusEx] = useState<number | null>(null);
   const [sheet, setSheet] = useState(false);
   useEffect(() => { play('start'); }, []);
-  useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
+  // l'écran entier ne se redessine plus chaque seconde : seuls les chronos (<Tick>) le font ; ici, juste les minutes et kcal
+  useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 30000); return () => clearInterval(t); }, []);
   useEffect(() => { if (!l && navigation.isFocused()) navigation.goBack(); }, [!l]);
   if (!l) return null;
 
@@ -237,7 +238,7 @@ export default function Live({ navigation }: any) {
         <IconBtn name="down" onPress={() => navigation.goBack()} label="Réduire la séance" />
         <View style={{ alignItems: 'center', flex: 1 }}>
           <Text style={st.topTitle} numberOfLines={1}>{l.title}</Text>
-          <Text style={st.topTime}>{fmt(elapsed)}</Text>
+          <Tick>{(now) => <Text style={st.topTime}>{fmt((now - l.startedAt) / 1000)}</Text>}</Tick>
         </View>
         <Pressable onPress={() => { hTap(); finish(); }} style={st.finish}><Text style={st.finishT}>Terminer</Text></Pressable>
       </View>
@@ -346,7 +347,7 @@ export default function Live({ navigation }: any) {
       {/* Zone fixe en bas : repos en cours + musique */}
       <View style={[st.dock, { paddingBottom: Math.max(ins.bottom, 10) + 8 }]}>
         <LinearGradient pointerEvents="none" colors={['transparent', 'rgba(7,6,12,0.92)', '#07060C']} locations={[0, 0.25, 1]} style={StyleSheet.absoluteFill} />
-        {l.restEnd && view === 'list' ? <Rest left={left} total={l.restTotal} next={nextSet || nextLabel(l)} timer={l.restKind === 'timer'} /> : null}
+        {l.restEnd && view === 'list' ? <Tick>{(now) => <Rest left={l.restEnd ? Math.max(0, (l.restEnd - now) / 1000) : 0} total={l.restTotal} next={nextSet || nextLabel(l)} timer={l.restKind === 'timer'} />}</Tick> : null}
         <Music />
       </View>
       {sheet && <AddSheet l={l} onClose={() => setSheet(false)} onEx={addExercises} onSuperset={() => addSuperset(focusEx ?? activeIdx)} onFinisher={addFinisher} onWarmup={addWarmup} onCooldown={addCooldown} bottom={ins.bottom} />}
@@ -485,7 +486,7 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
               {prevDone.t.prevKg != null && prevDone.t.kg > prevDone.t.prevKg && <Text style={[st.doneChipT, { color: OK }]}>+{(prevDone.t.kg - prevDone.t.prevKg).toLocaleString('fr-FR')} kg</Text>}
             </View>)}
           {timer && <Text style={[st.fName, { marginTop: 10 }]} numberOfLines={2}>{l.items.find((x) => x.exerciseId === l.restFor)?.name ?? ''}</Text>}
-          <BigRest left={left} total={l.restTotal} label={timer ? 'En cours' : 'Repos'} color={timer ? BLOCK_COLOR[blockOf(l.items.find((x) => x.exerciseId === l.restFor))] : undefined} />
+          <Tick>{(now) => <BigRest left={l.restEnd ? Math.max(0, (l.restEnd - now) / 1000) : 0} total={l.restTotal} label={timer ? 'En cours' : 'Repos'} color={timer ? BLOCK_COLOR[blockOf(l.items.find((x) => x.exerciseId === l.restFor))] : undefined} />}</Tick>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={() => { hTap(); adjustRest(-15); }} style={st.rBtn}><Text style={st.rBtnT}>−15 s</Text></Pressable>
             <Pressable onPress={() => { hTap(); adjustRest(15); }} style={st.rBtn}><Text style={st.rBtnT}>+15 s</Text></Pressable>
@@ -538,7 +539,7 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
               ) : chrono ? (
                 <View style={{ alignItems: 'center', gap: 4 }}>
                   <Text style={st.fMeta}>{set.kg ? `${set.kg.toLocaleString('fr-FR')} kg · ` : ''}100 reps</Text>
-                  <Text style={st.restBig}>{it.fin?.score ? fmt(it.fin.score) : it.fin?.startedAt ? fmt((Date.now() - it.fin.startedAt) / 1000) : '0:00'}</Text>
+                  <Tick>{(now) => <Text style={st.restBig}>{it.fin?.score ? fmt(it.fin.score) : it.fin?.startedAt ? fmt((now - it.fin.startedAt) / 1000) : '0:00'}</Text>}</Tick>
                   <Text style={st.fMeta}>{it.fin?.startedAt && !set.done ? 'Le chrono tourne, même pendant les pauses' : 'Touche « Démarrer » quand tu prends la charge'}</Text>
                 </View>
               ) : (
@@ -603,6 +604,13 @@ function BigNum({ value, decimals, onChange }: { value: number; decimals?: boole
 }
 
 /** Minuteur de repos plein écran : anneau ambre qui se vide. */
+/** Chrono : seul ce morceau se redessine chaque seconde. */
+function Tick({ children }: { children: (now: number) => React.ReactNode }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  return <>{children(now)}</>;
+}
+
 function BigRest({ left, total, label = 'Repos', color = AMB }: { left: number; total: number; label?: string; color?: string }) {
   const S = 236, R = 98, C = 2 * Math.PI * R, p = total ? left / total : 0;
   return (
