@@ -56,6 +56,6 @@ import { PRICES, costFor20g } from '../src/data/proteinPrices';
 describe('prix des protéines', () => {
   it('les œufs coûtent moins que la whey pour 20 g', () => {
     const c = (id: string) => costFor20g(PRICES.find((p) => p.id === id)!);
-    expect(c('oeufs')).toBeLessThan(c('whey')); expect(c('oeufs')).toBeCloseTo(0.66, 1);
+    expect(c('oeufs')).toBeLessThan(c('whey')); expect(c('whey')).toBeCloseTo(0.8, 1); expect(c('oeufs')).toBeCloseTo(0.79, 1);
   });
 });

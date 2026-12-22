@@ -6,7 +6,7 @@ import { useStore } from '../store';
 import { Card, c, font, s } from '../ui';
 import { PageHeader } from '../kit';
 import { FoodBadge } from '../foodIcons';
-import { PRICES, costFor20g } from '../data/proteinPrices';
+import { PRICES, costFor20g, gramsFor20g } from '../data/proteinPrices';
 import { hTap } from '../haptics';
 
 const eur = (v: number) => `${v.toFixed(2).replace('.', ',')} €`;
@@ -27,6 +27,7 @@ export default function ProteinPrices() {
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled">
       <PageHeader title="Protéines pas chères" sub="Coût de 20 g de protéines" />
+      <Text style={{ color: c.amber, fontFamily: font.semi, fontSize: 12.5, marginHorizontal: 20, marginBottom: 8 }}>Prix moyens indicatifs, pas des prix en direct. Corrige-les avec ceux de ton magasin.</Text>
       <Card pad={14}>
         {rows.map((r, i) => {
           const col = r.cost < 0.4 ? c.mint : r.cost < 0.8 ? c.amber : c.coral;
@@ -41,7 +42,7 @@ export default function ProteinPrices() {
                       <Text style={{ color: col, fontFamily: font.semi, fontSize: 14.5 }}>{eur(r.cost)}</Text>
                     </View>
                     <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden', marginTop: 5 }}><View style={{ width: `${(r.cost / max) * 100}%`, height: 6, borderRadius: 3, backgroundColor: col }} /></View>
-                    <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11.5, marginTop: 3 }}>{eur(r.price)} le kilo · {r.p.protein100} g de protéines pour 100 g{r.edited ? ' · prix modifié' : ''}</Text>
+                    <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11.5, marginTop: 3 }}>{gramsFor20g(r.p)} g pour 20 g de protéines · {eur(r.price)} le kilo{r.p.note ? ` (${r.p.note})` : ''}{r.edited ? ' · prix modifié' : ''}</Text>
                   </View>
                 </View>
                 {edit === r.p.id && (
@@ -55,6 +56,6 @@ export default function ProteinPrices() {
             </Animated.View>);
         })}
       </Card>
-      <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12, marginHorizontal: 20 }}>Prix moyens en grande surface, à titre indicatif. Appuie sur un aliment pour mettre ton prix.</Text>
+      <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12, marginHorizontal: 20 }}>Ordres de grandeur en grande surface en France. Appuie sur un aliment pour mettre ton prix.</Text>
     </ScrollView>);
 }
