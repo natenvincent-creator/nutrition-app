@@ -110,7 +110,7 @@ export function SerreJournal({ total, target, jars, onJar, recent = [], onDrop }
         return (<>
           <DayGlow cx={195 * k} cy={Y(160)} pct={target ? total / target : 0} v={r.v} />
           <Svg width={W} height={400 * k} viewBox="0 70 390 400" style={{ position: 'absolute' }} pointerEvents="none">
-            <Defs><SapGrad id="jsap" />{list.map((j, i) => <ClipPath key={j.id} id={`jc${i}`}><Rect x={jx(i) - jw / 2} y={JAR_Y} width={jw} height={JAR_H} rx={12} /></ClipPath>)}</Defs>
+            <Defs>{list.map((j, i) => <SvgLinear key={`g${j.id}`} id={`jg${i}`} gradientUnits="userSpaceOnUse" x1="0" y1={JAR_Y} x2="0" y2={JAR_Y + JAR_H}><Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} /><Stop offset="0.12" stopColor={j.color} stopOpacity={0.95} /><Stop offset="1" stopColor={j.color} stopOpacity={0.55} /></SvgLinear>)}{list.map((j, i) => <ClipPath key={j.id} id={`jc${i}`}><Rect x={jx(i) - jw / 2} y={JAR_Y} width={jw} height={JAR_H} rx={12} /></ClipPath>)}</Defs>
             {list.map((j, i) => <JarShape key={j.id} i={i} x={jx(i)} w={jw} pct={Math.min(1, per ? j.kcal / per : 0)} color={j.color} v={r.v} hot={hover === i} />)}
           </Svg>
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: Y(228), alignItems: 'center' }, text]}>
@@ -196,7 +196,7 @@ function JarShape({ i, x, w, pct, color, v, hot }: { i: number; x: number; w: nu
       <Ellipse cx={x} cy={JAR_Y + JAR_H + 2} rx={w / 2 + 4} ry={5} fill="#000" opacity={0.5} />
       <ACircle cx={x} cy={JAR_Y + JAR_H / 2} r={w * 0.7} fill={color} animatedProps={halo} />
       <G clipPath={`url(#jc${i})`}>
-        <APath fill="url(#jsap)" animatedProps={fill} />
+        <APath fill={`url(#jg${i})`} animatedProps={fill} />
         <G opacity={0.18}><APath fill={color} animatedProps={tint} /></G>
         <APath stroke="#EFE8FF" strokeWidth={1} fill="none" animatedProps={surf} />
         <AEllipse cx={x} fill="none" stroke="#F3EEFF" strokeWidth={1} animatedProps={ring} />
