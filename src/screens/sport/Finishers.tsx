@@ -149,7 +149,7 @@ export default function Finishers({ route, navigation }: any) {
     <View style={{ flex: 1 }}>
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
         <GestureDetector gesture={pan}>
-          <View collapsable={false}>
+          <View collapsable={false} style={{ marginHorizontal: -16, paddingHorizontal: 16 }}>
             <CapsuleStage colors={COL} p={p}>
               {(k, Y) => (<>
                 {FINISHERS.map((f, i) => (Math.abs(i - tab) > 1 ? null : (
