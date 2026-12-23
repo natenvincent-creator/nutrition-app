@@ -53,7 +53,7 @@ class HolmosFocusModule : Module() {
       val launch = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)
       val pi = launch?.let { PendingIntent.getActivity(ctx, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
       val b = Notification.Builder(ctx, CHANNEL)
-      b.setSmallIcon(ctx.applicationInfo.icon)
+      b.setSmallIcon(R.drawable.ic_holmos_session)
         .setContentTitle(title)
         .setContentText(body)
         .setWhen(endMs.toLong())
