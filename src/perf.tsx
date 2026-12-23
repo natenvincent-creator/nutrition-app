@@ -27,7 +27,7 @@ export function PerfHud() {
   return <Hud />;
 }
 function Hud() {
-  const top = useSafeAreaInsets().top;
+  const bottom = useSafeAreaInsets().bottom;
   const uiFrames = useSharedValue(0), uiJank = useSharedValue(0), last = useSharedValue(0);
   useFrameCallback((f) => {
     'worklet';
@@ -58,7 +58,7 @@ function Hud() {
     return () => { cancelAnimationFrame(id); clearInterval(iv); };
   }, []);
   return (
-    <View pointerEvents="none" style={[st.wrap, { top: top + 4 }]}>
+    <View pointerEvents="none" style={[st.wrap, { bottom: bottom + 2 }]}>
       <Text style={st.txt}>{txt}</Text>
     </View>);
 }
