@@ -8,6 +8,7 @@ import { hSuccess } from '../haptics';
 import { useOrbActions } from '../orb/OrbContext';
 import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
 import { ExerciseLog, ProgramExercise } from '../types';
+import { alert } from '../kit';
 import { FluxRail } from '../flux';
 
 type Tab = 'prog' | 'quick';
@@ -63,7 +64,7 @@ export default function Carnet({ navigation, route }: any) {
           <Card key={p.id}>
             <H>{p.name}</H><T mute>{p.exercises.map((e) => `${e.name} ${e.sets}×${e.reps}`).join(' · ')}</T>
             <Btn title="Démarrer" onPress={() => navigation.navigate('Séance', { programId: p.id })} />
-            <Btn ghost small title="Supprimer" onPress={() => setPrograms((x) => x.filter((y) => y.id !== p.id))} />
+            <Btn ghost small title="Supprimer" onPress={() => alert(`Supprimer « ${p.name} » ?`, 'Ton historique reste intact.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => setPrograms((x) => x.filter((y) => y.id !== p.id)) }])} />
           </Card>))}
         </FluxRail>
         <Card>

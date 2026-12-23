@@ -58,6 +58,8 @@ export interface Settings { /** Cibles adaptées aux jours de séance (défaut :
   proteinPrices?: Record<string, number>;
   /** Accueil complet (tout le détail à la suite, par défaut) ou simplifié (false : l'essentiel, le reste d'un appui). */
   homeFull?: boolean;
+  /** Panneau de raccourcis déjà ouvert une fois : l'indice au-dessus du bouton central disparaît. */
+  shortcutsSeen?: boolean;
   /** Fluidité : animations allégées, et mesure affichée à l'écran. */
   lightFx?: boolean; perfHud?: boolean;
   /** Mannequin des exercices : corps (h/f, défaut selon le profil), couleur du muscle travaillé, vignettes animées. */

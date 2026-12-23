@@ -113,7 +113,7 @@ export default function Progress({ navigation }: any) {
           { label: 'Mesures', icon: 'ruler', onPress: go('ProgCorps') },
           { label: 'Photo', icon: 'image', onPress: go('ProgPhotos') },
           { label: 'Ma nuit', icon: 'moon', onPress: go('ProgSommeil') },
-          { label: 'Compléments', icon: 'pill', onPress: go('ProgSuppl') },
+          { label: 'Compléments', icon: 'pill', onPress: go('SportSuppl') },
         ]} />
         {weighOpen ? (
           <View style={st.weigh}>
@@ -130,7 +130,7 @@ export default function Progress({ navigation }: any) {
 
       <View style={st.grid}>
         <Metric l="Poids" v={fnum(g.nowKg)} u=" kg" d={<Delta v={dWeight} unit=" kg" good={g.targetKg >= g.startKg ? 'up' : 'down'} />} />
-        <Metric l="Rythme" v={g.rate != null ? `${g.rate >= 0 ? '+' : ''}${fnum(g.rate, 1)}` : '–'} u=" kg/sem" d={<Text style={[h.muted, { fontSize: 11.5, color: tr.color }]}>visé {profile.gainKgPerWeek >= 0 ? '+' : ''}{fnum(profile.gainKgPerWeek, 2)}</Text>} />
+        <Metric l="Rythme" v={g.rate != null ? `${g.rate >= 0 ? '+' : ''}${fnum(g.rate, 1)}` : '–'} u=" kg par sem." d={<Text style={[h.muted, { fontSize: 11.5, color: tr.color }]}>visé {profile.gainKgPerWeek >= 0 ? '+' : ''}{fnum(profile.gainKgPerWeek, 2)}</Text>} />
         <Metric l="Masse maigre" v={lastComp ? fnum(lastComp.leanKg) : '–'} u={lastComp ? ' kg' : ''} d={lastComp && compFrom ? <Delta v={lastComp.leanKg - compFrom.leanKg} unit=" kg" /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Mensurations</Text>} />
         <Metric l="Masse grasse" v={lastComp ? fnum(lastComp.fatPct) : '–'} u={lastComp ? ' %' : ''} d={lastComp && compFrom ? <Delta v={lastComp.fatPct - compFrom.fatPct} unit=" pt" good="down" /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Mensurations</Text>} />
         <Metric l="IMC" v={fnum(b)} d={<Text style={[h.muted, { fontSize: 11.5, color: bz.color }]}>{bz.label}</Text>} />
@@ -174,7 +174,7 @@ export default function Progress({ navigation }: any) {
         <Row first title="Sommeil" sub={night ? `Dernière nuit · ${dur(sleepHours(night)!)}` : 'Nuit, humeur, énergie'} color={c.indigo} onPress={go('ProgSommeil')} />
         <Row title="Nutrition détaillée" sub={wk.days ? `Moyenne 7 j · ${wk.kcal} kcal · P${wk.protein} g` : 'Calories et macronutriments'} color={c.orange} onPress={go('ProgNutrition')} />
         <Row title="Photos avant / après" sub={`${photos} photo${photos > 1 ? 's' : ''}, protégées`} color={c.coral} onPress={go('ProgPhotos')} />
-        <Row title="Compléments" sub={supplements.length ? `${nSupp} / ${supplements.length} pris aujourd'hui` : 'Rappels et suivi du jour'} color={c.mint} onPress={go('ProgSuppl')} />
+        <Row title="Compléments" sub={supplements.length ? `${nSupp} / ${supplements.length} pris aujourd'hui` : 'Rappels et suivi du jour'} color={c.mint} onPress={go('SportSuppl')} />
         <Row title="Bilan et réglages du suivi" sub="Conseils, eau, rappels" onPress={go('ProgBilan')} />
       </Card>
     </ScrollView>

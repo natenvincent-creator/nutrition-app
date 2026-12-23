@@ -75,7 +75,7 @@ import Recettes from './src/screens/Recettes';
 import Capture from './src/screens/Capture';
 import Progress from './src/screens/Progress';
 import { CorpsPage, PhotosPage, PoidsPage } from './src/screens/progress/Pages1';
-import { BilanPage, ForcePage, NutritionPage, SupplPage } from './src/screens/progress/Pages2';
+import { BilanPage, ForcePage, NutritionPage } from './src/screens/progress/Pages2';
 import SommeilPage from './src/screens/progress/Sommeil';
 import ProfileScreen from './src/screens/ProfileScreen';
 import Programme from './src/screens/sport/Programme';
@@ -94,6 +94,7 @@ import { LiveTicker } from './src/sport/kit';
 import { KeyboardLift, startKeyboard, useKeyboardOpen } from './src/keyboard';
 import { PerfHud, usePerfSettings } from './src/perf';
 import { SheetHost } from './src/kit';
+import { ShortcutsHost } from './src/Shortcuts';
 
 startKeyboard();
 
@@ -252,7 +253,6 @@ function Shell() {
         <Stack.Screen name="ProgSommeil" component={SommeilPage} options={{ title: 'Sommeil' }} />
         <Stack.Screen name="ProgNutrition" component={NutritionPage} options={{ title: 'Nutrition' }} />
         <Stack.Screen name="ProgForce" component={ForcePage} options={{ title: 'Force' }} />
-        <Stack.Screen name="ProgSuppl" component={SupplPage} options={{ title: 'Compléments' }} />
         <Stack.Screen name="BilanHebdo" component={WeeklyReview} options={{ title: 'Bilan hebdo' }} />
         <Stack.Screen name="ProgBilan" component={BilanPage} options={{ title: 'Bilan' }} />
         <Stack.Screen name="SportProgramme" component={Programme} options={{ title: 'Séance' }} />
@@ -283,6 +283,7 @@ function Shell() {
       <PerfHud />
       <FirstRun />
       <Olos />
+      <ShortcutsHost />
       <SheetHost />
     </NavigationContainer>
   );

@@ -64,7 +64,7 @@ export function PoidsPage() {
       {pending && prop != null && (
         <Card glow>
           <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 16, marginBottom: 6 }}>Ajustement proposé par Olos</Text>
-          <Sub>Objectif suggéré : {prop} kcal/j (actuel {target.kcal}), d'après ton rythme réel.</Sub>
+          <Sub>Objectif suggéré : {prop} kcal par jour (actuel : {target.kcal}), d'après ton rythme réel.</Sub>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
             <BigBtn style={{ flex: 1.3 }} title={`Passer à ${prop}`} onPress={accept} />
             <BigBtn ghost style={{ flex: 1 }} title="Garder" onPress={() => setAdjustments((p) => [...p, { id: uid(), weekStart: today(), fromKcal: target.kcal, proposedKcal: prop, accepted: false }])} />
@@ -208,7 +208,7 @@ export function PhotosPage() {
         <SectionHead title="Galerie" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {photos.slice().reverse().map((p) => (
-            <Pressable key={p.id} onLongPress={() => alert('Supprimer cette photo ?', frDate(p.date), [{ text: 'Annuler' }, { text: 'Supprimer', style: 'destructive', onPress: () => setMeasures((x) => x.filter((m) => m.id !== p.id)) }])}>
+            <Pressable key={p.id} onLongPress={() => alert('Supprimer cette photo ?', frDate(p.date), [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => setMeasures((x) => x.filter((m) => m.id !== p.id)) }])}>
               <Image source={{ uri: p.photoUri }} style={{ width: (W - 20) / 3, height: ((W - 20) / 3) * 1.3, borderRadius: 12 }} /><Text style={k.mute}>{frDate(p.date)}</Text>
             </Pressable>))}
         </View>

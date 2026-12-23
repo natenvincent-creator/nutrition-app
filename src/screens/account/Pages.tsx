@@ -71,7 +71,7 @@ export function ComptePlan() {
       <Panel>
         <Text style={type.title}>Objectif de poids</Text>
         <WeightRule start={start} now={cur} target={profile.targetKg} />
-        <P mute>{left > 0 ? `Encore ${fr(left)} kg${weeks ? ` · environ ${weeks} semaine${weeks > 1 ? 's' : ''} à +${fr(profile.gainKgPerWeek, 2).replace(/,?0+$/, '')} kg/sem` : ''}.` : 'Objectif atteint.'}</P>
+        <P mute>{left > 0 ? `Encore ${fr(left)} kg${weeks ? ` · environ ${weeks} semaine${weeks > 1 ? 's' : ''} à +${fr(profile.gainKgPerWeek, 2).replace(/,?0+$/, '')} kg par semaine` : ''}.` : 'Objectif atteint.'}</P>
         {tr.ratePerWeek != null && <P mute>Rythme réel : {tr.ratePerWeek >= 0 ? '+' : ''}{fr(tr.ratePerWeek, 2)} kg/sem.</P>}
       </Panel>
       <SectionTitle title="Cible quotidienne" />
@@ -105,10 +105,10 @@ export function ComptePlan() {
           <ListRow label="Sexe" value={profile.sex === 'male' ? 'Homme' : 'Femme'} />
           <ListRow label="Âge" value={`${profile.age} ans`} />
           <ListRow label="Taille" value={`${profile.heightCm} cm`} />
-          <ListRow label="Poids de départ" value={`${fr(profile.weightKg)} kg`} />
+          <ListRow label="Poids actuel" value={`${fr(profile.weightKg)} kg`} />
           <ListRow label="Objectif" value={`${fr(profile.targetKg)} kg`} />
           <ListRow label="Activité hors sport" value={ACTIVITY.find(([v]) => v === profile.activity)?.[1] ?? `×${profile.activity}`} />
-          <ListRow label="Rythme de prise" value={`+${String(profile.gainKgPerWeek).replace('.', ',')} kg/sem`} />
+          <ListRow label="Rythme de prise" value={`+${String(profile.gainKgPerWeek).replace('.', ',')} kg par semaine`} />
         </ListGroup>
       ) : (
         <Panel>
@@ -119,7 +119,7 @@ export function ComptePlan() {
           <Label>Niveau d'activité (hors sport)</Label>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{ACTIVITY.map(([v, l]) => <Chip key={v} label={l} on={act === v} onPress={() => setAct(v)} />)}</View>
           <Label>Rythme de prise</Label>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{PACE.map((v) => <Chip key={v} label={`+${String(v).replace('.', ',')} kg/sem`} on={gain === v} onPress={() => setGain(v)} />)}</View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{PACE.map((v) => <Chip key={v} label={`+${String(v).replace('.', ',')} kg par semaine`} on={gain === v} onPress={() => setGain(v)} />)}</View>
           <Button title="Enregistrer" onPress={save} style={{ marginTop: space.sm }} />
           <Button variant="plain" title="Annuler" onPress={() => setEditing(false)} />
         </Panel>)}
@@ -209,7 +209,7 @@ export function CompteNotifs() {
 export function CompteSante() { return <Page><HealthCard /></Page>; }
 
 // ───────────────────────── Données ─────────────────────────
-export function CompteSync() {
+export function CompteSync({ navigation }: any) {
   const { settings, setSettings } = useStore();
   const account = useAccountInfo();
   const [busy, setBusy] = useState(false);
@@ -220,7 +220,7 @@ export function CompteSync() {
     catch (e) { alert('Synchronisation impossible', /hors-ligne|fetch|network/i.test(String((e as any)?.message)) ? 'Pas de connexion internet. Tes données sont gardées et partiront dès le retour du réseau.' : 'Réessaie dans un instant.'); }
     setBusy(false);
   };
-  if (HAS_BACKEND && !account) return <Page><Panel><Text style={type.title}>Sauvegarde désactivée</Text><P mute>Connecte-toi pour sauvegarder tes données et les retrouver sur un autre téléphone.</P></Panel></Page>;
+  if (HAS_BACKEND && !account) return <Page><Panel><Text style={type.title}>Sauvegarde désactivée</Text><P mute>Connecte-toi pour sauvegarder tes données et les retrouver sur un autre téléphone.</P><Button title="Se connecter" onPress={() => navigation.navigate('Connexion')} style={{ marginTop: space.md }} /></Panel></Page>;
   const pending = pendingSyncCount();
   return (
     <Page>
@@ -310,7 +310,7 @@ export function CompteAide() {
       <ListGroup>
         {FAQ.map(([q, a], i) => (
           <Pressable key={q} onPress={() => { hTap(); setOpen(open === i ? null : i); }} style={{ paddingHorizontal: space.lg, paddingVertical: 14, gap: 6 }}>
-            <Text style={[type.callout, { fontSize: 15, color: c.text }]}>{q}</Text>
+            <Text style={[type.callout, { fontSize: 15, color: c.text }]}>{q.replace(' ?', '\u00a0?')}</Text>
             {open === i && <Text style={[type.footnote, { fontSize: 14, lineHeight: 20 }]}>{a}</Text>}
           </Pressable>))}
       </ListGroup>
