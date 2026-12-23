@@ -21,6 +21,7 @@ const src = {
   streak: require('../../assets/sounds/streak.wav'),
   goal: require('../../assets/sounds/goal.wav'),
   proud: require('../../assets/sounds/proud.wav'), speak: require('../../assets/sounds/speak.wav'), think: require('../../assets/sounds/think.wav'),
+  inhale: require('../../assets/sounds/inhale.wav'), exhale: require('../../assets/sounds/exhale.wav'),
 };
 export type SoundName = keyof typeof src;
 const cache: Partial<Record<SoundName, ReturnType<typeof createAudioPlayer>>> = {};
@@ -35,3 +36,5 @@ export function play(n: SoundName, force = false) {
     p.seekTo(0); p.play();
   } catch {}
 }
+/** Coupe un son en cours (pause de la respiration guidée). */
+export function hush(...names: SoundName[]) { names.forEach((n) => { try { cache[n]?.pause(); } catch {} }); }

@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, Vibration, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
 import { useStore } from '../../store';
 import { c, font, s } from '../../ui';
@@ -11,6 +11,7 @@ import { today } from '../../lib/nutrition';
 import { Mannequin } from '../../sport/Mannequin';
 import { ScoreRing } from '../../sport/recoveryKit';
 import { BigBtn } from '../../sport/kit';
+import { breathAt } from '../../sport/guideSteps';
 
 const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.max(0, t) % 60).padStart(2, '0')}`;
 
@@ -44,6 +45,9 @@ export default function RoutineScreen({ route, navigation }: any) {
   useEffect(() => { if (left <= 0 && !done) go(k + 1); }, [left]);
 
   const cur = steps[k], next = steps[k + 1];
+  // Respiration lente : Holmos donne le rythme (vibration courte pour inspirer, longue pour souffler).
+  const slow = /souffle 6 s/.test(cur.m.cue), br = breathAt(cur.m.secs - left);
+  useEffect(() => { if (slow && !paused && !done) Vibration.vibrate(br.inhale ? 60 : 240); }, [slow, br.inhale, paused, done]);
   if (done) return (
     <View style={[s.screen, { alignItems: 'center', justifyContent: 'center', paddingBottom: 120 }]}>
       <ScoreRing value={1} size={150} stroke={8} color={c.mint}><Icon name="check" size={44} color={c.mint} stroke={2.2} /></ScoreRing>
@@ -63,6 +67,7 @@ export default function RoutineScreen({ route, navigation }: any) {
       </View>
       <Text style={st.title}>{cur.m.name}</Text>
       <Text style={st.cue}>{cur.m.cue}</Text>
+      {slow ? <Text style={[st.title, { color: rt.color }]}>{br.inhale ? 'Inspire' : 'Souffle'} · {br.count}</Text> : null}
       <View style={{ alignItems: 'center', marginTop: 18 }}>
         <ScoreRing value={left / cur.m.secs} size={140} stroke={8} color={rt.color}>
           <Text style={st.time}>{mmss(left)}</Text>
