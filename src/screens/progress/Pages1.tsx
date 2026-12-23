@@ -75,7 +75,7 @@ export function PoidsPage() {
       <Card>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <Stepper label="Poids visé" value={profile.targetKg} step={0.5} min={30} max={200} format={(v) => `${fnum(v)} kg`} onChange={(v) => setProfile({ ...profile, targetKg: v })} />
-          <Stepper label="Rythme (kg/sem.)" value={profile.gainKgPerWeek} step={0.05} min={0.1} max={1} format={(v) => `+${fnum(v, 2)}`} onChange={(v) => setProfile({ ...profile, gainKgPerWeek: v })} />
+          <Stepper label="Rythme (kg/sem.)" value={profile.gainKgPerWeek} step={0.05} min={-1} max={1} format={(v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fnum(Math.abs(v), 2)}`} onChange={(v) => setProfile({ ...profile, gainKgPerWeek: v })} />
         </View>
         <View style={{ height: 12 }} />
         <Stepper label="Taille" value={profile.heightCm} step={1} min={120} max={230} format={(v) => `${v} cm`} onChange={(v) => setProfile({ ...profile, heightCm: v })} />
