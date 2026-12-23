@@ -4,6 +4,7 @@ import { hTap } from '../haptics';
 import { KScroll as ScrollView } from '../keyboard';
 import { todayEdits, todayPrograms } from '../lib/pain';
 import { useStore } from '../store';
+import { READY } from '../data/readySessions';
 import { Icon } from '../icons';
 import { Card, PressScale, c, font, s } from '../ui';
 import { BodyStage } from '../sport/BodyStage';
@@ -159,9 +160,10 @@ export default function Training({ navigation }: any) {
         <Card glow accent={c.amber} pad={16}>
           <Text style={st.heroLabel}>Commence ici</Text>
           <Text style={st.heroTitle}>Ta première séance</Text>
-          <Text style={h.muted}>Crée-la en une minute, demande-la à Olos, ou lance une séance libre.</Text>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-            <BigBtn style={{ flex: 1.4 }} color="#FFF1DE" icon="plus" title="Créer" onPress={nav('SportEditeur')} />
+          <Text style={h.muted}>Prends une séance prête, crée la tienne ou demande-la à Olos.</Text>
+          <BigBtn style={{ marginTop: 14 }} color="#FFF1DE" title="Choisir une séance prête" onPress={nav('SportPretes')} />
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+            <BigBtn style={{ flex: 1 }} ghost icon="plus" title="Créer" onPress={nav('SportEditeur')} />
             <BigBtn style={{ flex: 1 }} ghost title="Avec Olos" onPress={nav('SeanceIA')} />
           </View>
         </Card>))}
@@ -218,6 +220,7 @@ export default function Training({ navigation }: any) {
               sub={<>{tr.last ? `${daysAgo(tr.last.date)} · ${tr.minutes} min` : `${p.exercises.length} exercices · ~${estMinutes(p.exercises)} min`}{tr.pct != null ? <Text>{' · volume '}<Delta v={tr.pct} unit=" %" digits={0} /></Text> : null}</>}
               accessory={<IconBtn name="play" tint={c.amber} size={36} onPress={() => launch(p)} label={`Lancer ${p.name}`} />} />);
         }) : <Row first title="Enregistre tes séances types" sub="Push, Pull, Jambes… pour les lancer en un geste" onPress={nav('SportEditeur')} />}
+        <Row color={c.mint} title="Séances prêtes" sub={`${READY.length} séances pour débuter, à la salle ou à la maison`} onPress={nav('SportPretes')} />
       </Card>
 
       {records.length ? (<>

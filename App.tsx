@@ -5,7 +5,7 @@ import { View, Pressable, Platform, Text, Easing, Dimensions } from 'react-nativ
 const SCREEN_W = Dimensions.get('window').width;
 // Pages with horizontal sliders keep a thin edge zone so dragging a slider never goes back.
 /** Pages qu'on balaie du doigt dans les deux sens : le geste de retour de l'appli y est coupé (la flèche et le retour du téléphone restent). */
-const SWIPE_PAGES = ['SportExercice', 'SportFinishers'];
+const SWIPE_PAGES = ['SportExercice', 'SportFinishers', 'SportPrete'];
 const NARROW_BACK = ['Analyse', 'Portion', 'Produit', 'Scan', 'ProgSommeil', 'ProgPhotos'];
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -80,6 +80,9 @@ import SommeilPage from './src/screens/progress/Sommeil';
 import ProfileScreen from './src/screens/ProfileScreen';
 import Programme from './src/screens/sport/Programme';
 import Editeur from './src/screens/sport/Editeur';
+import Relecture from './src/screens/sport/Relecture';
+import Pretes from './src/screens/sport/Pretes';
+import Prete from './src/screens/sport/Prete';
 import Biblio from './src/screens/sport/Biblio';
 import Exercice from './src/screens/sport/Exercice';
 import LiveScreen from './src/screens/sport/Live';
@@ -258,6 +261,9 @@ function Shell() {
         <Stack.Screen name="ProgBilan" component={BilanPage} options={{ title: 'Bilan' }} />
         <Stack.Screen name="SportProgramme" component={Programme} options={{ title: 'Séance' }} />
         <Stack.Screen name="SportEditeur" component={Editeur} options={{ title: 'Nouvelle séance' }} />
+        <Stack.Screen name="SportRelecture" component={Relecture} options={{ title: 'La relecture d’Olos' }} />
+        <Stack.Screen name="SportPretes" component={Pretes} options={{ title: 'Séances prêtes' }} />
+        <Stack.Screen name="SportPrete" component={Prete} options={{ title: 'Séance prête' }} />
         <Stack.Screen name="SportBiblio" component={Biblio} options={{ title: 'Exercices' }} />
         <Stack.Screen name="SportExercice" component={Exercice} options={{ title: 'Exercice' }} />
         <Stack.Screen name="SportRecup" component={Recup} options={{ title: 'Récupération' }} />
