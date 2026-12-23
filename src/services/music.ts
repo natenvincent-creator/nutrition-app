@@ -11,6 +11,8 @@ import { requireOptionalNativeModule } from 'expo';
 type Native = {
   hasAccess(): boolean; openAccessSettings(): void; isMusicActive(): boolean;
   nowPlaying(): { title?: string; artist?: string; app?: string; playing?: boolean; positionMs?: number; durationMs?: number; artwork?: string };
+  /** Absents des APK plus anciens. */
+  queue?(): Partial<MusicQueue>; playQueueItem?(id: string): boolean; playSearch?(q: string): boolean;
   command(a: 'play' | 'pause' | 'toggle' | 'next' | 'previous'): boolean;
 };
 const N = Platform.OS === 'android' ? requireOptionalNativeModule<Native>('HolmosMedia') : null;
@@ -57,3 +59,13 @@ export function useNowPlaying(active = true) {
   }, [active]);
   return { np, access, native: !!N };
 }
+
+export interface QueueTrack { id: string; title: string; artist?: string; artwork?: string }
+/** Titres à venir et ce que le lecteur déclare accepter ; rien n'est garanti d'une appli à l'autre. */
+export interface MusicQueue { app?: string; canSkip: boolean; canSearch: boolean; items: QueueTrack[] }
+const NO_QUEUE: MusicQueue = { canSkip: false, canSearch: false, items: [] };
+/** Le panneau musique a besoin de l'APK qui sait lire la file du lecteur. */
+export const musicPanel = typeof N?.queue === 'function';
+export const readQueue = (): MusicQueue => { try { return { ...NO_QUEUE, ...(N?.queue?.() ?? {}) }; } catch { return NO_QUEUE; } };
+export const playQueueItem = (id: string) => { try { return !!N?.playQueueItem?.(id); } catch { return false; } };
+export const playSearch = (q: string) => { try { return !!N?.playSearch?.(q); } catch { return false; } };

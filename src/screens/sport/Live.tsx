@@ -26,7 +26,8 @@ import { drillDef } from '../../data/drills';
 import { ADDED, BLOCK_COLOR, BLOCK_NAME, Flames } from '../../sport/blockKit';
 import { finisherBus, pickBus } from '../../sport/pick';
 import { focusAvailable, isPinned, pinScreen, unpinScreen } from '../../sport/focus';
-import { MUSIC_APPS, MusicId, appName, musicCommand, openMusicAccess, openMusicApp, useNowPlaying } from '../../services/music';
+import { MUSIC_APPS, MusicId, appName, musicCommand, musicPanel, openMusicAccess, openMusicApp, useNowPlaying } from '../../services/music';
+import { MusicPanel } from '../../sport/MusicPanel';
 import { useOrbActions } from '../../orb/OrbContext';
 import { play } from '../../orb/sounds';
 import { alert } from '../../kit';
@@ -95,6 +96,7 @@ export default function Live({ navigation }: any) {
   const [pinned, setPinned] = useState(false);
   const [swapIdx, setSwapIdx] = useState<number | null>(null);
   const [pain, setPain] = useState(false);
+  const [music, setMusic] = useState(false);
   const [guide, setGuide] = useState<number | null>(null); // exercice ouvert dans le guide plein écran
   const [rain, setRain] = useState<number | null>(null);
   const rained = React.useRef(false);
@@ -400,8 +402,9 @@ export default function Live({ navigation }: any) {
       <View style={[st.dock, { paddingBottom: Math.max(ins.bottom, 10) + 8 }]}>
         <LinearGradient pointerEvents="none" colors={['transparent', 'rgba(7,6,12,0.92)', '#07060C']} locations={[0, 0.25, 1]} style={StyleSheet.absoluteFill} />
         {l.restEnd && view === 'list' ? <Tick>{(now) => <Rest left={l.restEnd ? Math.max(0, (l.restEnd - now) / 1000) : 0} total={l.restTotal} next={nextSet || nextLabel(l)} timer={l.restKind === 'timer'} />}</Tick> : null}
-        <Music />
+        <Music onPanel={() => setMusic(true)} />
       </View>
+      {music && <MusicSheet onClose={() => setMusic(false)} />}
       {rain != null && <RecordRain key={rain} onDone={() => setRain(null)} />}
       {swapIdx != null && l.items[swapIdx] && <MachinePrise name={l.items[swapIdx].name} eq={equivalents(l.items[swapIdx].exerciseId, l.items[swapIdx].reps, sessions, Math.max(0, ...l.items[swapIdx].sets.map((t) => t.kg)))} onPick={(e, f) => swapTo(swapIdx, e, f)} onClose={() => setSwapIdx(null)} bottom={ins.bottom} />}
       {pain && <PainSheet l={l} bottom={ins.bottom} onClose={() => setPain(false)} onDone={(t) => { setPain(false); setFocusEx(null); setClosed({}); say(t, 'ok'); }} />}
@@ -725,15 +728,22 @@ function Rest({ left, total, next, timer }: { left: number; total: number; next:
     </View>);
 }
 
+/** Panneau musique : il lit le morceau en cours lui-même, la séance ne se redessine pas chaque seconde. */
+function MusicSheet({ onClose }: { onClose: () => void }) {
+  const { settings } = useStore();
+  const { np } = useNowPlaying(true);
+  return <MusicPanel np={np} pref={(settings.music as MusicId) ?? 'youtube'} onClose={onClose} />;
+}
+
 /** Lecteur : titre, artiste, pochette et commandes (nouvelle version de l'app), sinon ouverture de l'appli de musique. */
-function Music() {
+function Music({ onPanel }: { onPanel: () => void }) {
   const { settings, setSettings } = useStore();
   const { np, access, native } = useNowPlaying(true);
   const [choose, setChoose] = useState(false);
   const pref = (settings.music as MusicId) ?? 'youtube';
   const title = np.title ?? (native && !access ? 'Ta musique' : 'Aucune musique');
   const sub = np.artist ? `${np.artist}${np.app ? ' · ' + appName(np.app) : ''}` : native && !access ? 'Touche ici pour afficher le titre' : MUSIC_APPS.find((m) => m.id === pref)!.name;
-  const tapInfo = () => { hTap(); if (native && !access) openMusicAccess(); else if (!np.title) setChoose((v) => !v); else openMusicApp(pref); };
+  const tapInfo = () => { hTap(); if (native && !access) openMusicAccess(); else if (musicPanel && np.title) onPanel(); else if (!np.title) setChoose((v) => !v); else openMusicApp(pref); };
   return (
     <View style={st.music}>
       {choose && (
