@@ -14,11 +14,12 @@ import { fnum } from '../../lib/suivi';
 import { Advice, MAX_SETS, applyReview, freshness, reviewSession, setsPerMuscle } from '../../lib/sessionReview';
 import { BodyMap } from '../../sport/BodyMap';
 import { CapsuleStage, LIGHT, StageTitle, tint } from '../../sport/capsule';
-import { BigBtn, Thumb, useFooter } from '../../sport/kit';
+import { BigBtn, Thumb } from '../../sport/kit';
 import { litMuscles } from '../../sport/lit';
 import { MUSCLE_LABEL } from '../../sport/muscles';
 import { reviewBus } from '../../sport/pick';
 import { ProgramExercise } from '../../types';
+import { Footer } from '../../nav/footer';
 
 const OLOS = 72, BAR = 64, SCALE = 14, BODY = 104;
 const KIND: Record<Advice['kind'], string> = { order: LIGHT.coral, double: LIGHT.violet, volume: LIGHT.blue };
@@ -64,7 +65,7 @@ const Volume = React.memo(function Volume({ label, n, col }: { label: string; n:
  */
 export default function Relecture({ route, navigation }: any) {
   const ex: ProgramExercise[] = route.params?.ex ?? [], name: string = route.params?.name || 'Ta séance';
-  const foot = useFooter(), { width: W } = useWindowDimensions();
+  const { width: W } = useWindowDimensions();
   const advice = useMemo(() => reviewSession(ex), [ex]);
   const [on, setOn] = useState<string[]>(() => advice.map((a) => a.id));
   const [after, setAfter] = useState(false), [open, setOpen] = useState<string | null>(null);
@@ -138,7 +139,7 @@ export default function Relecture({ route, navigation }: any) {
         </Card>
         {n ? <Pressable accessibilityRole="button" onPress={() => { hTap(); done(ex); }} style={{ height: 50, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#C6C1D3', fontFamily: font.semi, fontSize: 14.5 }}>Garder ma séance telle quelle</Text></Pressable> : null}
       </ScrollView>
-      <View style={foot}><BigBtn icon="check" title={n ? `Appliquer ${n > 1 ? `les ${n} réglages` : 'le réglage'}` : 'Enregistrer sans changer'} onPress={() => done(next)} /></View>
+      <Footer><BigBtn icon="check" title={n ? `Appliquer ${n > 1 ? `les ${n} réglages` : 'le réglage'}` : 'Enregistrer sans changer'} onPress={() => done(next)} /></Footer>
     </View>);
 }
 

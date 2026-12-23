@@ -8,7 +8,6 @@ import { Input, c, font, s } from '../../ui';
 import { ProgramExercise } from '../../types';
 import { info, liftName } from '../../data/liftInfo';
 import { BigBtn, IconBtn, Stepper, Thumb } from '../../sport/kit';
-import { useFooter } from '../../sport/kit';
 import { estMinutes, fmt } from '../../sport/live';
 import { pickBus } from '../../sport/pick';
 import { useOrbActions } from '../../orb/OrbContext';
@@ -20,13 +19,13 @@ import { cooldownPreview, musclesText, warmupPreview } from '../../sport/blocks'
 import { finisherBus, reviewBus } from '../../sport/pick';
 import { reviewSession } from '../../lib/sessionReview';
 import { FinisherPlan } from '../../types';
+import { Footer } from '../../nav/footer';
 
 /**
  * Création / modification d'une séance type en 4 blocs : échauffement généré pour les muscles du jour, corps de séance
  * (séries, reps, charge, repos, supersets), finisher du catalogue, retour au calme.
  */
 export default function Editeur({ route, navigation }: any) {
-  const foot = useFooter();
   const { programs, setPrograms } = useStore();
   const { say } = useOrbActions();
   const existing = programs.find((x) => x.id === route.params?.id);
@@ -165,7 +164,7 @@ export default function Editeur({ route, navigation }: any) {
         </Pressable>
         {existing && <Pressable onPress={remove} style={{ alignSelf: 'center', marginTop: 22 }}><Text style={{ color: c.coral, fontFamily: font.semi }}>Supprimer la séance</Text></Pressable>}
       </ScrollView>
-      <View style={foot}><BigBtn icon="check" title="Enregistrer" onPress={save} /></View>
+      <Footer><BigBtn icon="check" title="Enregistrer" onPress={save} /></Footer>
     </View>);
 }
 
@@ -180,7 +179,6 @@ const st = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 8, marginTop: 14, alignItems: 'center' },
   add: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', padding: 16, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(201,184,255,0.5)', marginTop: 12 },
   addT: { color: c.accentSoft, fontFamily: font.semi, fontSize: 15 },
-  footer: { position: 'absolute', left: 16, right: 16, bottom: 28 },
   auto: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: c.border },
   autoT: { color: c.mute, fontFamily: font.semi, fontSize: 12.5 },
   hint: { color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 6, lineHeight: 17 },

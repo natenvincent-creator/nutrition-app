@@ -8,14 +8,13 @@ import { c, font, s } from '../../ui';
 import { GROUP_LOOK, info, liftGroup } from '../../data/liftInfo';
 import { Group } from '../../data/exercises';
 import { BigBtn, Pill, Thumb } from '../../sport/kit';
-import { useFooter } from '../../sport/kit';
 import { estMinutes, fmt, useLive } from '../../sport/live';
 import { BLOCK_COLOR } from '../../sport/blockKit';
 import { finisher } from '../../data/finishers';
+import { Footer } from '../../nav/footer';
 
 /** Page d'une séance enregistrée : aperçu complet, accès aux fiches d'exercice, lancement. */
 export default function Programme({ route, navigation }: any) {
-  const foot = useFooter();
   const { programs, sessions } = useStore();
   const l = useLive();
   const p = programs.find((x) => x.id === route.params?.id);
@@ -57,9 +56,9 @@ export default function Programme({ route, navigation }: any) {
             </Pressable>);
         })}
       </ScrollView>
-      <View style={foot}>
+      <Footer>
         <BigBtn icon="play" title={l ? 'Reprendre la séance en cours' : 'Lancer la séance'} onPress={launch} />
-      </View>
+      </Footer>
     </View>);
 }
 
@@ -75,5 +74,4 @@ const st = StyleSheet.create({
   meta: { color: c.accentSoft, fontFamily: font.medium, fontSize: 12.5, marginTop: 2 },
   tipLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
   tip: { color: c.mute, fontFamily: font.regular, fontSize: 12, flex: 1 },
-  footer: { position: 'absolute', left: 16, right: 16, bottom: 28 },
 });
