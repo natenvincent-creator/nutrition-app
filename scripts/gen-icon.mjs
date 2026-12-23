@@ -1,6 +1,6 @@
 // Icône de Holmos : Olos tracé à la plume (pleins et déliés).
 // Usage : node scripts/gen-icon.mjs   (Playwright requis, comme les scripts raster-*)
-// Écrit assets/icon.png, adaptive-icon.png, monochrome-icon.png, notification-icon.png
+// Écrit assets/icon.png, adaptive-icon.png, monochrome-icon.png, splash-icon.png, notification-icon.png
 // et le petit symbole Android de la séance (ic_holmos_session.xml).
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
@@ -69,6 +69,7 @@ const FICHIERS = [
   ['icon.png', 1024, `<rect width="1024" height="1024" fill="${VIOLET}"/>${plume(LUNE)}`],
   ['adaptive-icon.png', 1024, zoneVisible(plume(LUNE))],
   ['monochrome-icon.png', 1024, zoneVisible(plume('#FFFFFF'))],
+  ['splash-icon.png', 1024, plume(LUNE)],
   ['notification-icon.png', 96, `<g transform="translate(512 512) scale(1.25) translate(-512 -506)"><path fill="#FFFFFF" fill-rule="evenodd" d="${PLEIN}"/></g>`],
 ];
 
