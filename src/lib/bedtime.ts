@@ -1,0 +1,24 @@
+import { CheckIn } from '../types';
+import { sleepHours } from './suivi';
+
+/** Heure de coucher idéale pour ce soir : réveil habituel, besoin de sommeil (8 h + une partie de la dette récente), cycles de 90 min, 15 min pour s'endormir. */
+export interface Ideal { bed: number; wake: number; cycles: number; needMin: number; debtMin: number }
+const DAY = 1440, CYCLE = 90, FALL = 15;
+const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+const circMedian = (mins: number[]) => { // médiane sur un cercle de 24 h : on décale autour de 12 h pour éviter la coupure de minuit
+  const sh = mins.map((m) => (m + 720) % DAY); return (median(sh) + 720) % DAY; };
+
+export function idealBedtime(checkins: CheckIn[], end: string, fallbackWake = 420): Ideal | null {
+  const recent = checkins.filter((x) => x.date <= end && x.bed != null && x.wake != null).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
+  if (recent.length < 3) return null;
+  const wake = Math.round(circMedian(recent.map((x) => x.wake!)) / 5) * 5 % DAY || fallbackWake;
+  const hrs = recent.slice(0, 5).map((x) => sleepHours(x)!);
+  const avg = hrs.reduce((a, b) => a + b, 0) / hrs.length;
+  const debtMin = Math.max(0, Math.round((8 - avg) * 60));
+  const needMin = 480 + Math.min(45, Math.round(debtMin / 2));
+  const cycles = Math.min(6, Math.max(4, Math.round(needMin / CYCLE)));
+  const bed = (((wake - cycles * CYCLE - FALL) % DAY) + DAY) % DAY;
+  return { bed, wake, cycles, needMin, debtMin };
+}
+/** Nombre de cycles complets entre deux heures. */
+export const cyclesBetween = (bed: number, wake: number) => Math.floor(((((wake - bed) % DAY) + DAY) % DAY - FALL) / CYCLE);

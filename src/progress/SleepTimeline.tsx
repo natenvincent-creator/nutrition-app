@@ -5,6 +5,7 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-nativ
 import { LinearGradient } from 'expo-linear-gradient';
 import { hTick } from '../haptics';
 import { Chip, c, font } from '../ui';
+import { Ideal, cyclesBetween } from '../lib/bedtime';
 
 const DAY = 1440, START = 1080, LEN = 1080; // frise de 18 h à 12 h le lendemain
 const STEP = 5, HANDLE = 34;
@@ -18,7 +19,7 @@ const toFrac = (m: number) => { 'worklet'; return Math.min(1, Math.max(0, ((((m 
  * Cartes Couché / Réveillé pour choisir la poignée à régler au bouton ±5 / ±15, raccourcis de durée.
  * Pendant le geste tout passe par des valeurs partagées ; le parent n'est prévenu qu'à la fin.
  */
-export function SleepTimeline({ bed, wake, onChange, yesterday }: { bed: number; wake: number; onChange: (bed: number, wake: number) => void; yesterday?: { bed: number; wake: number } | null }) {
+export function SleepTimeline({ bed, wake, onChange, yesterday, ideal }: { bed: number; wake: number; onChange: (bed: number, wake: number) => void; yesterday?: { bed: number; wake: number } | null; ideal?: Ideal | null }) {
   const { width: sw } = useWindowDimensions();
   const W = Math.max(220, sw - 64 - 24), usable = W - HANDLE;
   const bedV = useSharedValue(bed), wakeV = useSharedValue(wake), active = useSharedValue(0);
@@ -71,7 +72,7 @@ export function SleepTimeline({ bed, wake, onChange, yesterday }: { bed: number;
   return (
     <View>
       <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 34, textAlign: 'center' }}>{dur(shown.bed, shown.wake)}</Text>
-      <Text style={{ color: 'rgba(255,255,255,0.5)', fontFamily: font.regular, fontSize: 12, textAlign: 'center' }}>de sommeil</Text>
+      <Text style={{ color: 'rgba(255,255,255,0.5)', fontFamily: font.regular, fontSize: 12, textAlign: 'center' }}>de sommeil · {Math.max(0, cyclesBetween(shown.bed, shown.wake))} cycles complets de 90 min</Text>
       <GestureDetector gesture={pan}>
         <View style={{ width: W, height: 96, alignSelf: 'center', marginTop: 10 }} collapsable={false}>
           {bubble(shown.bed, c.indigo)}{bubble(shown.wake, c.amber)}
@@ -79,11 +80,23 @@ export function SleepTimeline({ bed, wake, onChange, yesterday }: { bed: number;
           <Animated.View style={[{ position: 'absolute', top: 41, height: 14, borderRadius: 7, overflow: 'hidden' }, fillStyle]}>
             <LinearGradient colors={[c.indigo, c.accent, c.amber]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1 }} />
           </Animated.View>
+          {Array.from({ length: Math.max(0, cyclesBetween(shown.bed, shown.wake)) }, (_, i) => {
+            const t = norm(shown.bed + 15 + (i + 1) * 90);
+            return <View key={i} pointerEvents="none" style={{ position: 'absolute', top: 44, left: xOf(t) - 1, width: 2, height: 8, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.75)' }} />;
+          })}
+          {ideal && <View pointerEvents="none" style={{ position: 'absolute', top: 18, left: xOf(ideal.bed) - 22, width: 44, alignItems: 'center' }}>
+            <Text style={{ color: c.mint, fontFamily: font.semi, fontSize: 10 }}>Idéal</Text>
+            <View style={{ width: 10, height: 10, transform: [{ rotate: '45deg' }], borderWidth: 1.5, borderColor: c.mint, backgroundColor: 'rgba(143,217,182,0.25)', marginTop: 2, shadowColor: c.mint, shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } }} />
+          </View>}
           <Animated.View style={[{ position: 'absolute', top: 31, width: HANDLE, height: HANDLE, borderRadius: HANDLE / 2, backgroundColor: '#fff', borderWidth: 4, borderColor: c.indigo }, bedStyle]} />
           <Animated.View style={[{ position: 'absolute', top: 31, width: HANDLE, height: HANDLE, borderRadius: HANDLE / 2, backgroundColor: '#fff', borderWidth: 4, borderColor: c.amber }, wakeStyle]} />
           {hours.map(([h, f]) => <Text key={h} style={{ position: 'absolute', top: 72, left: HANDLE / 2 + f * usable - 14, width: 28, textAlign: 'center', color: 'rgba(255,255,255,0.4)', fontFamily: font.regular, fontSize: 10 }}>{h} h</Text>)}
         </View>
       </GestureDetector>
+      {ideal && <View style={{ borderRadius: 14, borderWidth: 1, borderColor: 'rgba(143,217,182,0.4)', backgroundColor: 'rgba(143,217,182,0.08)', padding: 10, marginTop: 6 }}>
+        <Text style={{ color: c.mint, fontFamily: font.semi, fontSize: 13 }}>Ce soir : couche-toi à {fmt(ideal.bed)}</Text>
+        <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12, marginTop: 2 }}>Pour te réveiller vers {fmt(ideal.wake)} : {ideal.cycles} cycles de 90 min et 15 min pour t'endormir{ideal.debtMin >= 30 ? `, avec une marge pour ta dette de sommeil (${String(Math.round(ideal.debtMin / 6) / 10).replace('.', ',')} h)` : ''}.</Text>
+      </View>}
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>{card('bed', 'Couché', c.indigo, shown.bed)}{card('wake', 'Réveillé', c.amber, shown.wake)}</View>
       <View style={{ flexDirection: 'row', gap: 6, marginTop: 10 }}><Btn t="−15" d={-15} /><Btn t="−5" d={-5} /><Btn t="+5" d={5} /><Btn t="+15" d={15} /></View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>

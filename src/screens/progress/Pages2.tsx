@@ -18,6 +18,7 @@ import { Icon } from '../../icons';
 import { BigBtn, IconBtn, Pill, SectionHead, Stepper, Thumb } from '../../sport/kit';
 import { Area, DeltaRow, Dots, Hypno, Kicker, Sub, Title, k } from '../../progress/kit';
 import { SleepTimeline } from '../../progress/SleepTimeline';
+import { idealBedtime } from '../../lib/bedtime';
 import { detectLastNight, openSleepAccess, sleepAccess, sleepDetectAvailable } from '../../services/sleepDetect';
 import { hSuccess } from '../../haptics';
 import * as Updates from 'expo-updates';
@@ -73,7 +74,7 @@ export function SommeilPage() {
             </View>
           </View>
         ) : null}
-        <SleepTimeline bed={bed} wake={wake} yesterday={(() => { const y = checkins.find((x) => x.date === dayShift(date, -1)); return y?.bed != null && y?.wake != null ? { bed: y.bed, wake: y.wake } : null; })()} onChange={(b, w) => { setBed(b); setWake(w); }} />
+        <SleepTimeline bed={bed} wake={wake} ideal={idealBedtime(checkins, dayShift(date, -1))} yesterday={(() => { const y = checkins.find((x) => x.date === dayShift(date, -1)); return y?.bed != null && y?.wake != null ? { bed: y.bed, wake: y.wake } : null; })()} onChange={(b, w) => { setBed(b); setWake(w); }} />
         <View style={{ alignItems: 'center', marginVertical: 18 }}>
           <Ring value={score} target={100} size={170} stroke={11} color={c.indigo} label={dur(h)} sub={`score ${score}/100`} hint="Ta nuit" />
         </View>
