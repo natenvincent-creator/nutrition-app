@@ -47,9 +47,11 @@ export function EnergyFX() {
   // Le canevas plein écran n'existe que pendant l'effet (2,7 s) : avant, il restait posé au-dessus de toute l'appli
   // et le GPU devait le composer à chaque image, même vide.
   const [active, setActive] = useState(false);
+  // le canevas est créé une fois puis gardé, caché entre deux effets : le recréer à chaque changement de page (surface + shaders) faisait saccader l'arrivée
+  const [made, setMade] = useState(false);
   useEffect(() => {
     if (!energy || perf.light) return;
-    setActive(true);
+    setActive(true); setMade(true);
     const off = setTimeout(() => { setActive(false); setStreams([]); }, TOTAL + 200);
     // Les éléments de l'écran s'inscrivent ~40 ms après l'énergie : on attend qu'ils soient mesurés.
     const t = setTimeout(() => {
@@ -70,9 +72,9 @@ export function EnergyFX() {
   const maxR = Math.hypot(a.W, a.H) * 1.05;
   const shockR = useDerivedValue(() => 20 + maxR * Math.pow(Math.min(1, clock.value / 1100), 0.7));
   const shockO = useDerivedValue(() => interpolate(clock.value, [0, 120, 1100], [0, 0.28, 0], 'clamp'));
-  if (!energy || !active) return null;
+  if (!energy || !made) return null;
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: active ? 1 : 0 }]}>
       <Canvas style={StyleSheet.absoluteFill}>
         <Circle cx={src.cx} cy={src.cy} r={shockR} opacity={shockO} style="stroke" strokeWidth={1.5} color="#C4B5FD"><BlurMask blur={8} style="normal" /></Circle>
         {/* halo diffus sous le fluide */}

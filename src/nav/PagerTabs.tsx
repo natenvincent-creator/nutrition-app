@@ -51,6 +51,13 @@ function PagerTabsNavigator({ id, initialRouteName, backBehavior, children, scre
   // pages déjà visitées (montage paresseux, puis gardées)
   const [seen, setSeen] = useState<Record<string, boolean>>({ [pages[cur]]: true });
   useEffect(() => { if (!seen[pages[cur]]) setSeen((s) => ({ ...s, [pages[cur]]: true })); }, [cur]);
+  // Les autres onglets se construisent en arrière-plan peu après le lancement, un par un : la première arrivée
+  // sur un onglet ne paie plus sa construction complète pendant le glissement.
+  useEffect(() => {
+    const ts: ReturnType<typeof setTimeout>[] = [];
+    pages.forEach((name, k) => ts.push(setTimeout(() => setSeen((s) => (s[name] ? s : { ...s, [name]: true })), 3500 + 900 * k)));
+    return () => ts.forEach(clearTimeout);
+  }, []);
 
   const go = (i: number) => {
     fromGesture.current = true;
@@ -96,7 +103,7 @@ function PagerTabsNavigator({ id, initialRouteName, backBehavior, children, scre
               // pages lointaines gelées (ne se redessinent pas) ; voisines actives pour le glissement
               return (
                 <View key={route.key} style={{ width: W, flex: 1 }}>
-                  {mount && <Freeze freeze={Math.abs(i - cur) > 1}>{d.render()}</Freeze>}
+                  {mount && <Warm>{(warm) => <Freeze freeze={warm && Math.abs(i - cur) > 1}>{d.render()}</Freeze>}</Warm>}
                 </View>);
             })}
           </Animated.View>
@@ -110,3 +117,10 @@ function PagerTabsNavigator({ id, initialRouteName, backBehavior, children, scre
 }
 
 export const createPagerTabs = createNavigatorFactory(PagerTabsNavigator) as any;
+
+/** Une page construite en arrière-plan doit d'abord exister une fois (non gelée) avant de pouvoir être gelée. */
+function Warm({ children }: { children: (warm: boolean) => React.ReactNode }) {
+  const [warm, setWarm] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setWarm(true), 1200); return () => clearTimeout(t); }, []);
+  return <>{children(warm)}</>;
+}
