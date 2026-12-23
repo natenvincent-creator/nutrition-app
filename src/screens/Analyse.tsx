@@ -151,7 +151,7 @@ export default function Analyse({ route, navigation }: any) {
 
   if (!base64 && !rv) return (
     <View style={[s.screen, { paddingTop: ins.top + 60 }]}>
-      <EmptyState icon="camera" title={review ? 'Rien à vérifier' : 'Aucune photo'} body="Prends ton repas en photo : Olos reconnaît les aliments et estime les portions." action="Prendre une photo" onAction={() => navigation.navigate('Tabs', { screen: 'Photo' })} />
+      <EmptyState icon="camera" title={review ? 'Rien à vérifier' : 'Aucune photo'} body="Prends ton repas en photo : Olos reconnaît les aliments et estime les portions." action="Prendre une photo" onAction={() => navigation.popTo('Tabs', { screen: 'Photo' })} />
       <TopBar title={destText(slot, date)} onTitle={() => {}} onClose={() => navigation.goBack()} />
     </View>);
 
@@ -162,7 +162,7 @@ export default function Analyse({ route, navigation }: any) {
   const ask = items && !fatDone ? fatQuestion(items) : null;
   const missing = items?.filter((i) => !i.food).length ?? 0;
   const p = error && humanError(error);
-  const retake = () => navigation.navigate('Tabs', { screen: 'Photo', params: { meal, date } });
+  const retake = () => navigation.popTo('Tabs', { screen: 'Photo', params: { meal, date } });
 
   return (
     <View style={{ flex: 1, backgroundColor: '#07060C' }} onTouchStart={() => auto && setAuto(false)}

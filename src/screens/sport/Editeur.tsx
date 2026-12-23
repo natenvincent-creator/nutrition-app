@@ -81,7 +81,7 @@ export default function Editeur({ route, navigation }: any) {
     reviewBus.onDone = (list) => store(list, 2);
     navigation.navigate('SportRelecture', { ex, name: name.trim() });
   };
-  const remove = () => alert('Supprimer cette séance ?', 'Ton historique reste intact.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => { setPrograms((p) => p.filter((x) => x.id !== existing!.id)); navigation.navigate('Tabs', { screen: 'Sport' }); } }]);
+  const remove = () => alert('Supprimer cette séance ?', 'Ton historique reste intact.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => { setPrograms((p) => p.filter((x) => x.id !== existing!.id)); navigation.popTo('Tabs', { screen: 'Sport' }); } }]);
 
   return (
     <View style={{ flex: 1 }}>

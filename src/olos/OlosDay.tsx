@@ -22,7 +22,7 @@ import { Card, Input, T, c, font, s } from '../ui';
 import { Button, Dots, ErrorState, humanError, surface } from '../kit';
 import { Round } from './Round';
 
-const OLOS = 84;
+const OLOS = 84, OLOS_T = 52;
 const IDEAS = ['Pourquoi je ne prends pas de poids ?', 'Que manger ce soir pour mes protéines ?'];
 
 /**
@@ -80,7 +80,7 @@ export default function OlosDay({ navigation }: any) {
   const original = () => { hTap(); const was = settings.dayEdits; setSettings((p) => ({ ...p, dayEdits: undefined })); setAsked(''); setProp({ add: [], water: 0, rows: [], extras: [], why: ['Ta journée a repris son plan d\'origine. Les repas notés restent dans ton Journal.'], ok: true }); setDone({ back: () => setSettings((p) => ({ ...p, dayEdits: was })) }); };
 
   // Olos est dessiné dans le panneau : il quitte son coin
-  const perch = () => panel.current?.measureInWindow((x: number, y: number) => { if (alive.current) setPerch({ cx: x + 12 + OLOS / 2, cy: y + 22, route: 'Olos' }); });
+  const perch = () => panel.current?.measureInWindow((x: number, y: number) => { if (alive.current) setPerch({ cx: x + 12 + (typing ? OLOS_T : OLOS) / 2, cy: y + (typing ? 28 : 22), route: 'Olos' }); });
   useFocusEffect(React.useCallback(() => { const t = setTimeout(perch, 60); return () => { clearTimeout(t); leavePerch('Olos'); }; }, []));
 
   const say = done && !prop?.edits && !prop?.add.length ? prop?.why.join(' ') ?? '' : prop ? prop.why.join(' ') : adapted ? 'Ta journée est adaptée. Tu peux encore la changer, ou revenir au plan d\'origine.' : 'Demande-moi un changement ou pose une question. Rien ne bouge sans ton accord.';
@@ -107,16 +107,17 @@ export default function OlosDay({ navigation }: any) {
       </ScrollView>
 
       <View ref={panel} onLayout={perch} style={[st_.panel, { paddingBottom: typing ? 10 : Math.max(ins.bottom, 10) + 6 }]}>
-        {tab === 'day' && !typing ? (
-          <View style={{ flexDirection: 'row', gap: 4, minHeight: 76 }}>
-            <View style={{ width: OLOS, marginTop: -30, marginLeft: -4 }}><StageOlos route="Olos" size={OLOS} touch={false} /></View>
-            <View accessibilityLiveRegion="polite" style={{ flex: 1, paddingTop: 2 }}>
-              {busy ? <View style={{ paddingTop: 14 }}><Dots /></View> : <>
-                {asked && prop ? <Text numberOfLines={1} style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginBottom: 2 }}>{asked}</Text> : null}
-                <Text style={{ color: c.text, fontFamily: font.regular, fontSize: 14.5, lineHeight: 20.5 }}>{fail ? 'Je n\'ai pas pu répondre. Les demandes ci-dessous marchent quand même.' : say}</Text>
+        {/* Olos reste dans le panneau, même clavier ouvert (plus petit) : sinon il quittait son coin sans être dessiné ailleurs. */}
+        <View style={{ flexDirection: 'row', gap: 4, minHeight: typing ? 44 : 76 }}>
+          <View style={{ width: typing ? OLOS_T : OLOS, marginTop: typing ? -10 : -30, marginLeft: -4 }}><StageOlos route="Olos" size={typing ? OLOS_T : OLOS} touch={false} /></View>
+          <View accessibilityLiveRegion="polite" style={{ flex: 1, paddingTop: 2 }}>
+            {tab === 'chat' ? <T mute size={11}>Conseils généraux : Olos n'est pas un professionnel de santé.</T>
+              : busy ? <View style={{ paddingTop: 14 }}><Dots /></View> : <>
+                {asked && prop && !typing ? <Text numberOfLines={1} style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginBottom: 2 }}>{asked}</Text> : null}
+                <Text numberOfLines={typing ? 2 : undefined} style={{ color: c.text, fontFamily: font.regular, fontSize: typing ? 13 : 14.5, lineHeight: typing ? 18 : 20.5 }}>{fail ? 'Je n\'ai pas pu répondre. Les demandes ci-dessous marchent quand même.' : say}</Text>
               </>}
-            </View>
-          </View>) : null}
+          </View>
+        </View>
         {tab === 'day' && prop && !typing ? (done ? (
           <View style={st_.ok}><Icon name="check" size={19} color={c.ok} /><Text style={{ flex: 1, color: '#BFF0D8', fontFamily: font.semi, fontSize: 14.5 }}>C'est fait</Text>
             <Pressable accessibilityRole="button" onPress={undo} style={{ height: 48, justifyContent: 'center', paddingHorizontal: 12 }}><Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 14.5 }}>Annuler</Text></Pressable></View>
@@ -135,7 +136,6 @@ export default function OlosDay({ navigation }: any) {
           {q.trim() && !rec_ ? <Round icon="up" label="Envoyer" on onPress={() => send()} off={busy} />
             : dictationAvailable() ? <Round icon={rec_ ? 'check' : 'mic'} label={rec_ ? 'Terminer la dictée' : 'Dicter'} on={rec_} onPress={mic} /> : <Round icon="up" label="Envoyer" off onPress={() => {}} />}
         </View>
-        {tab === 'chat' && !typing ? <T mute size={11}>Conseils généraux : Olos n'est pas un professionnel de santé.</T> : null}
       </View>
     </View>);
 }
