@@ -5,6 +5,7 @@ import { dailyTargets, today } from '../lib/nutrition';
 import { cancelReminders, dailyAt, ensurePermission, weeklyAt } from './notify';
 import { estSessionKcal, likelyTrainingDay } from '../lib/plan';
 import { reviewSchedule } from '../lib/weeklyReview';
+import { condOf, routineHour } from '../lib/weighRoutine';
 
 const at = (h: number, m = 0) => { const d = new Date(); d.setHours(h, m, 0, 0); return d; };
 const once = (title: string, body: string, when: Date) =>
@@ -40,7 +41,8 @@ export function useSmartNotifications() {
       }
       if (n.supplements) for (const s of supplements) if (s.reminderTime) { const [h, m] = s.reminderTime.split(':').map(Number); await dailyAt('Holmos', `${s.name} : c'est l'heure.`, h, m); }
       if (settings.reviewNotif !== false) { const r = reviewSchedule(settings); await weeklyAt('Olos', 'Ton bilan de la semaine est prêt : on ajuste tes objectifs ?', r.day + 1, r.hour, 0); }
+      if (settings.weighDay != null && settings.weighNotif !== false) await weeklyAt('Olos', `C'est l'heure de te peser (${condOf(settings).label.toLowerCase()}). Toujours le même moment, c'est ce qui rend la courbe juste.`, settings.weighDay + 1, routineHour(settings), 0);
       if (n.dailyRecap) await dailyAt('Récap du jour', 'Ouvre Holmos pour voir ton bilan et préparer demain.', 21, 45);
     })();
-  }, [ready, settings.onboarded, meals.length, supplements.length, JSON.stringify(settings.notifications), settings.reviewDay, settings.reviewHour, settings.reviewNotif, profile.weightKg, workouts.length, sessions.length, programs.length, settings.adaptiveTargets]);
+  }, [ready, settings.onboarded, meals.length, supplements.length, JSON.stringify(settings.notifications), settings.reviewDay, settings.reviewHour, settings.reviewNotif, settings.weighDay, settings.weighHour, settings.weighCond, settings.weighNotif, profile.weightKg, workouts.length, sessions.length, programs.length, settings.adaptiveTargets]);
 }

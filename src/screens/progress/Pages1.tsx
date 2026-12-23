@@ -18,13 +18,15 @@ import { Area, Kicker, MultiLine, Sub, Title, k } from '../../progress/kit';
 import { hSuccess } from '../../haptics';
 import { useOrbActions } from '../../orb/OrbContext';
 import { alert } from '../../kit';
+import { DAYS_FR } from '../../lib/weeklyReview';
+import { WEIGH_CONDS, condOf, nextWeigh, routineOn, routineHour, weighRegularity } from '../../lib/weighRoutine';
 
 const Stat = ({ l, v, col = c.text }: { l: string; v: string; col?: string }) => (
   <View style={{ flex: 1, alignItems: 'center' }}><Text style={{ color: col, fontFamily: font.bold, fontSize: 18 }}>{v}</Text><Text style={k.mute}>{l}</Text></View>);
 
 /** Page Poids : courbe, tendance, objectifs réglables, ajustement calorique proposé, historique. */
 export function PoidsPage() {
-  const { profile, setProfile, weighIns, setWeighIns, meals, sessions, workouts, checkins, adjustments, setAdjustments } = useStore();
+  const { profile, setProfile, weighIns, setWeighIns, meals, sessions, workouts, checkins, adjustments, setAdjustments, settings, setSettings } = useStore();
   const { say } = useOrbActions();
   const { width } = useWindowDimensions(); const cw = width - 64;
   const [range, setRange] = useState<30 | 90 | 0>(90);
@@ -71,6 +73,26 @@ export function PoidsPage() {
           </View>
         </Card>)}
 
+      <SectionHead title="Rendez-vous de pesée" />
+      <Card>
+        <Sub>Le poids varie d'un à deux kilos dans la journée (repas, eau, sel). Se peser toujours au même moment est ce qui rend la courbe fiable.</Sub>
+        <View style={{ height: 12 }} />
+        {routineOn(settings) ? (<>
+          <Stepper label="Jour" value={settings.weighDay!} step={1} min={0} max={6} format={(v) => DAYS_FR[v]} onChange={(v) => setSettings({ ...settings, weighDay: v })} />
+          <View style={{ height: 12 }} />
+          <Stepper label="Heure" value={routineHour(settings)} step={1} min={0} max={23} format={(v) => `${v} h`} onChange={(v) => setSettings({ ...settings, weighHour: v })} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>{WEIGH_CONDS.map((x) => <Chip key={x.id} label={x.label} on={condOf(settings).id === x.id} onPress={() => setSettings({ ...settings, weighCond: x.id })} />)}</View>
+          <Sub>{condOf(settings).hint}</Sub>
+          <View style={[k.deltaRow, { justifyContent: 'space-between' }]}><Text style={k.deltaLabel}>Rappel à l'heure dite</Text><Chip label={settings.weighNotif !== false ? 'Activé' : 'Coupé'} on={settings.weighNotif !== false} onPress={() => setSettings({ ...settings, weighNotif: settings.weighNotif === false })} /></View>
+          <View style={[k.deltaRow, { justifyContent: 'space-between' }]}><Text style={k.deltaLabel}>Prochain rendez-vous</Text><Text style={k.deltaNow}>{nextWeigh(settings)!.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })}</Text></View>
+          <View style={[k.deltaRow, { justifyContent: 'space-between', borderBottomWidth: 0 }]}><Text style={k.deltaLabel}>Tenus ces 4 semaines</Text><Text style={k.deltaNow}>{weighRegularity(weighIns, today()).done} sur 4</Text></View>
+          <BigBtn ghost style={{ marginTop: 8 }} title="Retirer le rendez-vous" onPress={() => setSettings({ ...settings, weighDay: undefined })} />
+        </>) : (<>
+          <BigBtn icon="scale" title="Fixer mon rendez-vous" onPress={() => setSettings({ ...settings, weighDay: 5, weighHour: 21, weighCond: 'avantRepas', weighNotif: true })} />
+          <Sub>Par exemple le vendredi à 21 h, avant de manger. Les pesées prises à un autre moment restent dans l'historique, mais ne comptent pas dans la tendance.</Sub>
+        </>)}
+      </Card>
+
       <SectionHead title="Mes objectifs" />
       <Card>
         <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -83,11 +105,11 @@ export function PoidsPage() {
 
       <SectionHead title="Historique" />
       <Card>
-        {!weighIns.length && <EmptyState icon="scale" title="Aucune pesée" body="Pèse-toi le matin, à jeun, une à deux fois par semaine : la courbe de tendance lisse les variations." style={{ borderWidth: 0, backgroundColor: 'transparent' }} />}
+        {!weighIns.length && <EmptyState icon="scale" title="Aucune pesée" body="Pèse-toi toujours au même moment (par exemple le matin à jeun, ou chaque vendredi avant de manger) : la courbe de tendance lisse les variations." style={{ borderWidth: 0, backgroundColor: 'transparent' }} />}
         {weighIns.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12).map((w) => (
           <View key={w.id} style={[k.deltaRow, { justifyContent: 'space-between' }]}>
             <Text style={k.deltaLabel}>{frDate(w.date, { weekday: 'short', day: 'numeric', month: 'short' })}</Text>
-            <Text style={k.deltaNow}>{fnum(w.weightKg)} kg</Text>
+            <Text style={k.deltaNow}>{fnum(w.weightKg)} kg{w.std === false ? <Text style={{ color: c.amber, fontSize: 11 }}>  hors rendez-vous</Text> : null}</Text>
             <IconBtn name="trash" size={34} onPress={() => setWeighIns((p) => p.filter((x) => x.id !== w.id))} />
           </View>))}
       </Card>
