@@ -1,254 +1,262 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView as RNScroll, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Svg, { Path, Text as SvgText } from 'react-native-svg';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useIsFocused } from '@react-navigation/native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { KScroll as ScrollView } from '../../keyboard';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useStore } from '../../store';
-import { c, font, s } from '../../ui';
+import { Card, c, font, s } from '../../ui';
 import { Icon, IconName } from '../../icons';
 import { hTap, hTick } from '../../haptics';
-import { GROUP_LOOK, info, liftGroup, liftName } from '../../data/liftInfo';
+import { info, liftGroup, liftName } from '../../data/liftInfo';
 import { guide } from '../../data/liftGuide';
 import { e1rm } from '../../lib/nutrition';
-import { etaText, pctColor, pctText } from '../../lib/recovery';
+import { etaText, pctColor } from '../../lib/recovery';
 import { fnum, frDate } from '../../lib/suivi';
 import { Mannequin } from '../../sport/Mannequin';
-import { MUSCLE_LABEL, liftMuscles } from '../../sport/muscles';
-import { BodyPair, useRecovery } from '../../sport/recoveryKit';
-import { Thumb } from '../../sport/kit';
+import { BACK_KEYS, FRONT_KEYS, MUSCLE_LABEL, liftMuscles } from '../../sport/muscles';
+import { BodyMap } from '../../sport/BodyMap';
+import { useRecovery } from '../../sport/recoveryKit';
+import { IconBtn, Pill, Thumb } from '../../sport/kit';
 import { fmt } from '../../sport/live';
-import { BarChart } from '../../charts';
+import { CapsuleStage, LIGHT, Near, StageTitle, SwipeStrip, tint, useSwipePages } from '../../sport/capsule';
 
-const TABS = ['Exécution', 'Effort', 'Récupération', 'Mes chiffres'];
+const TABS = ['Exécution', 'Effort', 'Récup.', 'Charges'];
+/** Une couleur de lumière par onglet. */
+const COL = [LIGHT.violet, LIGHT.coral, LIGHT.mint, LIGHT.blue];
 const DOMS = ['', 'Légères', 'Moyennes', 'Marquées'];
 
-/** Section dépliable d'un onglet de la fiche. */
-function Acc({ title, sub, icon, col, open, onToggle, children }: { title: string; sub: string; icon: IconName; col: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+/** Section dépliable, avec sa propre couleur. */
+function Acc({ title, sub, icon, col, children }: { title: string; sub: string; icon: IconName; col: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
   return (
     <View style={st.acc}>
-      <Pressable onPress={() => { hTick(); onToggle(); }} style={st.accHead} accessibilityRole="button" accessibilityState={{ expanded: open }}>
-        <View style={[st.accIcon, { backgroundColor: `${col}1A`, borderColor: `${col}33` }]}><Icon name={icon} size={18} color={col} /></View>
+      <Pressable onPress={() => { hTick(); setOpen((o) => !o); }} style={st.accHead} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+        <View style={[st.accIcon, { backgroundColor: `${col}26` }]}><Icon name={icon} size={18} color={col} /></View>
         <View style={{ flex: 1 }}><Text style={st.accT}>{title}</Text><Text style={st.accS} numberOfLines={1}>{sub}</Text></View>
-        <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}><Icon name="chevron" size={18} color={c.mute} /></View>
+        <View style={{ transform: [{ rotate: open ? '270deg' : '90deg' }] }}><Icon name="chevron" size={18} color={c.mute} /></View>
       </Pressable>
       {open ? <View style={st.accBody}>{children}</View> : null}
     </View>);
 }
 
+/** Carte principale d'un onglet, teintée par sa lumière. */
+const Panel = ({ col, title, children }: { col: string; title: string; children: React.ReactNode }) => (
+  <Card pad={16} accent={col} style={{ marginBottom: 10, borderWidth: 1, borderColor: `${col}57`, backgroundColor: tint(col, 0.09) }}>
+    <Text style={{ color: col, fontFamily: font.semi, fontSize: 13 }}>{title}</Text>
+    {children}
+  </Card>);
+const Big = ({ v, l }: { v: string; l?: string }) => <Text style={st.big}>{v}{l ? <Text style={st.bigL}>  {l}</Text> : null}</Text>;
+
+/** Rythme d'une répétition : les trois phases se remplissent, trois fois, puis restent pleines. */
+function Tempo({ parts, col }: { parts: number[]; col: string }) {
+  const total = parts.reduce((a, b) => a + b, 0) || 1, t = useSharedValue(0), focused = useIsFocused();
+  useEffect(() => { t.value = 0; t.value = focused ? withRepeat(withTiming(1, { duration: total * 1000 + 600, easing: Easing.linear }), 3, false) : 1; }, [focused, total]);
+  let at = 0;
+  return (
+    <View style={{ flexDirection: 'row', gap: 6, marginTop: 14 }}>
+      {['Descente', 'Pause', 'Montée'].map((l, i) => { const from = at / total; at += parts[i]; return (
+        <View key={l} style={{ flex: Math.max(1, parts[i]), minWidth: 58 }}>
+          <Phase t={t} from={from} to={at / total} col={col} />
+          <Text style={st.tempoV}>{parts[i]} s</Text><Text style={st.small}>{l}</Text>
+        </View>); })}
+    </View>);
+}
+function Phase({ t, from, to, col }: { t: any; from: number; to: number; col: string }) {
+  const a = useAnimatedStyle(() => ({ transform: [{ translateX: `${-100 * (1 - Math.max(0, Math.min(1, (t.value * 1.08 - from) / Math.max(0.001, to - from))))}%` }] }) as any);
+  return <View style={{ height: 12, borderRadius: 6, overflow: 'hidden', backgroundColor: `${col}33` }}><Animated.View style={[{ height: 12, borderRadius: 6, backgroundColor: col }, a]} /></View>;
+}
+
+/** Courbe simple : le dernier point est en clair. */
+function Curve({ pts, col, height = 96, dots = true }: { pts: number[]; col: string; height?: number; dots?: boolean }) {
+  const W = 310, mn = Math.min(...pts), mx = Math.max(...pts), n = pts.length;
+  const P = pts.map((v, i) => [8 + (i * (W - 16)) / Math.max(1, n - 1), height - 12 - ((v - mn) / (mx - mn || 1)) * (height - 28)]);
+  const d = P.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('');
+  return (
+    <Svg width="100%" height={height} viewBox={`0 0 ${W} ${height}`} style={{ marginTop: 6 }}>
+      <Path d={`${d}L${P[n - 1][0]} ${height}L${P[0][0]} ${height}Z`} fill={col} opacity={0.14} />
+      <Path d={d} fill="none" stroke={col} strokeWidth={2.4} strokeLinejoin="round" />
+      {dots ? P.map((q, i) => <Circle key={i} cx={q[0]} cy={q[1]} r={i === n - 1 ? 5 : 3} fill={i === n - 1 ? '#FFFFFF' : col} />) : null}
+    </Svg>);
+}
+const Line = ({ icon, col, text }: { icon: IconName; col: string; text: string }) => <View style={st.line}><Icon name={icon} size={16} color={col} /><Text style={st.body}>{text}</Text></View>;
+const Fact = ({ v, l, right, top }: { v: string; l: string; right?: boolean; top: number }) => (
+  <View pointerEvents="none" style={[{ position: 'absolute', top }, right ? { right: 16, alignItems: 'flex-end' } : { left: 16 }]}><Text style={st.factV}>{v}</Text><Text style={st.factL}>{l}</Text></View>);
+
 /**
- * Fiche d'exercice : mannequin animé (pause, ralenti), repères rapides, puis quatre onglets qu'on fait glisser
- * (Exécution, Effort, Récupération, Mes chiffres), chacun en sections dépliables.
+ * Fiche d'exercice : le mannequin sous la capsule, puis quatre onglets qu'on balaie du doigt, de partout sur la page.
+ * Chaque onglet a sa lumière (violet, corail, vert, bleu), qui se mélange à la suivante pendant le geste.
  */
 export default function Exercice({ route, navigation }: any) {
   const id: string = route.params?.id;
   const { sessions } = useStore();
-  const { width } = useWindowDimensions();
   const rec = useRecovery();
   const [paused, setPaused] = useState(false);
   const [slow, setSlow] = useState(false);
   const [tab, setTab] = useState(0);
   const [heights, setHeights] = useState<number[]>([0, 0, 0, 0]);
-  const [open, setOpen] = useState<Record<string, boolean>>({ steps: true, effort: true, feel: true, muscles: true, doms: true, prog: true });
-  const pager = useRef<any>(null);
-  const lock = useRef(0);
-  const inf = info(id), gd = useMemo(() => guide(id), [id]), g = liftGroup(id), col = g ? GROUP_LOOK[g].color : c.accentSoft;
+  const { width, pan, p, strip, go } = useSwipePages(TABS.length, 0, setTab);
+  const inf = info(id), gd = useMemo(() => guide(id), [id]), g = liftGroup(id);
   const ms = useMemo(() => liftMuscles(id), [id]);
-  useLayoutEffect(() => { navigation.setOptions({ title: '' }); }, [id]);
+  useLayoutEffect(() => { navigation.setOptions({ headerTitleAlign: 'left', headerTitle: () => <StageTitle title={liftName(id)} sub={[g, inf.gear].filter(Boolean).join(', ')} /> }); }, [id]);
 
-  const hist = useMemo(() => sessions.flatMap((x) => x.exercises.filter((e) => e.exerciseId === id && e.sets.length).map((e) => ({ date: x.date, sets: e.sets, best: Math.max(...e.sets.map((t) => e1rm(t.weightKg, t.reps))) }))).sort((a, b) => a.date.localeCompare(b.date)), [sessions, id]);
-  const record = hist.length ? Math.max(...hist.map((h) => h.best)) : 0;
-  const heaviest = Math.max(0, ...hist.flatMap((h) => h.sets.map((t) => t.weightKg)));
-  const last = hist[hist.length - 1];
+  const hist = useMemo(() => sessions.flatMap((x) => x.exercises.filter((e) => e.exerciseId === id && e.sets.length).map((e) => ({ date: x.date, sets: e.sets, best: Math.max(...e.sets.map((t) => e1rm(t.weightKg, t.reps))), kg: Math.max(...e.sets.map((t) => t.weightKg)), reps: Math.max(...e.sets.map((t) => t.reps)) }))).sort((a, b) => a.date.localeCompare(b.date)), [sessions, id]);
+  // Sans charge (poids du corps, ou charge non notée), on suit les répétitions plutôt qu'un « record à 0 kg ».
+  const loaded = hist.filter((h) => h.kg > 0), byKg = loaded.length > 0, track = byKg ? loaded : hist;
+  const val = (h: (typeof hist)[number]) => (byKg ? h.kg : h.reps);
+  const first = track[0], last = hist[hist.length - 1], gain = track.length > 1 ? val(track[track.length - 1]) - val(first) : 0;
+  const unit = byKg ? 'kg' : 'rép.';
+  const record = byKg ? Math.max(...loaded.map((h) => h.best)) : 0;
   const top = last ? last.sets.reduce((b, x) => (x.weightKg > b.weightKg || (x.weightKg === b.weightKg && x.reps > b.reps) ? x : b), last.sets[0]) : null;
-  const hiReps = Number(gd.reps.split(' à ')[1]);
-  const target = top ? (top.weightKg > 0 && top.reps >= hiReps ? { t: `${fnum(top.weightKg + 2.5)} kg × ${gd.reps.split(' à ')[0]}`, d: '+2,5 kg' } : top.weightKg > 0 ? { t: `${fnum(top.weightKg)} kg × ${top.reps + 1}`, d: '+1 rép.' } : { t: `${top.reps + 1} rép.`, d: '+1 rép.' }) : null;
+  const [loReps, hiReps] = gd.reps.split(' à ').map(Number);
+  const target = top ? (top.weightKg > 0 && top.reps >= hiReps ? { t: `${fnum(top.weightKg + 2.5)} kg × ${loReps}`, d: '+2,5 kg' } : top.weightKg > 0 ? { t: `${fnum(top.weightKg)} kg × ${top.reps + 1}`, d: '+1 rép.' } : { t: `${top.reps + 1} répétitions`, d: '+1 rép.' }) : null;
   const mRec = rec.muscles.find((x) => x.m === ms.primary)!;
+  const setText = (t: { weightKg: number; reps: number }) => (t.weightKg > 0 ? `${fnum(t.weightKg)} × ${t.reps}` : `${t.reps} rép.`);
 
-  const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
-  const goTab = (i: number) => { hTap(); setTab(i); lock.current = Date.now(); pager.current?.scrollTo({ x: i * width, animated: true }); };
-  const onPage = (i: number) => (e: any) => { const hh = Math.ceil(e.nativeEvent.layout.height); setHeights((p) => (p[i] === hh ? p : p.map((v, j) => (j === i ? hh : v)))); };
-  const tempo = gd.tempo.split('-');
-  const heroW = Math.min(280, width - 80);
+  const tempo = gd.tempo.split('-').map(Number), timed = tempo.length === 3 && tempo.every((x) => x >= 0) && tempo[0] > 0;
   const W = width - 64;
-  const page = (i: number, body: React.ReactNode) => <View key={i} style={{ width, paddingHorizontal: 16 }}><View onLayout={onPage(i)}>{body}</View></View>;
+  const bodies = useMemo(() => {
+    const state = { ...Object.fromEntries(ms.secondary.map((m) => [m, `${COL[2]}66`])), [ms.primary]: COL[2] };
+    const inFront = FRONT_KEYS.includes(ms.primary) && !(BACK_KEYS.includes(ms.primary) && ms.secondary.filter((m) => BACK_KEYS.includes(m)).length > ms.secondary.filter((m) => FRONT_KEYS.includes(m)).length);
+    return { state, side: inFront ? 'face' as const : 'dos' as const };
+  }, [ms]);
+  const reserve = gd.rpe[1] >= 10 ? '0 à 1' : gd.rpe[0] <= 7 ? '2 à 3' : '1 à 2';
 
-  const muscleState = useMemo(() => ({ [ms.primary]: col, ...Object.fromEntries(ms.secondary.map((m) => [m, 'rgba(233,184,114,0.8)'])) }), [ms, col]);
+  const pages = [
+    <>
+      {timed ? <Panel col={COL[0]} title="Le rythme d’une répétition"><Tempo parts={tempo} col={COL[0]} /></Panel> : null}
+      <Panel col={COL[0]} title="Pas à pas">
+        {gd.steps.map((x, i) => (
+          <View key={i} style={st.step}>
+            <View style={[st.stepN, { backgroundColor: COL[0] }]}><Text style={st.stepNT}>{i + 1}</Text></View>
+            <View style={{ flex: 1 }}><Text style={st.stepT}>{x.t}</Text><Text style={st.body}>{x.d}</Text></View>
+          </View>))}
+      </Panel>
+      <Acc title="Erreurs fréquentes" sub={`${gd.errors.length} points à surveiller`} icon="warn" col={LIGHT.coral}>{gd.errors.map((t, i) => <Line key={i} icon="warn" col={LIGHT.coral} text={t} />)}</Acc>
+      <Acc title="Respiration" sub={gd.breath} icon="wind" col={LIGHT.blue}><Text style={st.body}>{gd.breath}</Text></Acc>
+      <Acc title="Sécurité" sub="Charge, douleur, adaptations" icon="shield" col={LIGHT.mint}><Text style={st.body}>{gd.safety}</Text></Acc>
+    </>,
+    <>
+      <Panel col={COL[1]} title="Intensité visée">
+        <Big v={reserve} l="répétitions en réserve" />
+        <View style={st.rpe}>
+          {[6, 7, 8, 9, 10].map((r) => <View key={r} style={{ flex: 1, alignItems: 'center' }}><View style={{ alignSelf: 'stretch', height: 18 + (r - 6) * 13, borderRadius: 8, backgroundColor: r >= gd.rpe[0] && r <= gd.rpe[1] ? COL[1] : 'rgba(255,255,255,0.1)' }} /><Text style={st.small}>{r}</Text></View>)}
+        </View>
+        <Text style={st.small}>Effort ressenti (RPE) de {gd.rpe[0]} à {gd.rpe[1]} sur 10.</Text>
+      </Panel>
+      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+        {gd.goals.map((x, i) => (
+          <View key={x.goal} style={[st.goal, i === 1 && { borderColor: COL[1], backgroundColor: tint(COL[1], 0.2) }]}>
+            <Text style={st.goalN}>{i === 1 ? 'Muscle' : x.goal}</Text><Text style={st.stepT}>{x.reps.replace(' rép.', '')}</Text><Text style={st.goalN}>repos {x.rest}</Text>
+          </View>))}
+      </View>
+      <Acc title="Où tu dois le sentir" sub={gd.feel} icon="target" col={COL[1]}><Line icon="check" col={LIGHT.mint} text={gd.feel} /><Line icon="info" col={LIGHT.coral} text={gd.wrongFeel} /></Acc>
+      <Acc title="Quand augmenter" sub="Trop facile, trop dur, sans progrès" icon="up" col={LIGHT.mint}>{gd.progress.map((t, i) => <Line key={i} icon={i === 0 ? 'up' : i === 1 ? 'target' : 'down'} col={i === 0 ? LIGHT.mint : i === 1 ? LIGHT.blue : LIGHT.coral} text={t} />)}</Acc>
+    </>,
+    <>
+      <Panel col={COL[2]} title="Muscles travaillés">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 10 }}>
+          <BodyMap side={bodies.side} state={bodies.state} width={92} />
+          <View style={{ flex: 1 }}>
+            <Text style={st.small}>Principal</Text><Text style={[st.stepT, { color: COL[2], marginBottom: 9 }]}>{MUSCLE_LABEL[ms.primary]}</Text>
+            {ms.secondary.length ? <><Text style={st.small}>Aussi sollicités</Text><Text style={[st.stepT, { marginBottom: 9 }]}>{ms.secondary.map((m) => MUSCLE_LABEL[m]).join(', ')}</Text></> : null}
+            <Text style={st.small}>Aujourd’hui</Text><Text style={[st.stepT, { color: pctColor(mRec.pct) }]}>{mRec.hoursLeft ? etaText(mRec.hoursLeft) : 'Prêt à travailler'}</Text>
+          </View>
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => { hTap(); navigation.navigate('SportMuscle', { m: ms.primary }); }} style={st.link}><Text style={[st.stepT, { color: COL[2] }]}>Voir la récupération du muscle</Text><Icon name="chevron" size={16} color={COL[2]} /></Pressable>
+      </Panel>
+      <Panel col={COL[2]} title="Courbatures attendues">
+        <Big v={DOMS[gd.doms.level]} l={`pic : ${gd.doms.peak}`} />
+        <Curve pts={[0, 1.4, 3, 2.6, 1.6, 0.8, 0].map((v) => v * gd.doms.level).concat(0)} col={COL[2]} height={78} dots={false} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>{['Séance', 'J+1', 'J+2', 'J+3'].map((t) => <Text key={t} style={st.small}>{t}</Text>)}</View>
+        <Text style={[st.body, { marginTop: 10 }]}>{gd.doms.note}</Text>
+      </Panel>
+      <Acc title="Quand le refaire" sub={`Récupération en ${gd.doms.back}`} icon="clock" col={LIGHT.blue}><Text style={st.body}>{mRec.hoursLeft ? 'Tu peux le faire aujourd’hui, mais charge un peu plus léger.' : 'Le muscle est prêt : bonne journée pour cet exercice.'}{inf.muscles ? ` Il fait surtout travailler : ${inf.muscles.toLowerCase()}.` : ''}</Text></Acc>
+    </>,
+    <>
+      <Panel col={COL[3]} title="Ta progression">
+        {hist.length ? (<>
+          <Big v={gain ? `${gain > 0 ? '+' : ''}${fnum(gain)} ${unit}` : `${fnum(val(track[track.length - 1]))} ${unit}`} l={track.length > 1 ? `depuis le ${frDate(first.date)}` : `le ${frDate(first.date)}`} />
+          {track.length > 1 ? <Curve pts={track.slice(-10).map(val)} col={COL[3]} /> : null}
+          <Text style={[st.small, { marginTop: 8 }]}>{byKg ? `Record estimé sur une répétition : ${fnum(record)} kg` : 'Suivi en répétitions, sans charge notée'}</Text>
+        </>) : <Text style={[st.body, { marginTop: 8 }]}>Fais cet exercice une fois : ta courbe, ton record et ta prochaine cible apparaîtront ici.</Text>}
+      </Panel>
+      {target ? (
+        <Panel col={COL[3]} title="Prochaine cible">
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Big v={target.t} /><Pill text={target.d} color={LIGHT.mint} /></View>
+          <Text style={st.small}>Dernière fois : {last.sets.map(setText).join(', ')}</Text>
+        </Panel>) : null}
+      {hist.length ? (
+        <Acc title="Historique" sub={`${hist.length} séance${hist.length > 1 ? 's' : ''}`} icon="list" col={COL[3]}>
+          {hist.slice(-6).reverse().map((x, i) => (
+            <View key={i} style={[st.row, i > 0 && st.sep]}><Text style={[st.stepT, { width: 74 }]}>{frDate(x.date)}</Text><Text style={[st.small, { flex: 1 }]}>{x.sets.map(setText).join(', ')}</Text></View>))}
+        </Acc>) : null}
+      <Acc title="Alternatives" sub={`${gd.alternatives.length} exercices pour le même muscle`} icon="swap" col={LIGHT.violet}>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {gd.alternatives.map((a) => (
+            <Pressable key={a} onPress={() => { hTap(); navigation.push('SportExercice', { id: a }); }} style={st.alt}>
+              <Thumb id={a} size={(W - 16) / 3 - 14} /><Text style={st.altT} numberOfLines={2}>{liftName(a)}</Text>
+            </Pressable>))}
+        </View>
+      </Acc>
+    </>,
+  ];
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
-      <View style={[st.hero, { borderColor: `${col}40` }]}>
-        <LinearGradient colors={[`${col}30`, 'rgba(255,255,255,0.01)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
-        <Mannequin id={id} size={heroW} animate paused={paused} speed={slow ? 0.5 : 1} />
-        <View style={st.ctrlRow}>
-          <Pressable onPress={() => { hTap(); setPaused((v) => !v); }} hitSlop={8} style={st.ctrl}><Icon name={paused ? 'play' : 'pause'} size={14} color={c.text} /><Text style={st.ctrlT}>{paused ? 'Lecture' : 'Pause'}</Text></Pressable>
-          <Pressable onPress={() => { hTap(); setSlow((v) => !v); }} hitSlop={8} style={[st.ctrl, slow && { borderColor: col }]}><Icon name="speed" size={14} color={slow ? col : c.text} /><Text style={[st.ctrlT, slow && { color: col }]}>{slow ? '0,5×' : '1×'}</Text></Pressable>
-          <View style={{ flex: 1 }} />
-          {tempo.length === 3 ? <Text style={[st.ctrlT, { color: col }]}>Descente {tempo[0]} s</Text> : null}
+      <GestureDetector gesture={pan}>
+        <View collapsable={false}>
+          <CapsuleStage colors={COL} p={p}>
+            {(k, Y, SW) => (<>
+              <View pointerEvents="none" style={{ position: 'absolute', left: (SW - 258 * k) / 2, top: Y(146) }}><Mannequin id={id} size={258 * k} animate paused={paused} speed={slow ? 0.5 : 1} /></View>
+              <Fact v={gd.sets} l="séries" top={Y(128)} /><Fact v={gd.reps} l="répétitions" top={Y(186)} />
+              <Fact v={fmt(inf.rest)} l="de repos" top={Y(128)} right /><Fact v={gd.level} l={gd.compound ? 'polyarticulaire' : 'isolation'} top={Y(186)} right />
+              <View style={{ position: 'absolute', left: 14, top: Y(388) }}><IconBtn name={paused ? 'play' : 'pause'} size={44} onPress={() => setPaused((v) => !v)} label={paused ? 'Relancer l’animation' : 'Mettre en pause'} /></View>
+              <View style={{ position: 'absolute', right: 14, top: Y(388) }}><IconBtn name="speed" size={44} tint={slow ? c.accentSoft : undefined} onPress={() => setSlow((v) => !v)} label={slow ? 'Vitesse normale' : 'Ralentir'} /></View>
+            </>)}
+          </CapsuleStage>
+          <View style={st.tabs}>
+            {TABS.map((t, i) => (
+              <Pressable key={t} onPress={() => { hTap(); go(i); }} style={st.tab} accessibilityRole="tab" accessibilityState={{ selected: tab === i }}>
+                <Near p={p} i={i} style={[StyleSheet.absoluteFill, { borderRadius: 14, backgroundColor: COL[i] }]} />
+                <Text style={[st.tabT, { color: tab === i ? c.ink : COL[i] }]} numberOfLines={1}>{t}</Text>
+              </Pressable>))}
+          </View>
+          <SwipeStrip pages={pages} strip={strip} width={width} height={heights[tab]} onHeight={(i, h) => setHeights((o) => (o[i] === h ? o : o.map((v, j) => (j === i ? h : v))))} />
         </View>
-      </View>
-
-      <Text style={st.title}>{liftName(id)}</Text>
-      <View style={st.chips}>
-        {g ? <View style={[st.chip, { borderColor: `${col}66` }]}><Text style={[st.chipT, { color: col }]}>{g}</Text></View> : null}
-        {[inf.gear, gd.compound ? 'Poly-articulaire' : 'Isolation', gd.level].filter(Boolean).map((t) => <View key={t} style={st.chip}><Text style={st.chipT}>{t}</Text></View>)}
-      </View>
-      <View style={st.quick}>
-        {[['Séries', gd.sets], ['Répétitions', gd.reps], ['Repos', fmt(inf.rest)], ['Tempo', gd.tempo]].map(([l, v]) => (
-          <View key={l} style={st.q}><Text style={st.qV}>{v}</Text><Text style={st.qL}>{l}</Text></View>))}
-      </View>
-
-      <View style={st.tabs}>
-        {TABS.map((t, i) => (
-          <Pressable key={t} onPress={() => goTab(i)} style={[st.tab, tab === i && st.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === i }}>
-            <Text style={[st.tabT, tab === i && st.tabTOn]} numberOfLines={1}>{t}</Text>
-          </Pressable>))}
-      </View>
-      <View style={st.hint}><Icon name="swap" size={13} color={c.mute} /><Text style={st.hintT}>Glisse pour passer d'un onglet à l'autre</Text></View>
-
-      <RNScroll ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, height: heights[tab] || undefined }}
-        contentContainerStyle={{ alignItems: 'flex-start' }} onMomentumScrollEnd={(e) => { if (Date.now() - lock.current < 700) return; const i = Math.round(e.nativeEvent.contentOffset.x / width); if (i !== tab) { hTick(); setTab(i); } }}>
-        {page(0, <>
-          <Acc title="Pas à pas" sub={`${gd.steps.length} étapes`} icon="play" col={col} open={!!open.steps} onToggle={() => toggle('steps')}>
-            {gd.steps.map((x, i) => (
-              <View key={i} style={st.step}>
-                <View style={[st.stepN, { borderColor: `${col}77` }]}><Text style={[st.stepNT, { color: col }]}>{i + 1}</Text></View>
-                <View style={{ flex: 1 }}><Text style={st.stepT}>{x.t}</Text><Text style={st.body}>{x.d}</Text></View>
-              </View>))}
-          </Acc>
-          <Acc title="Erreurs fréquentes" sub={`${gd.errors.length} points à surveiller`} icon="warn" col={c.coral} open={!!open.err} onToggle={() => toggle('err')}>
-            {gd.errors.map((t, i) => <View key={i} style={st.line}><Icon name="warn" size={16} color={c.coral} /><Text style={st.body}>{t}</Text></View>)}
-          </Acc>
-          <Acc title="Respiration" sub={gd.breath} icon="wind" col={c.cyan} open={!!open.breath} onToggle={() => toggle('breath')}>
-            <Text style={st.body}>{gd.breath}</Text>
-          </Acc>
-          <Acc title="Sécurité" sub="Charge, douleur, adaptations" icon="shield" col={c.amber} open={!!open.safe} onToggle={() => toggle('safe')}>
-            <Text style={st.body}>{gd.safety}</Text>
-          </Acc>
-        </>)}
-        {page(1, <>
-          <Acc title="Effort et répétitions" sub={`RPE ${gd.rpe[0]} à ${gd.rpe[1]} · ${gd.reps} rép.`} icon="bolt" col={col} open={!!open.effort} onToggle={() => toggle('effort')}>
-            <Text style={st.body}>Finis chaque série avec {gd.rpe[1] >= 10 ? '0 à 1' : gd.rpe[0] <= 7 ? '2 à 3' : '1 à 2'} répétition{gd.rpe[1] >= 10 ? '' : 's'} en réserve (RPE {gd.rpe[0]} à {gd.rpe[1]} sur 10).</Text>
-            <View style={st.rpe}>
-              {[6, 7, 8, 9, 10].map((r) => {
-                const on = r >= gd.rpe[0] && r <= gd.rpe[1];
-                return <View key={r} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}><View style={{ alignSelf: 'stretch', height: 12 + (r - 6) * 8, borderRadius: 6, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, backgroundColor: on ? col : 'rgba(255,255,255,0.1)' }} /><Text style={st.small}>RPE {r}</Text></View>;
-              })}
-            </View>
-            {gd.goals.map((x, i) => (
-              <View key={x.goal} style={[st.goal, i > 0 && st.sep]}>
-                <Text style={[st.goalN, i === 1 && { color: col, fontFamily: font.semi }]}>{x.goal}</Text>
-                <Text style={st.goalR}>{x.reps}</Text><Text style={st.small}>{x.rest}</Text>
-              </View>))}
-            <Text style={[st.small, { marginTop: 6 }]}>Prise de masse : la ligne en couleur est la tienne.</Text>
-          </Acc>
-          <Acc title="Ressenti de l'effort" sub="Où tu dois le sentir" icon="target" col={c.mint} open={!!open.feel} onToggle={() => toggle('feel')}>
-            <View style={st.line}><Icon name="check" size={16} color={c.mint} stroke={2} /><Text style={st.body}>{gd.feel}</Text></View>
-            <View style={st.line}><Icon name="info" size={16} color={c.amber} /><Text style={st.body}>{gd.wrongFeel}</Text></View>
-          </Acc>
-          <Acc title="Progresser" sub="Quand ajouter du poids" icon="up" col={c.amber} open={!!open.prog} onToggle={() => toggle('prog')}>
-            {gd.progress.map((t, i) => <View key={i} style={st.line}><Icon name={i === 0 ? 'up' : i === 1 ? 'target' : 'down'} size={16} color={i === 0 ? c.mint : c.amber} /><Text style={st.body}>{t}</Text></View>)}
-          </Acc>
-        </>)}
-        {page(2, <>
-          <Acc title="Muscles travaillés" sub={inf.muscles || MUSCLE_LABEL[ms.primary]} icon="target" col={col} open={!!open.muscles} onToggle={() => toggle('muscles')}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <BodyPair state={muscleState} width={64} gap={4} />
-              <View style={{ flex: 1 }}>
-                <Text style={st.small}>Principal</Text><Text style={[st.stepT, { color: col }]}>{MUSCLE_LABEL[ms.primary]}</Text>
-                {ms.secondary.length ? <><Text style={[st.small, { marginTop: 8 }]}>Secondaires</Text><Text style={[st.body, { color: c.amber }]}>{ms.secondary.map((m) => MUSCLE_LABEL[m]).join(', ')}</Text></> : null}
-                {inf.muscles ? <><Text style={[st.small, { marginTop: 8 }]}>En détail</Text><Text style={st.body}>{inf.muscles}</Text></> : null}
-              </View>
-            </View>
-          </Acc>
-          <Acc title="Courbatures" sub={`${DOMS[gd.doms.level]} · récupération ${gd.doms.back}`} icon="moon" col={c.amber} open={!!open.doms} onToggle={() => toggle('doms')}>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {[['Intensité', DOMS[gd.doms.level], c.amber], ['Pic', gd.doms.peak, c.accentSoft], ['Récupération', gd.doms.back, c.mint]].map(([l, v, k]) => (
-                <View key={l} style={st.tile}><Text style={st.small}>{l}</Text><Text style={[st.stepT, { color: k, marginTop: 2 }]}>{v}</Text></View>))}
-            </View>
-            <Svg width={W} height={70} style={{ marginTop: 10 }}>
-              <Path d={`M0 64 C${W * 0.13} 62 ${W * 0.2} ${64 - gd.doms.level * 17} ${W * 0.33} ${64 - gd.doms.level * 17} S${W * 0.57} 40 ${W * 0.73} 58 L${W} 64`} fill="rgba(233,184,114,0.12)" stroke={c.amber} strokeWidth={2} />
-              <SvgText x={W * 0.33} y={Math.max(9, 58 - gd.doms.level * 17)} fill={c.mute} fontSize={9} textAnchor="middle">pic</SvgText>
-            </Svg>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>{['Séance', 'J+1', 'J+2', 'J+3'].map((t) => <Text key={t} style={st.small}>{t}</Text>)}</View>
-            <Text style={[st.body, { marginTop: 10 }]}>{gd.doms.note}</Text>
-          </Acc>
-          <Acc title={`${MUSCLE_LABEL[ms.primary]} aujourd'hui`} sub={mRec.last ? `Récupéré à ${pctText(mRec.pct)}` : 'Reposé'} icon="clock" col={pctColor(mRec.pct)} open={!!open.today} onToggle={() => toggle('today')}>
-            <Text style={st.body}>{mRec.hoursLeft ? `${etaText(mRec.hoursLeft)}. Tu peux le faire, mais charge un peu plus légère.` : 'Prêt : bonne journée pour cet exercice.'}</Text>
-            <Pressable onPress={() => { hTap(); navigation.navigate('SportMuscle', { m: ms.primary }); }} style={{ marginTop: 8 }}><Text style={[st.stepT, { color: c.accentSoft }]}>Voir la récupération du muscle</Text></Pressable>
-          </Acc>
-        </>)}
-        {page(3, <>
-          <Acc title="Progression" sub={hist.length ? `1RM estimé ${record} kg` : 'Pas encore fait'} icon="chart" col={col} open={!!open.prog2 || open.prog2 === undefined} onToggle={() => setOpen((o) => ({ ...o, prog2: !(o.prog2 ?? true) }))}>
-            {hist.length ? (<>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                {[[`${record} kg`, '1RM estimé'], [`${heaviest} kg`, 'plus lourd'], [String(hist.length), 'séances']].map(([v, l]) => (
-                  <View key={l} style={[st.tile, { alignItems: 'center' }]}><Text style={st.qV}>{v}</Text><Text style={st.small}>{l}</Text></View>))}
-              </View>
-              {hist.length > 1 ? <View style={{ marginTop: 12 }}><BarChart values={hist.slice(-8).map((h) => h.best)} labels={hist.slice(-8).map((h) => h.date.slice(8, 10) + '/' + h.date.slice(5, 7))} width={W} height={130} color={col} /></View> : null}
-              {target ? <Text style={[st.body, { marginTop: 10 }]}>Prochaine cible : <Text style={{ fontFamily: font.semi }}>{target.t}</Text> <Text style={{ color: c.mint }}>{target.d}</Text></Text> : null}
-              {last ? <Text style={st.small}>Dernière fois : {last.sets.map((t) => `${fnum(t.weightKg)} × ${t.reps}`).join(' · ')}</Text> : null}
-            </>) : <Text style={st.body}>Fais cet exercice une fois : ton record, ta courbe et ta prochaine cible apparaîtront ici.</Text>}
-          </Acc>
-          {hist.length ? (
-            <Acc title="Historique" sub={`${hist.length} séance${hist.length > 1 ? 's' : ''}`} icon="list" col={c.cyan} open={!!open.hist} onToggle={() => toggle('hist')}>
-              {hist.slice(-6).reverse().map((x, i) => (
-                <View key={i} style={[st.goal, i > 0 && st.sep]}>
-                  <Text style={[st.goalN, { width: 70 }]}>{frDate(x.date)}</Text>
-                  <Text style={[st.small, { flex: 1 }]} numberOfLines={1}>{x.sets.map((t) => `${fnum(t.weightKg)}×${t.reps}`).join('  ')}</Text>
-                </View>))}
-            </Acc>) : null}
-          <Acc title="Alternatives" sub={`${gd.alternatives.length} exercices pour le même muscle`} icon="swap" col={c.accentSoft} open={!!open.alt} onToggle={() => toggle('alt')}>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {gd.alternatives.map((a) => (
-                <Pressable key={a} onPress={() => { hTap(); navigation.push('SportExercice', { id: a }); }} style={st.alt}>
-                  <Thumb id={a} size={(W - 16) / 3 - 14} /><Text style={st.altT} numberOfLines={2}>{liftName(a)}</Text>
-                </Pressable>))}
-            </View>
-          </Acc>
-        </>)}
-      </RNScroll>
+      </GestureDetector>
     </ScrollView>);
 }
 
 const st = StyleSheet.create({
-  hero: { alignItems: 'center', borderRadius: 26, borderWidth: 1, overflow: 'hidden', paddingTop: 6, backgroundColor: 'rgba(12,14,14,0.88)' },
-  ctrlRow: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'stretch', paddingHorizontal: 12, paddingBottom: 12 },
-  ctrl: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(9,8,12,0.6)' },
-  ctrlT: { color: c.text, fontFamily: font.medium, fontSize: 12 },
-  title: { color: c.text, fontFamily: font.display, fontSize: 30, lineHeight: 34, marginTop: 16 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
-  chip: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.035)' },
-  chipT: { color: '#D9D4E6', fontFamily: font.medium, fontSize: 12 },
-  quick: { flexDirection: 'row', gap: 6, marginTop: 14 },
-  q: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
-  qV: { color: c.text, fontFamily: font.numMedium, fontSize: 15 },
-  qL: { color: c.mute, fontFamily: font.regular, fontSize: 11, marginTop: 2 },
-  tabs: { flexDirection: 'row', gap: 4, marginTop: 16, padding: 4, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.04)' },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 12 },
-  tabOn: { backgroundColor: c.light },
-  tabT: { color: '#A29DB3', fontFamily: font.semi, fontSize: 12 },
-  tabTOn: { color: c.ink },
-  hint: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 8, marginBottom: 2 },
-  hintT: { color: c.mute, fontFamily: font.regular, fontSize: 11.5 },
-  acc: { marginTop: 10, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
-  accHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
-  accIcon: { width: 34, height: 34, borderRadius: 11, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  factV: { color: c.text, fontFamily: font.numMedium, fontSize: 16.5, textShadowColor: '#000', textShadowRadius: 8 },
+  factL: { color: '#C6C1D3', fontFamily: font.regular, fontSize: 12.5, textShadowColor: '#000', textShadowRadius: 8 },
+  tabs: { flexDirection: 'row', gap: 4, marginTop: 8, marginBottom: 12, padding: 4, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#0C0D11' },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 44, borderRadius: 14, overflow: 'hidden' },
+  tabT: { fontFamily: font.semi, fontSize: 13.5 },
+  acc: { marginBottom: 8, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', backgroundColor: '#0C0E0F' },
+  accHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  accIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   accT: { color: c.text, fontFamily: font.semi, fontSize: 15 },
-  accS: { color: c.mute, fontFamily: font.regular, fontSize: 12, marginTop: 1 },
+  accS: { color: '#A29DB3', fontFamily: font.regular, fontSize: 13, marginTop: 1 },
   accBody: { paddingHorizontal: 16, paddingBottom: 16 },
-  step: { flexDirection: 'row', gap: 12, paddingVertical: 7, alignItems: 'flex-start' },
-  stepN: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  stepNT: { fontFamily: font.numMedium, fontSize: 12 },
-  stepT: { color: c.text, fontFamily: font.semi, fontSize: 14 },
-  body: { flex: 1, color: '#D9D4E6', fontFamily: font.regular, fontSize: 13.5, lineHeight: 19 },
-  small: { color: c.mute, fontFamily: font.regular, fontSize: 11.5 },
+  big: { color: c.text, fontFamily: font.display, fontSize: 26, lineHeight: 34, marginTop: 2 },
+  bigL: { color: '#C6C1D3', fontFamily: font.regular, fontSize: 14 },
+  tempoV: { color: c.text, fontFamily: font.numMedium, fontSize: 17, marginTop: 8 },
+  step: { flexDirection: 'row', gap: 12, marginTop: 13, alignItems: 'flex-start' },
+  stepN: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  stepNT: { color: c.ink, fontFamily: font.semi, fontSize: 13 },
+  stepT: { color: c.text, fontFamily: font.semi, fontSize: 14.5 },
+  body: { flexShrink: 1, color: '#D9D4E6', fontFamily: font.regular, fontSize: 14, lineHeight: 20 },
+  small: { color: '#A29DB3', fontFamily: font.regular, fontSize: 12.5 },
   line: { flexDirection: 'row', gap: 10, paddingVertical: 6, alignItems: 'flex-start' },
-  rpe: { flexDirection: 'row', gap: 4, height: 64, marginTop: 12, marginBottom: 10 },
-  goal: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
-  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.08)' },
-  goalN: { width: 124, color: c.text, fontFamily: font.regular, fontSize: 13 },
-  goalR: { flex: 1, color: c.text, fontFamily: font.regular, fontSize: 13 },
-  tile: { flex: 1, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', backgroundColor: 'rgba(255,255,255,0.03)' },
+  rpe: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: 10, marginBottom: 8 },
+  goal: { flex: 1, padding: 10, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', backgroundColor: '#0C0E0F' },
+  goalN: { color: '#B8B2CC', fontFamily: font.regular, fontSize: 12.5 },
+  link: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginTop: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
+  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.1)' },
   alt: { flex: 1, alignItems: 'center', padding: 6, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  altT: { color: c.text, fontFamily: font.medium, fontSize: 11.5, textAlign: 'center', marginTop: 4, minHeight: 28 },
+  altT: { color: c.text, fontFamily: font.medium, fontSize: 12, textAlign: 'center', marginTop: 4, minHeight: 30 },
 });

@@ -80,7 +80,7 @@ export function slide({ current, next, layouts: { screen } }: StackCardInterpola
 
 /**
  * Fiche d'exercice : elle arrive de la gauche vers la droite d'un seul mouvement, la liste recule et s'assombrit.
- * Retour par le même chemin (bouton, ou glisser vers la gauche depuis le bord droit : la fiche suit le doigt).
+ * Retour par le même chemin (flèche ou geste du téléphone) : le balayage sert à changer d'onglet dans la fiche.
  */
 export function fromLeft({ current, next, layouts: { screen } }: StackCardInterpolationProps): StackCardInterpolatedStyle {
   const p = current.progress;
