@@ -104,7 +104,7 @@ export default function Simulateur({ navigation }: any) {
 
       <Card pad={16}>
         <Text style={g.head}>Pourquoi ça ralentit avec le temps ?</Text>
-        <Text style={[g.body, { marginTop: 4 }]}>Un corps plus lourd dépense plus : environ 24 kcal par jour pour chaque kilo pris. À calories fixes, l'écart se réduit peu à peu. Le bilan de la semaine ajuste tes calories pour garder le rythme.</Text>
+        <Text style={[g.body, { marginTop: 4 }]}>{delta < 0 ? 'Un corps plus léger dépense moins : environ 24 kcal par jour pour chaque kilo perdu.' : 'Un corps plus lourd dépense plus : environ 24 kcal par jour pour chaque kilo pris.'} À calories fixes, l'écart se réduit peu à peu. Le bilan de la semaine ajuste tes calories pour garder le rythme.</Text>
         <Text style={[g.small, { marginTop: 8 }]}>Estimation : ton vrai poids dépend aussi de ton activité et de l'eau. Pèse-toi pour la vérifier.</Text>
       </Card>
     </ScrollView>);
