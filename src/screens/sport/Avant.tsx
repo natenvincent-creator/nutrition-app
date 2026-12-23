@@ -9,13 +9,14 @@ import { Icon } from '../../icons';
 import { Card, c, font, s } from '../../ui';
 import { liftName } from '../../data/liftInfo';
 import { bestScore, finisher, scoreText, suggestFinisher } from '../../data/finishers';
-import { BigBtn, Thumb, useFooter } from '../../sport/kit';
+import { BigBtn, Thumb } from '../../sport/kit';
 import { BLOCK_COLOR, BlockHead, Check, DrillRow, Flames, Seg, Timeline } from '../../sport/blockKit';
 import { WarmMode, cooldownPreview, musclesText, warmupPreview, warmupWhy } from '../../sport/blocks';
 import { useRecovery } from '../../sport/recoveryKit';
 import { defaultOpts, estMinutes, startLive } from '../../sport/live';
 import { finisherBus } from '../../sport/pick';
 import { FinisherPlan } from '../../types';
+import { Footer } from '../../nav/footer';
 
 type FinMode = 'end' | 'none';
 
@@ -25,7 +26,6 @@ type FinMode = 'end' | 'none';
  */
 export default function Avant({ route, navigation }: any) {
   const { programs, sessions, settings } = useStore();
-  const foot = useFooter();
   const rec = useRecovery();
   const p = todayPrograms(programs, settings, sessions).find((x) => x.id === route.params?.id) ?? programs.find((x) => x.id === route.params?.id);
   const d = defaultOpts(p), cyc = cycleAt(settings.cycle);
@@ -114,7 +114,7 @@ export default function Avant({ route, navigation }: any) {
         </Pressable>
         <Text style={st.foot}>Ces choix valent pour aujourd'hui. Pour changer la séance type, utilise « Modifier ».</Text>
       </ScrollView>
-      <View style={foot}><BigBtn icon="play" title={`Lancer la séance · ${total} min`} onPress={go} /></View>
+      <Footer><BigBtn icon="play" title={`Lancer la séance · ${total} min`} onPress={go} /></Footer>
     </View>);
 }
 

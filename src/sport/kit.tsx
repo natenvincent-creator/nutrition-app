@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { AppState, Image, Pressable, StyleSheet, Text, Vibration, View, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from '../icons';
 import { c, font } from '../ui';
 import { hSuccess, hTap, hTick } from '../haptics';
@@ -135,9 +134,3 @@ export const k = StyleSheet.create({
   big: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 18, paddingVertical: 17, overflow: 'hidden', shadowOpacity: 0 },
   bigText: { color: c.ink, fontFamily: font.medium, fontSize: 16 },
 });
-
-/** Barre d'action en bas de page, à droite d'Olos (qui reste chez lui en bas à gauche). */
-export function useFooter() {
-  const ins = useSafeAreaInsets();
-  return { position: 'absolute' as const, left: 96, right: 16, bottom: Math.max(ins.bottom, 10) + 14 };
-}

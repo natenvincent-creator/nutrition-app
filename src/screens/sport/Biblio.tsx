@@ -7,13 +7,14 @@ import { useStore } from '../../store';
 import { Group, LIFTS } from '../../data/exercises';
 import { GROUP_LOOK, info, useCustomLifts } from '../../data/liftInfo';
 import { GEAR_CATS, GearCat, gearCat, guide } from '../../data/liftGuide';
-import { BigBtn, useFooter } from '../../sport/kit';
+import { BigBtn } from '../../sport/kit';
 import { Mannequin } from '../../sport/Mannequin';
 import { BodyMap } from '../../sport/BodyMap';
 import { MUSCLE_LABEL, MuscleKey, liftMuscles, liftTouches } from '../../sport/muscles';
 import { useMannequinPrefs } from '../../sport/mannequinPrefs';
 import { pickBus } from '../../sport/pick';
 import { fnum } from '../../lib/suivi';
+import { Footer } from '../../nav/footer';
 
 const LEVEL = { 'Débutant': 1, 'Intermédiaire': 2, 'Avancé': 3 } as const;
 
@@ -23,7 +24,6 @@ const LEVEL = { 'Débutant': 1, 'Intermédiaire': 2, 'Avancé': 3 } as const;
  * En mode sélection, on coche plusieurs exercices puis « Ajouter ».
  */
 export default function Biblio({ route, navigation }: any) {
-  const foot = useFooter();
   const pick = !!route.params?.pick;
   const { sessions, settings, setSettings } = useStore();
   const prefs = useMannequinPrefs();
@@ -115,7 +115,7 @@ export default function Biblio({ route, navigation }: any) {
         ListEmptyComponent={<Text style={[st.createS, { textAlign: 'center', marginVertical: 24 }]}>Aucun exercice avec ces filtres.</Text>}
         renderItem={({ item: l }) => <Cell l={l} on={sel.includes(l.id)} pick={pick} animate={live.includes(l.id)} rec={records.get(l.id)} onTap={tap} />}
       />
-      {pick && sel.length > 0 && <View style={foot}><BigBtn icon="plus" title={`Ajouter ${sel.length} exercice${sel.length > 1 ? 's' : ''}`} onPress={done} /></View>}
+      {pick && sel.length > 0 && <Footer><BigBtn icon="plus" title={`Ajouter ${sel.length} exercice${sel.length > 1 ? 's' : ''}`} onPress={done} /></Footer>}
     </View>);
 }
 

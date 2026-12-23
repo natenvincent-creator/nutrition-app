@@ -4,7 +4,7 @@ import { KScroll as ScrollView } from '../../keyboard';
 import { uid, useStore } from '../../store';
 import { Icon } from '../../icons';
 import { c, font, s } from '../../ui';
-import { BigBtn, Thumb, useFooter } from '../../sport/kit';
+import { BigBtn, Thumb } from '../../sport/kit';
 import { info } from '../../data/liftInfo';
 import { play } from '../../orb/sounds';
 import { ExerciseLog } from '../../types';
@@ -25,6 +25,7 @@ import { useDay } from '../../lib/day';
 import { TonContreToi } from '../../Gadgets';
 import { trajectories, versus } from '../../lib/versus';
 import { today } from '../../lib/nutrition';
+import { Footer } from '../../nav/footer';
 
 /**
  * Fin de séance : le bilan, les records, le score du finisher, puis ce qui a changé par rapport à la séance type
@@ -53,7 +54,6 @@ export default function Bilan({ route, navigation }: any) {
   const finRec = fin && finPrev != null && better(finisher(fin.id).score, fin.score, finPrev);
   const { say } = useOrbActions();
   const [kept, setKept] = useState(false);
-  const foot = useFooter();
   const sets = exercises.reduce((t, e) => t + e.sets.length, 0);
   const vol = exercises.reduce((t, e) => t + e.sets.reduce((u, x) => u + x.weightKg * x.reps, 0), 0);
   const keep = () => {
@@ -128,7 +128,7 @@ export default function Bilan({ route, navigation }: any) {
           </View>))}
         {saved && !programId && !kept && <BigBtn ghost icon="plus" title="Garder comme séance type" onPress={keep} style={{ marginTop: 12 }} />}
       </ScrollView>
-      <View style={foot}><BigBtn title="Terminé" onPress={() => navigation.popTo('Tabs', { screen: 'Sport' })} /></View>
+      <Footer><BigBtn title="Terminé" onPress={() => navigation.popTo('Tabs', { screen: 'Sport' })} /></Footer>
     </View>);
 }
 
