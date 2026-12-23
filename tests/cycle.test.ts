@@ -58,6 +58,8 @@ describe('programme de six semaines', () => {
     const profile: any = { age: 18, sex: 'male', weightKg: 75, heightCm: 184, targetKg: 85, activity: 1.5, gainKgPerWeek: 0.5 }, l = liftOf([S('2026-12-21', 'bench', 62.5)], 'bench', 'x', D)!;
     const none = causes(l, { sessions: [], checkins: [], meals: [], profile }, D); expect(none.map((x) => x.bad)).toEqual([null, null, true]);
     const bad = causes(l, { sessions: [], meals: [], profile, checkins: ['20', '21', '22'].map((d) => ({ id: d, date: `2026-12-${d}`, bed: 60, wake: 430 })) }, D); expect(bad[0]).toMatchObject({ bad: true, value: '6 h 10' });
+    const eats = (rate: number) => causes(l, { sessions: [], checkins: [], profile: { ...profile, age: 25, gainKgPerWeek: rate }, meals: ['19', '20', '21'].map((d) => ({ id: d, date: `2026-12-${d}`, meal: 'lunch', name: 'x', grams: 1, kcal: 4000, protein: 1, carbs: 1, fat: 1 })) as any }, D)[1].sub;
+    expect(eats(0.5)).toContain('pour progresser'); expect(eats(-0.5)).toContain('perte de poids');
     expect(fixOf(l, bad)).toMatchObject({ kg: 60, bed: true, eat: false });
   });
 });
