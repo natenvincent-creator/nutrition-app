@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInRight, FadeOutLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SvgImage } from '../SvgImage';
-import { DECOR_SVG } from '../decor';
+import { Constellation } from '../Constellation';
 import { OlosArt } from '../orb/OlosArt';
 import { Icon } from '../icons';
 import { hTap } from '../haptics';
@@ -29,14 +28,13 @@ const SOURCES: [string, string][] = [
  */
 export default function OlosPresentation({ onDone }: { onDone: () => void }) {
   const ins = useSafeAreaInsets();
-  const { width: W, height: H } = useWindowDimensions();
   const [i, setI] = useState(0);
   const last = i === 3;
   const next = () => { hTap(); last ? onDone() : setI(i + 1); };
   const legal = () => { if (LEGAL_WEB) Linking.openURL(LEGAL_WEB).catch(() => {}); };
   return (
     <View style={[StyleSheet.absoluteFill, st.root, { paddingTop: ins.top + 14, paddingBottom: ins.bottom + 18 }]}>
-      <Animated.View entering={FadeIn.duration(900)} pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.6 }]}><SvgImage xml={DECOR_SVG} width={W} height={H} slice /></Animated.View>
+      <Constellation step={i} total={4} />
       <View style={st.dots}>{[0, 1, 2, 3].map((k) => <View key={k} style={[st.dot, k <= i && st.dotOn]} />)}</View>
       <Animated.View key={i} entering={FadeInRight.duration(340).easing(Easing.out(Easing.cubic))} exiting={FadeOutLeft.duration(160)} style={{ flex: 1 }}>
         {i === 0 && <View style={{ flex: 1, justifyContent: 'center' }}>
