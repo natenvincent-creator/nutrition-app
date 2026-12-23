@@ -30,7 +30,7 @@ export function FormeDuJour({ rec, onPress }: { rec: RecoveryReport; onPress: ()
 }
 
 /** Plan du jour : la journée du matin au soir, avec le pourquoi à un appui. */
-export function PlanDuJour({ plan, onStep }: { plan: DayPlan; onStep: (s: PlanStep) => void }) {
+export function PlanDuJour({ plan, onStep, onAdapt, adapted }: { plan: DayPlan; onStep: (s: PlanStep) => void; onAdapt?: () => void; adapted?: boolean }) {
   const nextKey = useMemo(() => plan.steps.find((s) => !s.done)?.key, [plan]);
   return (
     <Card pad={14}>
@@ -55,9 +55,14 @@ export function PlanDuJour({ plan, onStep }: { plan: DayPlan; onStep: (s: PlanSt
             </View>
           </PressScale>);
       })}
-      <Pressable hitSlop={8} onPress={() => { hTap(); alert('Pourquoi ce plan ?', plan.why); }} style={{ alignSelf: 'flex-start', marginTop: 4, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(185,163,255,0.5)' }}>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+      <Pressable hitSlop={8} onPress={() => { hTap(); alert('Pourquoi ce plan ?', plan.why); }} style={{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(185,163,255,0.5)' }}>
         <Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 13 }}>Pourquoi ?</Text>
       </Pressable>
+        {onAdapt ? <Pressable accessibilityRole="button" hitSlop={8} onPress={() => { hTap(); onAdapt(); }} style={{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(185,163,255,0.5)' }}>
+          <Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 13 }}>{adapted ? 'Adapté avec Olos' : 'Adapter avec Olos'}</Text>
+        </Pressable> : null}
+      </View>
     </Card>);
 }
 

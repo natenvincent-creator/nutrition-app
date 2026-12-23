@@ -13,6 +13,7 @@ import { hSuccess, hTap } from '../../haptics';
 import { Card } from '../../ui';
 import { FinisherResult } from '../../types';
 import type { LiveItem } from '../../sport/live';
+import { todayPrograms } from '../../lib/pain';
 import { Change, applyChanges, diffSession, programFromItems } from '../../sport/changes';
 import { better, finisher, scoreText } from '../../data/finishers';
 import { liftName } from '../../data/liftInfo';
@@ -32,11 +33,13 @@ import { today } from '../../lib/nutrition';
 export default function Bilan({ route, navigation }: any) {
   const { title, minutes, kcal, exercises, records, programId, saved, items = [], fin, finPrev, warm, cool } = route.params as { title: string; minutes: number; kcal: number; exercises: ExerciseLog[]; records: string[]; programId?: string; saved: boolean; items?: LiveItem[]; fin?: FinisherResult; finPrev?: number | null; warm?: boolean; cool?: boolean };
   useEffect(() => { play('goal'); }, []);
-  const { setPrograms, programs, sessions: past } = useStore();
+  const { setPrograms, programs, sessions: past, settings } = useStore();
   const vs = React.useMemo(() => (saved ? versus(past, { title, date: today(), exercises }) : null), []);
   const trj = React.useMemo(() => (saved ? trajectories(past, { date: today(), exercises }) : []), []);
   const prog = programs.find((x) => x.id === programId);
-  const [changes, setChanges] = useState<Change[]>(() => (prog && saved ? diffSession(prog, items) : []));
+  // séance adaptée pour la journée ou une douleur : on ne propose pas de modifier la séance type
+  const adapted = !!prog && todayPrograms(programs, settings, past).find((x) => x.id === prog.id)?.exercises !== prog.exercises;
+  const [changes, setChanges] = useState<Change[]>(() => (prog && saved && !adapted ? diffSession(prog, items) : []));
   const [decided, setDecided] = useState<string | null>(null);
   const onN = changes.filter((x) => x.on).length;
   const toggle = (k: string) => { hTap(); setChanges((cs) => cs.map((x) => (x.key === k ? { ...x, on: !x.on } : x))); };

@@ -110,7 +110,8 @@ export function OlosArt({ size, mood = 'ok', bandana = false, hat = false, flash
   const rimCols = useDerivedValue(() => ['#FFFFFFF2', interpolateColor(m.value, [0, 1, 2], ['#D8B4FE26', '#FED7AA26', '#FECACA26']), interpolateColor(m.value, [0, 1, 2], ['#D8B4FE55', '#FED7AA55', '#FECACA55'])]);
 
   const glowO = useDerivedValue(() => (dim ? 0.55 : 0.85) + 0.15 * breath.value + 0.6 * fl.value);
-  const glowR = useDerivedValue(() => 84 + 6 * breath.value + 22 * fl.value);
+  // jamais plus de 80 : au-delà, le bas du halo est coupé net par le bord du dessin
+  const glowR = useDerivedValue(() => 70 + 4 * breath.value + 6 * fl.value);
   const coreO = useDerivedValue(() => 0.65 + 0.35 * breath.value + 0.4 * fl.value);
   const wispO = useDerivedValue(() => 0.35 + 0.45 * wisp.value);
   // la flamme se tasse et se penche quand on prend du retard

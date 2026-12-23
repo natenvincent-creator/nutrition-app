@@ -23,7 +23,7 @@ const GOAL = 8, OLOS = 72;
 
 /** Page Sommeil : la nuit dans le ciel, ce qu'elle change pour la journée, les 7 dernières nuits et l'heure de coucher de ce soir. */
 export default function SommeilPage() {
-  const { checkins, setCheckins, sessions, programs, profile } = useStore();
+  const { checkins, setCheckins, sessions, programs, profile, settings } = useStore();
   const { width } = useWindowDimensions(), cw = width - 64;
   const [date, setDate] = useState(today());
   const cur = checkins.find((x) => x.date === date), noted = cur ? sleepHours(cur) : null;
@@ -44,7 +44,7 @@ export default function SommeilPage() {
   const isToday = date === today();
   const nights = lastDays(7).map((d) => { const x = checkins.find((y) => y.date === d); return { date: d, day: new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long' }), hours: x ? sleepHours(x) : null }; });
   const known = nights.filter((n) => n.hours != null), avg = known.length ? known.reduce((a, n) => a + n.hours!, 0) / known.length : null;
-  const training = useMemo(() => likelyTrainingDay({ sessions, programs, profile }), [sessions, programs, profile]);
+  const training = useMemo(() => likelyTrainingDay({ sessions, programs, profile, edits: settings.dayEdits }), [sessions, programs, profile, settings.dayEdits]);
   const ideal = useMemo(() => idealBedtime(checkins, today()), [checkins]);
   const ph = useMemo(() => (noted == null ? null : sleepPhases(noted)), [noted]);
   const hist = checkins.slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-14), sh = hist.filter((x) => sleepHours(x) != null);

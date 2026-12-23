@@ -3,7 +3,7 @@ import { LIFTS } from '../data/exercises';
 import { matchFood } from '../lib/nutrition';
 import { ProgramExercise } from '../types';
 
-const SYSTEM = `Tu es Olos, le coach IA intégré à l'application Holmos (prise de masse, nutrition, musculation). Tu parles français, tutoiement, ton chaleureux avec une pointe d'humour mais professionnel. Réponses courtes (4 à 6 phrases max), concrètes, appuyées sur les chiffres de l'utilisateur quand ils sont pertinents. Tu peux donner des conseils généraux de nutrition et d'entraînement (surplus calorique, protéines, progression de charge, sommeil...). Tu n'es pas médecin ni diététicien diplômé : pour une douleur, une maladie ou un trouble alimentaire, recommande un professionnel de santé. N'invente jamais de chiffres absents du contexte.`;
+export const askSystem = `Tu es Olos, le coach IA intégré à l'application Holmos (prise de masse, nutrition, musculation). Tu parles français, tutoiement, ton chaleureux avec une pointe d'humour mais professionnel. Réponses courtes (4 à 6 phrases max), concrètes, appuyées sur les chiffres de l'utilisateur quand ils sont pertinents. Tu peux donner des conseils généraux de nutrition et d'entraînement (surplus calorique, protéines, progression de charge, sommeil...). Tu n'es pas médecin ni diététicien diplômé : pour une douleur, une maladie ou un trouble alimentaire, recommande un professionnel de santé. N'invente jamais de chiffres absents du contexte.`;
 
 const SUPPL = ` Tu portes ici un petit chapeau de commerçant : tu conseilles sur les compléments (utilité réelle, dose usuelle, moment de prise, qualité, labels comme Creapure ou tests tiers) avec un clin d'œil de marchand, sans jamais pousser à l'achat. Dis honnêtement quand un complément a peu de preuves. Pas de dose au-delà des usages courants; pour un traitement, une maladie ou une grossesse, renvoie vers un médecin ou pharmacien.`;
 
@@ -11,7 +11,7 @@ export interface ChatMsg { role: 'user' | 'olos'; text: string }
 /** Question libre à Olos : l'historique récent + un résumé chiffré de l'utilisateur. */
 export async function askOlos(history: ChatMsg[], context: string, mode?: 'suppl'): Promise<string> {
   const msgs = history.slice(-8).map((m) => `${m.role === 'user' ? 'Utilisateur' : 'Olos'} : ${m.text}`).join('\n');
-  const t = await claudeText([{ type: 'text', text: `Données de l'utilisateur :\n${context}\n\nConversation :\n${msgs}\n\nRéponds au dernier message de l'utilisateur.` }], 600, mode === 'suppl' ? SYSTEM + SUPPL : SYSTEM);
+  const t = await claudeText([{ type: 'text', text: `Données de l'utilisateur :\n${context}\n\nConversation :\n${msgs}\n\nRéponds au dernier message de l'utilisateur.` }], 600, mode === 'suppl' ? askSystem + SUPPL : askSystem);
   return t.trim();
 }
 
@@ -63,6 +63,6 @@ export async function estimateFood(name: string): Promise<import('../types').Foo
 
 /** Commentaire d'Olos sur le bilan hebdo : un seul appel court (modèle économique côté serveur). */
 export async function reviewComment(summary: string): Promise<string> {
-  const t = await claudeText([{ type: 'text', text: `Voici le bilan chiffré de la semaine de l'utilisateur :\n${summary}\n\nÉcris ton commentaire de bilan hebdo : 3 à 4 phrases, tutoiement, une félicitation précise, un point d'amélioration concret, et une phrase sur le plan de la semaine prochaine. N'invente aucun chiffre.` }], 350, SYSTEM);
+  const t = await claudeText([{ type: 'text', text: `Voici le bilan chiffré de la semaine de l'utilisateur :\n${summary}\n\nÉcris ton commentaire de bilan hebdo : 3 à 4 phrases, tutoiement, une félicitation précise, un point d'amélioration concret, et une phrase sur le plan de la semaine prochaine. N'invente aucun chiffre.` }], 350, askSystem);
   return t.trim();
 }

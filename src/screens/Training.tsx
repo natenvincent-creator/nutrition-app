@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView as RNScroll, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { hTap } from '../haptics';
 import { KScroll as ScrollView } from '../keyboard';
+import { todayEdits, todayPrograms } from '../lib/pain';
 import { useStore } from '../store';
 import { READY } from '../data/readySessions';
 import { Icon } from '../icons';
@@ -21,15 +22,18 @@ import { ProgramExercise } from '../types';
 import { lastPerf, programTrend, recentRecords, setsByGroup, totals, weekDays, weekStart, weekStreak } from '../lib/training';
 import { fnum, frDate } from '../lib/suivi';
 import { MarcheCard } from './sport/Marche';
-import { estMinutes, fmt, startLive, useLive } from '../sport/live';
+import { estMinutes, fmt, makeItem, startLive, useLive } from '../sport/live';
 import { Button, PageHeader } from '../kit';
 import { AccountButton } from '../AccountButton';
 import { Mannequin } from '../sport/Mannequin';
+import { PainCard } from '../pain/PainCard';
 import { HubTools } from '../sport/HubTools';
 
 /** Cible de la prochaine fois : +2,5 kg si les répétitions visées ont été faites, sinon +1 répétition. */
 function nextTarget(sessions: any[], e: ProgramExercise) {
   const lp = lastPerf(sessions, e.exerciseId);
+  if (e.lighter) { const kg = makeItem(e, sessions).sets[0].kg; return { main: kg ? `${fnum(kg)} kg` : `${e.reps} rép.`, delta: 'Allégé', up: false }; }
+  if (e.instead) return { main: e.weightKg || lp?.kg ? `${fnum(lp?.kg || e.weightKg!)} kg` : `${e.reps} rép.`, delta: 'Remplacé', up: false };
   if (!lp) return { main: e.weightKg ? `${fnum(e.weightKg)} kg` : `${e.reps} rép.`, delta: 'Première fois', up: false };
   if (lp.kg > 0 && lp.reps >= e.reps) return { main: `${fnum(lp.kg + 2.5)} kg`, delta: '+2,5 kg', up: true };
   if (lp.kg > 0) return { main: `${fnum(lp.kg)} kg × ${lp.reps + 1}`, delta: '+1 rép.', up: true };
@@ -42,7 +46,10 @@ const daysAgo = (d?: string) => { if (!d) return null; const n = Math.round((Dat
 
 /** Onglet Sport : le corps allumé sur les muscles du jour (ou sa récupération), la séance conseillée, la semaine, les actions, puis séries, séances et records. */
 export default function Training({ navigation }: any) {
-  const { sessions, programs, profile } = useStore();
+  const { sessions, programs: saved, profile, settings } = useStore();
+  // séance du jour adaptée par Olos : visible ici aussi, sans changer la séance type
+  const edits = useMemo(() => todayEdits(settings, sessions), [settings.dayEdits, settings.pains, sessions]);
+  const programs = useMemo(() => todayPrograms(saved, settings, sessions), [saved, settings.dayEdits, settings.pains, sessions]);
   const l = useLive();
   const nav = (r: string, p?: any) => () => navigation.navigate(r, p);
   const goal = profile.about?.sessionsPerWeek ?? 4;
@@ -60,8 +67,9 @@ export default function Training({ navigation }: any) {
   // Séance suggérée : ses muscles sont les plus reposés, puis celle faite il y a le plus longtemps.
   const ranked = useMemo(() => programs.slice().sort((a, b) => {
     const tired = (p: Program) => programMuscles(p).reduce((t, m) => t + (1 - pctOf(m)), 0);
-    return tired(a) - tired(b) || (lastDone(a) ?? '').localeCompare(lastDone(b) ?? '');
-  }), [programs, rec, sessions]);
+    const pin = (p: Program) => (p.id === edits?.programId && !edits?.skip ? 0 : 1);
+    return pin(a) - pin(b) || tired(a) - tired(b) || (lastDone(a) ?? '').localeCompare(lastDone(b) ?? '');
+  }), [programs, rec, sessions, edits]);
   const [pick, setPick] = useState(0);
   const next = ranked.length ? ranked[pick % ranked.length] : undefined;
   const launch = (p: Program) => { if (l) navigation.navigate('SportLive'); else navigation.navigate('SportAvant', { id: p.id }); };
@@ -73,8 +81,8 @@ export default function Training({ navigation }: any) {
   // muscles secondaires : éclairés plus doucement que les principaux
   const helpers = useMemo(() => (next ? Array.from(new Set(next.exercises.flatMap((e) => liftMuscles(e.exerciseId).secondary))).filter((m) => !nextMs.includes(m)) : []), [next?.id, next?.exercises, nextMs]);
   const [view, setView] = useState<'ses' | 'rec'>('ses');
-  const td = today(), doneToday = sessions.some((x) => x.date === td), hour = usualSessionHour(sessions);
-  const eyebrow = doneToday ? 'Pour la prochaine fois' : likelyTrainingDay({ sessions, programs, profile }, td) ? (hour ? `Prévue vers ${clockText(hour)}` : "Séance du jour") : 'Quand tu veux';
+  const td = today(), doneToday = sessions.some((x) => x.date === td), hour = edits?.hour ?? usualSessionHour(sessions);
+  const eyebrow = doneToday ? 'Pour la prochaine fois' : likelyTrainingDay({ sessions, programs, profile, edits }, td) ? (hour ? `Prévue vers ${clockText(hour)}` : "Séance du jour") : 'Quand tu veux';
   const nSets = next?.exercises.reduce((t, e) => t + e.sets, 0) ?? 0;
   const olos = useStagePerch('Sport'), top = useRef(0);
 
@@ -160,6 +168,8 @@ export default function Training({ navigation }: any) {
           </View>
         </Card>))}
 
+      <PainCard navigation={navigation} />
+
       <Card pad={14}>
         <View style={st.between}><Text style={st.cardT}>Cette semaine</Text><Text style={h.muted}>{streak > 1 ? `Série : ${streak} semaines` : `${week.n} / ${goal} séances`}</Text></View>
         <View style={st.days}>
@@ -203,7 +213,7 @@ export default function Training({ navigation }: any) {
 
       <Head title="Mes séances" action="Créer" onAction={nav('SportEditeur')} />
       <Card pad={14}>
-        {programs.length ? programs.map((p, i) => {
+        {saved.length ? saved.map((p, i) => {
           const tr = programTrend(sessions, p);
           return (
             <Row key={p.id} first={i === 0} color={groupColor(p.exercises[0]?.exerciseId ?? '')} title={p.name} onPress={nav('SportProgramme', { id: p.id })}
