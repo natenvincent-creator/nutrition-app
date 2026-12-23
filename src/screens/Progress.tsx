@@ -21,6 +21,7 @@ import { Bar, Delta, Head, QuickRow, Row, Seg, h } from '../hubKit';
 import { PageHeader } from '../kit';
 import { monthLabel, retroMonth } from '../lib/retro';
 import { AccountButton } from '../AccountButton';
+import { makeWeighIn, weighHint } from '../lib/weighRoutine';
 
 type Period = '7' | '30' | '90' | 'all';
 const PERIODS: { v: Period; l: string }[] = [{ v: '7', l: '7 j' }, { v: '30', l: '30 j' }, { v: '90', l: '3 mois' }, { v: 'all', l: 'Tout' }];
@@ -28,7 +29,7 @@ const dayShift = (d: string, n: number) => { const x = new Date(d + 'T12:00:00')
 
 /** Onglet Progrès : voyage dans le temps, un seul conseil, actions, régularité, puis les chiffres de la période, la courbe, le score, la force et les mensurations. */
 export default function Progress({ navigation }: any) {
-  const { profile, setProfile, weighIns, setWeighIns, meals, sessions, measures, checkins, supplements, suppLogs, workouts, adjustments, setAdjustments } = useStore();
+  const { profile, setProfile, weighIns, setWeighIns, meals, sessions, measures, checkins, supplements, suppLogs, workouts, adjustments, setAdjustments, settings } = useStore();
   const { say } = useOrbActions();
   const { width } = useWindowDimensions();
   const [period, setPeriod] = useState<Period>('30');
@@ -85,7 +86,7 @@ export default function Progress({ navigation }: any) {
   const mRows = lastM ? ([['Bras', 'armCm'], ['Poitrine', 'chestCm'], ['Taille', 'waistCm'], ['Cuisse', 'thighCm']] as const).filter(([, key]) => lastM[key] != null) : [];
 
   const weigh = () => {
-    setWeighIns((p) => [...p.filter((x) => x.date !== td), { id: uid(), date: td, weightKg: kg }]);
+    setWeighIns((p) => [...p.filter((x) => x.date !== td), makeWeighIn(uid(), td, kg, settings)]);
     setProfile({ ...profile, weightKg: kg }); hSuccess(); setWeighOpen(false); say(`Pesée enregistrée : ${fnum(kg)} kg.`, 'ok');
   };
 
@@ -120,6 +121,7 @@ export default function Progress({ navigation }: any) {
             <Stepper value={kg} onChange={setKg} step={0.1} min={30} max={250} format={(v) => `${fnum(v)} kg`} />
             <BigBtn style={{ flex: 1 }} icon="check" title="Enregistrer" onPress={weigh} />
           </View>) : null}
+        {weighOpen && weighHint(settings) ? <Text style={[h.muted, { marginTop: 10, color: weighHint(settings)!.ok ? c.ok : c.amber }]}>{weighHint(settings)!.text}</Text> : null}
       </Card>
 
       {rm ? <PressScale onPress={() => navigation.navigate('RetroMois', { month: rm })}><Card pad={14} accent={c.accentSoft}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Icon name="sparkle" size={20} color={c.accentSoft} /><View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Rétro de {monthLabel(rm)}</Text><Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>Ton mois en stories : calories, séances, records, poids.</Text></View><Icon name="chevron" size={18} color={c.mute} /></View></Card></PressScale> : null}

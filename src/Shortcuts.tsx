@@ -11,6 +11,7 @@ import { slotForHour, sum, today } from './lib/nutrition';
 import { fnum } from './lib/suivi';
 import { dayShift, foodWaterOn, waterOn } from './lib/progress';
 import { useLive } from './sport/live';
+import { makeWeighIn, weighHint } from './lib/weighRoutine';
 
 let show: ((nav: any) => void) | null = null;
 /** Ouvre le panneau de raccourcis (appui long sur le bouton central de la barre). */
@@ -58,7 +59,7 @@ function Panel({ nav, onClose }: { nav: any; onClose: () => void }) {
   };
   const saveKg = () => {
     const before = weighIns, w0 = profile.weightKg;
-    setWeighIns((p) => [...p.filter((x) => x.date !== td), { id: uid(), date: td, weightKg: kg }]); setProfile({ ...profile, weightKg: kg }); hSuccess(); setWeigh(false);
+    setWeighIns((p) => [...p.filter((x) => x.date !== td), makeWeighIn(uid(), td, kg, settings)]); setProfile({ ...profile, weightKg: kg }); hSuccess(); setWeigh(false);
     setDone({ text: `Pesée enregistrée, ${fnum(kg, 1)} kg`, back: () => { setWeighIns(before); setProfile({ ...profile, weightKg: w0 }); } });
   };
   const tiles: { l: string; s?: string; icon: IconName; col?: string; go: () => void; off?: boolean }[] = [
@@ -92,6 +93,7 @@ function Panel({ nav, onClose }: { nav: any; onClose: () => void }) {
             <Round icon="plus" label="Plus 100 g" onPress={() => setKg((x) => Math.min(300, Math.round((x + 0.1) * 10) / 10))} />
             <Pressable accessibilityRole="button" onPress={saveKg} style={st.ok}><Text style={{ color: c.ink, fontFamily: font.semi, fontSize: 15 }}>Enregistrer</Text></Pressable>
           </View>) : null}
+        {weigh && weighHint(settings) ? <Text style={[st.s, { marginTop: 8, color: weighHint(settings)!.ok ? c.ok : c.amber }]}>{weighHint(settings)!.text}</Text> : null}
         {!weigh && !done && yest.length && !already ? (
           <Pressable accessibilityRole="button" onPress={repeat} style={st.line}>
             <Icon name="copy" size={19} color={c.accentSoft} />

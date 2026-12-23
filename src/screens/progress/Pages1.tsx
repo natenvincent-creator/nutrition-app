@@ -18,13 +18,15 @@ import { Area, Kicker, MultiLine, Sub, Title, k } from '../../progress/kit';
 import { hSuccess } from '../../haptics';
 import { useOrbActions } from '../../orb/OrbContext';
 import { alert } from '../../kit';
+import { DAYS_FR } from '../../lib/weeklyReview';
+import { WeighRoutineCard } from '../../progress/WeighRoutine';
 
 const Stat = ({ l, v, col = c.text }: { l: string; v: string; col?: string }) => (
   <View style={{ flex: 1, alignItems: 'center' }}><Text style={{ color: col, fontFamily: font.bold, fontSize: 18 }}>{v}</Text><Text style={k.mute}>{l}</Text></View>);
 
 /** Page Poids : courbe, tendance, objectifs réglables, ajustement calorique proposé, historique. */
 export function PoidsPage() {
-  const { profile, setProfile, weighIns, setWeighIns, meals, sessions, workouts, checkins, adjustments, setAdjustments } = useStore();
+  const { profile, setProfile, weighIns, setWeighIns, meals, sessions, workouts, checkins, adjustments, setAdjustments, settings, setSettings } = useStore();
   const { say } = useOrbActions();
   const { width } = useWindowDimensions(); const cw = width - 64;
   const [range, setRange] = useState<30 | 90 | 0>(90);
@@ -71,6 +73,8 @@ export function PoidsPage() {
           </View>
         </Card>)}
 
+      <WeighRoutineCard />
+
       <SectionHead title="Mes objectifs" />
       <Card>
         <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -83,11 +87,11 @@ export function PoidsPage() {
 
       <SectionHead title="Historique" />
       <Card>
-        {!weighIns.length && <EmptyState icon="scale" title="Aucune pesée" body="Pèse-toi le matin, à jeun, une à deux fois par semaine : la courbe de tendance lisse les variations." style={{ borderWidth: 0, backgroundColor: 'transparent' }} />}
+        {!weighIns.length && <EmptyState icon="scale" title="Aucune pesée" body="Pèse-toi toujours au même moment (par exemple le matin à jeun, ou chaque vendredi avant de manger) : la courbe de tendance lisse les variations." style={{ borderWidth: 0, backgroundColor: 'transparent' }} />}
         {weighIns.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12).map((w) => (
           <View key={w.id} style={[k.deltaRow, { justifyContent: 'space-between' }]}>
             <Text style={k.deltaLabel}>{frDate(w.date, { weekday: 'short', day: 'numeric', month: 'short' })}</Text>
-            <Text style={k.deltaNow}>{fnum(w.weightKg)} kg</Text>
+            <Text style={k.deltaNow}>{fnum(w.weightKg)} kg{w.std === false ? <Text style={{ color: c.amber, fontSize: 11 }}>  hors rendez-vous</Text> : null}</Text>
             <IconBtn name="trash" size={34} onPress={() => setWeighIns((p) => p.filter((x) => x.id !== w.id))} />
           </View>))}
       </Card>
