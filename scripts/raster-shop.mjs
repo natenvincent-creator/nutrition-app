@@ -92,3 +92,9 @@ render('flamme-halo', flame(F1, '#F08A6C', '#F08A6C', 7));
 render('flamme-1', flame(F1, '#F08A6C', '#8f3326', 0.4));
 render('flamme-2', flame(F2, '#FFC49B', '#F08A6C', 0.5));
 render('flamme-3', flame(F3, '#FFFFFF', '#FFE3CB', 0.8));
+
+// Page Finishers : une même flamme blanche en trois tailles et son halo, teintés à l'affichage (tintColor) selon le finisher.
+const F4 = 'M50 6C54 28 82 42 82 76C82 100 68 116 50 116C32 116 18 100 18 76C18 58 30 52 33 36C40 42 43 50 43 58C50 46 52 26 50 6Z';
+const blanche = (extra, blur, o) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -10 140 150" width="140" height="150"><defs><linearGradient id="f" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${o}"/><stop offset=".65" stop-color="#fff"/></linearGradient><filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${blur}"/></filter></defs><path d="${F4}" fill="url(#f)" ${extra}/></svg>`;
+render('flamme-teinte', blanche('', 0.1, 0.35), 5);
+render('flamme-teinte-halo', blanche('filter="url(#g)"', 10, 1), 1.5);

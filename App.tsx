@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { View, Pressable, Platform, Text, Easing, Dimensions } from 'react-native';
 const SCREEN_W = Dimensions.get('window').width;
 // Pages with horizontal sliders keep a thin edge zone so dragging a slider never goes back.
-const NARROW_BACK = ['Analyse', 'Portion', 'Produit', 'Scan', 'ProgSommeil', 'ProgPhotos'];
+const NARROW_BACK = ['SportFinishers', 'Analyse', 'Portion', 'Produit', 'Scan', 'ProgSommeil', 'ProgPhotos'];
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAutoUpdate, UpdateBanner } from './src/updates';
@@ -52,6 +52,7 @@ import AddFood from './src/screens/AddFood';
 import Workouts from './src/screens/Workouts';
 import Training from './src/screens/Training';
 import Carnet from './src/screens/Carnet';
+import Historique from './src/screens/sport/Historique';
 import SeanceIA from './src/screens/SeanceIA';
 import Suppl from './src/screens/Supplements';
 import OlosChat from './src/screens/Olos';
@@ -261,6 +262,7 @@ function Shell() {
         <Stack.Screen name="SportMuscle" component={MuscleScreen} options={{ title: 'Muscle' }} />
         <Stack.Screen name="SportRoutine" component={RoutineScreen} options={{ title: 'Routine' }} />
         <Stack.Screen name="SportAvant" component={Avant} options={{ title: 'Avant de commencer' }} />
+        <Stack.Screen name="SportHistorique" component={Historique} options={{ title: 'Historique' }} />
         <Stack.Screen name="SportFinishers" component={Finishers} options={{ title: 'Finishers' }} />
         <Stack.Screen name="SportMarche" component={Marche} options={{ title: 'Marche' }} />
         <Stack.Screen name="SportSuppl" component={Suppl} options={{ title: 'Boutique d’Olos' }} />

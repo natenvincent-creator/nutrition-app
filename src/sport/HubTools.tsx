@@ -107,7 +107,7 @@ export const HubTools = React.memo(function HubTools({ navigation, seen }: { nav
       <View style={t.tiles}>
         <Tile title="Bibliothèque" value={String(LIFTS.length)} sub="exercices" color={c.accentSoft} width={tw} onPress={nav('SportBiblio')}><Mannequin id="bench" size={ART} animate={move} /></Tile>
         <Tile title="Finishers" value={record ?? String(FINISHERS.length)} sub={record ? 'à battre' : 'protocoles'} color={c.coral} width={tw} onPress={nav('SportFinishers')}><Flame on={on} /></Tile>
-        <Tile title="Historique" value={String(nMonth)} sub={`séance${nMonth > 1 ? 's' : ''} ce mois`} color={c.cyan} width={tw} onPress={nav('Carnet', { tab: 'hist' })}><Weeks weeks={weeks} on={on} /></Tile>
+        <Tile title="Historique" value={String(nMonth)} sub={`séance${nMonth > 1 ? 's' : ''} ce mois`} color={c.cyan} width={tw} onPress={nav('SportHistorique')}><Weeks weeks={weeks} on={on} /></Tile>
       </View>
 
       <Card pad={14} style={{ marginTop: 16 }}>

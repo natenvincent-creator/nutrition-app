@@ -211,7 +211,7 @@ export default function Training({ navigation }: any) {
       </Card>
 
       {records.length ? (<>
-        <Head title="Records récents" action="Historique" onAction={nav('Carnet', { tab: 'hist' })} />
+        <Head title="Records récents" action="Historique" onAction={nav('SportHistorique')} />
         <Card pad={14}>
           {records.map((r, i) => (
             <Row key={r.id} first={i === 0} color={c.amber} title={r.name} sub={`${r.reps} rép. · ${frDate(r.date)}`} onPress={nav('SportExercice', { id: r.id })}

@@ -1,9 +1,8 @@
-import { EmptyState } from '../kit';
 import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import { GROUPS, LIFTS } from '../data/exercises';
-import { e1rm, parseSets, today, volume, workoutKcal } from '../lib/nutrition';
+import { parseSets, today, workoutKcal } from '../lib/nutrition';
 import { uid, useStore } from '../store';
 import { hSuccess } from '../haptics';
 import { useOrbActions } from '../orb/OrbContext';
@@ -11,11 +10,11 @@ import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
 import { ExerciseLog, ProgramExercise } from '../types';
 import { FluxRail } from '../flux';
 
-type Tab = 'prog' | 'quick' | 'hist';
+type Tab = 'prog' | 'quick';
 
-/** Hub Sport : programmes de l'utilisateur, saisie rapide post-séance, historique et records. Olos y porte son bandana. */
+/** Hub Sport : programmes de l'utilisateur, saisie rapide post-séance (l'historique a sa page : SportHistorique). Olos y porte son bandana. */
 export default function Carnet({ navigation, route }: any) {
-  const { profile, sessions, addSession, removeSession, programs, setPrograms } = useStore();
+  const { profile, sessions, addSession, programs, setPrograms } = useStore();
   const { say } = useOrbActions();
   const [tab, setTab] = useState<Tab>(route?.params?.tab ?? 'prog');
   React.useEffect(() => { if (route?.params?.tab) setTab(route.params.tab); }, [route?.params?.tab]);
@@ -27,7 +26,6 @@ export default function Carnet({ navigation, route }: any) {
   const [logs, setLogs] = useState<ExerciseLog[]>([]);
   const [qq, setQq] = useState(''), [sel, setSel] = useState(''), [txt, setTxt] = useState('');
   const matches = (q: string) => (q.length > 1 ? LIFTS.filter((l) => l.name.toLowerCase().includes(q.toLowerCase())).slice(0, 5) : []);
-  const best = (id: string) => Math.max(0, ...sessions.flatMap((x) => x.exercises.filter((e) => e.exerciseId === id).flatMap((e) => e.sets.map((t) => e1rm(t.weightKg, t.reps)))));
   const savedProg = () => { if (!pname.trim() || !pex.length) return; setPrograms((p) => [...p, { id: uid(), name: pname.trim(), exercises: pex }]); setPname(''); setPex([]); };
   const addLog = () => {
     const l = LIFTS.find((x) => x.id === sel); const sets = parseSets(txt);
@@ -54,7 +52,7 @@ export default function Carnet({ navigation, route }: any) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         <Chip label="Programmes" on={tab === 'prog'} onPress={() => setTab('prog')} />
         <Chip label="Saisie rapide" on={tab === 'quick'} onPress={() => setTab('quick')} />
-        <Chip label="Historique" on={tab === 'hist'} onPress={() => setTab('hist')} />
+        <Chip label="Historique" onPress={() => navigation.navigate('SportHistorique')} />
         <Chip label="Dicter" onPress={() => navigation.navigate('Dictée', { mode: 'seance' })} />
         <Chip label="Cardio / sport" onPress={() => navigation.navigate('Cardio')} />
       </View>
@@ -95,15 +93,6 @@ export default function Carnet({ navigation, route }: any) {
           {logs.map((l) => <T key={l.exerciseId}>{l.name} : {l.sets.map((t) => `${t.reps}×${t.weightKg}kg`).join(', ')}</T>)}
           <Btn title="Enregistrer la séance" onPress={save} />
         </Card>)}
-      {tab === 'hist' && <FluxRail>{sessions.slice().reverse().map((x) => (
-        <Pressable key={x.id} onLongPress={() => removeSession(x.id)}>
-          <Card>
-            <T bold>{x.title}</T><T mute size={12}>{new Date(x.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</T><T mute>{x.minutes} min · {x.kcal} kcal · volume {volume(x)} kg</T>
-            {x.exercises.map((e) => <T key={e.exerciseId} mute size={12}>{e.name} : {e.sets.map((t) => `${t.weightKg}×${t.reps}`).join(' ')} · record 1RM est. {best(e.exerciseId)} kg</T>)}
-          </Card>
-        </Pressable>))}</FluxRail>}
-      {tab === 'hist' && !sessions.length && <EmptyState icon="dumbbell" title="Aucune séance pour l'instant" body="Tes séances terminées apparaîtront ici avec tes records." action="Lancer une séance" onAction={() => navigation.navigate('Tabs', { screen: 'Sport' })} />}
-      {tab === 'hist' && sessions.length > 0 && <T mute size={12}>Appui long sur une séance pour la supprimer.</T>}
     </ScrollView>
   );
 }
