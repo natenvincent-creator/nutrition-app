@@ -1,5 +1,7 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView as RNScroll, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Path, Text as SvgText } from 'react-native-svg';
 import { KScroll as ScrollView } from '../../keyboard';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -49,8 +51,6 @@ export default function Exercice({ route, navigation }: any) {
   const [tab, setTab] = useState(0);
   const [heights, setHeights] = useState<number[]>([0, 0, 0, 0]);
   const [open, setOpen] = useState<Record<string, boolean>>({ steps: true, effort: true, feel: true, muscles: true, doms: true, prog: true });
-  const pager = useRef<any>(null);
-  const lock = useRef(0);
   const inf = info(id), gd = useMemo(() => guide(id), [id]), g = liftGroup(id), col = g ? GROUP_LOOK[g].color : c.accentSoft;
   const ms = useMemo(() => liftMuscles(id), [id]);
   useLayoutEffect(() => { navigation.setOptions({ title: '' }); }, [id]);
@@ -65,7 +65,25 @@ export default function Exercice({ route, navigation }: any) {
   const mRec = rec.muscles.find((x) => x.m === ms.primary)!;
 
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
-  const goTab = (i: number) => { hTap(); setTab(i); lock.current = Date.now(); pager.current?.scrollTo({ x: i * width, animated: true }); };
+const show = (i: number) => { hTick(); setTab(i); };
+  // Le balayage marche de partout sur la fiche (mannequin compris) et suit le doigt sur le fil d'interface.
+  const x = useSharedValue(0), start = useSharedValue(0);
+  useEffect(() => { x.value = -tab * width; }, [width]);
+  const goTab = (i: number) => { hTap(); setTab(i); x.value = withTiming(-i * width, { duration: 280, easing: Easing.bezier(0.22, 1, 0.36, 1) }); };
+  const pan = useMemo(() => Gesture.Pan().activeOffsetX([-14, 14]).failOffsetY([-12, 12])
+    .onBegin(() => { start.value = x.value; })
+    .onUpdate((e) => {
+      const v = start.value + e.translationX, min = -(TABS.length - 1) * width;
+      x.value = v > 0 ? v * 0.28 : v < min ? min + (v - min) * 0.28 : v;
+    })
+    .onEnd((e) => {
+      const from = Math.round(-start.value / width), moved = start.value - x.value;
+      const step = moved > width * 0.2 || e.velocityX < -520 ? 1 : moved < -width * 0.2 || e.velocityX > 520 ? -1 : 0;
+      const to = Math.max(0, Math.min(TABS.length - 1, from + step));
+      x.value = withSpring(-to * width, { damping: 26, stiffness: 260, mass: 0.9, overshootClamping: true, velocity: e.velocityX });
+      if (to !== from) runOnJS(show)(to);
+    }), [width]);
+  const strip = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   const onPage = (i: number) => (e: any) => { const hh = Math.ceil(e.nativeEvent.layout.height); setHeights((p) => (p[i] === hh ? p : p.map((v, j) => (j === i ? hh : v)))); };
   const tempo = gd.tempo.split('-');
   const heroW = Math.min(280, width - 80);
@@ -76,6 +94,7 @@ export default function Exercice({ route, navigation }: any) {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
+      <GestureDetector gesture={pan}><View collapsable={false}>
       <View style={[st.hero, { borderColor: `${col}40` }]}>
         <LinearGradient colors={[`${col}30`, 'rgba(255,255,255,0.01)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
         <Mannequin id={id} size={heroW} animate paused={paused} speed={slow ? 0.5 : 1} />
@@ -105,8 +124,8 @@ export default function Exercice({ route, navigation }: any) {
       </View>
       <View style={st.hint}><Icon name="swap" size={13} color={c.mute} /><Text style={st.hintT}>Glisse pour passer d'un onglet à l'autre</Text></View>
 
-      <RNScroll ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, height: heights[tab] || undefined }}
-        contentContainerStyle={{ alignItems: 'flex-start' }} onMomentumScrollEnd={(e) => { if (Date.now() - lock.current < 700) return; const i = Math.round(e.nativeEvent.contentOffset.x / width); if (i !== tab) { hTick(); setTab(i); } }}>
+      <View style={{ marginHorizontal: -16, height: heights[tab] || undefined, overflow: 'hidden' }}>
+        <Animated.View style={[{ flexDirection: 'row', alignItems: 'flex-start', width: width * TABS.length }, strip]}>
         {page(0, <>
           <Acc title="Pas à pas" sub={`${gd.steps.length} étapes`} icon="play" col={col} open={!!open.steps} onToggle={() => toggle('steps')}>
             {gd.steps.map((x, i) => (
@@ -206,7 +225,9 @@ export default function Exercice({ route, navigation }: any) {
             </View>
           </Acc>
         </>)}
-      </RNScroll>
+        </Animated.View>
+      </View>
+      </View></GestureDetector>
     </ScrollView>);
 }
 
