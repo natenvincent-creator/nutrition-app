@@ -3,7 +3,7 @@ import { Pressable, Share, StyleSheet, Text, View, useWindowDimensions } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KScroll as ScrollView } from '../keyboard';
 import { uid, useStore } from '../store';
-import { Line, Swaps, adapt, amount, banned, dish, entryOf, listText, missing, picks, portion, stepText } from '../lib/cuisine';
+import { Line, Swaps, adapt, amount, banned, dish, entryOf, listText, missing, picks, portion, stepText, withDe } from '../lib/cuisine';
 import { PANTRY } from '../data/pantry';
 import { cook, endCook, useCook } from '../cuisine/session';
 import { useCuisine } from '../cuisine/useCuisine';
@@ -34,7 +34,7 @@ export default function Recette({ navigation, route }: any) {
     if (going && going.dish !== d.id) alert('Tu cuisines déjà', `${dish(going.dish)?.name} est en cours. La remplacer par cette recette ?`, [{ text: 'Remplacer', onPress: go }, { text: 'Reprendre l\'autre', onPress: () => navigation.navigate('Cuisiner') }, { text: 'Annuler', style: 'cancel' }]);
     else if (going) navigation.navigate('Cuisiner'); else go();
   };
-  const log = () => { setMeals((x) => [...x, { ...entryOf(d.name, p, 1, q.slot, q.day), id: uid() }]); hSuccess(); absorb(); say(`${d.name} ajouté à : ${q.slotName}.`, 'ok'); navigation.navigate('Tabs', { screen: 'Journal', params: { view: 'journal', at: Date.now() } }); };
+  const log = () => { setMeals((x) => [...x, { ...entryOf(d.name, p, 1, q.slot, q.day), id: uid() }]); hSuccess(); absorb(); say(`${d.name} ajouté à : ${q.slotName}.`, 'ok'); navigation.popTo('Tabs', { screen: 'Journal', params: { view: 'journal', at: Date.now() } }); };
   const options = (l: Line) => {
     const i = PANTRY[l.use], own = have.includes(l.use), alts = [l.key, ...(PANTRY[l.key].alt ?? [])].filter((a) => a !== l.use && !d.ing.some(([k]) => k === a && k !== l.key));
     alert(i.name, undefined, [
@@ -58,7 +58,7 @@ export default function Recette({ navigation, route }: any) {
           <Fact icon="clock" t={`${d.min} min${d.busy < d.min ? `, dont ${d.busy} actives` : ''}`} />
           {d.rest ? <Fact icon="moon" t={`+ ${d.rest}`} /> : null}
           <Fact icon="flame" t={d.gear.length ? d.gear.map((x) => GEAR[x]).join(' et ').replace(/ et (?=.* et )/g, ', ') : 'sans cuisson'} />
-          <Fact icon="lock" t={d.keep ? `${d.keep} jour${d.keep > 1 ? 's' : ''} au frigo${d.freeze ? ', se congèle' : ''}` : 'à manger tout de suite'} />
+          <Fact icon="leaf" t={d.keep ? `${d.keep} jour${d.keep > 1 ? 's' : ''} au frigo${d.freeze ? ', se congèle' : ''}` : 'à manger tout de suite'} />
         </View>
 
         <Card pad={16} accent={c.accentSoft} style={{ borderColor: 'rgba(201,184,255,0.34)' }}>
@@ -82,7 +82,7 @@ export default function Recette({ navigation, route }: any) {
           {p.lines.map((l) => { const i = PANTRY[l.use], a = amount(l.use, l.g * mult), own = have.includes(l.use), sw = l.use !== l.key; return (
             <Pressable key={l.key} accessibilityRole="button" accessibilityLabel={`${i.name}, ${a.main}, options`} onPress={() => { hTap(); options(l); }} style={({ pressed }) => [st.ing, pressed && { opacity: 0.7 }]}>
               <FoodBadge name={i.name} size={34} />
-              <View style={{ flex: 1 }}><Text style={st.ingT}>{i.name}</Text>{sw ? <Text style={[st.sub, { color: c.accentSoft }]}>à la place de {PANTRY[l.key].art.replace(/^(le|la|les) /, (_, x) => (x === 'le' ? 'du ' : x === 'la' ? 'de la ' : 'des ')).replace('à la place de du', 'à la place du')}</Text> : own ? <Text style={[st.sub, { color: c.mint }]}>chez toi</Text> : null}</View>
+              <View style={{ flex: 1 }}><Text style={st.ingT}>{i.name}</Text>{sw ? <Text style={[st.sub, { color: c.accentSoft }]}>à la place {withDe(PANTRY[l.key].art)}</Text> : own ? <Text style={[st.sub, { color: c.mint }]}>chez toi</Text> : null}</View>
               <View style={{ alignItems: 'flex-end' }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>{a.main}</Text>{a.also ? <Text style={st.sub}>{a.also}</Text> : null}</View>
             </Pressable>); })}
           <Text style={[st.sub, { marginTop: 8 }]}>Quantités crues. Touche un ingrédient pour le remplacer ou l'écarter.</Text>

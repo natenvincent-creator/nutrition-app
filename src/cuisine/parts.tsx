@@ -45,8 +45,8 @@ export const DishCard = React.memo(function DishCard({ x, w, fav, have, onPress 
       <View style={{ alignItems: 'center' }}><DishImage id={x.d.id} size={w - 34} /></View>
       {fav ? <View style={{ position: 'absolute', right: 10, top: 10 }}><Icon name="heart" size={17} color={c.coral} /></View> : null}
       <Text numberOfLines={2} style={{ color: c.text, fontFamily: font.semi, fontSize: 14.5, lineHeight: 19, marginTop: 8, minHeight: 38 }}>{x.d.name}</Text>
-      <Text style={{ color: '#D9D3E8', fontFamily: font.medium, fontSize: 12.5, marginTop: 5 }}>{n0(x.p.kcal)} kcal{x.d.batch ? ` / ${x.d.batch.piece}` : ''}</Text>
-      <Text style={{ color: '#A7A1B8', fontFamily: font.regular, fontSize: 12.5, marginTop: 1 }}>{Math.round(x.p.protein)} g de protéines · {x.d.min} min</Text>
+      <Text style={{ color: '#D9D3E8', fontFamily: font.medium, fontSize: 12.5, marginTop: 5 }}>{n0(x.p.kcal)} kcal{x.d.batch ? ` / ${x.d.batch.piece}` : ''} · {x.d.min} min</Text>
+      <Text style={{ color: '#A7A1B8', fontFamily: font.regular, fontSize: 12.5, marginTop: 1 }}>{Math.round(x.p.protein)} g de protéines</Text>
       {have ? <Text style={{ color: m ? '#A7A1B8' : c.mint, fontFamily: font.medium, fontSize: 12, marginTop: 5 }}>{m ? `Il manque ${m} ingrédient${m > 1 ? 's' : ''}` : 'Tu as tout'}</Text> : null}
     </PressScale>);
 });

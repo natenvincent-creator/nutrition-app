@@ -25,11 +25,14 @@ export default function Cuisine({ navigation, tabs, frigo }: { navigation: any; 
   const { width: W } = useWindowDimensions(), { setMeals } = useStore(), cooking = useCook();
   const q = useCuisine(), { kitchen, day, slot, slotName, setKitchen } = q;
   const perch = useStagePerch('Journal');
-  const [kind, setKind] = useState<Kind>(q.kind), [i, setI] = useState(0), [text, setText] = useState(''), [fs, setFs] = useState<Filter[]>([]), [all, setAll] = useState(false);
+  const [kind, setKind] = useState<Kind>(q.kind), [i, setI] = useState(0), [text, setText] = useState(''), [fs, setFs] = useState<Filter[]>(frigo ? ['frigo'] : []), [all, setAll] = useState(false);
   const [added, setAdded] = useState<{ text: string; back: () => void } | null>(null);
-  const seen = useRef(frigo); if (frigo && seen.current !== frigo) { seen.current = frigo; setFs(['frigo']); setAll(false); }
+  // retour de « Mon frigo » : la page s'ouvre sur ce qui est faisable
+  const scroll = useRef<any>(null), jump = useRef(!!frigo), wide = !!text.trim() || fs.includes('frigo');
+  const land = (y: number) => { if (jump.current) { jump.current = false; setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }), 350); } };
+  const seen = useRef(frigo); if (frigo && seen.current !== frigo) { seen.current = frigo; setFs(['frigo']); setText(''); setAll(false); jump.current = true; }
   const best = useMemo(() => picks(q.ctx(q.kind), q.kind).slice(0, 8), [q]);
-  const list = useMemo(() => (text.trim() ? KINDS.flatMap((k) => picks(q.ctx(k.v), k.v)) : picks(q.ctx(kind), kind)), [q, kind, !!text.trim()]);
+  const list = useMemo(() => (wide ? KINDS.flatMap((k) => picks(q.ctx(k.v), k.v)).sort((a, b) => (fs.includes('frigo') ? a.miss.length - b.miss.length : 0) || b.score - a.score) : picks(q.ctx(kind), kind)), [q, kind, wide, fs]);
   const shown = useMemo(() => filterPicks(list, fs, text, kitchen), [list, fs, text, kitchen]);
   const top = best.length ? best[i % best.length] : null, g = q.goal(q.kind);
   const fr = fridge(kitchen, day), have = kitchen?.have ?? [], w = (W - 32 - 10) / 2, cd = cooking && dish(cooking.dish);
@@ -45,7 +48,7 @@ export default function Cuisine({ navigation, tabs, frigo }: { navigation: any; 
   };
   const drop = (ids: string[]) => setKitchen((k) => ({ ...k, left: (k.left ?? []).filter((x) => !ids.includes(x.id)) }));
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled" scrollEventThrottle={32} onScroll={(e: any) => perch.scroll(e.nativeEvent.contentOffset.y)}>
+    <ScrollView ref={scroll} style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled" scrollEventThrottle={32} onScroll={(e: any) => perch.scroll(e.nativeEvent.contentOffset.y)}>
       <PageHeader title="Cuisine" sub={g.left > 60 ? `Il te reste ${n0(g.left)} kcal aujourd'hui` : 'Ta journée est complète'} right={<AccountButton />} />
       {tabs}
       {cd && cooking ? (
@@ -97,12 +100,12 @@ export default function Cuisine({ navigation, tabs, frigo }: { navigation: any; 
         <Tile icon="book2" col={c.amber} l="Mes recettes" s="Les tiennes et tes favoris" onPress={() => navigation.navigate('Recettes')} />
       </View>
 
-      <SectionTitle title="Toutes les recettes" />
+      <View key={frigo ?? 0} onLayout={(e) => land(e.nativeEvent.layout.y)}><SectionTitle title={fs.includes('frigo') ? 'Avec ce que tu as' : 'Toutes les recettes'} /></View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Input style={{ flex: 1 }} accessibilityLabel="Chercher une recette ou un ingrédient" placeholder="Un plat, un ingrédient…" value={text} onChangeText={setText} returnKeyType="search" />
         {text ? <Pressable accessibilityRole="button" accessibilityLabel="Effacer" onPress={() => setText('')} style={{ padding: 12, position: 'absolute', right: 2 }}><Icon name="close" size={17} color={c.mute} /></Pressable> : null}
       </View>
-      {!text.trim() && <Seg value={kind} options={KINDS} onChange={(v) => { setKind(v); setAll(false); }} style={{ marginTop: 10 }} />}
+      {!wide && <Seg value={kind} options={KINDS} onChange={(v) => { setKind(v); setAll(false); }} style={{ marginTop: 10 }} />}
       <RNScroll horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16, marginTop: 8, marginBottom: 8, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {FILTERS.map((f) => <Chip key={f.v} label={f.l} on={fs.includes(f.v)} onPress={() => { if (f.v === 'frigo' && !have.length) { navigation.navigate('Frigo'); return; } setFs((x) => (x.includes(f.v) ? x.filter((y) => y !== f.v) : [...x, f.v])); }} />)}
       </RNScroll>

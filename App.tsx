@@ -112,9 +112,9 @@ startKeyboard();
 const Tab = createPagerTabs();
 const PAGES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
 /** Pages qui gèrent elles-mêmes le bas de l'écran (séance en direct : barre de musique avec la place d'Olos). */
-const NO_DOCK = ['Olos', 'Produit', 'SportLive', 'RaccourciSeance', 'Analyse'];
+const NO_DOCK = ['Olos', 'Produit', 'SportLive', 'RaccourciSeance', 'Analyse', 'Recette', 'Cuisiner', 'Frigo'];
 /** Pages plein écran : elles passent sous la barre d'état et placent elles-mêmes leur contenu. */
-const FULL = ['Tabs', 'SportLive', 'Analyse'];
+const FULL = ['Tabs', 'SportLive', 'Analyse', 'Cuisiner'];
 const Stack = createStackNavigator();
 const nav = createNavigationContainerRef<any>();
 /** Liens profonds (widgets d'écran d'accueil) : holmos://photo, ajouter, scan (page Scan), dictee, seance, progres, accueil. */

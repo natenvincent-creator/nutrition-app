@@ -328,7 +328,7 @@ export const DISHES: Dish[] = [
     pitch: 'Fondantes, dans une sauce tomate au cumin.',
     ing: g('boeufh 160, semoule 85, puree 150, oignon 50, courgette 120, ail 4, cumin 3, olive 10, persil 5, oeuf 15'),
     steps: [
-      s('Former les boulettes', 'Mélange {boeufh}, {oeuf} battu, la moitié de {cumin}, {persil} et du sel. Roule des boulettes de la taille d\'une noix.', 'boeufh oeuf cumin persil'),
+      s('Former les boulettes', 'Mélange {boeufh}, {oeuf}, la moitié de {cumin}, {persil} et du sel. Roule des boulettes de la taille d\'une noix.', 'boeufh oeuf cumin persil'),
       s('Dorer', 'Dore-les dans la moitié de {olive}, puis réserve.', 'olive', 5, 'elles sont brunes de tous les côtés.'),
       s('Faire la sauce', 'Fais revenir {oignon} et {courgette} en dés, puis ajoute {ail}, le reste de {cumin} et {puree}.', 'oignon courgette ail puree', 6),
       s('Mijoter', 'Remets les boulettes et couvre.', '', 10, 'elles sont cuites à cœur : plus de rose à l\'intérieur.'),
@@ -374,8 +374,8 @@ export const DISHES: Dish[] = [
     ], tip: 'La peau se mange : lave-la bien, elle est pleine de fibres.' },
 
   // ───────────── Collations ─────────────
-  { id: 'shake-masse', name: 'Shake prise de masse', kind: 'encas', min: 3, busy: 3, gear: ['mixeur'], keep: 0,
-    pitch: 'Le moyen le plus simple d\'ajouter un vrai repas.',
+  { id: 'shake-masse', name: 'Shake banane, avoine et cacahuète', kind: 'encas', min: 3, busy: 3, gear: ['mixeur'], keep: 0,
+    pitch: 'Un vrai repas à boire, en trois minutes.',
     ing: g('lait 350, banane 120, avoine 50, cacahuete 25, whey 30, cannelle 1'),
     steps: [
       s('Mixer l\'avoine', 'Mixe {avoine} à sec.', 'avoine', undefined, 'c\'est une poudre fine : le shake ne sera pas granuleux.'),

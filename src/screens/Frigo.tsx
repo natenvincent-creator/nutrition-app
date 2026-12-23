@@ -59,7 +59,7 @@ export default function Frigo({ navigation }: any) {
         <Text style={[st.sub, { marginTop: 18 }]}>Le sel, le poivre, l'huile et les épices courantes sont supposés chez toi.</Text>
         {have.length ? <Button title="Tout décocher" variant="plain" onPress={() => q.setKitchen((k) => ({ ...k, have: [] }))} /> : null}
       </ScrollView>
-      <View style={[st.foot, { paddingBottom: 12 + ins.bottom }]}><Button title={!have.length ? 'Coche ce que tu as' : all ? `${all} recette${all > 1 ? 's' : ''} sans rien acheter` : ok.length ? `${ok.length} recette${ok.length > 1 ? 's' : ''} presque prête${ok.length > 1 ? 's' : ''}` : 'Ajoute encore quelques ingrédients'} disabled={!ok.length || !have.length} onPress={() => navigation.navigate('Tabs', { screen: 'Journal', params: { view: 'cuisine', frigo: Date.now(), at: Date.now() } })} /></View>
+      <View style={[st.foot, { paddingBottom: 12 + ins.bottom }]}><Button title={!have.length ? 'Coche ce que tu as' : all ? `${all} recette${all > 1 ? 's' : ''} sans rien acheter` : ok.length ? `${ok.length} recette${ok.length > 1 ? 's' : ''} presque prête${ok.length > 1 ? 's' : ''}` : 'Ajoute encore quelques ingrédients'} disabled={!ok.length || !have.length} onPress={() => navigation.popTo('Tabs', { screen: 'Journal', params: { view: 'cuisine', frigo: Date.now(), at: Date.now() } })} /></View>
     </View>);
 }
 const st = StyleSheet.create({

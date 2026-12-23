@@ -23,7 +23,7 @@ export default function Cuisiner({ navigation }: any) {
   const v = useSharedValue(1), dir = useRef(1), step = k?.step ?? 0;
   useEffect(() => { v.value = 0; v.value = withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) }); }, [step]);
   const slide = useAnimatedStyle(() => ({ opacity: v.value, transform: [{ translateX: (1 - v.value) * 36 * dir.current }] }));
-  const leave = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs'));
+  const leave = () => (navigation.canGoBack() ? navigation.goBack() : navigation.popTo('Tabs'));
   const d = k && dish(k.dish);
   const go = (n: number) => { if (!d) return; const to = Math.max(0, Math.min(d.steps.length + 1, n)); if (to === step) return; dir.current = to > step ? 1 : -1; hTick(); cook.set((x) => ({ ...x, step: to })); };
   const back = useRef(() => {}); back.current = () => (step > 0 ? go(step - 1) : leave());
@@ -41,7 +41,7 @@ export default function Cuisiner({ navigation }: any) {
     if (eaten) setMeals((p) => [...p, { ...entryOf(d.name, k.portion, eaten, slot?.id ?? k.meal, k.date), id: uid() }]);
     setSettings((p) => { const x = p.kitchen ?? {}; return { ...p, kitchen: { ...x, done: [...(x.done ?? []), { dish: d.id, date: k.date }].slice(-120), ...(liked ? { opinion: { ...x.opinion, [d.id]: liked } } : {}), ...(save ? { left: [...(x.left ?? []), leftover(uid(), d, k.portion, save, k.date)] } : {}) } }; });
     hSuccess(); if (eaten) absorb(); say(save ? `C'est noté. ${save} ${word(save)} au frigo pour plus tard.` : 'C\'est noté. Bon appétit.', 'ok');
-    endCook(); navigation.navigate('Tabs', { screen: 'Journal', params: { view: eaten ? 'journal' : 'cuisine', at: Date.now() } });
+    endCook(); navigation.popTo('Tabs', { screen: 'Journal', params: { view: eaten ? 'journal' : 'cuisine', at: Date.now() } });
   };
   return (
     <View style={[st.page, { paddingTop: ins.top + 6 }]}>
@@ -68,7 +68,7 @@ export default function Cuisiner({ navigation }: any) {
           {now && (<>
             <Text accessibilityRole="header" style={st.t}>{now.t}</Text>
             {now.use.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>{now.use.map((key) => { const l = line(key); if (!l) return null; return (
-              <View key={key} style={st.pill}><FoodBadge name={PANTRY[l.use].name} size={28} /><View><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 14.5 }}>{first(key) ? qty(l).main : 'le reste'}</Text><Text style={st.sub}>{PANTRY[l.use].name.split(',')[0]}{first(key) && qty(l).also ? `, ${qty(l).also}` : ''}</Text></View></View>); })}</View>}
+              <View key={key} style={st.pill}><FoodBadge name={PANTRY[l.use].name} size={28} /><View><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 14.5 }}>{PANTRY[l.use].name.split(',')[0]}</Text><Text style={[st.sub, { color: '#C6C1D3' }]}>{first(key) ? [qty(l).main, qty(l).also].filter(Boolean).join(', ') : 'le reste'}</Text></View></View>); })}</View>}
             <Text style={{ color: '#EDE9F7', fontFamily: font.regular, fontSize: 21, lineHeight: 31, marginTop: 18 }}>{stepText(now.d, k.swaps)}</Text>
             {now.cue ? <View style={st.cue}><Icon name="eye" size={20} color={c.mint} /><View style={{ flex: 1 }}><Text style={{ color: c.mint, fontFamily: font.semi, fontSize: 13.5 }}>Le bon signe</Text><Text style={{ color: '#DCEFE5', fontFamily: font.regular, fontSize: 16.5, lineHeight: 23, marginTop: 2 }}>{stepText(now.cue, k.swaps).replace(/^./, (x) => x.toUpperCase())}</Text></View></View> : null}
             {running ? <TimerDock timers={[running]} onGo={() => {}} />

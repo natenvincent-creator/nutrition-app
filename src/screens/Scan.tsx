@@ -77,7 +77,7 @@ export default function Scan({ navigation, route }: any) {
             <Button title="Voir sa note" variant="plain" onPress={() => navigation.navigate('Produit', { code: last.code, meal, date })} />
           </Card>
           <Text style={[type.footnote, { textAlign: 'center', marginBottom: 12 }]}>Tu peux scanner le produit suivant.</Text>
-          <Button title={count > 1 ? `Terminer, ${count} produits ajoutés` : 'Terminer'} onPress={() => navigation.navigate('Tabs', { screen: 'Journal' })} />
+          <Button title={count > 1 ? `Terminer, ${count} produits ajoutés` : 'Terminer'} onPress={() => navigation.popTo('Tabs', { screen: 'Journal' })} />
         </Animated.View>
       ) : <Text style={{ color: msg ? c.amber : '#D5D0E2', fontFamily: font.medium, fontSize: 14.5, lineHeight: 21, textAlign: 'center', paddingHorizontal: 20 }}>{loading ? 'Recherche du produit…' : msg || `Vise un code-barres : le produit s'ajoute tout seul (${mealName}).`}</Text>}
       {last && msg ? <Text style={{ color: c.amber, fontFamily: font.medium, fontSize: 14, textAlign: 'center', marginTop: 12 }}>{msg}</Text> : null}

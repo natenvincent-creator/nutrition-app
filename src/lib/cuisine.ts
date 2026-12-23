@@ -76,13 +76,16 @@ const FR = (n: number) => { const w = Math.floor(n), r = n - w; const q = r > 0.
 export function amount(key: string, g: number): { main: string; also?: string } {
   const u = PANTRY[key].unit, grams = g >= 1000 ? `${(g / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} kg` : `${Math.round(g).toLocaleString('fr-FR')} g`;
   if (!u) return { main: grams };
-  const n = g / u[0]; if (n < 0.2) return { main: grams };
+  // au-delà d'un, on arrondit à la moitié : « 2½ steaks » se découpe, « 2¾ » non
+  const n = g / u[0] > 1.12 ? Math.round((g / u[0]) * 2) / 2 : g / u[0]; if (n < 0.2) return { main: grams };
   const t = `${FR(n)} ${n > 1.12 ? u[2] : u[1]}`;
   return WHOLE[key] ? { main: t, also: grams } : { main: grams, also: t };
 }
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 /** Texte d'une étape avec les vrais noms (« Coupe la dinde en dés »). */
-export const stepText = (d: string, swaps: Swaps = {}) => d.replace(/(^|[.!?:] )?\{(\w+)\}/g, (_, start, k) => { const a = PANTRY[swaps[k] ?? k].art; return start === undefined ? a : start + (start.startsWith(':') ? a : cap(a)); });
+/** « de » + « le riz » donne « du riz ». */
+export const withDe = (art: string) => (/^les /.test(art) ? `des ${art.slice(4)}` : /^le /.test(art) ? `du ${art.slice(3)}` : `de ${art}`);
+export const stepText = (d: string, swaps: Swaps = {}) => d.replace(/\bde \{(\w+)\}/g, (_, k) => withDe(PANTRY[swaps[k] ?? k].art)).replace(/(^|[.!?:] )?\{(\w+)\}/g, (_, start, k) => { const a = PANTRY[swaps[k] ?? k].art; return start === undefined ? a : start + (start.startsWith(':') ? a : cap(a)); });
 export const KINDS_ALL: Kind[] = ['matin', 'plat', 'encas'];
 export const kindOf = (id: string, name: string): Kind => {
   if (id === 'breakfast') return 'matin'; if (id === 'snack') return 'encas'; if (id === 'lunch' || id === 'dinner') return 'plat';

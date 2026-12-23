@@ -55,7 +55,8 @@ describe('régimes', () => {
   });
   it('le texte suit l\'échange, avec la majuscule au bon endroit', () => {
     expect(stepText('Coupe {poulet} en dés. {riz} attend.', { poulet: 'dinde' })).toBe('Coupe la dinde en dés. Le riz attend.');
-    for (const d of DISHES) for (const s of d.steps) expect(stepText(s.d)).not.toMatch(/[{}]|undefined/);
+    for (const d of DISHES) for (const s of d.steps) expect(stepText(s.d)).not.toMatch(/[{}]|undefined|\b(de|à) (le|les) (citron|riz|lait|poulet|blanc)/);
+    expect(stepText('la moitié de {citronv}')).toBe('la moitié du citron vert');
   });
 });
 
