@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {Pressable, ScrollView, Text, View} from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -9,7 +9,8 @@ import { startDictation, stopDictation } from '../services/voice';
 import { hMed, hTap } from '../haptics';
 import { isOnline } from '../services/net';
 import { enqueuePhoto } from '../services/queue';
-import { slotForHour } from '../lib/nutrition';
+import { slotForHour, today } from '../lib/nutrition';
+import { frDate } from '../lib/suivi';
 import { useStore } from '../store';
 import { useOrbActions } from '../orb/OrbContext';
 import { Btn, Card, H, Input, T, c, font, s } from '../ui';
@@ -28,7 +29,13 @@ const Corner = ({ pos }: { pos: 'tl' | 'tr' | 'bl' | 'br' }) => (
     [`border${pos[0] === 't' ? 'Top' : 'Bottom'}${pos[1] === 'l' ? 'Left' : 'Right'}Radius`]: 14, shadowColor: c.accent, shadowOpacity: 1, shadowRadius: 8 } as any} />);
 
 /** Onglet central : caméra intégrée à 3 modes — Plat (estimation), Produit (analyse façon Yuka), Décrire (texte ou voix). */
-export default function Capture({ navigation }: any) {
+export default function Capture({ navigation, route }: any) {
+  // Ouverte depuis le Journal : la photo va dans le repas et le jour affichés là-bas.
+  const dest = route?.params?.meal ? { meal: route.params.meal as string, date: route.params.date as string | undefined } : {};
+  useEffect(() => navigation.addListener('blur', () => {
+    const st = navigation.getState(); // on change d'onglet : la destination ne doit pas rester pour la photo suivante
+    if (st.routes[st.index]?.name !== 'Photo') navigation.setParams({ meal: undefined, date: undefined });
+  }), [navigation]);
   const focused = useIsFocused();
   const [perm, ask] = useCameraPermissions();
   const [mode, setMode] = useState<Mode>('plat');
@@ -38,22 +45,23 @@ export default function Capture({ navigation }: any) {
   const busy = useRef(false);
 
   const { slots } = useStore(); const { say } = useOrbActions();
+  const destLabel = dest.meal ? `${slots.find((x) => x.id === dest.meal)?.name ?? 'Repas'}${dest.date && dest.date !== today() ? ` · ${frDate(dest.date, { weekday: 'long', day: 'numeric', month: 'long' })}` : ''}` : undefined;
   // Hors-ligne : la photo est gardée sur le téléphone et analysée dès que le réseau revient.
   const goPlat = async (r: { base64?: string | null; uri: string }) => {
     if (!r.base64) return;
-    if (isOnline()) return navigation.navigate('Analyse', { uri: r.uri, base64: r.base64 });
-    try { await enqueuePhoto(r.base64, r.uri, slotForHour(slots)); say("Pas de réseau : photo gardée. Je l'analyse dès que ça revient.", 'ok'); navigation.navigate('Accueil'); }
+    if (isOnline()) return navigation.navigate('Analyse', { uri: r.uri, base64: r.base64, ...dest });
+    try { await enqueuePhoto(r.base64, r.uri, dest.meal ?? slotForHour(slots), dest.date); say("Pas de réseau : photo gardée. Je l'analyse dès que ça revient.", 'ok'); navigation.navigate('Accueil'); }
     catch (e: any) { alert('Photo', e?.message ?? 'Impossible de garder la photo.'); }
   };
-  const goProduit = (r: { base64?: string | null; uri: string }) => r.base64 && navigation.navigate('Produit', { base64: r.base64, uri: r.uri });
+  const goProduit = (r: { base64?: string | null; uri: string }) => r.base64 && navigation.navigate('Produit', { base64: r.base64, uri: r.uri, ...dest });
   const shoot = async () => {
     if (busy.current || !cam.current) return; busy.current = true; hMed();
     try { const p = await cam.current.takePictureAsync({ base64: true, quality: 0.5, skipProcessing: true }); (mode === 'plat' ? goPlat : goProduit)(p); } catch { alert('Caméra', 'Photo impossible, réessaie.'); }
     setTimeout(() => (busy.current = false), 800);
   };
   const gallery = async () => { const r = await ImagePicker.launchImageLibraryAsync({ base64: true, quality: 0.5 }); if (!r.canceled) (mode === 'plat' ? goPlat : goProduit)({ base64: r.assets[0].base64, uri: r.assets[0].uri }); };
-  const onCode = (code: string) => { if (busy.current || mode !== 'produit') return; busy.current = true; hMed(); navigation.navigate('Produit', { code }); setTimeout(() => (busy.current = false), 2500); };
-  const describe = () => { if (text.trim().length > 1) navigation.navigate('Produit', { query: text.trim() }); };
+  const onCode = (code: string) => { if (busy.current || mode !== 'produit') return; busy.current = true; hMed(); navigation.navigate('Produit', { code, ...dest }); setTimeout(() => (busy.current = false), 2500); };
+  const describe = () => { if (text.trim().length > 1) navigation.navigate('Produit', { query: text.trim(), ...dest }); };
   const dictate = async () => {
     if (listening) { stopDictation(); return; }
     const ok = await startDictation((t) => setText(t), () => setListening(false));
@@ -72,15 +80,15 @@ export default function Capture({ navigation }: any) {
   const links = (
     <Card>
       <H>Autres saisies</H>
-      <Btn title="Dicter mon repas" onPress={() => navigation.navigate('Dictée', { mode: 'repas' })} ghost />
-      <Btn title="Rechercher un aliment" onPress={() => navigation.navigate('Ajouter')} ghost />
+      <Btn title="Dicter mon repas" onPress={() => navigation.navigate('Dictée', { mode: 'repas', ...dest })} ghost />
+      <Btn title="Rechercher un aliment" onPress={() => navigation.navigate('Ajouter', dest)} ghost />
       <Btn title="Recettes et favoris" onPress={() => navigation.navigate('Recettes')} ghost />
       <Btn title="Photo de la carte du restaurant" onPress={() => navigation.navigate('Menu')} ghost />
     </Card>);
 
   if (mode === 'decrire') return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled">
-      <PageHeader title="Ajouter un repas" right={<AccountButton />} />
+      <PageHeader title="Ajouter un repas" sub={destLabel} right={<AccountButton />} />
       {switcher}
       <Card glow>
         <H>Décris le produit</H>
@@ -94,7 +102,7 @@ export default function Capture({ navigation }: any) {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }}>
-      <PageHeader title="Ajouter un repas" right={<AccountButton />} />
+      <PageHeader title="Ajouter un repas" sub={destLabel} right={<AccountButton />} />
       {switcher}
       <View style={{ height: 420, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(201,184,255,0.45)', backgroundColor: '#000' }}>
         {!perm ? null : !perm.granted

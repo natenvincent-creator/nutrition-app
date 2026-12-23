@@ -33,7 +33,7 @@ import { paceMl } from '../lib/hydration';
 
 const MICRO_COLORS = [c.mint, c.cyan, c.indigo, c.amber, c.coral, c.orange, c.accentSoft];
 const SLOT_COLORS = [c.accentSoft, c.amber, c.mint, c.cyan, c.indigo, c.coral];
-const greeting = (h: number) => (h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir');
+const greeting = (h: number) => (h < 5 ? 'Bonne nuit' : h < 18 ? 'Bonjour' : 'Bonsoir');
 const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
 
 /**
@@ -189,10 +189,10 @@ export default function Dashboard({ navigation }: any) {
         <HydrationDetails logs={water.filter((w) => w.date === today())} drunk={drunk} food={food} goal={settings.waterGoalMl} weightKg={profile.weightKg} sessionAt={plan.steps.find((x) => x.kind === 'session' && !x.done)?.time} hour={now.getHours()} />
       </Card>
 
-      <Card accent={c.cyan} pad={12}>
+      {supplements.length > 0 && <Card accent={c.cyan} pad={12}>
         {supplements.map((x) => { const taken = suppLogs.some((l) => l.supplementId === x.id && l.date === today()); return (
           <View key={x.id} style={s.row}><T>{x.name}</T><Chip color={c.mint} label={taken ? 'Pris' : 'Marquer pris'} on={taken} onPress={() => { hTap(); setSuppLogs((p) => taken ? p.filter((l) => !(l.supplementId === x.id && l.date === today())) : [...p, { id: uid(), date: today(), supplementId: x.id }]); }} /></View>); })}
-      </Card>
+      </Card>}
 
       <Card accent={c.indigo} fkey="tip">
         <Label>Le conseil d'Olos</Label>

@@ -6,7 +6,7 @@ import { KScroll as ScrollView } from '../../keyboard';
 import { useStore, uid } from '../../store';
 import { dailyTargets, today, volume } from '../../lib/nutrition';
 import { dayShift, kcalByDay, lastDays, macroAvg, waterOn, foodWaterOn } from '../../lib/progress';
-import { PHASE_LOOK, Phase, dur, fnum, frDate, goalInfo, hhmm, prevEnd, scoreLook, sleepHours, sleepPhases, sleepScore, sleepVerdict, strengthRecords, weekScore, weekStats, weekTips } from '../../lib/suivi';
+import { PHASE_LOOK, Phase, dur, fnum, frDate, goalInfo, hhmm, prevEnd, nightLook, weekLook, sleepHours, sleepPhases, sleepScore, sleepVerdict, strengthRecords, weekScore, weekStats, weekTips } from '../../lib/suivi';
 import { buildContext } from '../../lib/context';
 import { askOlos } from '../../services/olos';
 import { DAYS_FR, reviewSchedule } from '../../lib/weeklyReview';
@@ -49,7 +49,7 @@ export function SommeilPage() {
   const guessDraft = guess && date === guess.date ? guess : null;
   const hist = checkins.slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
   const sh = hist.filter((x) => sleepHours(x) != null);
-  const look = scoreLook(score);
+  const look = nightLook(score);
   return (
     <Scr>
       <Title>Ta nuit</Title>
@@ -201,7 +201,7 @@ export function BilanPage({ navigation }: any) {
   const g = useMemo(() => goalInfo(profile, weighIns), [profile, weighIns]);
   const w = useMemo(() => weekStats(today(), meals, sessions, checkins), [meals, sessions, checkins]);
   const p = useMemo(() => weekStats(prevEnd(), meals, sessions, checkins), [meals, sessions, checkins]);
-  const sc = weekScore(w, profile, g), look = scoreLook(sc.total), tips = weekTips(w, p, profile, g);
+  const sc = weekScore(w, profile, g), look = weekLook(sc), tips = weekTips(w, p, profile, g);
   const [plan, setPlan] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const wPrev = weighIns.filter((x) => x.date <= prevEnd()).sort((a, b) => b.date.localeCompare(a.date))[0]?.weightKg ?? null;
   const askPlan = async () => {

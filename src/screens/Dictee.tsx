@@ -27,7 +27,7 @@ export default function Dictee({ route, navigation }: any) {
     meals.forEach((m) => { const b = by.get(m.name); by.set(m.name, { n: (b?.n ?? 0) + 1, last: m }); });
     return [...by.values()].sort((a, b) => b.n - a.n).slice(0, 8).map((x) => x.last);
   }, [meals]);
-  const reAdd = (m: typeof meals[number]) => { const { id, ...rest } = m; addMeal({ ...rest, date: today(), meal: slotForHour(slots) }); hSuccess(); absorb(); say(`${m.name} ajouté.`, 'ok'); };
+  const reAdd = (m: typeof meals[number]) => { const { id, ...rest } = m; addMeal({ ...rest, date: route.params?.date ?? today(), meal: route.params?.meal ?? slotForHour(slots) }); hSuccess(); absorb(); say(`${m.name} ajouté.`, 'ok'); };
   const mic = async () => {
     hTap();
     if (rec) { stopDictation(); setRec(false); return; }
@@ -41,8 +41,8 @@ export default function Dictee({ route, navigation }: any) {
   };
   const analyseRef = useRef<() => void>(() => {}); analyseRef.current = analyse;
   const commitMeal = () => {
-    const slot = slotForHour(slots);
-    meal?.filter((i) => i.food).forEach((i) => addMeal(entryFor(i.food as Food, i.grams, slot)));
+    const slot = route.params?.meal ?? slotForHour(slots);
+    meal?.filter((i) => i.food).forEach((i) => addMeal(entryFor(i.food as Food, i.grams, slot, route.params?.date)));
     hSuccess(); absorb(); say('Repas noté. Les anneaux se remplissent.', 'ok'); navigation.navigate('Accueil');
   };
   const commitWorkout = () => {

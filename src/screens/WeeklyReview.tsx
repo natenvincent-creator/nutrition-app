@@ -4,7 +4,7 @@ import { ActivityIndicator, NativeScrollEvent, NativeSyntheticEvent, ScrollView,
 import { useStore, uid } from '../store';
 import { dailyTargets } from '../lib/nutrition';
 import { buildReview, lastReviewDate, localComment, todayStr } from '../lib/weeklyReview';
-import { dur, fnum, frDate, scoreLook } from '../lib/suivi';
+import { dur, fnum, frDate, weekLook } from '../lib/suivi';
 import { reviewComment } from '../services/olos';
 import { Bar, Card, c, font, s } from '../ui';
 import { Ring } from '../Ring';
@@ -31,7 +31,7 @@ export default function WeeklyReview({ navigation, route }: any) {
   const [comment, setComment] = useState<string | null>(null);
   const ref = useRef<any>(null);
   const pw = width, cw = width - 40, N = 6;
-  const look = scoreLook(r.score), p = r.proposal;
+  const look = weekLook({ total: r.score, parts: r.parts }), p = r.proposal;
 
   useEffect(() => {
     let off = false;

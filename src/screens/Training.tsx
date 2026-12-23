@@ -45,7 +45,8 @@ export default function Training({ navigation }: any) {
   const days = useMemo(() => weekDays(sessions), [sessions]);
   const ws = weekStart();
   const week = useMemo(() => totals(sessions, ws, ws + 7 * 864e5), [sessions, ws]);
-  const prevWeek = useMemo(() => totals(sessions, ws - 7 * 864e5, ws), [sessions, ws]);
+  // comparée au même moment de la semaine passée (jusqu'au même jour), pas à la semaine entière
+  const prevWeek = useMemo(() => { const end = new Date(); end.setHours(24, 0, 0, 0); return totals(sessions, ws - 7 * 864e5, end.getTime() - 7 * 864e5); }, [sessions, ws]);
   const streak = useMemo(() => weekStreak(sessions), [sessions]);
   const rec = useRecovery();
   const recMap = useMemo(() => recState(rec), [rec]);

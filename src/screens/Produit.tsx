@@ -50,7 +50,7 @@ const PointRow = ({ p }: { p: Point }) => (
 
 /** Analyse complète d'un produit : par code-barres, photo, ou description (liste de candidats à choisir). */
 export default function Produit({ route, navigation }: any) {
-  const { code: code0, query, base64, uri } = route.params ?? {};
+  const { code: code0, query, base64, uri, meal: meal0, date } = route.params ?? {};
   const { addMeal, slots, profile } = useStore();
   const { say, absorb } = useOrbActions();
   const [code, setCode] = useState<string | undefined>(code0);
@@ -59,7 +59,7 @@ export default function Produit({ route, navigation }: any) {
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(true);
   const [grams, setGrams] = useState(100);
-  const [meal, setMeal] = useState(slotForHour(slots));
+  const [meal, setMeal] = useState(meal0 ?? slotForHour(slots));
   const kcalTarget = useMemo(() => dailyTargets(profile).kcal, [profile]);
 
   useEffect(() => {
@@ -87,7 +87,7 @@ export default function Produit({ route, navigation }: any) {
   const mealName = slots.find((x) => x.id === meal)?.name ?? meal;
   const add = () => {
     if (!a) return;
-    addMeal(entryFor(a.food, grams, meal)); hSuccess(); absorb();
+    addMeal(entryFor(a.food, grams, meal, date)); hSuccess(); absorb();
     say(`${a.food.name.split(' · ')[0]} ajouté au ${mealName.toLowerCase()}.`, 'ok');
     navigation.navigate('Accueil');
   };
