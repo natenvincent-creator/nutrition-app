@@ -37,6 +37,7 @@
       }
     },
     "plugins": [
+      "./plugins/icone-olos",
       "expo-dev-client",
       "expo-camera",
       "expo-image-picker",
