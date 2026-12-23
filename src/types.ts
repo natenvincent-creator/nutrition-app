@@ -44,7 +44,9 @@ export interface BodyMeasure { id: string; date: string; neckCm?: number; hipCm?
 /** Bilan de nuit + forme du jour (sommeil, humeur, énergie). `date` = jour du réveil ; heures en minutes depuis minuit. */
 export interface CheckIn { id: string; date: string; bed?: number; wake?: number; sleepQ?: number; mood?: number; energy?: number }
 export interface WaterLog { id: string; date: string; ml: number }                              // objectif d'hydratation dans Settings
-export interface Supplement { id: string; name: string; dose: string; reminderTime?: string; /** prises par jour (défaut 1) */ doses?: number }
+export interface Supplement { id: string; name: string; dose: string; reminderTime?: string; /** prises par jour (défaut 1) */ doses?: number;
+  /** Pot en cours : nombre de doses à l'ouverture, et prises déjà notées à ce moment-là (pour compter ce qui reste). */
+  pot?: { doses: number; base: number } }
 export interface SupplementLog { id: string; date: string; supplementId: string }
 export interface CalorieAdjustment { id: string; weekStart: string; fromKcal: number; proposedKcal: number; accepted?: boolean } // proposé chaque semaine, validé par l'utilisateur
 export interface Settings { /** Cibles adaptées aux jours de séance (défaut : oui). */ adaptiveTargets?: boolean; waterGoalMl: number; notifications: { missedMeal: boolean; calorieBehind: boolean; supplements: boolean; dailyRecap: boolean }; cloudBackup: boolean; music?: 'spotify' | 'apple' | 'youtube' | 'deezer'; sounds: boolean; aiSuggestions: boolean; onboarded: boolean; goalCelebrated?: number; healthConnect?: boolean; olosPresented?: boolean; firstStepsHidden?: boolean; quickIntro?: boolean; devTools?: boolean;
