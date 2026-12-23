@@ -3,6 +3,7 @@ import { toFood } from './openFoodFacts';
 import { additiveFor, Additive } from '../data/additives';
 import { claudeJson } from './vision';
 import { fetchT } from './net';
+import { GoalKind } from '../lib/goal';
 import { ProductScore, scoreProduct, tierFor } from '../lib/productScore';
 
 const FIELDS = 'code,product_name,brands,quantity,image_front_small_url,image_front_url,nutriments,nutriscore_grade,nova_group,additives_tags,ingredients_text_fr,ingredients_text,allergens_tags,labels_tags,categories_tags,serving_quantity,serving_size,ecoscore_grade';
@@ -40,7 +41,7 @@ function estimateNutri(n: any): Grade | undefined {
   return score <= -1 ? 'a' : score <= 2 ? 'b' : score <= 10 ? 'c' : score <= 18 ? 'd' : 'e';
 }
 
-export function analyse(p: any, kcalTarget = 3000): ProductAnalysis | null {
+export function analyse(p: any, kcalTarget = 3000, goal: GoalKind = 'gain'): ProductAnalysis | null {
   const food = toFood(p, p.code);
   if (!food) return null;
   const n = p.nutriments ?? {};
@@ -69,7 +70,7 @@ export function analyse(p: any, kcalTarget = 3000): ProductAnalysis | null {
   else if (bad.length) pt(negatives, bad.length > 1 ? `${bad.length} additifs à limiter` : 'Additif à limiter', bad.map((a) => a.code).join(', '), bad.some((a) => a.risk === 3) ? 'bad' : 'warn');
   if (organic) pt(positives, 'Label bio', 'Agriculture biologique', 'good');
 
-  const detail = scoreProduct({ nutri, nutriEstimated, nova, additives: p.additives_tags ? additives : undefined, kcal: food.kcal, protein: food.protein, liquid: food.liquid });
+  const detail = scoreProduct({ nutri, nutriEstimated, nova, additives: p.additives_tags ? additives : undefined, kcal: food.kcal, protein: food.protein, liquid: food.liquid, goal });
   const score = detail.score, v = tierFor(score);
 
   // Quantité maximale conseillée : un produit ne doit pas consommer plus de 30 % du plafond du jour pour chaque nutriment limité.
@@ -85,7 +86,12 @@ export function analyse(p: any, kcalTarget = 3000): ProductAnalysis | null {
   else if (occasional) { text += ' · pas tous les jours'; why = 'Produit de qualité moyenne : à alterner avec des aliments bruts.'; }
 
   const prot100 = food.protein, kcal = food.kcal;
-  const bulk = prot100 >= 12 ? { ok: true, text: `Bon allié de ta prise de masse : ${prot100} g de protéines pour 100 g.` }
+  const bulk = goal === 'loss' ? (prot100 >= 12 ? { ok: true, text: `Bon allié de ta perte de poids : ${prot100} g de protéines pour 100 g, ça cale et ça protège le muscle.` }
+      : kcal >= 250 ? { ok: false, text: 'Beaucoup de calories dans une petite quantité : pèse ta portion.' }
+      : food.liquid && kcal >= 20 ? { ok: false, text: 'Des calories à boire : elles calent peu.' }
+      : kcal <= 100 ? { ok: true, text: 'Peu de calories pour sa quantité : pratique pour manger à ta faim.' } : { ok: true, text: 'Calories modérées : associe-le à une source de protéines.' })
+    : goal === 'keep' ? (prot100 >= 12 ? { ok: true, text: `Bonne source de protéines : ${prot100} g pour 100 g, utile pour garder ton muscle.` } : { ok: kcal < 250, text: kcal < 250 ? 'S\'intègre facilement dans tes calories du jour.' : 'Dense en calories : surveille la portion pour garder ton poids.' })
+    : prot100 >= 12 ? { ok: true, text: `Bon allié de ta prise de masse : ${prot100} g de protéines pour 100 g.` }
     : kcal >= 250 && prot100 < 6 ? { ok: false, text: 'Beaucoup de calories mais peu de protéines : utile en complément, pas en base.' }
     : kcal >= 150 ? { ok: true, text: 'Apporte des calories utiles pour ton surplus, à associer à une source de protéines.' }
     : { ok: false, text: 'Peu de calories : il ne t\'aidera pas à atteindre ton surplus.' };
@@ -97,17 +103,17 @@ export function analyse(p: any, kcalTarget = 3000): ProductAnalysis | null {
   };
 }
 
-export async function fetchAnalysis(code: string, kcalTarget?: number): Promise<ProductAnalysis | null> {
+export async function fetchAnalysis(code: string, kcalTarget?: number, goal?: GoalKind): Promise<ProductAnalysis | null> {
   const r = await fetchT(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${FIELDS}`);
   const j = await r.json();
-  return j.status === 1 ? analyse(j.product, kcalTarget) : null;
+  return j.status === 1 ? analyse(j.product, kcalTarget, goal) : null;
 }
 /** « Mieux dans le même rayon » : produits courants en France, de la même catégorie, mieux notés par Holmos. */
-export async function betterThan(a: ProductAnalysis, kcalTarget?: number): Promise<ProductAnalysis[]> {
+export async function betterThan(a: ProductAnalysis, kcalTarget?: number, goal?: GoalKind): Promise<ProductAnalysis[]> {
   if (!a.category || a.score == null) return [];
   const r = await fetchT(`https://world.openfoodfacts.org/api/v2/search?categories_tags=${encodeURIComponent(a.category)}&countries_tags=en:france&sort_by=unique_scans_n&page_size=24&fields=${FIELDS}`);
   const j = await r.json(), seen = new Set<string>([a.food.name.toLowerCase()]);
-  return ((j.products ?? []) as any[]).map((p) => (p.product_name ? analyse(p, kcalTarget) : null))
+  return ((j.products ?? []) as any[]).map((p) => (p.product_name ? analyse(p, kcalTarget, goal) : null))
     .filter((x): x is ProductAnalysis => !!x && !!x.code && x.code !== a.code && x.score != null && x.score >= a.score! + 8)
     .sort((x, y) => y.score! - x.score!)
     .filter((x) => { const k = x.food.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 3);

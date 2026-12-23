@@ -100,7 +100,7 @@ export function OrbProvider({ children }: { children: React.ReactNode }) {
     const t = setTimeout(() => {
       if (Date.now() - lastNudge.current < 45 * 60000) return;
       lastNudge.current = Date.now();
-      say(behindLine(mood, Math.max(0, Math.round(target.kcal - eaten.kcal))), 'warn', 'energy');
+      say(behindLine(mood, Math.round(target.kcal - eaten.kcal)), 'warn', 'energy');
     }, 4000);
     return () => clearTimeout(t);
   }, [mood]);

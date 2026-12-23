@@ -1,3 +1,4 @@
+import { GoalKind, kindOf } from '../lib/goal';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -19,7 +20,7 @@ const sg = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${String(Math.abs(
 
 interface Slide { key: string; title: string; num: string; unit: string; sub: string; color: string; glow: string; olos: string; scene: 'bars' | 'dots' | 'stars' | 'curve' | 'ring' | 'orb'; data?: any }
 
-function slidesOf(r: Retro): Slide[] {
+function slidesOf(r: Retro, kind: GoalKind): Slide[] {
   const s: Slide[] = [];
   const cap = r.label.charAt(0).toUpperCase() + r.label.slice(1);
   if (r.kcal) s.push({ key: 'kcal', title: 'Ton mois', num: nf(r.kcal.avg), unit: 'kcal par jour', sub: `${r.kcal.logged} jours notés sur ${r.kcal.days}`, color: '#C9B8FF', glow: '#3b2b7a', scene: 'bars', data: r.kcal.perDay, olos: r.kcal.logged >= r.kcal.days * 0.8 ? 'Un mois de suivi presque complet. C\'est la base de tout.' : 'Chaque jour noté me rend plus précis pour toi.' });
@@ -28,7 +29,7 @@ function slidesOf(r: Retro): Slide[] {
     s.push({ key: 'seances', title: 'Tes séances', num: String(r.sessions.count), unit: r.sessions.count > 1 ? 'séances' : 'séance', sub: r.sessions.prevMinutes ? `${h(dm)} de ${dm >= 0 ? 'plus' : 'moins'} qu'en ${r.sessions.prevLabel}` : `${h(r.sessions.minutes)} d'entraînement`, color: '#8FD9B6', glow: '#14553f', scene: 'dots', data: r.sessions.days, olos: r.sessions.count >= 12 ? 'Trois à quatre séances par semaine, c\'est du travail de fond.' : 'Chaque séance compte. On vise un peu plus le mois prochain.' });
   }
   if (r.records) s.push({ key: 'records', title: 'Tes records', num: String(r.records.count), unit: r.records.count > 1 ? 'records battus' : 'record battu', sub: `Le plus beau : ${r.records.best.toLowerCase()}`, color: '#E9B872', glow: '#6b4a12', scene: 'stars', olos: r.records.list[0] ? `${r.records.list[0]}. Ça se voit sur la barre.` : 'Tu as repoussé tes limites.' });
-  if (r.weight) s.push({ key: 'poids', title: 'Ton poids', num: sg(r.weight.delta), unit: 'kg ce mois', sub: `${sg(r.weight.perWeek)} kg par semaine`, color: '#BCD9F5', glow: '#1d4466', scene: 'curve', data: r.weight.delta, olos: r.weight.perWeek >= 0.3 && r.weight.perWeek <= 0.7 ? 'Pile dans ton rythme de prise propre.' : r.weight.perWeek < 0.3 ? 'Un peu lent : on peut ajouter des calories ensemble.' : 'Un rythme soutenu : surveillons la part de gras.' });
+  if (r.weight) s.push({ key: 'poids', title: 'Ton poids', num: sg(r.weight.delta), unit: 'kg ce mois', sub: `${sg(r.weight.perWeek)} kg par semaine`, color: '#BCD9F5', glow: '#1d4466', scene: 'curve', data: r.weight.delta, olos: weightLine(r.weight.perWeek, kind) });
   if (r.regular) s.push({ key: 'reg', title: 'Ta régularité', num: String(r.regular.ok), unit: 'jours dans ta cible', sub: `Meilleure série : ${r.regular.bestStreak} jour${r.regular.bestStreak > 1 ? 's' : ''}`, color: '#C9B8FF', glow: '#3b2b7a', scene: 'ring', data: r.regular.ok / r.regular.days, olos: 'Tu tiens le cap, même les jours de repos.' });
   s.push({ key: 'fin', title: cap, num: 'Bravo', unit: '', sub: 'Prêt pour le mois suivant ?', color: '#FFFFFF', glow: '#3b2b7a', scene: 'orb', olos: 'Je te prépare un nouvel objectif pour le mois prochain.' });
   return s;
@@ -70,7 +71,7 @@ function Count({ to, style }: { to: string; style: any }) {
 export default function RetroMois({ route, navigation }: any) {
   const { meals, sessions, weighIns, checkins, profile } = useStore();
   const ym: string = route?.params?.month ?? lastFullMonth(today());
-  const slides = useMemo(() => slidesOf(retro(ym, { meals, sessions, weighIns, checkins, profile })), [ym]);
+  const slides = useMemo(() => slidesOf(retro(ym, { meals, sessions, weighIns, checkins, profile }), kindOf(profile)), [ym]);
   const [k, setK] = useState(0);
   const [paused, setPaused] = useState(false);
   const { width: w } = useWindowDimensions();
@@ -119,4 +120,11 @@ function Seg({ state, prog }: { state: number; prog: SharedValue<number> }) {
   const [w, setW] = useState(0);
   const st = useAnimatedStyle(() => ({ transform: [{ translateX: (state === 1 ? 0 : state === -1 ? -1 : prog.value - 1) * w }] }));
   return <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' }}><Animated.View style={[{ width: '100%', height: 3, backgroundColor: '#fff' }, st]} /></View>;
+}
+
+/** Le mot d'Olos sur le poids du mois, selon l'objectif. */
+function weightLine(w: number, kind: GoalKind): string {
+  if (kind === 'keep') return Math.abs(w) <= 0.15 ? 'Stable, exactement ce que tu voulais.' : w > 0 ? 'Une légère hausse : on ajuste ensemble si elle continue.' : 'Une légère baisse : on ajuste ensemble si elle continue.';
+  if (kind === 'loss') return w > -0.1 ? 'La perte est lente ce mois-ci : regarde le conseil de la semaine.' : w >= -0.8 ? 'Un bon rythme, qui protège ton muscle.' : 'C\'est rapide : pense à tes protéines et à tes séances.';
+  return w >= 0.3 && w <= 0.7 ? 'Pile dans ton rythme de prise propre.' : w < 0.3 ? 'Un peu lent : on peut ajouter des calories ensemble.' : 'Un rythme soutenu : surveillons la part de gras.';
 }

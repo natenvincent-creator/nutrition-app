@@ -1,6 +1,7 @@
+import { GoalKind } from './goal';
 /**
  * Note Holmos d'un produit, sur 100 : plus c'est haut, mieux c'est. Calcul pur (testé dans tests/productScore.test.ts).
- * Quatre familles de points, toutes montrées à l'écran : qualité nutritionnelle 40, transformation 20, additifs 20, prise de masse 20.
+ * Quatre familles de points, toutes montrées à l'écran : qualité nutritionnelle 40, transformation 20, additifs 20, ton objectif de poids 20.
  * Une famille non renseignée est retirée du total au lieu d'être devinée ; sans qualité nutritionnelle, pas de note.
  */
 export type ScoreKey = 'nutrition' | 'nova' | 'additives' | 'bulk';
@@ -10,7 +11,7 @@ export interface ScoreInput {
   nutri?: 'a' | 'b' | 'c' | 'd' | 'e'; nutriEstimated?: boolean; nova?: number;
   /** undefined : liste inconnue ; [] : aucun additif. */
   additives?: { code: string; risk: 0 | 1 | 2 | 3 }[];
-  kcal: number; protein: number; liquid?: boolean;
+  kcal: number; protein: number; liquid?: boolean; goal?: GoalKind;
 }
 const NUTRI = { a: 40, b: 33, c: 23, d: 12, e: 3 } as const;
 const NOVA: Record<number, [number, string]> = { 1: [20, 'Aliment brut ou presque'], 2: [17, 'Ingrédient de cuisine'], 3: [12, 'Transformé'], 4: [4, 'Ultra-transformé'] };
@@ -18,13 +19,19 @@ const MALUS = [0, 1, 4, 9];
 const cl = (x: number) => Math.max(0, Math.min(1, x));
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
-/** Utile pour prendre du muscle : part de protéines d'abord, sinon énergie dense si la qualité suit. */
+const GOAL_LABEL: Record<GoalKind, string> = { gain: 'Ta prise de masse', keep: 'Ton maintien', loss: 'Ta perte de poids' };
+/** Utile pour ton objectif : part de protéines d'abord ; sinon, si la qualité suit, énergie dense en prise et aliment léger en perte. */
 function bulkPart(x: ScoreInput): ScorePart {
-  const base = { key: 'bulk' as const, label: 'Ta prise de masse', max: 20 };
+  const goal = x.goal ?? 'gain';
+  const base = { key: 'bulk' as const, label: GOAL_LABEL[goal], max: 20 };
   if (x.kcal < 5) return { ...base, pts: null, why: 'Sans calories : ne compte pas' };
   const share = (x.protein * 4) / x.kcal;
   const prot = 20 * cl(share / 0.3);
   const good = !x.nutri || 'abc'.includes(x.nutri);
+  if (goal !== 'gain') {
+    const fit = x.liquid || !good ? 0 : goal === 'loss' ? 16 * cl((300 - x.kcal) / 220) : 12;
+    return { ...base, pts: Math.round(Math.max(prot, fit)), why: share >= 0.3 ? 'Très riche en protéines' : prot >= fit && share >= 0.15 ? 'Bonne part de protéines' : fit >= 6 ? (goal === 'loss' ? 'Peu de calories pour sa quantité' : 'Convient à un poids stable') : goal === 'loss' ? 'Beaucoup de calories, peu de protéines' : 'Peu de protéines pour ses calories' };
+  }
   const energy = x.liquid || !good ? 0 : 12 * cl((x.kcal - 100) / 250);
   const pts = Math.round(Math.max(prot, energy));
   const why = share >= 0.3 ? 'Très riche en protéines' : prot >= energy && share >= 0.15 ? 'Bonne part de protéines' : energy >= 6 ? 'Énergie utile pour ton surplus' : 'Peu de protéines pour ses calories';

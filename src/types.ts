@@ -4,7 +4,7 @@ export type Macros = { kcal: number; protein: number; carbs: number; fat: number
 export interface Profile {
   age: number; sex: Sex; weightKg: number; heightCm: number; targetKg: number;
   activity: number;          // multiplicateur hors sport (1.2 sédentaire … 1.55 actif)
-  gainKgPerWeek: number;     // 0.5 par défaut
+  gainKgPerWeek: number;     // > 0 : prise, 0 : maintien, < 0 : perte (voir lib/goal)
   kcalAdjust?: number;       // ajustement hebdo validé par l'utilisateur (kcal/j)
   about?: About;             // réponses de l'onboarding : personnalisent Olos
 }

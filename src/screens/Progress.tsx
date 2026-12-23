@@ -1,3 +1,4 @@
+import { signedRate } from '../lib/goal';
 import React, { useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
@@ -12,7 +13,7 @@ import { useStagePerch } from '../orb/StageOlos';
 import { AddedBar } from '../home/parts';
 import { BigBtn, Stepper } from '../sport/kit';
 import { Area } from '../progress/kit';
-import { TRACK_TEXT, bmi, bmiZone, dur, fnum, frDate, goalInfo, prevEnd, weekLook, sleepHours, strengthRecords, weekScore, weekStats, weekTips } from '../lib/suivi';
+import { trackLook, bmi, bmiZone, dur, fnum, frDate, goalInfo, prevEnd, weekLook, sleepHours, strengthRecords, weekScore, weekStats, weekTips } from '../lib/suivi';
 import { weightTrend } from '../lib/progress';
 import { compositions } from '../lib/bodyfat';
 import { hSuccess } from '../haptics';
@@ -50,7 +51,7 @@ export default function Progress({ navigation }: any) {
   const compFrom = comp.filter((x) => x.date <= from).pop() ?? comp[0];
   const wk = useMemo(() => weekStats(td, meals, sessions, checkins), [meals, sessions, checkins, td]);
   const pw = useMemo(() => weekStats(prevEnd(), meals, sessions, checkins), [meals, sessions, checkins]);
-  const score = weekScore(wk, profile, g), prevScore = weekScore(pw, profile, g), look = weekLook(score), tr = TRACK_TEXT[g.onTrack];
+  const score = weekScore(wk, profile, g), prevScore = weekScore(pw, profile, g), look = weekLook(score), tr = trackLook(g);
   const scored = wk.days >= 3 || sessions.length > 0 || weighIns.length > 1;
   const tip = weekTips(wk, pw, profile, g).find((t) => !t.good && !/kcal/.test(t.text)); // les calories ont déjà leur conseil, plus haut
   const rm = useMemo(() => retroMonth(td, { meals, sessions, weighIns, profile }), [meals.length, sessions.length, weighIns.length]);
@@ -130,7 +131,7 @@ export default function Progress({ navigation }: any) {
 
       <View style={st.grid}>
         <Metric l="Poids" v={fnum(g.nowKg)} u=" kg" d={<Delta v={dWeight} unit=" kg" good={g.targetKg >= g.startKg ? 'up' : 'down'} />} />
-        <Metric l="Rythme" v={g.rate != null ? `${g.rate >= 0 ? '+' : ''}${fnum(g.rate, 1)}` : '–'} u=" kg par sem." d={<Text style={[h.muted, { fontSize: 11.5, color: tr.color }]}>visé {profile.gainKgPerWeek >= 0 ? '+' : ''}{fnum(profile.gainKgPerWeek, 2)}</Text>} />
+        <Metric l="Rythme" v={g.rate != null ? `${g.rate >= 0 ? '+' : ''}${fnum(g.rate, 1)}` : '–'} u=" kg par sem." d={<Text style={[h.muted, { fontSize: 11.5, color: tr.color }]}>visé {signedRate(profile.gainKgPerWeek)}</Text>} />
         <Metric l="Masse maigre" v={lastComp ? fnum(lastComp.leanKg) : '–'} u={lastComp ? ' kg' : ''} d={lastComp && compFrom ? <Delta v={lastComp.leanKg - compFrom.leanKg} unit=" kg" /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Mensurations</Text>} />
         <Metric l="Masse grasse" v={lastComp ? fnum(lastComp.fatPct) : '–'} u={lastComp ? ' %' : ''} d={lastComp && compFrom ? <Delta v={lastComp.fatPct - compFrom.fatPct} unit=" pt" good="down" /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Mensurations</Text>} />
         <Metric l="IMC" v={fnum(b)} d={<Text style={[h.muted, { fontSize: 11.5, color: bz.color }]}>{bz.label}</Text>} />

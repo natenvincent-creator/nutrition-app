@@ -33,7 +33,7 @@ const BUBBLE_ZONE = true;
  * de temps en temps), puis revient. On ne peut jamais le déplacer soi-même : seulement le toucher pour qu'il parle.
  */
 export function Olos() {
-  const { mood, route, message, say, px, py, near, msgId } = useOrb();
+  const { mood, progress, route, message, say, px, py, near, msgId } = useOrb();
   const energy = useEnergy();
   const a0 = useOlosAnchor();
   // Pages sans barre d'onglets : Olos descend dans le coin (dans le « dock » du bas de page) au lieu de flotter au-dessus du contenu.
@@ -138,7 +138,7 @@ export function Olos() {
     flash.value = withSequence(withTiming(0.8, { duration: 120 }), withTiming(0, { duration: 700 }));
     pop.value = withSequence(withTiming(0.92, { duration: 90 }), withTiming(1, { duration: 400, easing: Easing.out(Easing.back(3)) }));
     if (route === 'Olos') return;
-    if (mood === 'ok') talk.open(); else { say(tapLine(mood), 'warn'); setTimeout(() => talk.open(), 1400); }
+    if (mood === 'ok') talk.open(); else { say(tapLine(mood, progress > 1), 'warn'); setTimeout(() => talk.open(), 1400); }
   };
   // Clavier ouvert : Olos reste visible, plus petit, posé juste au-dessus du clavier côté droit (il ne disparaît jamais).
   const homeBottom = a0.H - (a0.top + a0.size);

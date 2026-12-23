@@ -1,3 +1,4 @@
+import { kindOf } from '../lib/goal';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -51,8 +52,9 @@ export default function Dashboard({ navigation }: any) {
   const day = today();
   const moment = momentAt(clock, plan.sessionDone);
   const night = checkins.find((x) => x.date === day && x.bed != null && x.wake != null);
-  const focus = useMemo(() => focusNow({ clock, plan, slots, meals, day, todays, weightKg: profile.weightKg, left: { kcal: left, protein: pLeft }, cands, slotNow }), [clock, plan, slots, meals, day, todays, profile.weightKg, left, pLeft, cands, slotNow]);
-  const line = live ? 'Ta séance est en cours. Je garde le chrono.' : !meals.length ? 'Note ton premier repas, je m\'occupe des calculs.' : olosLine({ clock, moment, plan, rec, night, left: { kcal: left, protein: pLeft }, focus, eaten: eaten.kcal });
+  const kind = kindOf(profile);
+  const focus = useMemo(() => focusNow({ clock, plan, slots, meals, day, todays, weightKg: profile.weightKg, left: { kcal: left, protein: pLeft }, cands, slotNow, kind }), [kind, clock, plan, slots, meals, day, todays, profile.weightKg, left, pLeft, cands, slotNow]);
+  const line = live ? 'Ta séance est en cours. Je garde le chrono.' : !meals.length ? 'Note ton premier repas, je m\'occupe des calculs.' : olosLine({ clock, moment, plan, rec, night, left: { kcal: left, protein: pLeft }, focus, eaten: eaten.kcal, kind });
   const slotName = (id?: string) => slots.find((x) => x.id === id)?.name ?? 'Repas';
   const [open, setOpen] = useState<string | null>(null);
   const [added, setAdded] = useState<{ ids: string[]; text: string } | null>(null);

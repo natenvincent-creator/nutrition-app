@@ -25,5 +25,6 @@ export function compositionVerdict(first: Composition, last: Composition): strin
   const f = (x: number) => `${x > 0 ? '+' : ''}${String(x).replace('.', ',')} kg`;
   if (dl > 0 && df <= dl) return `Bon signe : ${f(dl)} de masse maigre pour ${f(df)} de masse grasse.`;
   if (dl > 0) return `Tu prends ${f(dl)} de masse maigre mais ${f(df)} de gras : le surplus est peut-être un peu large.`;
+  if (df < 0 && Math.abs(dl) <= Math.abs(df) * 0.3) return `Bon signe : ${f(df)} de masse grasse, et ta masse maigre tient (${f(dl)}).`;
   return `Masse maigre ${f(dl)}, masse grasse ${f(df)} : vérifie tes protéines et ton entraînement.`;
 }

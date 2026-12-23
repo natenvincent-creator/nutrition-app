@@ -1,3 +1,4 @@
+import { kindOf } from '../lib/goal';
 import React, { useState } from 'react';
 import {View} from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
@@ -19,7 +20,7 @@ export default function MenuResto() {
   const run = async (r: ImagePicker.ImagePickerResult) => {
     if (r.canceled || !r.assets[0].base64) return;
     setBusy(true); setErr(''); setAdv(null);
-    try { setAdv(await adviseMenu(r.assets[0].base64, left)); } catch (x: any) { setErr(x.message); }
+    try { setAdv(await adviseMenu(r.assets[0].base64, left, kindOf(profile))); } catch (x: any) { setErr(x.message); }
     setBusy(false);
   };
   const shoot = async () => {

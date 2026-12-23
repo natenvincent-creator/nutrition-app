@@ -1,4 +1,5 @@
 import { CheckIn, MealEntry, Profile, Session, WeighIn } from '../types';
+import { GoalKind, kindOf } from './goal';
 import { dailyTargets, today, volume } from './nutrition';
 import { dayShift, lastDays, macroAvg, weightTrend } from './progress';
 
@@ -11,7 +12,7 @@ export const BMI_ZONES = [
 export const bmiZone = (v: number) => BMI_ZONES.find((z) => v < z.to) ?? BMI_ZONES[3];
 
 // ───── Objectif ─────
-export interface GoalInfo { startKg: number; nowKg: number; targetKg: number; pct: number; leftKg: number; etaDate: string | null; etaWeeks: number | null; rate: number | null; onTrack: 'ok' | 'slow' | 'fast' | 'wrong' | 'unknown' }
+export interface GoalInfo { startKg: number; nowKg: number; targetKg: number; pct: number; leftKg: number; etaDate: string | null; etaWeeks: number | null; rate: number | null; onTrack: 'ok' | 'slow' | 'fast' | 'wrong' | 'unknown'; kind?: GoalKind }
 export function goalInfo(profile: Profile, weighIns: WeighIn[]): GoalInfo {
   const sorted = weighIns.slice().sort((a, b) => a.date.localeCompare(b.date));
   const tr = weightTrend(sorted);
@@ -20,12 +21,14 @@ export function goalInfo(profile: Profile, weighIns: WeighIn[]): GoalInfo {
   const pct = Math.abs(span) < 0.1 ? 1 : Math.max(0, Math.min(1, (nowKg - startKg) / span));
   const leftKg = targetKg - nowKg, rate = tr.ratePerWeek, want = Math.abs(profile.gainKgPerWeek) || 0.5;
   const dir = Math.sign(leftKg) || 1;
+  const kind = kindOf(profile), keep = kind === 'keep';
   const eff = rate != null && rate * dir > 0.05 ? Math.abs(rate) : want;
-  const etaWeeks = Math.abs(leftKg) < 0.1 ? 0 : Math.ceil(Math.abs(leftKg) / eff);
+  const etaWeeks = keep || Math.abs(leftKg) < 0.1 ? 0 : Math.ceil(Math.abs(leftKg) / eff);
   const d = new Date(); d.setDate(d.getDate() + etaWeeks * 7);
   let onTrack: GoalInfo['onTrack'] = 'unknown';
-  if (rate != null) { const r = rate * dir; onTrack = r < 0 ? 'wrong' : r < want * 0.75 ? 'slow' : r > want * 1.35 ? 'fast' : 'ok'; }
-  return { startKg, nowKg, targetKg, pct, leftKg, etaDate: etaWeeks ? d.toISOString().slice(0, 10) : null, etaWeeks, rate, onTrack };
+  if (rate != null && keep) onTrack = Math.abs(rate) <= 0.15 ? 'ok' : 'wrong';
+  else if (rate != null) { const r = rate * dir; onTrack = r < 0 ? 'wrong' : r < want * 0.75 ? 'slow' : r > want * 1.35 ? 'fast' : 'ok'; }
+  return { startKg, nowKg, targetKg, pct, leftKg, etaDate: etaWeeks ? d.toISOString().slice(0, 10) : null, etaWeeks, rate, onTrack, kind };
 }
 export const TRACK_TEXT: Record<GoalInfo['onTrack'], { label: string; color: string; text: string }> = {
   ok: { label: 'En bonne voie', color: '#8FD9B6', text: 'Ton rythme est dans la cible. Continue comme ça.' },
@@ -36,6 +39,15 @@ export const TRACK_TEXT: Record<GoalInfo['onTrack'], { label: string; color: str
 };
 export const frDate = (d: string, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', o);
 export const fnum = (n: number, d = 1) => String(Math.round(n * 10 ** d) / 10 ** d).replace('.', ',');
+
+/** Le rythme en mots, selon qu'on veut prendre, garder ou perdre du poids. */
+export function trackLook(g: Pick<GoalInfo, 'onTrack' | 'kind' | 'rate'>): { label: string; color: string; text: string } {
+  const t = TRACK_TEXT[g.onTrack];
+  if (g.kind === 'keep' && g.onTrack === 'ok') return { ...t, label: 'Stable', text: 'Ton poids ne bouge pas : c\'est exactement ce que tu vises.' };
+  if (g.kind === 'keep' && g.onTrack === 'wrong') return { ...t, text: `Ton poids ${(g.rate ?? 0) > 0 ? 'monte' : 'baisse'} alors que tu veux le garder. Le conseil de la semaine te dit combien manger.` };
+  if (g.kind === 'loss' && g.onTrack === 'fast') return { ...t, text: 'Tu perds vite : tu risques de perdre aussi du muscle. Le conseil de la semaine te dit combien manger.' };
+  return t;
+}
 
 // ───── Sommeil ─────
 export const hhmm = (m: number) => { const x = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')} h ${String(x % 60).padStart(2, '0')}`; };
@@ -63,7 +75,7 @@ export function sleepPhases(hours: number) {
   return { segs, deep: tot('deep'), rem: tot('rem'), light: tot('light'), cycles: n };
 }
 export const sleepVerdict = (h: number, score: number) =>
-  h < 6 ? 'Nuit trop courte : ta récupération musculaire en souffre. Vise 8 h cette nuit.' : h < 7 ? 'Un peu court pour progresser. 7 h 30 à 9 h, c\'est l\'idéal en prise de masse.' : score >= 80 ? 'Excellente nuit : le muscle se construit pendant que tu dors.' : 'Bonne nuit. Un coucher plus régulier la rendrait encore meilleure.';
+  h < 6 ? 'Nuit trop courte : ta récupération musculaire en souffre. Vise 8 h cette nuit.' : h < 7 ? 'Un peu court pour progresser. 7 h 30 à 9 h, c\'est l\'idéal pour récupérer.' : score >= 80 ? 'Excellente nuit : le muscle se construit pendant que tu dors.' : 'Bonne nuit. Un coucher plus régulier la rendrait encore meilleure.';
 
 // ───── Semaine ─────
 export interface WeekStats { kcal: number; protein: number; days: number; sessions: number; volume: number; sleep: number | null; mood: number | null; energy: number | null; water?: number }
@@ -107,21 +119,21 @@ export const scoreLook = (n: number) => (n >= 80 ? { label: 'Semaine solide', co
 export interface Tip { good: boolean; text: string }
 /** Conseils concrets pour la semaine suivante, d'après les chiffres (règles simples, sans IA). */
 export function weekTips(w: WeekStats, p: WeekStats, profile: Profile, g: GoalInfo): Tip[] {
-  const t = dailyTargets(profile), out: Tip[] = [];
+  const t = dailyTargets(profile), out: Tip[] = [], loss = kindOf(profile) === 'loss';
   if (w.days < 5) out.push({ good: false, text: `${w.days ? `Tu n'as noté que ${w.days} jour${w.days > 1 ? 's' : ''} sur 7` : 'Tu n\'as rien noté cette semaine'}. Sans saisie, impossible d'ajuster : essaie d'en noter au moins 6.` });
   else out.push({ good: true, text: `${w.days} jours saisis sur 7 : ton suivi est fiable.` });
   if (w.days >= 3) {
-    if (w.kcal < t.kcal * 0.9) out.push({ good: false, text: gapTip(w.kcal, t.kcal) });
-    else if (w.kcal > t.kcal * 1.12) out.push({ good: false, text: `Tu dépasses ton objectif (${w.kcal} pour ${t.kcal} kcal par jour). Resserre un peu pour limiter le gras.` });
+    if (w.kcal < t.kcal * 0.9) out.push({ good: false, text: loss ? `Tu manges moins que prévu (${w.kcal} pour ${t.kcal} kcal par jour). Ne descends pas plus bas : tu perdrais du muscle et de l'énergie.` : gapTip(w.kcal, t.kcal) });
+    else if (w.kcal > t.kcal * 1.12) out.push({ good: false, text: `Tu dépasses ton objectif (${w.kcal} pour ${t.kcal} kcal par jour). ${loss ? 'C\'est ce qui freine ta perte : commence par les boissons sucrées, les sauces et les grignotages.' : 'Resserre un peu pour limiter le gras.'}` });
     else out.push({ good: true, text: 'Calories au bon niveau toute la semaine.' });
     if (w.protein < t.protein * 0.9) out.push({ good: false, text: `Protéines : ${w.protein} g par jour pour ${t.protein} visés. Ajoute une source à chaque repas (œufs, skyr, poulet, whey).` });
     else out.push({ good: true, text: `Protéines à ${w.protein} g par jour : objectif atteint.` });
   }
-  if (w.sessions < 3) out.push({ good: false, text: `${w.sessions ? `${w.sessions} séance${w.sessions > 1 ? 's' : ''}` : 'Aucune séance'} cette semaine. Vise 3 à 4 pour avancer en prise de masse.` });
+  if (w.sessions < 3) out.push({ good: false, text: `${w.sessions ? `${w.sessions} séance${w.sessions > 1 ? 's' : ''}` : 'Aucune séance'} cette semaine. Vise 3 à 4 ${kindOf(profile) === 'loss' ? 'pour garder ton muscle' : 'pour progresser'}.` });
   else out.push({ good: true, text: `${w.sessions} séances : belle régularité.` });
   if (p.volume > 0 && w.volume > 0) out.push(w.volume >= p.volume ? { good: true, text: `Volume d'entraînement en hausse (${Math.round(((w.volume - p.volume) / p.volume) * 100)} %).` } : { good: false, text: 'Volume d\'entraînement en baisse : tente d\'ajouter une série ou 2,5 kg sur tes mouvements de base.' });
   if (w.sleep != null) out.push(w.sleep < 7 ? { good: false, text: `Sommeil moyen de ${dur(w.sleep)} : c'est le levier le plus simple. Couche-toi 30 min plus tôt.` } : { good: true, text: `Sommeil moyen de ${dur(w.sleep)} : parfait pour récupérer.` });
-  if (g.onTrack !== 'unknown') out.push({ good: g.onTrack === 'ok', text: TRACK_TEXT[g.onTrack].text });
+  if (g.onTrack !== 'unknown') out.push({ good: g.onTrack === 'ok', text: trackLook(g).text });
   return out.sort((a, b) => Number(a.good) - Number(b.good));
 }
 

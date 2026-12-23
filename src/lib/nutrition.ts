@@ -1,3 +1,4 @@
+import { kindOf } from './goal';
 import { Macros, MicroKey, Micros, Profile, Session } from '../types';
 
 /** Mifflin-St Jeor (kcal/jour au repos). */
@@ -6,13 +7,22 @@ export const bmr = (p: Profile) =>
 
 export const tdee = (p: Profile) => bmr(p) * p.activity;
 
-/** ~7700 kcal par kg ; +0.5 kg/sem ≈ +550 kcal/j (plafonné, plage visée 400-550). */
+/** Écart voulu avec la dépense : ~7700 kcal par kg ; +0,5 kg/sem ≈ +550 kcal/j, −0,5 kg/sem ≈ −550 kcal/j, 0 en maintien. */
 export const surplus = (p: Profile) => Math.round((p.gainKgPerWeek * 7700) / 7);
 
-/** Objectif du jour : TDEE + surplus + calories brûlées par le sport du jour. */
+/** En perte, la cible ne descend jamais sous les besoins du corps au repos (ni sous 1 500 kcal pour un homme, 1 200 pour une femme). */
+export const kcalFloor = (p: Profile) => (kindOf(p) === 'loss' ? Math.max(Math.round(bmr(p)), p.sex === 'male' ? 1500 : 1200) : 0);
+const baseKcal = (p: Profile) => tdee(p) + surplus(p) + (p.kcalAdjust ?? 0);
+/** Le rythme choisi demanderait de manger moins que ce plancher : la perte sera plus lente que prévu. */
+export const floored = (p: Profile) => baseKcal(p) < kcalFloor(p);
+/** Protéines : 2 g par kg ; 2,2 en perte pour garder le muscle, comptés au plus sur le poids d'un IMC de 27. */
+export const proteinPerKg = (p: Profile) => (kindOf(p) === 'loss' ? 2.2 : 2);
+const proteinKg = (p: Profile) => (kindOf(p) === 'loss' ? Math.min(p.weightKg, 27 * (p.heightCm / 100) ** 2) : p.weightKg);
+
+/** Objectif du jour : dépense + écart voulu + calories brûlées par le sport du jour. */
 export function dailyTargets(p: Profile, workoutKcal = 0): Macros {
-  const kcal = Math.round(tdee(p) + surplus(p) + (p.kcalAdjust ?? 0) + workoutKcal);
-  const protein = Math.round(p.weightKg * 2);          // 2 g/kg
+  const kcal = Math.round(Math.max(baseKcal(p), kcalFloor(p)) + workoutKcal);
+  const protein = Math.round(proteinKg(p) * proteinPerKg(p));
   const fat = Math.round((kcal * 0.25) / 9);           // 25 % des kcal
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
   return { kcal, protein, carbs, fat };
