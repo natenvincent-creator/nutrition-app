@@ -149,3 +149,7 @@ place(b,glow(f(81),1.6,att=.1,vib=.006),1.0,.5); place(b,crackle(1,30,False,.35)
 # 2 page : à peine perceptible (un éclat minuscule, très doux) ; généré en dernier pour ne pas décaler les autres sons
 b=mk(.45); place(b,tick(5400),.02,.5); place(b,breath(.22,900,3500),.0,.12); place(b,fm(f(93),.25,2.1,1.2,.06),.05,.12)
 out('tab',reverb(b,.35,.15),.075)
+
+# respiration guidée : inspirer (souffle qui monte, 4 s) et souffler (souffle qui retombe, 6 s), très doux, calés sur Olos
+b=mk(4.0); place(b,breath(3.7,240,1500,'rise'),0,.5); place(b,glow(f(64),3.6,att=1.6,vib=.004),.1,.35); out('inhale',reverb(b,.8,.25),.2)
+b=mk(6.0); place(b,breath(5.6,180,1100,'fall'),0,.5); place(b,glow(f(57),5.4,att=.6,vib=.004),.1,.35); out('exhale',reverb(b,.8,.25),.2)

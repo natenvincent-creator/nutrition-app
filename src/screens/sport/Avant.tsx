@@ -75,7 +75,7 @@ export default function Avant({ route, navigation }: any) {
           {warm !== 'off' && (
             <View style={{ marginTop: 10 }}>
               {wp.lines.map((x, k) => <DrillRow key={k} name={x.name} detail={x.detail} pose={x.pose} color={BLOCK_COLOR.warmup} />)}
-              {wp.heavy && <DrillRow id={wp.heavy.exerciseId} name={`Séries d'approche · ${wp.heavy.name}`} sub={wp.heavy.sets.map((a) => `${String(a.kg).replace('.', ',')} kg × ${a.reps}`).join(' · ')} color={BLOCK_COLOR.warmup} />}
+              {wp.heavy && <DrillRow id={wp.heavy.exerciseId} name={`Série légère · ${wp.heavy.name}`} sub={`${String(wp.heavy.light.kg).replace('.', ',')} kg × ${wp.heavy.light.reps}, la moitié de ta charge`} color={BLOCK_COLOR.warmup} />}
             </View>)}
           <Pressable onPress={() => { hTap(); setWhy((v) => !v); }} style={st.whyBtn}>
             <Icon name="info" size={15} color={c.accentSoft} /><Text style={st.whyBtnT}>Pourquoi ?</Text><Icon name={why ? 'up' : 'down'} size={14} color={c.accentSoft} />
