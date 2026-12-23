@@ -12,11 +12,12 @@ import { info, liftName } from '../../data/liftInfo';
 import { READY_GEAR, ReadySession, readyPlan, readySession } from '../../data/readySessions';
 import { isCompound, otherGear } from '../../lib/sessionReview';
 import { CapsuleStage, LIGHT, Near, StageTitle, SwipeStrip, tint, useSwipePages } from '../../sport/capsule';
-import { BigBtn, Thumb, useFooter } from '../../sport/kit';
+import { BigBtn, Thumb } from '../../sport/kit';
 import { estMinutes, fmt, useLive } from '../../sport/live';
 import { Mannequin } from '../../sport/Mannequin';
 import { MUSCLE_LABEL, liftMuscles } from '../../sport/muscles';
 import { ZONE_LIGHT } from '../../sport/zones';
+import { Footer } from '../../nav/footer';
 
 const Stat = ({ v, l }: { v: string; l: string }) => <View style={{ flex: 1 }}><Text style={st.num}>{v}</Text><Text style={st.small}>{l}</Text></View>;
 
@@ -37,7 +38,7 @@ function tipsOf(r: ReadySession): { icon: IconName; col: string; t: string; sub:
 export default function Prete({ route, navigation }: any) {
   const r = readySession(route.params?.id) ?? readySession('salle-entier')!;
   const { programs, setPrograms } = useStore(), { say } = useOrbActions();
-  const foot = useFooter(), focused = useIsFocused(), l = useLive();
+  const focused = useIsFocused(), l = useLive();
   const [plan, setPlan] = useState(() => readyPlan(r));
   const [tab, setTab] = useState(0), [open, setOpen] = useState<number | null>(null);
   const [heights, setHeights] = useState<number[]>(() => plan.map(() => 0));
@@ -100,7 +101,7 @@ export default function Prete({ route, navigation }: any) {
           </Pressable>))}
         <Pressable accessibilityRole="button" onPress={() => { hTap(); add(); }} style={{ height: 52, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#D9D4E6', fontFamily: font.semi, fontSize: 15 }}>{mine ? 'Dans tes séances, la modifier' : 'Ajouter à mes séances'}</Text></Pressable>
       </ScrollView>
-      <View style={foot}><BigBtn icon="play" title={l ? 'Séance en cours' : 'Lancer la séance'} onPress={launch} /></View>
+      <Footer><BigBtn icon="play" title={l ? 'Séance en cours' : 'Lancer la séance'} onPress={launch} /></Footer>
     </View>);
 }
 

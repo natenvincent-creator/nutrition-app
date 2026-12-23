@@ -9,16 +9,16 @@ import { GROUPS, Group } from '../../data/exercises';
 import { CustomLift, GROUP_LOOK, addCustomLift, sanitizeCustom } from '../../data/liftInfo';
 import { imagineExercise } from '../../services/olos';
 import { Mannequin } from '../../sport/Mannequin';
-import { BigBtn, Pill, useFooter } from '../../sport/kit';
+import { BigBtn, Pill } from '../../sport/kit';
 import { fmt } from '../../sport/live';
 import { pickBus } from '../../sport/pick';
 import { useOrbActions } from '../../orb/OrbContext';
+import { Footer } from '../../nav/footer';
 
 /** Créer son exercice : un nom, quelques mots, Olos imagine l'illustration, les muscles et les astuces. */
 export default function NouvelExo({ route, navigation }: any) {
   const pick = !!route.params?.pick;
   const { say } = useOrbActions();
-  const foot = useFooter();
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
   const [group, setGroup] = useState<Group>('Pectoraux');
@@ -63,7 +63,7 @@ export default function NouvelExo({ route, navigation }: any) {
             <Pressable onPress={imagine} style={{ alignSelf: 'center', marginTop: 14 }}><Text style={{ color: c.accentSoft, fontFamily: font.semi }}>Refaire avec Olos</Text></Pressable>
           </View>)}
       </ScrollView>
-      {draft && <View style={foot}><BigBtn icon="check" title={pick ? 'Créer et ajouter' : 'Ajouter à mes exercices'} onPress={save} /></View>}
+      {draft && <Footer><BigBtn icon="check" title={pick ? 'Créer et ajouter' : 'Ajouter à mes exercices'} onPress={save} /></Footer>}
     </View>);
 }
 

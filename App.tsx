@@ -12,6 +12,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useAutoUpdate, UpdateBanner } from './src/updates';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { hTick } from './src/haptics';
+import { FooterSlot, dockHeight } from './src/nav/footer';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { createPagerTabs } from './src/nav/PagerTabs';
@@ -199,12 +200,13 @@ function FirstRun() {
 /** Cadre d'une page empilée : le dock d'Olos réserve le bas de page, sauf clavier ouvert (sinon le vide s'ajoute à la hauteur du clavier). */
 function StackFrame({ children, route, dockH, headerH }: any) {
   const kbOpen = useKeyboardOpen();
-  const dock = route.name !== 'Tabs' && !NO_DOCK.includes(route.name) && !kbOpen;
+  const [taken, setTaken] = React.useState(false); // la page a posé son bouton dans la bande du bas
+  const dock = route.name !== 'Tabs' && !NO_DOCK.includes(route.name) && !kbOpen && !taken;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       {/* Le halo de lumière reste aux onglets ; les sous-pages ont un fond uni et leur propre scène. */}
       {route.name === 'Tabs' ? <Backdrop /> : null}
-      <View style={{ flex: 1, paddingTop: FULL.includes(route.name) ? 0 : headerH, paddingBottom: dock ? dockH : 0 }}>{route.name === 'Tabs' ? children : <KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift>}</View>
+      <View style={{ flex: 1, paddingTop: FULL.includes(route.name) ? 0 : headerH, paddingBottom: dock ? dockH : 0 }}>{route.name === 'Tabs' ? children : <FooterSlot.Provider value={setTaken}><KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift></FooterSlot.Provider>}</View>
       {dock && <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.94)']} locations={[0, 0.4]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: dockH + 18 }} />}
     </View>);
 }
@@ -215,7 +217,7 @@ function Shell() {
   const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
   const insBottom = useSafeAreaInsets().bottom;
   // Pages empilées : un « dock » en bas de page où Olos se pose (le contenu s'arrête au-dessus, rien n'est jamais caché).
-  const dockH = Math.max(insBottom, 8) + 74;
+  const dockH = dockHeight(insBottom);
   const stackLayout = React.useCallback(({ children, route }: any) => <StackFrame route={route} dockH={dockH} headerH={headerH}>{children}</StackFrame>, [dockH, headerH]);
   talk.open = () => { if (nav.getCurrentRoute()?.name !== 'Olos') nav.navigate('Olos'); };
   return (

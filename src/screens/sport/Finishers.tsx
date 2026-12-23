@@ -13,9 +13,10 @@ import { Group } from '../../data/exercises';
 import { liftGroup, liftName } from '../../data/liftInfo';
 import { FINISHERS, FIN_DEFAULT, Finisher, bestScore, better, finExerciseChoices, scoreText } from '../../data/finishers';
 import { CapsuleStage, LIGHT, Near, StageTitle, SwipeStrip, tint, useSwipePages } from '../../sport/capsule';
-import { BigBtn, IconBtn, Pill, Thumb, useFooter } from '../../sport/kit';
+import { BigBtn, IconBtn, Pill, Thumb } from '../../sport/kit';
 import { finisherBus, pickBus } from '../../sport/pick';
 import { Program, ProgramExercise } from '../../types';
+import { Footer } from '../../nav/footer';
 
 const FLAME = require('../../../assets/shop/flamme-teinte.png');
 const HALO = require('../../../assets/shop/flamme-teinte-halo.png');
@@ -62,7 +63,7 @@ function Profile({ f, col }: { f: Finisher; col: string }) {
  */
 export default function Finishers({ route, navigation }: any) {
   const { sessions, programs, setPrograms } = useStore();
-  const foot = useFooter(), focused = useIsFocused();
+  const focused = useIsFocused();
   const pick: boolean = !!route.params?.pick;
   const ex: ProgramExercise[] = route.params?.exercises ?? [];
   const group: Group | null = route.params?.group ?? null;
@@ -168,7 +169,7 @@ export default function Finishers({ route, navigation }: any) {
           </View>
         </GestureDetector>
       </ScrollView>
-      <View style={foot}><BigBtn icon={pick ? 'flame' : 'plus'} title={pick ? `Choisir ${cur.name}` : 'Ajouter à une séance'} onPress={pick ? choose : add} color={c.accent} /></View>
+      <Footer><BigBtn icon={pick ? 'flame' : 'plus'} title={pick ? `Choisir ${cur.name}` : 'Ajouter à une séance'} onPress={pick ? choose : add} color={c.accent} /></Footer>
     </View>);
 }
 

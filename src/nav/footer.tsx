@@ -1,0 +1,23 @@
+import React, { createContext, useContext, useLayoutEffect } from 'react';
+import { View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+/** Le cadre de page (StackFrame) prête sa bande du bas, celle d'Olos, au bouton principal de la page. */
+export const FooterSlot = createContext<(taken: boolean) => void>(() => {});
+/** Hauteur de la bande du bas où Olos se pose. */
+export const dockHeight = (insetBottom: number) => Math.max(insetBottom, 8) + 74;
+
+/**
+ * Bouton principal d'une page, posé dans la bande du bas à côté d'Olos (qui reste à gauche).
+ * Tant qu'il est affiché, la page défile jusque sous la bande et s'y fond : il ne recouvre plus le contenu.
+ */
+export function Footer({ children }: { children: React.ReactNode }) {
+  const take = useContext(FooterSlot), bottom = useSafeAreaInsets().bottom, h = dockHeight(bottom);
+  useLayoutEffect(() => { take(true); return () => take(false); }, [take]);
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: h + 30 }}>
+      <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.97)']} locations={[0, 0.3]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      <View style={{ position: 'absolute', left: 96, right: 16, bottom: Math.max(bottom, 10) + 14 }}>{children}</View>
+    </View>);
+}
