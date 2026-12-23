@@ -139,6 +139,17 @@ export function ComptePrefs() {
         <SwitchRow label="Sons" sub="Bruitages et ambiance" value={settings.sounds} onChange={s('sounds')} />
         <SwitchRow label="Suggestions" sub="Idées de repas et conseils discrets" value={settings.aiSuggestions} onChange={s('aiSuggestions')} />
       </ListGroup>
+      <SectionTitle title="Accueil" />
+      <ListGroup>
+        {([[true, 'Complet', 'Plan du jour, semaine, nutriments, eau et gadgets à la suite'], [false, 'Simplifié', "L'essentiel du moment, le reste d'un appui"]] as const).map(([v, l, sub]) => {
+          const on = (settings.homeFull !== false) === v;
+          return (
+            <Pressable key={l} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Accueil ${l.toLowerCase()}. ${sub}`} onPress={() => { hTap(); setSettings({ ...settings, homeFull: v }); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+              <View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.medium, fontSize: 15 }}>{l}</Text><Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 2 }}>{sub}</Text></View>
+              <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: on ? c.accentSoft : 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' }}>{on ? <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: c.accentSoft }} /> : null}</View>
+            </Pressable>);
+        })}
+      </ListGroup>
       <SectionTitle title="Affichage" />
       <ListGroup>
         <SwitchRow label="Animations allégées" sub="Fondus simples, sans fluide ni plantes animées" value={!!settings.lightFx} onChange={s('lightFx')} />

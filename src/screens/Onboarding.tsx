@@ -77,6 +77,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   const [gain, setGain] = useState(profile.gainKgPerWeek), [act, setAct] = useState(profile.activity), [key, setKey] = useState('');
   const [mq, setMq] = useState<'h' | 'f' | null>(settings.mannequin ?? null);
   const [ab, setAb] = useState<About>({ sports: [], diet: [], mealsPerDay: 4, sleepH: 8, sessionsPerWeek: 3, ...profile.about });
+  const [homeFull, setHomeFull] = useState(settings.homeFull ?? false);
   const flash = useSharedValue(0);
   useEffect(() => { setRoute('Onboarding'); }, []);
   useEffect(() => { flash.value = withSequence(withTiming(1, { duration: 160 }), withTiming(0, { duration: 700 })); }, [step]);
@@ -85,7 +86,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   const toggle = (k: 'sports' | 'diet', v: string) => setAb((a) => ({ ...a, [k]: a[k]?.includes(v) ? a[k]!.filter((x) => x !== v) : [...(a[k] ?? []), v] }));
   const done = async (account?: 'create' | 'login') => {
     setProfile(p);
-    setSettings({ ...settings, onboarded: true, mannequin: mq ?? (sex === 'female' ? 'f' : 'h') }); setRoute('Accueil'); energize();
+    setSettings({ ...settings, onboarded: true, homeFull, mannequin: mq ?? (sex === 'female' ? 'f' : 'h') }); setRoute('Accueil'); energize();
     try { if (key.trim()) await setApiKey(key); } catch { /* clé modifiable dans Profil */ }
     ensurePermission().catch(() => {});
     say(`${p.about.name ? `C'est parti, ${p.about.name}. ` : 'C’est parti. '}Objectif du jour : ${tg.kcal} kcal.`, 'ok');
@@ -144,6 +145,11 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{DIETS.map((d) => <Chip key={d} label={d} on={ab.diet?.includes(d)} onPress={() => toggle('diet', d)} />)}</View>
       <Label>Tu as déjà compté tes calories ?</Label>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}><Chip label="Oui" on={ab.trackedBefore === true} onPress={() => setAb({ ...ab, trackedBefore: true })} /><Chip label="Jamais" on={ab.trackedBefore === false} onPress={() => setAb({ ...ab, trackedBefore: false })} /></View>
+    </>) },
+    { olos: 'Je t\'affiche tout, ou juste l\'essentiel ?', title: 'Ton accueil', body: (<>
+      <Option title="Simplifié" sub="Une seule chose à faire maintenant, le reste d'un appui" on={!homeFull} onPress={() => setHomeFull(false)} />
+      <Option title="Complet" sub="Plan du jour, semaine, nutriments, eau : tout à la suite" on={homeFull} onPress={() => setHomeFull(true)} />
+      <T mute size={12}>Modifiable à tout moment en bas de l'accueil.</T>
     </>) },
     { olos: name ? `Tout est prêt, ${name}.` : 'Tout est prêt.', title: 'Ton plan', ok: true, bare: true, body: (<>
       <View style={{ alignItems: 'center', marginTop: 4 }}>

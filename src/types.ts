@@ -54,6 +54,8 @@ export interface Settings { /** Cibles adaptées aux jours de séance (défaut :
   reviewDay?: number; reviewHour?: number; reviewDone?: string; reviewNotif?: boolean;
   /** Prix au kilo modifiés par l'utilisateur (page « Protéines pas chères »). */
   proteinPrices?: Record<string, number>;
+  /** Accueil complet (tout le détail à la suite, par défaut) ou simplifié (false : l'essentiel, le reste d'un appui). */
+  homeFull?: boolean;
   /** Fluidité : animations allégées, et mesure affichée à l'écran. */
   lightFx?: boolean; perfHud?: boolean;
   /** Mannequin des exercices : corps (h/f, défaut selon le profil), couleur du muscle travaillé, vignettes animées. */

@@ -23,12 +23,11 @@ import { useHome } from '../home/useHome';
 
 const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
 
-/** « Toute ma journée » : le détail complet derrière l'accueil (plan, semaine, gadgets, macros, eau, micronutriments). */
-export default function Journee({ navigation, route }: any) {
-  const h = useHome();
+/** Tout le détail du jour (plan, semaine, gadgets, macros, eau, micronutriments) : sur l'accueil complet, ou sur « Toute ma journée ». */
+export function DayDetails({ navigation, h, macro }: { navigation: any; h: ReturnType<typeof useHome>; macro?: NutrientKey }) {
   const { target, eaten, todays, slots, meals, sessions, checkins, water, setWater, settings, supplements, suppLogs, setSuppLogs, profile, addMeal, now, rec, plan, week: wk, cands, slotNow, drunk, food, ml, series: st, left, pLeft } = h;
   const [openN, setOpenN] = useState<NutrientKey | null>(null);
-  const [macroN, setMacroN] = useState<NutrientKey | null>(route.params?.macro ?? null);
+  const [macroN, setMacroN] = useState<NutrientKey | null>(macro ?? null);
   const [rescue, setRescue] = useState(false);
   const ctx: DayCtx = useMemo(() => ({ todays, slots, macroTarget: target, pace: target.kcal ? eaten.kcal / target.kcal : 0 }), [todays, slots, target, eaten.kcal]);
   const facts = useMemo(() => discoveries(meals, sessions, checkins), [meals.length, sessions.length, checkins.length]);
@@ -45,14 +44,14 @@ export default function Journee({ navigation, route }: any) {
       <BilanNutritionnel ctx={ctx} onOpen={setOpenN} />
   </>);
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 60 }}>
-      {route.params?.macro ? macros : null}
+    <View>
+      {macro ? macros : null}
       <PlanDuJour plan={plan} onStep={onStep} />
       <WeekStrip days={wk} streak={st} />
       {left >= 80 && eaten.kcal > 0 && left < target.kcal * 0.9 ? <RestantEnAliments left={{ kcal: left, protein: pLeft }} cands={cands} onAdd={addCands} /> : null}
       {now.getHours() >= 18 && pLeft >= 20 && left >= 60 ? <SauveMaJourneeButton pLeft={pLeft} onPress={() => setRescue(true)} /> : null}
       <SauveMaJournee open={rescue} onClose={() => setRescue(false)} left={{ kcal: left, protein: pLeft }} pTarget={target.protein} pEaten={eaten.protein} cands={cands} onAdd={addCands} />
-      {route.params?.macro ? null : macros}
+      {macro ? null : macros}
       <LeSavaisTu items={facts} />
       <FormeDuJour rec={rec} onPress={() => navigation.navigate('SportRecup')} />
 
@@ -92,5 +91,11 @@ export default function Journee({ navigation, route }: any) {
       </Card>
 
       <MicroGroups ctx={ctx} open={openN} setOpen={setOpenN} onAdd={() => navigation.navigate('Ajouter')} />
-    </ScrollView>);
+    </View>);
+}
+
+/** « Toute ma journée » : la page de détail de l'accueil simplifié (et des macronutriments touchés). */
+export default function Journee({ navigation, route }: any) {
+  const h = useHome();
+  return <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 60 }}><DayDetails navigation={navigation} h={h} macro={route.params?.macro} /></ScrollView>;
 }

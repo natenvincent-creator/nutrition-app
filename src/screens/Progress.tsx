@@ -1,12 +1,16 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import { useStore, uid } from '../store';
 import { dailyTargets, today } from '../lib/nutrition';
 import { Card, PressScale, c, font, s } from '../ui';
 import { Icon } from '../icons';
-import { SerreProgres } from '../serrePages';
-import { BigBtn, Pill, Stepper } from '../sport/kit';
+import { TimeTravel } from '../progress/TimeTravel';
+import { AdviceCard, Leaves } from '../progress/WeekAdvice';
+import { leaves, voyage, weekAdvice } from '../lib/voyage';
+import { useStagePerch } from '../orb/StageOlos';
+import { AddedBar } from '../home/parts';
+import { BigBtn, Stepper } from '../sport/kit';
 import { Area } from '../progress/kit';
 import { TRACK_TEXT, bmi, bmiZone, dur, fnum, frDate, goalInfo, prevEnd, weekLook, sleepHours, strengthRecords, weekScore, weekStats, weekTips } from '../lib/suivi';
 import { weightTrend } from '../lib/progress';
@@ -15,8 +19,6 @@ import { hSuccess } from '../haptics';
 import { useOrbActions } from '../orb/OrbContext';
 import { Bar, Delta, Head, QuickRow, Row, Seg, h } from '../hubKit';
 import { PageHeader } from '../kit';
-import { MachineAVoyager } from '../Gadgets';
-import { forecast } from '../lib/forecast';
 import { monthLabel, retroMonth } from '../lib/retro';
 import { AccountButton } from '../AccountButton';
 
@@ -24,9 +26,9 @@ type Period = '7' | '30' | '90' | 'all';
 const PERIODS: { v: Period; l: string }[] = [{ v: '7', l: '7 j' }, { v: '30', l: '30 j' }, { v: '90', l: '3 mois' }, { v: 'all', l: 'Tout' }];
 const dayShift = (d: string, n: number) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 
-/** Onglet Progrès : actions en haut, période au choix, chiffres clés avec leur évolution, courbe, régularité, score, force, mensurations. */
+/** Onglet Progrès : voyage dans le temps, un seul conseil, actions, régularité, puis les chiffres de la période, la courbe, le score, la force et les mensurations. */
 export default function Progress({ navigation }: any) {
-  const { profile, setProfile, weighIns, setWeighIns, meals, sessions, measures, checkins, supplements, suppLogs } = useStore();
+  const { profile, setProfile, weighIns, setWeighIns, meals, sessions, measures, checkins, supplements, suppLogs, workouts, adjustments, setAdjustments } = useStore();
   const { say } = useOrbActions();
   const { width } = useWindowDimensions();
   const [period, setPeriod] = useState<Period>('30');
@@ -50,29 +52,32 @@ export default function Progress({ navigation }: any) {
   const pw = useMemo(() => weekStats(prevEnd(), meals, sessions, checkins), [meals, sessions, checkins]);
   const score = weekScore(wk, profile, g), prevScore = weekScore(pw, profile, g), look = weekLook(score), tr = TRACK_TEXT[g.onTrack];
   const scored = wk.days >= 3 || sessions.length > 0 || weighIns.length > 1;
-  const tip = weekTips(wk, pw, profile, g).find((t) => !t.good);
+  const tip = weekTips(wk, pw, profile, g).find((t) => !t.good && !/kcal/.test(t.text)); // les calories ont déjà leur conseil, plus haut
   const rm = useMemo(() => retroMonth(td, { meals, sessions, weighIns, profile }), [meals.length, sessions.length, weighIns.length]);
-  const fc = useMemo(() => forecast(profile, weighIns), [profile, weighIns]);
+  const trip = useMemo(() => voyage(profile, g), [profile, g]);
+  const lastYes = adjustments.filter((x) => x.accepted).map((x) => x.weekStart).sort().pop();
+  const kept = adjustments.some((x) => x.accepted === false && x.weekStart > dayShift(td, -7));
+  const adv = useMemo(() => weekAdvice({ profile, meals, sessions, workouts, weighIns, checkins, adjustedOn: lastYes }, td), [profile, meals, sessions, workouts, weighIns, checkins, lastYes, td]);
+  const [undo, setUndo] = useState<{ text: string; back: () => void } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const offer = (text: string, back: () => void) => { clearTimeout(timer.current); setUndo({ text, back }); timer.current = setTimeout(() => setUndo(null), 9000); };
+  /** Réponse au conseil : gardée une semaine, annulable tout de suite. */
+  const answer = (yes: boolean) => {
+    if (adv.delta == null || adv.from == null || adv.to == null) return;
+    const id = uid(), before = profile.kcalAdjust;
+    setAdjustments((p) => [...p, { id, weekStart: td, fromKcal: adv.from!, proposedKcal: adv.to!, accepted: yes }]);
+    if (yes) setProfile({ ...profile, kcalAdjust: (profile.kcalAdjust ?? 0) + adv.delta }); hSuccess();
+    offer(yes ? `Objectif : ${adv.to.toLocaleString('fr-FR')} kcal par jour` : 'Rythme gardé cette semaine', () => { setAdjustments((p) => p.filter((x) => x.id !== id)); if (yes) setProfile({ ...profile, kcalAdjust: before }); });
+  };
+  const olos = useStagePerch('Progrès'), top = useRef(0);
   const b = bmi(g.nowKg, profile.heightCm), bz = bmiZone(b);
   const recs = strengthRecords(sessions).slice(0, 3);
   const night = checkins.slice().sort((a, z) => z.date.localeCompare(a.date)).find((x) => sleepHours(x) != null);
   const nSupp = supplements.filter((x) => suppLogs.some((l) => l.supplementId === x.id && l.date === td)).length;
   const photos = measures.filter((m) => m.photoUri).length;
 
-  // régularité : chaque jour des 5 dernières semaines, objectif calorique atteint ou non
-  const kTarget = dailyTargets(profile).kcal;
-  const cal = useMemo(() => {
-    const start = new Date(td + 'T12:00:00'); const dow = (start.getDay() + 6) % 7;
-    const first = dayShift(td, -dow - 28);
-    return Array.from({ length: 35 }, (_, i) => {
-      const d = dayShift(first, i); if (d > td) return { d, k: 'future' as const };
-      const kcal = meals.filter((m) => m.date === d).reduce((a, m) => a + m.kcal, 0);
-      const r = kcal / kTarget;
-      return { d, k: !kcal ? 'none' as const : Math.abs(1 - r) <= 0.1 ? 'ok' as const : Math.abs(1 - r) <= 0.2 ? 'near' as const : 'far' as const };
-    });
-  }, [meals, kTarget, td]);
-  const okDays = cal.filter((x) => x.k === 'ok').length, countDays = cal.filter((x) => x.k !== 'future').length;
-  const CAL = { ok: 'rgba(143,217,182,0.6)', near: 'rgba(233,184,114,0.55)', far: 'rgba(240,138,108,0.55)', none: 'rgba(255,255,255,0.05)', future: 'transparent' };
+  // régularité : chaque jour des 5 dernières semaines, plus ou moins proche de l'objectif calorique
+  const reg = useMemo(() => leaves(meals, dailyTargets(profile).kcal, td), [meals, profile, td]);
 
   // mensurations : dernière mesure comparée au début de la période
   const ms = measures.slice().sort((a, z) => a.date.localeCompare(z.date));
@@ -92,15 +97,15 @@ export default function Progress({ navigation }: any) {
     </View>);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false} scrollEventThrottle={80} onScroll={(e) => olos.scroll(e.nativeEvent.contentOffset.y)}>
       <PageHeader title="Progrès" sub={`Objectif ${fnum(g.targetKg)} kg`} right={<AccountButton />} />
-      <SerreProgres start={g.startKg} now={g.nowKg} target={g.targetKg}>
-        <Text style={{ color: c.text, fontFamily: font.display, fontSize: 17, marginTop: 8 }}>{Math.abs(g.leftKg) < 0.1 ? 'Objectif atteint' : `Encore ${fnum(Math.abs(g.leftKg))} kg`}</Text>
-        <View style={{ flexDirection: 'row', marginTop: 8 }}><Pill text={tr.label} color={tr.color} /></View>
-      </SerreProgres>
+      <View onLayout={(e) => { top.current = e.nativeEvent.layout.y; }}><TimeTravel v={trip} start={g.startKg} target={g.targetKg} onOlos={(x, y) => olos.spot(x, top.current + y)} /></View>
 
-      {rm ? <PressScale onPress={() => navigation.navigate('RetroMois', { month: rm })}><Card pad={14} accent={c.accentSoft}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Icon name="sparkle" size={20} color={c.accentSoft} /><View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Rétro de {monthLabel(rm)}</Text><Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>Ton mois en stories : calories, séances, records, poids.</Text></View><Icon name="chevron" size={18} color={c.mute} /></View></Card></PressScale> : null}
-      {fc ? <MachineAVoyager fc={fc} /> : null}
+      {undo ? <AddedBar text={undo.text} onUndo={() => { clearTimeout(timer.current); undo.back(); setUndo(null); }} /> : null}
+      {adv.kind === 'change' && kept ? null : (
+        <AdviceCard a={adv}
+          main={adv.kind === 'change' ? { title: 'Ajuster mon objectif', go: () => answer(true) } : adv.kind === 'weigh' ? { title: 'Me peser', go: () => setWeighOpen(true) } : adv.kind === 'log' || adv.kind === 'eat' ? { title: 'Noter un repas', go: () => navigation.navigate('Journal') } : adv.kind === 'reached' ? { title: 'Choisir mon prochain objectif', go: go('ProgPoids') } : undefined}
+          second={adv.kind === 'change' ? { title: 'Garder ce rythme', go: () => answer(false) } : undefined} />)}
 
       <Card pad={14}>
         <QuickRow color={c.accentSoft} items={[
@@ -117,6 +122,10 @@ export default function Progress({ navigation }: any) {
           </View>) : null}
       </Card>
 
+      {rm ? <PressScale onPress={() => navigation.navigate('RetroMois', { month: rm })}><Card pad={14} accent={c.accentSoft}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Icon name="sparkle" size={20} color={c.accentSoft} /><View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Rétro de {monthLabel(rm)}</Text><Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>Ton mois en stories : calories, séances, records, poids.</Text></View><Icon name="chevron" size={18} color={c.mute} /></View></Card></PressScale> : null}
+
+      <Leaves days={reg.days} today={td} full={reg.full} past={reg.past} any={meals.length > 0} />
+
       <Seg value={period} options={PERIODS} onChange={setPeriod} />
 
       <View style={st.grid}>
@@ -129,20 +138,8 @@ export default function Progress({ navigation }: any) {
       </View>
 
       <Card pad={16}>
-        <View style={st.between}><Text style={st.cardT}>Poids et tendance</Text>{g.etaDate ? <Text style={h.muted}>Arrivée vers {frDate(g.etaDate, { month: 'long', year: 'numeric' })}</Text> : null}</View>
-        <Area pts={(inP.length >= 2 ? inP : series.slice(-2)).map((p) => ({ label: frDate(p.date), v: p.t }))} width={width - 64} height={160} target={g.targetKg} unit=" kg" id="hub" />
-        <Text style={[h.muted, { marginTop: 6 }]}>{tr.text}</Text>
-      </Card>
-
-      <Head title="Régularité" badge="Nouveau" action={`Objectif calorique : ${okDays} / ${countDays} j`} />
-      <Card pad={14}>
-        {!meals.length ? <Text style={[h.muted, { marginBottom: 10, lineHeight: 18 }]}>Note tes repas : chaque jour se colorera selon que tu atteins ton objectif calorique ou non.</Text> : null}
-        <View style={st.calHead}>{'LMMJVSD'.split('').map((x, i) => <Text key={i} style={st.calL}>{x}</Text>)}</View>
-        <View style={st.cal}>{cal.map((x) => <View key={x.d} style={[st.calD, { backgroundColor: CAL[x.k] }, x.d === td && st.calToday]} />)}</View>
-        <View style={{ flexDirection: 'row', gap: 12, marginTop: 10 }}>
-          {[['Atteint', CAL.ok], ['Proche', CAL.near], ['Loin', CAL.far], ['Rien noté', 'rgba(255,255,255,0.12)']].map(([l, col]) => (
-            <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: col }} /><Text style={[h.muted, { fontSize: 11.5 }]}>{l}</Text></View>))}
-        </View>
+        <View style={st.between}><Text style={st.cardT}>Ton poids</Text><Text style={h.muted}>{fnum(g.nowKg)} kg aujourd'hui</Text></View>
+        <Area pts={(inP.length >= 2 ? inP : series.slice(-2)).map((p) => ({ label: frDate(p.date), v: p.w }))} width={width - 64} height={160} target={g.targetKg} unit=" kg" id="hub" />
       </Card>
 
       <Head title="Score de la semaine" action="Bilan et conseils" onAction={go('ProgBilan')} />
@@ -193,11 +190,6 @@ const st = StyleSheet.create({
   mv: { color: c.text, fontFamily: font.num, fontSize: 23, marginVertical: 3 },
   mu: { color: c.mute, fontFamily: font.regular, fontSize: 11 },
   big: { color: c.text, fontFamily: font.num, fontSize: 26 },
-  calHead: { flexDirection: 'row', marginBottom: 6 },
-  calL: { flex: 1, textAlign: 'center', color: c.mute, fontFamily: font.regular, fontSize: 11 },
-  cal: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 5 },
-  calD: { width: '13%', marginHorizontal: '0.64%', aspectRatio: 1, borderRadius: 6 },
-  calToday: { borderWidth: 1.5, borderColor: c.accentSoft },
   setRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 },
   setL: { width: 104, color: c.text, fontFamily: font.regular, fontSize: 12.5 },
   setN: { width: 38, textAlign: 'right', color: c.mute, fontFamily: font.regular, fontSize: 12 },

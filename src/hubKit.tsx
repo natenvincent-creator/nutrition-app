@@ -43,14 +43,14 @@ export function Delta({ v, unit = '', good = 'up', digits = 1, style }: { v: num
 }
 
 /** Sélecteur à segments (périodes, vues). */
-export function Seg<T extends string>({ value, options, onChange, style }: { value: T; options: { v: T; l: string }[]; onChange: (v: T) => void; style?: ViewStyle }) {
+export function Seg<T extends string>({ value, options, onChange, style, big }: { value: T; options: { v: T; l: string }[]; onChange: (v: T) => void; style?: ViewStyle; /** choix principal d'une page : plus haut, pastille claire */ big?: boolean }) {
   return (
     <View style={[h.seg, style]}>
       {options.map((o) => {
         const on = o.v === value;
         return (
-          <Pressable key={o.v} onPress={() => { hTap(); onChange(o.v); }} style={[h.segI, on && h.segOn]}>
-            <Text style={[h.segT, on && { color: c.text, fontFamily: font.semi }]}>{o.l}</Text>
+          <Pressable key={o.v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { hTap(); onChange(o.v); }} style={[h.segI, big && h.segBig, on && (big ? h.segLight : h.segOn)]}>
+            <Text style={[h.segT, big && { color: '#C6C1D3', fontFamily: font.semi, fontSize: 14 }, on && { color: big ? c.ink : c.text, fontFamily: font.semi }]}>{o.l}</Text>
           </Pressable>);
       })}
     </View>);
@@ -89,6 +89,8 @@ export const h = StyleSheet.create({
   seg: { flexDirection: 'row', padding: 3, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', backgroundColor: 'rgba(12,14,14,0.88)', marginBottom: 12 },
   segI: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 11 },
   segOn: { backgroundColor: 'rgba(201,184,255,0.14)' },
+  segBig: { height: 44, paddingVertical: 0, justifyContent: 'center', borderRadius: 12 },
+  segLight: { backgroundColor: c.light },
   segT: { color: '#9B93B8', fontFamily: font.regular, fontSize: 13 },
   bar: { height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.07)', justifyContent: 'center' },
   barFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 4 },
