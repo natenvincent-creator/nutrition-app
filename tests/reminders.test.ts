@@ -52,4 +52,11 @@ describe('rappels', () => {
     expect(isOn('lunch', old)).toBe(false); expect(isOn('lunch', { ...old, remind: { off: ['dinner'] } })).toBe(true);
     expect(planReminders(input({ settings: old }))).toEqual([]);
   });
+  it('en perte de poids, ne pousse pas à finir ses calories', () => {
+    const loss = { ...profile, weightKg: 85, targetKg: 78, gainKgPerWeek: -0.5 };
+    const g = planReminders(input({ profile: loss, meals: [...lunches, meal(day, 'lunch', 'Pâtes', 12)], now: at(day, 13) })).find((x) => x.key === 'gap')!;
+    expect(g.body).toBe('Garde un vrai dîner, avec des protéines.'); expect(g.data.entries).toBeUndefined();
+    const full = (kcal: number, protein: number) => of(planReminders(input({ profile: loss, meals: [...lunches, { ...meal(day, 'dinner', 'Poulet', 20), kcal, protein }], now: at(day, 20, 30) })));
+    expect(full(1900, 180)).not.toContain('gap'); expect(full(1000, 60)).toContain('gap');
+  });
 });

@@ -1,3 +1,4 @@
+import { GOAL_NAME, kindOf } from '../../lib/goal';
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -46,7 +47,7 @@ function Fern({ v, side, style }: { v: any; side: 1 | -1; style: any }) {
 
 /** Mon plan : la direction, la cible des jours de repos et de séance, et les trois macros. */
 export function PlanCard({ profile, kg, rest, training, onEdit }: { profile: Profile; kg: number; rest: Macros; training: Macros | null; onEdit: () => void }) {
-  const left = profile.targetKg - kg, name = left > 0.5 ? 'Prise de masse' : left < -0.5 ? 'Perte de poids' : 'Maintien';
+  const name = GOAL_NAME[kindOf(profile)];
   const boxes: [string, number][] = training ? [['Jour de repos', rest.kcal], ['Jour de séance', training.kcal]] : [['Chaque jour', rest.kcal]];
   const macros: [string, number, string][] = [['Protéines', rest.protein, c.p], ['Glucides', rest.carbs, c.g], ['Lipides', rest.fat, c.coral]];
   return (

@@ -1,3 +1,4 @@
+import { GOAL_NAME, kindOf, signedRate } from './goal';
 import { MICROS, dailyTargets, sum, today } from './nutrition';
 import { lastDays, macroAvg, weightTrend } from './progress';
 import { MealEntry, Profile, Program, Session, Settings, WeighIn, WorkoutEntry } from '../types';
@@ -15,7 +16,7 @@ export function buildContext(p: { profile: Profile; meals: MealEntry[]; sessions
   const week = lastDays(7);
   const sess = sessions.filter((s) => week.includes(s.date));
   return [
-    `Profil : ${profile.age} ans, ${profile.sex === 'male' ? 'homme' : 'femme'}, ${profile.heightCm} cm, ${profile.weightKg} kg, objectif ${profile.targetKg} kg (${profile.gainKgPerWeek} kg/semaine).`,
+    `Profil : ${profile.age} ans, ${profile.sex === 'male' ? 'homme' : 'femme'}, ${profile.heightCm} cm, ${profile.weightKg} kg, objectif : ${GOAL_NAME[kindOf(profile)].toLowerCase()}, ${profile.targetKg} kg (${signedRate(profile.gainKgPerWeek)} kg/semaine).`,
     profile.about?.level ? `Niveau sportif : ${profile.about.level}, ${profile.about.sessionsPerWeek ?? '?'} séances/semaine visées.` : '',
     `Objectifs du jour : ${t.kcal} kcal, P${t.protein} G${t.carbs} L${t.fat}${planned ? ` (inclut environ ${planned} kcal pour la séance prévue aujourd'hui)` : ''}.`,
     `Mangé aujourd'hui : ${Math.round(eaten.kcal)} kcal, P${Math.round(eaten.protein)} G${Math.round(eaten.carbs)} L${Math.round(eaten.fat)}.`,

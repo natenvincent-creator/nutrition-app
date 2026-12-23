@@ -22,7 +22,7 @@ export const NUTRIENTS: Record<NutrientKey, NutrientInfo> = {
     where: [['Filet de poulet grillé', 30], ['Thon au naturel', 27], ['Bœuf haché 5 %, cuit', 26], ['Saumon cuit', 23], ['Tofu nature', 15], ['Œuf dur', 13.5]],
     ideas: ['poulet', 'thon', 'œufs'],
     why: 'Les protéines apportent les acides aminés qui servent à réparer et à construire le muscle. Les répartir sur plusieurs repas aide l\'organisme à mieux les utiliser.',
-    ref: `Repère général adulte : 0,83 g/kg/j (EFSA, 2012). Ton objectif est calculé par l'app pour ta prise de masse. ${GEN}` },
+    ref: `Repère général adulte : 0,83 g/kg/j (EFSA, 2012). Ton objectif est calculé par l'app d'après ton poids et ton objectif. ${GEN}` },
   carbs: { key: 'carbs', label: 'Glucides', unit: 'g', group: 'macro',
     where: [['Miel', 82], ['Avoine crue', 56], ['Pain complet', 41], ['Riz blanc cuit', 33], ['Pomme de terre cuite', 17], ['Patate douce cuite', 16]],
     ideas: ['riz', 'flocons d\'avoine', 'pain complet'],

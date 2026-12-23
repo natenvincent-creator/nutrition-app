@@ -1,3 +1,4 @@
+import { GoalKind } from './goal';
 import { CheckIn, MealEntry, MealSlot, Session } from '../types';
 import { DayPlan } from './plan';
 import { RecoveryReport } from './recovery';
@@ -26,7 +27,7 @@ export const spanText = (h: number) => { const m = Math.max(5, r((h * 60) / 5) *
 
 export interface FocusInput {
   clock: number; plan: DayPlan; slots: MealSlot[]; meals: MealEntry[]; day: string; todays: MealEntry[]; weightKg: number;
-  left: { kcal: number; protein: number }; cands: Cand[]; slotNow: string;
+  left: { kcal: number; protein: number }; cands: Cand[]; slotNow: string; kind?: GoalKind;
 }
 
 const item = (x: Cand): FocusItem => { const { ...e } = x.entry as Entry & { meal?: string }; delete e.meal; return { key: x.key, badge: x.name, title: cap(candText(x)), sub: `${n(x.macros.kcal)} kcal, ${n(x.macros.protein)} g de protéines`, entries: [e] }; };
@@ -79,8 +80,8 @@ export function focusNow(o: FocusInput): Focus {
   if (evening && clock >= 14 && left.kcal >= 60 && todays.length > 0 && !(next && clock < next.at + 1)) {
     const combos = left.protein >= 20 ? rescueSnacks(left, cands) : [];
     // le plus nourrissant en protéines d'abord, complété en calories ; sans manque de protéines, de quoi finir les calories
-    const first = combos.sort((a, b) => Math.min(left.protein, snackTotal(b).protein) - Math.min(left.protein, snackTotal(a).protein))[0] ?? (left.kcal >= 150 ? restEquivalents(left, cands)[0] : undefined);
-    const best = first && combos.length ? topUp(first, left.kcal, cands) : first;
+    const first = combos.sort((a, b) => Math.min(left.protein, snackTotal(b).protein) - Math.min(left.protein, snackTotal(a).protein))[0] ?? (left.kcal >= 150 && o.kind !== 'loss' ? restEquivalents(left, cands)[0] : undefined);
+    const best = first && combos.length && (o.kind ?? 'gain') === 'gain' ? topUp(first, left.kcal, cands) : first;
     if (best) { const t = snackTotal(best); return { kind: 'rescue', eyebrow: 'Finir la journée', title: left.protein >= 20 ? 'Sauve ma journée' : 'De quoi finir', sub: `${n(t.kcal)} kcal et ${n(t.protein)} g de protéines sur les ${n(left.kcal)} kcal qui restent.`, items: best.map(item), slotId: slotNow }; }
   }
   if (next && left.kcal > 60) {
@@ -93,7 +94,7 @@ export function focusNow(o: FocusInput): Focus {
 }
 
 /** La phrase d'Olos : ce qui compte le plus à cette heure, tiré de tes données. */
-export function olosLine(o: { clock: number; moment: Moment; plan: DayPlan; rec: RecoveryReport; night: CheckIn | undefined; left: { kcal: number; protein: number }; focus: Focus; eaten: number }): string {
+export function olosLine(o: { clock: number; moment: Moment; plan: DayPlan; rec: RecoveryReport; night: CheckIn | undefined; left: { kcal: number; protein: number }; focus: Focus; eaten: number; kind?: GoalKind }): string {
   const { clock, moment, plan, rec, night, left, focus } = o;
   const h = night ? sleepHours(night) : null;
   const ses = plan.steps.find((s) => s.kind === 'session' && !s.done);
@@ -107,7 +108,9 @@ export function olosLine(o: { clock: number; moment: Moment; plan: DayPlan; rec:
   if (moment === 'soir') {
     const start = plan.sessionDone ? 'Belle séance. ' : '';
     if (left.protein >= 15 && left.kcal >= 60) return `${start}Il te manque ${r(left.protein)} g de protéines pour finir la journée.`;
-    if (left.kcal > 250) return `${start}Encore ${n(left.kcal)} kcal pour ton objectif de prise de masse.`;
+    if (o.kind && o.kind !== 'gain' && left.kcal < -150) return `${start}${n(-left.kcal)} kcal au-dessus de ta cible. Demain, reprends normalement.`;
+    if (o.kind === 'loss' && left.kcal > 250) return `${start}Il te reste ${n(left.kcal)} kcal. Mange à ta faim, sans sauter le dîner.`;
+    if (left.kcal > 250) return `${start}Encore ${n(left.kcal)} kcal pour ${o.kind === 'keep' ? 'garder ton poids' : 'ton objectif de prise de masse'}.`;
     return `${start}Tout est là pour récupérer cette nuit.`;
   }
   if (plan.sessionDone) return left.protein >= 20 ? `Séance faite. Encore ${r(left.protein)} g de protéines pour bien récupérer.` : 'Séance faite, protéines au rendez-vous. Rien à ajouter.';

@@ -34,7 +34,7 @@ export type Tone = 'flat' | 'slow' | 'good' | 'push' | 'fast' | 'low';
 /** Avis selon le rythme rapporté au poids. En prise : 0,25 à 0,5 % du poids par semaine conseillés (Iraki et al., 2019). */
 export function advice(nowKg: number, heightCm: number, delta: number, kgAt: number): { tone: Tone; text: string } {
   const r = (firstRate(delta) / nowKg) * 100;
-  if (!delta) return { tone: 'flat', text: 'Tu manges ce que tu dépenses : ton poids ne bouge pas. Pour prendre du muscle plus vite, il faut un peu plus.' };
+  if (!delta) return { tone: 'flat', text: 'Tu manges ce que tu dépenses : ton poids ne bouge pas. Un peu plus pour prendre, un peu moins pour perdre.' };
   if (delta < 0) {
     if (bmi(kgAt, heightCm) < 18.5) return { tone: 'low', text: 'Ce poids serait trop bas pour ta taille. Je te déconseille ce réglage.' };
     if (r < -1) return { tone: 'fast', text: 'Trop rapide : tu perdrais aussi du muscle et de l\'énergie à l\'entraînement.' };

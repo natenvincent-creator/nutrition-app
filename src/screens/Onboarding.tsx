@@ -9,12 +9,13 @@ import { useOrbActions } from '../orb/OrbContext';
 import { OlosArt } from '../orb/OlosArt';
 import { Backdrop } from '../Backdrop';
 import { Ring } from '../Ring';
-import { bmr, dailyTargets, surplus, tdee } from '../lib/nutrition';
+import { bmr, dailyTargets, floored, kcalFloor, proteinPerKg, surplus, tdee } from '../lib/nutrition';
+import { GoalKind, canLose, defaultRate, goalIssue, kindOf, kindOfRate, noLossReason, pacesFor, signedRate, targetFor } from '../lib/goal';
 import { useSignedIn } from '../services/cloud';
 import { setApiKey } from '../services/secrets';
 import { ensurePermission } from '../services/notify';
 import { DIETS, SPORTS } from '../data/sports';
-import { hTap } from '../haptics';
+import { hTap, hWarn } from '../haptics';
 import { About, Sex } from '../types';
 import { Btn, Chip, Input, Label, PressScale, T, c, font } from '../ui';
 import { Icon } from '../icons';
@@ -25,7 +26,10 @@ import { Mannequin } from '../sport/Mannequin';
 
 const ACT = [['Assis la plupart du temps', 'Études, bureau, peu de marche', 1.35], ['Souvent debout', 'Marche, déplacements, job actif', 1.5], ['Métier physique', 'Chantier, manutention, sport pro', 1.65]] as const;
 const MORPHO = [['ecto', 'Fin', 'Tu as du mal à prendre du poids'], ['meso', 'Athlétique', 'Tu prends du muscle assez facilement'], ['endo', 'Robuste', 'Tu prends vite, muscle comme gras']] as const;
-const WHY = ['Prendre du muscle', 'Être plus fort', 'Mieux performer en sport', 'Me sentir mieux'];
+const fr = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+const num = (v: string) => parseFloat(v.replace(',', '.'));
+const GOALS: [GoalKind, string, string][] = [['loss', 'Perdre du poids', 'Moins de gras, en gardant ton muscle'], ['keep', 'Garder mon poids', 'Rester stable, progresser à l\'entraînement'], ['gain', 'Prendre du poids', 'Construire du muscle']];
+const WHY = ['Prendre du muscle', 'Perdre du gras', 'Être plus fort', 'Mieux performer en sport', 'Me sentir mieux'];
 
 /** Halo d'aurore qui dérive lentement derrière l'onboarding. */
 function Aurora() {
@@ -81,8 +85,19 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   const flash = useSharedValue(0);
   useEffect(() => { setRoute('Onboarding'); }, []);
   useEffect(() => { flash.value = withSequence(withTiming(1, { duration: 160 }), withTiming(0, { duration: 700 })); }, [step]);
-  const p = { ...profile, sex, age: +f.age || profile.age, weightKg: +f.weightKg || profile.weightKg, heightCm: +f.heightCm || profile.heightCm, targetKg: +f.targetKg || profile.targetKg, gainKgPerWeek: gain, activity: act, about: { ...ab, name: ab.name?.trim() || undefined } };
-  const tg = dailyTargets(p);
+  const p = { ...profile, sex, age: Math.round(num(f.age)) || profile.age, weightKg: num(f.weightKg) || profile.weightKg, heightCm: num(f.heightCm) || profile.heightCm, targetKg: kindOfRate(gain) === 'keep' ? num(f.weightKg) || profile.weightKg : num(f.targetKg) || profile.targetKg, gainKgPerWeek: gain, activity: act, about: { ...ab, name: ab.name?.trim() || undefined } };
+  const tg = dailyTargets(p), kind = kindOf(p), issue = goalIssue(p);
+  const pickGoal = (k: GoalKind) => { if (k !== kind) { setGain(defaultRate(k, p.weightKg)); setF((x) => ({ ...x, targetKg: fr(targetFor(k, { ...p, targetKg: num(x.targetKg) || p.targetKg })) })); } };
+  /** En arrivant sur l'objectif, le poids visé suit le poids qui vient d'être saisi. */
+  const forward = () => {
+    if (cur.title === 'Ton objectif' && issue) return hWarn();
+    if (steps[step + 1].title === 'Ton objectif') {
+      const k = kind === 'loss' && !canLose(p) ? 'keep' : kind;
+      if (k !== kind) setGain(0); else if (!pacesFor(k, p.weightKg).some((x) => x.rate === gain)) setGain(defaultRate(k, p.weightKg));
+      setF((x) => ({ ...x, targetKg: fr(targetFor(k, p)) }));
+    }
+    setStep(step + 1);
+  };
   const toggle = (k: 'sports' | 'diet', v: string) => setAb((a) => ({ ...a, [k]: a[k]?.includes(v) ? a[k]!.filter((x) => x !== v) : [...(a[k] ?? []), v] }));
   const done = async (account?: 'create' | 'login') => {
     setProfile(p);
@@ -130,9 +145,14 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
       <T mute size={12}>Modifiable à tout moment dans ton compte et dans la bibliothèque d'exercices.</T>
     </>) },
     { olos: 'On vise où ?', title: 'Ton objectif', body: (<>
-      <View style={{ flexDirection: 'row', gap: 10 }}>{F('targetKg', 'Poids visé', 'kg')}<View style={{ flex: 1 }} /></View>
-      <Label>Rythme</Label>
-      {([[0.25, 'Doux', '+0,25 kg/sem. · le plus sec'], [0.5, 'Modéré', '+0,5 kg/sem. · le bon équilibre'], [0.75, 'Rapide', '+0,75 kg/sem. · plus de gras']] as const).map(([g, t, d]) => <Option key={g} title={t} sub={d} on={gain === g} onPress={() => setGain(g)} />)}
+      {GOALS.map(([k, t, d]) => { const off = k === 'loss' && !canLose(p); return (
+        <View key={k} style={off && { opacity: 0.5 }} pointerEvents={off ? 'none' : 'auto'}><Option title={t} sub={off ? noLossReason(p) : d} on={kind === k} onPress={() => pickGoal(k)} /></View>); })}
+      {kind !== 'keep' && <>
+        <View style={{ flexDirection: 'row', gap: 10 }}>{F('targetKg', 'Poids visé', 'kg')}<View style={{ flex: 1 }} /></View>
+        {issue ? <T color={c.amber} size={13}>{issue}</T> : null}
+        <Label>Rythme</Label>
+        {pacesFor(kind, p.weightKg).map((x) => <Option key={x.rate} title={x.title} sub={x.sub} on={gain === x.rate} onPress={() => setGain(x.rate)} />)}
+      </>}
       <Label>Ta motivation</Label>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{WHY.map((w) => <Chip key={w} label={w} on={ab.why === w} onPress={() => setAb({ ...ab, why: w })} />)}</View>
     </>) },
@@ -165,10 +185,11 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
       </View>
       <View style={st.panel}>
         <Text style={st.why}>Comment c’est calculé</Text>
-        {[[`Ton corps au repos`, `${Math.round(bmr(p)).toLocaleString('fr-FR')} kcal`], [`Avec ton quotidien`, `${Math.round(tdee(p)).toLocaleString('fr-FR')} kcal`], [`Pour prendre +${String(gain).replace('.', ',')} kg/sem.`, `+${surplus(p)} kcal`]].map(([l, v]) => (
+        {[[`Ton corps au repos`, `${Math.round(bmr(p)).toLocaleString('fr-FR')} kcal`], [`Avec ton quotidien`, `${Math.round(tdee(p)).toLocaleString('fr-FR')} kcal`], ...(kind === 'keep' ? [] : [[`Pour ${kind === 'loss' ? 'perdre' : 'prendre'} ${signedRate(gain).slice(1)} kg/sem.`, `${gain > 0 ? '+' : '−'}${Math.abs(surplus(p))} kcal`]])].map(([l, v]) => (
           <View key={l} style={st.calcRow}><T mute size={13.5}>{l}</T><Text style={st.calcV}>{v}</Text></View>))}
-        <T mute size={12.5}>Les jours d'entraînement, la dépense de ta séance s'ajoute. Protéines : 2 g par kg de poids.</T>
-        {p.targetKg > p.weightKg && <T size={13.5}>{`${String(p.weightKg).replace('.', ',')} → ${String(p.targetKg).replace('.', ',')} kg : environ ${Math.max(1, Math.ceil(Math.max(0, p.targetKg - p.weightKg) / Math.max(0.1, gain)))} semaines.`}</T>}
+        <T mute size={12.5}>Les jours d'entraînement, la dépense de ta séance s'ajoute. Protéines : {String(proteinPerKg(p)).replace('.', ',')} g par kg de poids{kind === 'loss' ? ', pour protéger ton muscle' : ''}.</T>
+        {floored(p) && <T mute size={12.5}>On ne descend pas sous {kcalFloor(p).toLocaleString('fr-FR')} kcal, le minimum conseillé pour ton corps : la perte sera un peu plus lente.</T>}
+        {kind !== 'keep' && !issue && !floored(p) && <T size={13.5}>{`${String(p.weightKg).replace('.', ',')} → ${String(p.targetKg).replace('.', ',')} kg : environ ${Math.max(1, Math.ceil((p.targetKg - p.weightKg) / gain))} semaines.`}</T>}
       </View>
       <View style={{ height: 10 }} />
       {HAS_BACKEND ? <T mute size={12.5}>Modifiable à tout moment dans Mon compte, Mon plan.</T> : <>
@@ -217,7 +238,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
         </ScrollView>
         <View style={{ paddingHorizontal: 20, paddingBottom: ins.bottom + 14, paddingTop: 10 }}>
           <LinearGradient pointerEvents="none" colors={['rgba(5,7,7,0)', 'rgba(5,7,7,0.92)']} style={{ position: 'absolute', left: 0, right: 0, top: -26, bottom: 0 }} />
-          {!accountStep && <Btn title={last ? 'C’est parti' : cur.title === 'Ton plan' ? 'Valider mon plan' : 'Continuer'} onPress={last ? () => done() : () => setStep(step + 1)} />}
+          {!accountStep && <Btn title={last ? 'C’est parti' : cur.title === 'Ton plan' ? 'Valider mon plan' : 'Continuer'} onPress={last ? () => done() : forward} />}
         </View>
       </View></KeyboardLift>
     </View>

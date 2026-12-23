@@ -1,9 +1,10 @@
+import { GOAL_NAME, GoalKind, canLose, defaultRate, goalIssue, kindOf, kindOfRate, noLossReason, pacesFor, signedRate, targetFor } from '../../lib/goal';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
 import * as Updates from 'expo-updates';
 import { useStore } from '../../store';
-import { bmr, dailyTargets, surplus, tdee } from '../../lib/nutrition';
+import { bmr, dailyTargets, floored, kcalFloor, surplus, tdee } from '../../lib/nutrition';
 import { weightTrend } from '../../lib/progress';
 import { estSessionKcal } from '../../lib/plan';
 import { HealthCard } from '../../services/useHealthSync';
@@ -21,7 +22,6 @@ import { Button, ListGroup, ListRow, SectionTitle, alert, space, surface, type }
 
 const VERSION: string = (() => { try { return require('../../../app.json').expo.version; } catch { return ''; } })();
 const ACTIVITY: [number, string][] = [[1.2, 'Sédentaire'], [1.375, 'Léger'], [1.5, 'Actif'], [1.65, 'Très actif']];
-const PACE = [0.25, 0.5, 0.75];
 const num = (v: string) => parseFloat(v.replace(',', '.'));
 const fr = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
 
@@ -54,15 +54,19 @@ export function ComptePlan() {
   const cur = tr.latest ?? profile.weightKg;
   const start = tr.series.length ? tr.series[0].w : profile.weightKg;
   const left = profile.targetKg - cur;
-  const weeks = profile.gainKgPerWeek > 0 && left > 0 ? Math.ceil(left / profile.gainKgPerWeek) : 0;
+  const kind = kindOf(profile), toGo = kind !== 'keep' && left * profile.gainKgPerWeek > 0 && Math.abs(left) >= 0.1, weeks = toGo ? Math.ceil(left / profile.gainKgPerWeek) : 0;
+  const nk = kindOfRate(gain), draft = { age: Math.round(num(f.age)) || profile.age, weightKg: num(f.weightKg) || profile.weightKg, heightCm: num(f.heightCm) || profile.heightCm, targetKg: num(f.targetKg) || profile.targetKg };
+  const pickGoal = (k: GoalKind) => { setGain(defaultRate(k, draft.weightKg)); setF((x) => ({ ...x, targetKg: String(targetFor(k, draft)) })); };
   const bmi = cur / Math.pow(profile.heightCm / 100, 2);
   const bmiLabel = bmi < 18.5 ? 'Maigreur' : bmi < 25 ? 'Corpulence normale' : bmi < 30 ? 'Surpoids' : 'Obésité';
   const save = () => {
-    const age = Math.round(num(f.age)), w = num(f.weightKg), h = num(f.heightCm), tg = num(f.targetKg);
+    const age = Math.round(num(f.age)), w = num(f.weightKg), h = num(f.heightCm), tg = nk === 'keep' ? num(f.weightKg) : num(f.targetKg);
     if (!(age >= 12 && age <= 100)) return alert('Âge invalide', 'Entre un âge entre 12 et 100 ans.');
     if (!(w >= 30 && w <= 250)) return alert('Poids invalide', 'Entre un poids entre 30 et 250 kg.');
     if (!(h >= 120 && h <= 230)) return alert('Taille invalide', 'Entre une taille entre 120 et 230 cm.');
     if (!(tg >= 30 && tg <= 250)) return alert('Objectif invalide', 'Entre un objectif entre 30 et 250 kg.');
+    const issue = goalIssue({ age, weightKg: w, heightCm: h, targetKg: tg, gainKgPerWeek: gain });
+    if (issue) return alert('Objectif à revoir', issue);
     setProfile({ ...profile, sex, age, weightKg: w, heightCm: h, targetKg: tg, activity: act, gainKgPerWeek: gain });
     setEditing(false);
   };
@@ -71,7 +75,7 @@ export function ComptePlan() {
       <Panel>
         <Text style={type.title}>Objectif de poids</Text>
         <WeightRule start={start} now={cur} target={profile.targetKg} />
-        <P mute>{left > 0 ? `Encore ${fr(left)} kg${weeks ? ` · environ ${weeks} semaine${weeks > 1 ? 's' : ''} à +${fr(profile.gainKgPerWeek, 2).replace(/,?0+$/, '')} kg par semaine` : ''}.` : 'Objectif atteint.'}</P>
+        <P mute>{kind === 'keep' ? 'Tu gardes ton poids.' : toGo ? `Encore ${fr(Math.abs(left))} kg · environ ${weeks} semaine${weeks > 1 ? 's' : ''} à ${signedRate(profile.gainKgPerWeek)} kg par semaine.` : 'Objectif atteint.'}</P>
         {tr.ratePerWeek != null && <P mute>Rythme réel : {tr.ratePerWeek >= 0 ? '+' : ''}{fr(tr.ratePerWeek, 2)} kg/sem.</P>}
       </Panel>
       <SectionTitle title="Cible quotidienne" />
@@ -81,7 +85,8 @@ export function ComptePlan() {
         {more && <>
           <P mute>Métabolisme de base (Mifflin-St Jeor) : {Math.round(bmr(profile))} kcal</P>
           <P mute>Dépense totale avec ton activité : {Math.round(tdee(profile))} kcal</P>
-          <P mute>Surplus pour ton rythme : +{surplus(profile)} kcal par jour</P>
+          {kind !== 'keep' && <P mute>{kind === 'loss' ? 'Déficit' : 'Surplus'} pour ton rythme : {surplus(profile) > 0 ? '+' : '−'}{Math.abs(surplus(profile))} kcal par jour</P>}
+          {floored(profile) && <P mute>On ne descend pas sous {kcalFloor(profile)} kcal, le minimum conseillé pour ton corps : la perte sera un peu plus lente.</P>}
           <P mute>IMC {fr(bmi)} · {bmiLabel}</P>
         </>}
       </Panel>
@@ -97,7 +102,7 @@ export function ComptePlan() {
             </View>))}
         </View>
         <SwitchRow label="Adapter mes cibles les jours de séance" sub={`Les jours où une séance est prévue, la cible monte d'environ ${est} kcal (moyenne de tes dernières séances), surtout en glucides.`} value={settings.adaptiveTargets !== false} onChange={(v) => setSettings({ ...settings, adaptiveTargets: v })} />
-        <Pressable onPress={() => { hTap(); alert('Pourquoi des cibles différentes ?', `Ta cible de base couvre ta vie de tous les jours (hors sport) plus ton surplus pour prendre du poids. Une séance dépense environ ${est} kcal : sans les ajouter, tu manques d'énergie et tu récupères moins bien. Les calories en plus sont surtout des glucides, car ce sont eux qui alimentent l'effort. Estimation, pas un avis médical.`); }} hitSlop={8}><Text style={{ color: c.accentSoft, fontFamily: font.medium, fontSize: 14 }}>Pourquoi ?</Text></Pressable>
+        <Pressable onPress={() => { hTap(); alert('Pourquoi des cibles différentes ?', `Ta cible de base couvre ta vie de tous les jours (hors sport)${kind === 'keep' ? '' : kind === 'loss' ? ', moins le déficit qui te fait perdre du poids' : ' plus ton surplus pour prendre du poids'}. Une séance dépense environ ${est} kcal : sans les ajouter, tu manques d'énergie et tu récupères moins bien. Les calories en plus sont surtout des glucides, car ce sont eux qui alimentent l'effort. Estimation, pas un avis médical.`); }} hitSlop={8}><Text style={{ color: c.accentSoft, fontFamily: font.medium, fontSize: 14 }}>Pourquoi ?</Text></Pressable>
       </Panel>
       <SectionTitle title="Mes informations" right={!editing ? <Pressable onPress={() => { hTap(); setEditing(true); }} hitSlop={10}><Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 14 }}>Modifier</Text></Pressable> : undefined} />
       {!editing ? (
@@ -108,18 +113,25 @@ export function ComptePlan() {
           <ListRow label="Poids actuel" value={`${fr(profile.weightKg)} kg`} />
           <ListRow label="Objectif" value={`${fr(profile.targetKg)} kg`} />
           <ListRow label="Activité hors sport" value={ACTIVITY.find(([v]) => v === profile.activity)?.[1] ?? `×${profile.activity}`} />
-          <ListRow label="Rythme de prise" value={`+${String(profile.gainKgPerWeek).replace('.', ',')} kg par semaine`} />
+          <ListRow label="Direction" value={GOAL_NAME[kind]} />
+          {kind !== 'keep' && <ListRow label="Rythme" value={`${signedRate(profile.gainKgPerWeek)} kg par semaine`} />}
         </ListGroup>
       ) : (
         <Panel>
           <Label>Sexe</Label>
           <View style={{ flexDirection: 'row' }}><Chip label="Homme" on={sex === 'male'} onPress={() => setSex('male')} /><Chip label="Femme" on={sex === 'female'} onPress={() => setSex('female')} /></View>
-          {([['age', 'Âge'], ['weightKg', 'Poids (kg)'], ['heightCm', 'Taille (cm)'], ['targetKg', 'Objectif (kg)']] as [keyof typeof f, string][]).map(([k, label]) => (
+          {([['age', 'Âge'], ['weightKg', 'Poids (kg)'], ['heightCm', 'Taille (cm)']] as [keyof typeof f, string][]).map(([k, label]) => (
             <View key={k}><Label>{label}</Label><Input keyboardType="decimal-pad" value={f[k]} onChangeText={(v) => setF({ ...f, [k]: v })} /></View>))}
           <Label>Niveau d'activité (hors sport)</Label>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{ACTIVITY.map(([v, l]) => <Chip key={v} label={l} on={act === v} onPress={() => setAct(v)} />)}</View>
-          <Label>Rythme de prise</Label>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{PACE.map((v) => <Chip key={v} label={`+${String(v).replace('.', ',')} kg par semaine`} on={gain === v} onPress={() => setGain(v)} />)}</View>
+          <Label>Direction</Label>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{(['loss', 'keep', 'gain'] as const).filter((k) => k !== 'loss' || nk === 'loss' || canLose(draft)).map((k) => <Chip key={k} label={GOAL_NAME[k]} on={nk === k} onPress={() => pickGoal(k)} />)}</View>
+          {!canLose(draft) && <P mute>{noLossReason(draft)}</P>}
+          {nk !== 'keep' && <>
+            <Label>Poids visé (kg)</Label><Input keyboardType="decimal-pad" value={f.targetKg} onChangeText={(v) => setF({ ...f, targetKg: v })} />
+            <Label>Rythme</Label>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{pacesFor(nk, draft.weightKg).map(({ rate }) => <Chip key={rate} label={`${signedRate(rate)} kg par semaine`} on={gain === rate} onPress={() => setGain(rate)} />)}</View>
+          </>}
           <Button title="Enregistrer" onPress={save} style={{ marginTop: space.sm }} />
           <Button variant="plain" title="Annuler" onPress={() => setEditing(false)} />
         </Panel>)}
@@ -279,7 +291,7 @@ export function CompteSuppr({ navigation }: any) {
 
 // ───────────────────────── Aide ─────────────────────────
 const FAQ: [string, string][] = [
-  ['Comment sont calculés mes objectifs ?', 'Ton métabolisme de base (formule de Mifflin-St Jeor) est multiplié par ton niveau d\'activité, puis on ajoute un surplus selon ton rythme de prise. Le détail est dans Mon compte, Mon plan.'],
+  ['Comment sont calculés mes objectifs ?', 'Ton métabolisme de base (formule de Mifflin-St Jeor) est multiplié par ton niveau d\'activité, puis on ajoute un surplus pour prendre du poids, ou on retire un déficit pour en perdre. Le détail est dans Mon compte, Mon plan.'],
   ['Pourquoi Olos ou l\'analyse photo ne répondent pas ?', 'Il faut un compte connecté et internet. Olos a une limite de 60 messages et 5 photos par jour : elle se remet à zéro à minuit.'],
   ['L\'analyse photo s\'est trompée', 'Touche l\'aliment pour corriger la portion ou le remplacer. Les estimations par photo peuvent varier de 10 à 30 %.'],
   ['Comment changer mes créneaux de repas ?', 'Dans le Journal, appuie longuement sur le nom d\'un repas pour le renommer, le déplacer ou le supprimer.'],

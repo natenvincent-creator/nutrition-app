@@ -1,5 +1,6 @@
 import { MealEntry, Macros, Profile, Session, Settings, WeighIn, WorkoutEntry, CheckIn } from '../types';
-import { dailyTargets, today } from './nutrition';
+import { dailyTargets, kcalFloor, today } from './nutrition';
+import { kindOf, signedRate } from './goal';
 import { dayShift, lastDays, macroAvg, weightTrend } from './progress';
 import { goalInfo, GoalInfo, weekScore, weekStats, WeekStats } from './suivi';
 
@@ -76,19 +77,30 @@ export function buildReview(weekEnd: string, d: { profile: Profile; meals: MealE
     delta = Math.max(-300, Math.min(300, delta));                       // jamais plus de 300 kcal de changement par semaine
     // La cible ne bouge que dans le sens du poids : on ne baisse pas quelqu'un qui prend trop lentement, ni l'inverse.
     const slow = weight.ratePerWeek < profile.gainKgPerWeek, under = a.kcal < current.kcal * 0.9;
+    const kind = kindOf(profile), loss = kind === 'loss', over = a.kcal > current.kcal + workoutKcalPerDay + current.kcal * 0.08;
     const against = delta !== 0 && slow !== delta > 0;
-    if (current.kcal + delta < 1500 || current.kcal + delta > 5500) delta = 0;
-    if (against || (slow && under)) proposal = { ...none('keep', slow && under
-      ? `Tu as mangé ${a.kcal} kcal par jour pour ${current.kcal} visées, et ton poids monte moins vite que prévu. Atteins d'abord ton objectif actuel : on l'ajustera ensuite si besoin.`
+    const low = loss ? kcalFloor(profile) : 1500, blocked = current.kcal + delta < low || current.kcal + delta > 5500;
+    if (blocked) delta = 0;
+    if (loss && blocked && !slow) proposal = { ...none('keep', 'Ta cible est déjà au plus bas conseillé pour ton corps. Pour perdre plus vite, bouge un peu plus au lieu de manger moins.'), maintenance: Math.round(maintenance) };
+    else if (loss && !slow && over && weight.ratePerWeek - profile.gainKgPerWeek > 0.1) proposal = { ...none('keep', `Tu as mangé ${a.kcal} kcal par jour, au-dessus de ta cible, et ton poids baisse moins vite que prévu. Tiens d'abord ton objectif actuel : on l'ajustera ensuite si besoin.`), maintenance: Math.round(maintenance) };
+    else if (against || (slow && under)) proposal = { ...none('keep', slow && under
+      ? `Tu as mangé ${a.kcal} kcal par jour pour ${current.kcal} visées, et ton poids ${kind === 'gain' ? 'monte moins vite' : loss ? 'baisse plus vite' : 'baisse plus'} que prévu. Atteins d'abord ton objectif actuel : on l'ajustera ensuite si besoin.`
       : 'Tes chiffres ne vont pas tous dans le même sens cette semaine : on garde ton objectif et on regarde la suivante.'), maintenance: Math.round(maintenance) };
     else if (Math.abs(delta) < 80) proposal = { ...none('keep', 'Ton rythme réel est dans la cible : on ne touche à rien.'), maintenance: Math.round(maintenance) };
     else {
       const next = dailyTargets({ ...profile, kcalAdjust: (profile.kcalAdjust ?? 0) + delta });
       proposal = { state: 'change', current, next, deltaKcal: delta, maintenance: Math.round(maintenance),
-        reason: delta > 0 ? `Tu prends ${weight.ratePerWeek >= 0 ? '' : '-'}${Math.abs(weight.ratePerWeek).toFixed(2).replace('.', ',')} kg/sem. pour +${String(profile.gainKgPerWeek).replace('.', ',')} visés : j'ajoute ${delta} kcal/j.` : `Tu prends plus vite que prévu (${weight.ratePerWeek.toFixed(2).replace('.', ',')} kg/sem.) : je retire ${-delta} kcal/j pour limiter le gras.` };
+        reason: kind !== 'gain' ? changeReason(kind, weight.ratePerWeek, profile.gainKgPerWeek, delta) : delta > 0 ? `Tu prends ${weight.ratePerWeek >= 0 ? '' : '-'}${Math.abs(weight.ratePerWeek).toFixed(2).replace('.', ',')} kg/sem. pour +${String(profile.gainKgPerWeek).replace('.', ',')} visés : j'ajoute ${delta} kcal/j.` : `Tu prends plus vite que prévu (${weight.ratePerWeek.toFixed(2).replace('.', ',')} kg/sem.) : je retire ${-delta} kcal/j pour limiter le gras.` };
     }
   }
   return { weekEnd, days, loggedDays: a.days, score: sc.total, parts: sc.parts, week, prev, goal, weight, avg: { kcal: a.kcal, protein: a.protein, carbs: a.carbs, fat: a.fat }, target: current, workoutKcalPerDay, proposal };
+}
+
+/** Pourquoi la cible change, en perte ou en maintien. */
+function changeReason(kind: 'keep' | 'loss', rate: number, want: number, delta: number): string {
+  const r = `${signedRate(rate)} kg/sem.`, act = delta > 0 ? `j'ajoute ${delta} kcal/j` : `je retire ${-delta} kcal/j`;
+  if (kind === 'keep') return `Ton poids ${rate > 0 ? 'monte' : 'baisse'} (${r}) alors que tu veux le garder : ${act}.`;
+  return delta > 0 ? `Tu perds plus vite que prévu (${r}) : ${act} pour protéger ton muscle.` : `Ton poids évolue de ${r} pour ${signedRate(want)} visés : ${act}.`;
 }
 
 /** Commentaire d'Olos repli (sans IA). */

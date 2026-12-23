@@ -1,3 +1,4 @@
+import { kindOf } from '../lib/goal';
 import React, { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { AskOlos } from '../AskOlos';
@@ -84,7 +85,7 @@ export function DayDetails({ navigation, h, macro }: { navigation: any; h: Retur
 
       <Card accent={c.indigo} fkey="tip">
         <Label>Le conseil d'Olos</Label>
-        <T>{coachTip(eaten, target)}</T>
+        <T>{coachTip(eaten, target, kindOf(profile))}</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
           <AskOlos onPress={() => navigation.navigate('Olos')} />
           <Chip label="Menu du restaurant" onPress={() => navigation.navigate('Menu')} />

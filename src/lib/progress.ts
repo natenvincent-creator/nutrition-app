@@ -1,4 +1,5 @@
 import { Badge, MealEntry, Profile, Session, WaterLog, WeighIn } from '../types';
+import { signedRate } from './goal';
 import { dailyTargets, today, trend } from './nutrition';
 
 export const dayShift = (d: string, n: number) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
@@ -25,7 +26,7 @@ export const foodWaterOn = (meals: MealEntry[], d = today()) => Math.round(meals
 export const waterOn = (water: WaterLog[], d = today()) => water.filter((w) => w.date === d).reduce((a, w) => a + w.ml, 0);
 
 export interface TrendInfo { series: { date: string; w: number; t: number }[]; ratePerWeek: number | null; latest: number | null }
-/** Pesées triées + courbe de tendance (EMA) + rythme hebdo estimé sur la tendance (kg/semaine). */
+/** Pesées triées + courbe de tendance (EMA) + rythme hebdo réel (kg/semaine). */
 export function weightTrend(all: WeighIn[]): TrendInfo {
   // avec un rendez-vous de pesée : les pesées prises à côté (std === false) sortent de la tendance, dès qu'il en reste au moins deux
   const kept = all.filter((w) => w.std !== false), ws = kept.length >= 2 ? kept : all;
@@ -36,7 +37,12 @@ export function weightTrend(all: WeighIn[]): TrendInfo {
   if (series.length >= 2) {
     const last = series[series.length - 1], first = series.find((p) => (+new Date(last.date) - +new Date(p.date)) / 864e5 <= 28) ?? series[0];
     const days = (+new Date(last.date) - +new Date(first.date)) / 864e5;
-    if (days >= 6) rate = ((last.t - first.t) / days) * 7;
+    // pente de toutes les pesées des 28 derniers jours : la courbe lissée suit avec retard et sous-estimait le rythme
+    if (days >= 6) {
+      const pts = series.filter((p) => p.date >= first.date).map((p) => ({ x: (+new Date(p.date) - +new Date(first.date)) / 864e5, y: p.w }));
+      const mx = pts.reduce((a, p) => a + p.x, 0) / pts.length, my = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+      rate = (pts.reduce((a, p) => a + (p.x - mx) * (p.y - my), 0) / pts.reduce((a, p) => a + (p.x - mx) ** 2, 0)) * 7;
+    }
   }
   return { series, ratePerWeek: rate, latest: series.length ? series[series.length - 1].w : null };
 }
@@ -62,7 +68,7 @@ export function weeklyReport(meals: MealEntry[], sessions: Session[], weighIns: 
     `${a.days} jour(s) saisi(s) sur 7. Moyenne ${a.kcal} kcal/j pour un objectif de ${tg.kcal}.`,
     `Macros moyennes : P${a.protein} g (objectif ${tg.protein}), G${a.carbs} g, L${a.fat} g.`,
     `${sess} séance(s) cette semaine.`,
-    tr.ratePerWeek != null ? `Tendance de poids : ${tr.ratePerWeek >= 0 ? '+' : ''}${tr.ratePerWeek.toFixed(2)} kg/semaine (visé +${profile.gainKgPerWeek}).` : 'Ajoute au moins deux pesées espacées d\'une semaine pour voir ta tendance.',
+    tr.ratePerWeek != null ? `Tendance de poids : ${tr.ratePerWeek >= 0 ? '+' : ''}${tr.ratePerWeek.toFixed(2)} kg/semaine (visé ${signedRate(profile.gainKgPerWeek)}).` : 'Ajoute au moins deux pesées espacées d\'une semaine pour voir ta tendance.',
   ];
   return { lines, kcalAvg: a.kcal, target: tg.kcal, days: a.days };
 }

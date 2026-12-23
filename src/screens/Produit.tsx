@@ -1,3 +1,4 @@
+import { kindOf } from '../lib/goal';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOutDown } from 'react-native-reanimated';
@@ -58,7 +59,7 @@ export default function Produit({ route, navigation }: any) {
         let cd = code, q: string | undefined = query;
         if (!cd && base64) { const id = await identifyProduct(base64); cd = id.barcode; q = id.query; if (!cd && !q) throw new Error("Je n'ai pas reconnu le produit. Essaie son code-barres ou son nom."); }
         if (cd) {
-          const r = await fetchAnalysis(cd, target.kcal);
+          const r = await fetchAnalysis(cd, target.kcal, kindOf(profile));
           if (off) return;
           if (r) return show(r);
           if (!q) throw new Error(`Aucune fiche pour le code ${cd}. Essaie avec le nom du produit.`);
@@ -75,7 +76,7 @@ export default function Produit({ route, navigation }: any) {
   // « Mieux dans le même rayon » : cherché seulement si la note laisse de la marge
   useEffect(() => {
     let off = false; setBetter([]);
-    if (a && a.score != null && a.score < 75) betterThan(a, target.kcal).then((x) => { if (!off) setBetter(x); }).catch(() => {});
+    if (a && a.score != null && a.score < 75) betterThan(a, target.kcal, kindOf(profile)).then((x) => { if (!off) setBetter(x); }).catch(() => {});
     return () => { off = true; };
   }, [a?.code, a?.score]);
 
@@ -105,7 +106,8 @@ export default function Produit({ route, navigation }: any) {
   const p = a.per100, bands: [BandKey, string, number | undefined][] = [['sugars', 'Sucres', p.sugars], ['satFat', 'Graisses saturées', p.satFat], ['salt', 'Sel', p.salt]];
   const known = bands.filter((x) => x[2] != null);
   const values: [string, number | undefined, string, boolean?][] = [['Calories', p.kcal, 'kcal'], ['Protéines', p.protein, 'g'], ['Glucides', p.carbs, 'g'], ['dont sucres', p.sugars, 'g', true], ['Lipides', p.fat, 'g'], ['dont saturées', p.satFat, 'g', true], ['Fibres', p.fiber, 'g'], ['Sel', p.salt, 'g']];
-  const explain = () => alert('Comment la note est calculée', "Elle va de 0 à 100 : plus elle est haute, mieux c'est.\n\nQualité nutritionnelle, 40 points : le Nutri-Score.\nTransformation, 20 points : du produit brut à l'ultra-transformé.\nAdditifs, 20 points : on en retire selon leur risque.\nTa prise de masse, 20 points : protéines ou énergie utile.\n\nUn additif à éviter plafonne la note à 49. Une information absente ne compte pas. C'est un repère d'Holmos, pas un avis médical.");
+  const goalLabel = a.detail.parts.find((x) => x.key === 'bulk')?.label ?? 'Ta prise de masse';
+  const explain = () => alert('Comment la note est calculée', "Elle va de 0 à 100 : plus elle est haute, mieux c'est.\n\nQualité nutritionnelle, 40 points : le Nutri-Score.\nTransformation, 20 points : du produit brut à l'ultra-transformé.\nAdditifs, 20 points : on en retire selon leur risque.\n" + goalLabel + ", 20 points : des protéines, " + (goalLabel === 'Ta perte de poids' ? 'ou peu de calories' : goalLabel === 'Ton maintien' ? 'ou un aliment de qualité' : 'ou une énergie utile') + ".\n\nUn additif à éviter plafonne la note à 49. Une information absente ne compte pas. C'est un repère d'Holmos, pas un avis médical.");
 
   return (
     <View style={{ flex: 1 }}>
@@ -145,7 +147,7 @@ export default function Produit({ route, navigation }: any) {
           </Card></Animated.View>)}
 
         <Card>
-          <Title>Pour ta prise de masse</Title>
+          <Title>{`Pour ${goalLabel.charAt(0).toLowerCase()}${goalLabel.slice(1)}`}</Title>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
             {([[`${f1(m.protein)} g`, `de protéines, ${n0((m.protein / target.protein) * 100)} % de ta journée`, c.accentSoft, 'rgba(155,123,255,0.13)'], [`${n0(m.kcal)} kcal`, `soit ${n0((m.kcal / target.kcal) * 100)} % de ta journée`, c.amber, 'rgba(233,184,114,0.1)']] as const).map(([v, l, col, bg]) => (
               <View key={l} style={{ flex: 1, borderRadius: 14, padding: 12, backgroundColor: bg }}><Text numberOfLines={1} adjustsFontSizeToFit style={{ color: col, fontFamily: font.num, fontSize: 27 }}>{v}</Text><Text style={{ color: '#D5D0E2', fontFamily: font.regular, fontSize: 13, lineHeight: 18, marginTop: 2 }}>{l}</Text></View>))}

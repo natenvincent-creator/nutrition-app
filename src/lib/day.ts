@@ -1,15 +1,12 @@
 import { useMemo } from 'react';
 import { useStore } from '../store';
 import { dailyTargets, sum, today } from './nutrition';
+import { kindOf } from './goal';
 import { Mood } from '../orb/types';
 import { estSessionKcal, likelyTrainingDay } from './plan';
 
-export { expectedShare } from './pace';
-import { expectedShare } from './pace';
-export const moodFor = (progress: number, hour: number): Mood => {
-  const gap = expectedShare(hour) - progress;
-  return gap > 0.35 ? 'angry' : gap > 0.18 ? 'late' : 'ok';
-};
+export { expectedShare, moodFor } from './pace';
+import { moodFor } from './pace';
 /** État du jour : cibles, mangé, avancement, humeur de l'orbe. */
 export function useDay() {
   const { profile, meals, workouts, sessions, programs, settings } = useStore();
@@ -26,6 +23,6 @@ export function useDay() {
     const progress = target.kcal ? eaten.kcal / target.kcal : 0;
     // nouvel utilisateur (aucun repas jamais noté) : Olos accueille, il ne gronde pas
     const fresh = !meals.some((m) => m.date < d) && !todays.length;
-    return { target, eaten, burned, planned, trainingDay: training, todays, progress, fresh, mood: fresh ? 'ok' as Mood : moodFor(progress, hour) };
+    return { target, eaten, burned, planned, trainingDay: training, todays, progress, fresh, mood: fresh ? 'ok' as Mood : moodFor(progress, hour, kindOf(profile)) };
   }, [profile, meals, workouts, sessions, programs, settings.adaptiveTargets, settings.dayEdits, d, hour]);
 }

@@ -1,3 +1,5 @@
+import { trackLook } from '../lib/suivi';
+import { GOAL_NAME, kindOf } from '../lib/goal';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Dots } from '../kit';
@@ -16,7 +18,6 @@ import { StageOlos, useStagePerch } from '../orb/StageOlos';
 
 const NAMES = ['Ta semaine', 'Ton poids', 'Ta nutrition', 'Ton entraînement', 'Tes objectifs', 'Le mot d\'Olos'];
 const OLOS = 132, HEADER = 60;
-const TRACK = { ok: 'En bonne voie', unknown: 'Pas assez de données', slow: 'Un peu lent', fast: 'Un peu rapide', wrong: 'À corriger' } as const;
 const signed = (v: number | null, unit: string) => (v == null ? 'Inconnue' : `${v > 0 ? '+' : ''}${fnum(v, 2)}${unit}`);
 
 /** Une page du bilan : exactement la largeur de l'écran, et elle défile seule si le téléphone est petit. */
@@ -51,7 +52,7 @@ export default function WeeklyReview({ navigation, route }: any) {
       `Semaine du ${frDate(r.days[0])} au ${frDate(weekEnd)}. Score ${r.score}/100. Repas saisis ${r.loggedDays}/7.`,
       `Moyenne ${r.avg.kcal} kcal/j (objectif ${r.target.kcal}), protéines ${r.avg.protein} g (objectif ${r.target.protein}).`,
       `Séances ${r.week.sessions} (semaine précédente ${r.prev.sessions}).`,
-      r.weight.ratePerWeek != null ? `Tendance de poids ${r.weight.ratePerWeek.toFixed(2)} kg/sem. pour ${profile.gainKgPerWeek} visés.` : 'Pas assez de pesées pour la tendance.',
+      r.weight.ratePerWeek != null ? `Tendance de poids ${r.weight.ratePerWeek.toFixed(2)} kg/sem. pour ${profile.gainKgPerWeek} visés (objectif : ${GOAL_NAME[kindOf(profile)].toLowerCase()}).` : 'Pas assez de pesées pour la tendance.',
       p.state === 'change' ? `Ajustement proposé : ${p.deltaKcal > 0 ? '+' : ''}${p.deltaKcal} kcal/j (nouvel objectif ${p.next.kcal} kcal).` : `Objectifs : ${p.state === 'keep' ? 'maintenus' : 'pas assez de données pour ajuster'}.`,
     ].join('\n');
     reviewComment(summary).then((t) => { if (!off) setComment(t || localComment(r)); }).catch(() => { if (!off) setComment(localComment(r)); });
@@ -110,7 +111,7 @@ export default function WeeklyReview({ navigation, route }: any) {
             <Area pts={pts} width={W - 66} height={170} target={profile.targetKg} unit=" kg" />
           </Card>
           <Card>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}><Text style={st.h}>Rythme</Text><Pill text={TRACK[r.goal.onTrack]} color={r.goal.onTrack === 'ok' ? c.ok : c.amber} /></View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}><Text style={st.h}>Rythme</Text><Pill text={trackLook(r.goal).label} color={r.goal.onTrack === 'ok' ? c.ok : c.amber} /></View>
             <Text numberOfLines={1} adjustsFontSizeToFit style={[st.big, { fontSize: 28, lineHeight: 36, marginTop: 4 }]}>{signed(r.weight.ratePerWeek, ' kg par semaine')}</Text>
             <Text style={st.small}>Visé : {signed(profile.gainKgPerWeek, ' kg par semaine')}.{r.weight.weighIns === 0 ? ' Aucune pesée cette semaine : pèse-toi pour affiner mes calculs.' : ''}</Text>
           </Card>

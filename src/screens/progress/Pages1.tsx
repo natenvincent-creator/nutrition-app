@@ -1,3 +1,4 @@
+import { kindOf, lowestKg, signedRate } from '../../lib/goal';
 import { EmptyState } from '../../kit';
 import React, { useMemo, useRef, useState } from 'react';
 import {Image, PanResponder, Pressable, Text, View, useWindowDimensions} from 'react-native';
@@ -11,7 +12,7 @@ import { dailyTargets, today } from '../../lib/nutrition';
 import { weightTrend } from '../../lib/progress';
 import { compositions, compositionVerdict } from '../../lib/bodyfat';
 import { weekAdvice } from '../../lib/voyage';
-import { TRACK_TEXT, fnum, frDate, goalInfo } from '../../lib/suivi';
+import { trackLook, fnum, frDate, goalInfo } from '../../lib/suivi';
 import { Card, Chip, c, font, s } from '../../ui';
 import { BigBtn, IconBtn, Pill, SectionHead, Stepper } from '../../sport/kit';
 import { Area, MultiLine, Sub, k } from '../../progress/kit';
@@ -37,8 +38,9 @@ export function PoidsPage() {
   const pending = prop != null && !kept;
   const lim = range ? new Date(Date.now() - range * 864e5).toISOString().slice(0, 10) : '';
   const series = tr.series.filter((p) => p.date >= lim);
+  const kind = kindOf(profile);
+  const tk = trackLook(g);
   const first = weighIns.map((x) => x.date).sort()[0];
-  const tk = TRACK_TEXT[g.onTrack];
   const accept = () => {
     if (prop == null) return;
     setProfile({ ...profile, kcalAdjust: (profile.kcalAdjust ?? 0) + (prop - target.kcal) });
@@ -58,7 +60,7 @@ export function PoidsPage() {
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 16 }}>Rythme</Text><Pill text={tk.label} color={tk.color} /></View>
         <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 26, marginTop: 6 }}>{g.rate != null ? `${g.rate >= 0 ? '+' : ''}${fnum(g.rate, 2)} kg / sem.` : '–'}</Text>
-        <Sub>Visé : +{fnum(profile.gainKgPerWeek, 2)} kg / semaine. {tk.text}</Sub>
+        <Sub>Visé : {signedRate(profile.gainKgPerWeek)} kg / semaine. {tk.text}</Sub>
       </Card>
 
       {pending && prop != null && (
@@ -76,8 +78,8 @@ export function PoidsPage() {
       <SectionHead title="Mes objectifs" />
       <Card>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Stepper label="Poids visé" value={profile.targetKg} step={0.5} min={30} max={200} format={(v) => `${fnum(v)} kg`} onChange={(v) => setProfile({ ...profile, targetKg: v })} />
-          <Stepper label="Rythme (kg/sem.)" value={profile.gainKgPerWeek} step={0.05} min={-1} max={1} format={(v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fnum(Math.abs(v), 2)}`} onChange={(v) => setProfile({ ...profile, gainKgPerWeek: v })} />
+          <Stepper label="Poids visé" value={profile.targetKg} step={0.5} min={kind === 'loss' ? lowestKg(profile.heightCm) : 30} max={200} format={(v) => `${fnum(v)} kg`} onChange={(v) => setProfile({ ...profile, targetKg: v })} />
+          {kind !== 'keep' && <Stepper label="Rythme (kg/sem.)" value={profile.gainKgPerWeek} step={0.05} min={kind === 'loss' ? -Math.min(1, profile.weightKg * 0.01) : 0.1} max={kind === 'loss' ? -0.1 : 1} format={signedRate} onChange={(v) => setProfile({ ...profile, gainKgPerWeek: v })} />}
         </View>
         <View style={{ height: 12 }} />
         <Stepper label="Taille" value={profile.heightCm} step={1} min={120} max={230} format={(v) => `${v} cm`} onChange={(v) => setProfile({ ...profile, heightCm: v })} />

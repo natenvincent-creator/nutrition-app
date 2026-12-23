@@ -1,3 +1,4 @@
+import { lowestKg } from './lib/goal';
 import React, { useEffect, useState } from 'react';
 import { Modal, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
@@ -25,7 +26,7 @@ export function Gamification() {
   useEffect(() => {
     if (ready && hit && settings.goalCelebrated !== profile.targetKg) { setCelebrate(true); hSuccess(); play('proud'); }
   }, [ready, hit, profile.targetKg]);
-  const next = (kg: number) => { setProfile({ ...profile, targetKg: profile.targetKg + kg }); setSettings({ ...settings, goalCelebrated: profile.targetKg }); setCelebrate(false); say(kg ? `Nouvel objectif : ${profile.targetKg + kg} kg. On y va.` : 'Objectif reconduit.', 'ok'); };
+  const next = (kg: number) => { setProfile({ ...profile, targetKg: profile.targetKg + kg, gainKgPerWeek: kg ? profile.gainKgPerWeek : 0 }); setSettings({ ...settings, goalCelebrated: profile.targetKg }); setCelebrate(false); say(kg ? `Nouvel objectif : ${profile.targetKg + kg} kg. On y va.` : 'On garde ce poids. Tes calories sont ajustées.', 'ok'); };
   return (
     <Modal visible={celebrate} transparent animationType="fade">
       <Animated.View entering={FadeIn} style={{ flex: 1, backgroundColor: 'rgba(7,7,13,0.94)', alignItems: 'center', justifyContent: 'center', padding: 28 }}>
@@ -33,9 +34,8 @@ export function Gamification() {
         <H>Objectif atteint : {profile.targetKg} kg</H>
         <T mute>Tu l'as fait. Voici la suite ?</T>
         <View style={{ width: '100%', marginTop: 16 }}>
-          <Btn title={`Viser 5 kg ${more}`} onPress={() => next(5 * dir)} />
-          <Btn ghost title={`Viser 3 kg ${more}`} onPress={() => next(3 * dir)} />
-          <Btn ghost title="Reconduire l'objectif (maintien)" onPress={() => next(0)} />
+          {[5, 3].filter((n) => dir > 0 || profile.targetKg - n >= lowestKg(profile.heightCm)).map((n, i) => <Btn key={n} ghost={i > 0} title={`Viser ${n} kg ${more}`} onPress={() => next(n * dir)} />)}
+          <Btn ghost title="Garder ce poids" onPress={() => next(0)} />
         </View>
       </Animated.View>
     </Modal>

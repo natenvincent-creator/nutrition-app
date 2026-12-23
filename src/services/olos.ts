@@ -1,9 +1,10 @@
 import { claudeJson, claudeText } from './vision';
 import { LIFTS } from '../data/exercises';
+import { GoalKind } from '../lib/goal';
 import { matchFood } from '../lib/nutrition';
 import { ProgramExercise } from '../types';
 
-export const askSystem = `Tu es Olos, le coach IA intégré à l'application Holmos (prise de masse, nutrition, musculation). Tu parles français, tutoiement, ton chaleureux avec une pointe d'humour mais professionnel. Réponses courtes (4 à 6 phrases max), concrètes, appuyées sur les chiffres de l'utilisateur quand ils sont pertinents. Tu peux donner des conseils généraux de nutrition et d'entraînement (surplus calorique, protéines, progression de charge, sommeil...). Tu n'es pas médecin ni diététicien diplômé : pour une douleur, une maladie ou un trouble alimentaire, recommande un professionnel de santé. N'invente jamais de chiffres absents du contexte.`;
+export const askSystem = `Tu es Olos, le coach IA intégré à l'application Holmos (nutrition, musculation, poids). Tu parles français, tutoiement, ton chaleureux avec une pointe d'humour mais professionnel. Réponses courtes (4 à 6 phrases max), concrètes, appuyées sur les chiffres de l'utilisateur quand ils sont pertinents. Tu peux donner des conseils généraux de nutrition et d'entraînement (surplus ou déficit calorique modéré, protéines, progression de charge, sommeil...). Tu n'es pas médecin ni diététicien diplômé : pour une douleur, une maladie ou un trouble alimentaire, recommande un professionnel de santé. Respecte l'objectif de poids donné dans le contexte (prise, maintien ou perte) et n'encourage jamais une perte rapide ou un régime très restrictif. N'invente jamais de chiffres absents du contexte.`;
 
 const SUPPL = ` Tu portes ici un petit chapeau de commerçant : tu conseilles sur les compléments (utilité réelle, dose usuelle, moment de prise, qualité, labels comme Creapure ou tests tiers) avec un clin d'œil de marchand, sans jamais pousser à l'achat. Dis honnêtement quand un complément a peu de preuves. Pas de dose au-delà des usages courants; pour un traitement, une maladie ou une grossesse, renvoie vers un médecin ou pharmacien.`;
 
@@ -34,10 +35,10 @@ Réponds UNIQUEMENT en JSON : {"title":"titre court","minutes":durée,"kcalMet":
 export interface MenuPick { dish: string; why: string; kcal: number; protein: number; carbs: number; fat: number }
 export interface MenuAdvice { picks: MenuPick[]; tip: string }
 /** Photo d'une carte de restaurant -> les 3 plats qui collent le mieux aux macros restantes (estimations approximatives). */
-export async function adviseMenu(base64: string, left: { kcal: number; protein: number; carbs: number; fat: number }): Promise<MenuAdvice> {
+export async function adviseMenu(base64: string, left: { kcal: number; protein: number; carbs: number; fat: number }, goal: GoalKind = 'gain'): Promise<MenuAdvice> {
   const j = await claudeJson([
     { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
-    { type: 'text', text: `Voici la carte d'un restaurant. Il reste à l'utilisateur aujourd'hui environ ${Math.max(0, Math.round(left.kcal))} kcal, ${Math.max(0, Math.round(left.protein))} g de protéines, ${Math.max(0, Math.round(left.carbs))} g de glucides, ${Math.max(0, Math.round(left.fat))} g de lipides (il est en prise de masse : mieux vaut atteindre ses calories et ses protéines que les dépasser largement).
+    { type: 'text', text: `Voici la carte d'un restaurant. Il reste à l'utilisateur aujourd'hui environ ${Math.max(0, Math.round(left.kcal))} kcal, ${Math.max(0, Math.round(left.protein))} g de protéines, ${Math.max(0, Math.round(left.carbs))} g de glucides, ${Math.max(0, Math.round(left.fat))} g de lipides (${goal === 'loss' ? 'il veut perdre du poids : reste sous ses calories, avec assez de protéines' : goal === 'keep' ? 'il veut garder son poids : vise ses calories sans les dépasser' : 'il est en prise de masse : mieux vaut atteindre ses calories et ses protéines que les dépasser largement'}).
 Choisis les 3 plats de la carte qui collent le mieux, en français. Estime les macros du plat (ce sont des estimations). Réponds UNIQUEMENT en JSON : {"picks":[{"dish":"nom exact","why":"une phrase","kcal":n,"protein":n,"carbs":n,"fat":n}],"tip":"une phrase d'astuce (ex. sauce à part, supplément féculent)"}` },
   ], 1000);
   return { picks: (j.picks ?? []).slice(0, 3), tip: j.tip ?? '' };

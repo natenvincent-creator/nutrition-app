@@ -1,3 +1,4 @@
+import { kindOf } from './goal';
 import { CheckIn, MealEntry, Profile, Session, WeighIn, WorkoutEntry } from '../types';
 import { goalInfo, GoalInfo, fnum } from './suivi';
 import { buildReview } from './weeklyReview';
@@ -25,7 +26,7 @@ export const reached = (g: Pick<GoalInfo, 'startKg' | 'nowKg' | 'targetKg'>) =>
 /** Fêter l'objectif : seulement si le poids a bougé vers lui (hausse ou baisse), et pas s'il reste du chemin dans le sens du rythme choisi. */
 export const celebrates = (g: Pick<GoalInfo, 'startKg' | 'nowKg' | 'targetKg'>, gainKgPerWeek: number) => {
   const left = g.targetKg - g.nowKg;
-  return Math.abs(g.targetKg - g.startKg) >= 0.1 && reached(g) && (Math.abs(left) < 0.1 || left * gainKgPerWeek <= 0);
+  return Math.abs(gainKgPerWeek) > 0.01 && Math.abs(g.targetKg - g.startKg) >= 0.1 && reached(g) && (Math.abs(left) < 0.1 || left * gainKgPerWeek <= 0);
 };
 
 export interface Stop { key: string; label: string; when: string; kg: number; sub: string }
@@ -33,7 +34,7 @@ export interface Voyage { stops: Stop[]; caption: string; live: boolean }
 
 /** Cinq étapes : aujourd'hui, 1, 3 et 6 mois, l'objectif. Sans assez de pesées, on projette le rythme visé et on le dit. */
 export function voyage(profile: Profile, g: GoalInfo, now = new Date()): Voyage {
-  const done = reached(g), dir = Math.sign(g.targetKg - g.nowKg) || 1;
+  const keep = kindOf(profile) === 'keep', done = keep || reached(g), dir = Math.sign(g.targetKg - g.nowKg) || 1;
   const live = g.rate != null, rate = done ? 0 : g.rate ?? (Math.abs(profile.gainKgPerWeek) || 0.5) * dir;
   const eta = done ? null : etaAt(g.nowKg, g.targetKg, rate, now);
   const at = (m: number): Stop => {
@@ -46,17 +47,18 @@ export function voyage(profile: Profile, g: GoalInfo, now = new Date()): Voyage 
   return {
     live,
     stops: [
-      { key: 'now', label: 'Aujourd\'hui', when: 'Aujourd\'hui', kg: g.nowKg, sub: done ? 'Objectif atteint' : `Encore ${fnum(Math.abs(g.leftKg))} kg avant ton objectif` },
+      { key: 'now', label: 'Aujourd\'hui', when: 'Aujourd\'hui', kg: g.nowKg, sub: keep ? 'Le poids que tu gardes' : done ? 'Objectif atteint' : `Encore ${fnum(Math.abs(g.leftKg))} kg avant ton objectif` },
       at(1), at(3), at(6),
-      { key: 'goal', label: 'Objectif', when: done ? 'Aujourd\'hui' : eta ? `Vers ${etaDay(eta, now)}` : 'Objectif', kg: g.targetKg, sub: done || eta ? 'Objectif atteint' : 'Pas de date à ce rythme' },
+      { key: 'goal', label: 'Objectif', when: done ? 'Aujourd\'hui' : eta ? `Vers ${etaDay(eta, now)}` : 'Objectif', kg: g.targetKg, sub: keep ? 'Le poids que tu veux garder' : done || eta ? 'Objectif atteint' : 'Pas de date à ce rythme' },
     ],
-    caption: done ? 'Tu es à ton objectif.' : live ? `Estimation à ton rythme actuel, ${r > 0 ? '+' : r < 0 ? '−' : ''}${fnum(Math.abs(r))} kg par semaine.` : `Estimation au rythme visé, ${rate > 0 ? '+' : '−'}${fnum(Math.abs(rate), 2)} kg par semaine.`,
+    caption: keep ? 'Tu gardes ton poids : la courbe doit rester plate.' : done ? 'Tu es à ton objectif.' : live ? `Estimation à ton rythme actuel, ${r > 0 ? '+' : r < 0 ? '−' : ''}${fnum(Math.abs(r))} kg par semaine.` : `Estimation au rythme visé, ${rate > 0 ? '+' : '−'}${fnum(Math.abs(rate), 2)} kg par semaine.`,
   };
 }
 
 const pace = (rate: number, d: number) => `${fnum(Math.abs(rate), d)} kg par semaine`;
 /** « Tu prends 0,3 kg par semaine au lieu de 0,5. » */
 function paceText(rate: number, want: number): string {
+  if (!want) return Math.abs(rate) <= 0.15 ? 'Ton poids est stable, comme prévu.' : `Tu ${rate > 0 ? 'prends' : 'perds'} ${pace(rate, 1)}, alors que tu veux garder ton poids.`;
   const d = fnum(rate) === fnum(want) ? 2 : 1;
   if (Math.abs(rate) < 0.05) return `Ton poids est stable, alors que tu vises ${want > 0 ? '+' : '−'}${pace(want, 2)}.`;
   const verb = rate > 0 ? 'prends' : 'perds';
@@ -71,22 +73,27 @@ export interface Advice { kind: 'change' | 'eat' | 'ok' | 'weigh' | 'log' | 'rea
  * `adjustedOn` : dernier changement d'objectif accepté ; on laisse une semaine avant d'en proposer un autre.
  */
 export function weekAdvice(o: { profile: Profile; meals: MealEntry[]; sessions: Session[]; workouts: WorkoutEntry[]; weighIns: WeighIn[]; checkins: CheckIn[]; adjustedOn?: string }, day: string, now = new Date()): Advice {
-  const g = goalInfo(o.profile, o.weighIns), goal = `${fnum(g.targetKg)} kg`;
-  if (reached(g)) return { kind: 'reached', title: `Tu es à ${goal}`, text: 'Objectif atteint. Choisis le prochain : continuer à prendre, ou garder ce poids.' };
+  const g = goalInfo(o.profile, o.weighIns), kind = kindOf(o.profile), goal = `${fnum(g.targetKg)} kg`;
+  if (kind !== 'keep' && reached(g)) return { kind: 'reached', title: `Tu es à ${goal}`, text: `Objectif atteint. Choisis le prochain : continuer à ${kind === 'loss' ? 'perdre' : 'prendre'}, ou garder ce poids.` };
   const last = o.weighIns.reduce((m, w) => (w.date > m ? w.date : m), '');
   if (g.rate == null || +new Date(day) - +new Date(last) > 9 * DAY) return { kind: 'weigh', title: 'Pèse-toi cette semaine', text: g.rate == null ? 'Deux pesées à une semaine d\'écart suffisent pour connaître ton vrai rythme et ajuster tes calories.' : 'Ta dernière pesée a plus de 9 jours : il m\'en faut une récente pour te conseiller juste.' };
   // la journée en cours n'est pas finie : elle ferait baisser ta moyenne
-  const rv = buildReview(day, { ...o, meals: o.meals.filter((m) => m.date < day) }), p = rv.proposal, want = o.profile.gainKgPerWeek || 0.5;
+  const rv = buildReview(day, { ...o, meals: o.meals.filter((m) => m.date < day) }), p = rv.proposal, want = o.profile.gainKgPerWeek;
   if (p.state === 'insufficient') return { kind: 'log', title: 'Note tes repas 4 jours', text: `${paceText(g.rate, want)} Avec 4 journées notées, je saurai te dire quoi changer.` };
-  const cur = p.current.kcal, need = cur + rv.workoutKcalPerDay, eta = etaAt(g.nowKg, g.targetKg, g.rate, now);
+  const cur = p.current.kcal, need = cur + rv.workoutKcalPerDay, eta = kind === 'keep' ? null : etaAt(g.nowKg, g.targetKg, g.rate, now);
   const slow = g.onTrack === 'slow' || g.onTrack === 'wrong';
   if (p.state === 'keep') {
+    if (kind === 'loss') {
+      if (slow && rv.avg.kcal - need > 80) return { kind: 'eat', title: `Reste à ${n0(need)} kcal`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne, soit ${n0(rv.avg.kcal - need)} de trop. Ton objectif est bon : tiens-le une semaine avant d'y toucher.` };
+      if (g.onTrack === 'fast' && need - rv.avg.kcal > 80) return { kind: 'eat', title: `Mange tes ${n0(need)} kcal`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne, c'est trop peu : tu risques de perdre du muscle. Remonte à ton objectif.` };
+      if (g.onTrack !== 'ok') return { kind: 'ok', title: 'Garde ton objectif', text: p.reason };
+    } else if (kind === 'keep') return { kind: 'ok', title: g.onTrack === 'ok' ? 'Continue comme ça' : 'Garde ton objectif', text: g.onTrack === 'ok' ? 'Ton poids est stable et tes calories le tiennent. Rien à changer.' : p.reason };
     if (slow && need - rv.avg.kcal > 80) return { kind: 'eat', title: `Mange tes ${n0(need)} kcal`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne. Ton objectif est bon : il manque ${n0(need - rv.avg.kcal)} kcal par jour pour l'atteindre.` };
     return { kind: 'ok', title: 'Continue comme ça', text: eta ? `Ton rythme est bon. Tu arrives à ${goal} vers ${etaDay(eta, now)}.` : 'Tes calories correspondent à ton objectif. Garde le même cap cette semaine.' };
   }
   if (o.adjustedOn && +new Date(day) - +new Date(o.adjustedOn) < 7 * DAY) return { kind: 'ok', title: `Tiens ${n0(cur)} kcal par jour`, text: 'Ton objectif vient de changer. Garde-le une semaine, pèse-toi, puis on refait le point.' };
   const to = p.next.kcal, more = to + rv.workoutKcalPerDay - rv.avg.kcal;
-  const after = etaAt(g.nowKg, g.targetKg, g.rate + (more * 7) / KCAL_PER_KG, now);
+  const after = kind === 'keep' ? null : etaAt(g.nowKg, g.targetKg, g.rate + (more * 7) / KCAL_PER_KG, now);
   const near = Math.abs(rv.avg.kcal - need) <= 150;
   const when = !after ? '' : !eta ? ` En mangeant ça, tu arrives à ${goal} en ${etaMonth(after, now)}.`
     : etaMonth(after, now) === etaMonth(eta, now) ? ` Tu arrives à ${goal} en ${etaMonth(after, now)}.`

@@ -1,5 +1,6 @@
 import { MealEntry, MealSlot, Profile, Program, Session, Settings } from '../types';
 import { candidates, rescueSnacks, snackTitle, snackTotal } from './gadgets';
+import { kindOf } from './goal';
 import { habitualMeal } from './habits';
 import { preSnack, usualSessionHour } from './moment';
 import { dailyTargets, sum } from './nutrition';
@@ -115,13 +116,16 @@ export function planReminders(o: RemindInput, days = 3): Planned[] {
         // Dîner noté : on regarde ce qu'il manque pour finir la journée. Sinon, un en-cas l'après-midi si tu es loin derrière.
         const goal = dined ? 1 : 0.6;
         if (eaten.kcal >= target.kcal * (dined ? 0.85 : 0.5)) continue;
+        // En perte de poids, finir un peu sous sa cible n'est pas un manque : on ne relance que si la journée est vraiment légère ou pauvre en protéines.
+        const loss = kindOf(profile) === 'loss';
+        if (loss && dined && eaten.kcal >= target.kcal * 0.7 && eaten.protein >= target.protein * 0.8) continue;
         const left = { kcal: Math.min(900, target.kcal * goal - eaten.kcal), protein: Math.max(0, target.protein * goal - eaten.protein) };
         const slotId = has('snack') ? 'snack' : slots[slots.length - 1]?.id;
-        const pick = mode === 'calm' || !slotId ? null : rescueSnacks(left, candidates(meals, slotId))[0];
+        const pick = mode === 'calm' || !slotId || (loss && !dined) ? null : rescueSnacks(left, candidates(meals, slotId))[0];
         const t = pick && snackTotal(pick);
         const miss = { kcal: target.kcal - eaten.kcal, protein: Math.max(0, target.protein - eaten.protein) };
         add('gap', dined ? Math.max(custom ?? 0, 1275) : minute, `Il te reste ${n(miss.kcal)} kcal et ${n(miss.protein)} g de protéines`,
-          pick && t ? `Une idée : ${snackTitle(pick)}, ${n(t.kcal)} kcal et ${n(t.protein)} g de protéines.` : 'Appuie pour voir ce qui peut les compléter.',
+          pick && t ? `Une idée : ${snackTitle(pick)}, ${n(t.kcal)} kcal et ${n(t.protein)} g de protéines.` : loss && !dined ? 'Garde un vrai dîner, avec des protéines.' : 'Appuie pour voir ce qui peut les compléter.',
           { slotId, entries: pick && slotId ? pick.map((x) => ({ ...x.entry, meal: slotId })) : undefined });
       } else if (key === 'morning') {
         add(key, minute, `Ta journée : ${n(target.kcal)} kcal, ${n(target.protein)} g de protéines`, training ? 'Séance prévue aujourd\'hui : ta cible en tient compte.' : 'Jour de repos : tes muscles récupèrent, garde tes protéines.');
