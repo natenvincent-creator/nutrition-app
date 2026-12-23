@@ -8,7 +8,7 @@ import { Icon } from '../icons';
 import { SerreProgres } from '../serrePages';
 import { BigBtn, Pill, Stepper } from '../sport/kit';
 import { Area } from '../progress/kit';
-import { TRACK_TEXT, bmi, bmiZone, dur, fnum, frDate, goalInfo, prevEnd, scoreLook, sleepHours, strengthRecords, weekScore, weekStats, weekTips } from '../lib/suivi';
+import { TRACK_TEXT, bmi, bmiZone, dur, fnum, frDate, goalInfo, prevEnd, weekLook, sleepHours, strengthRecords, weekScore, weekStats, weekTips } from '../lib/suivi';
 import { weightTrend } from '../lib/progress';
 import { compositions } from '../lib/bodyfat';
 import { hSuccess } from '../haptics';
@@ -48,7 +48,7 @@ export default function Progress({ navigation }: any) {
   const compFrom = comp.filter((x) => x.date <= from).pop() ?? comp[0];
   const wk = useMemo(() => weekStats(td, meals, sessions, checkins), [meals, sessions, checkins, td]);
   const pw = useMemo(() => weekStats(prevEnd(), meals, sessions, checkins), [meals, sessions, checkins]);
-  const score = weekScore(wk, profile, g), prevScore = weekScore(pw, profile, g), look = scoreLook(score.total), tr = TRACK_TEXT[g.onTrack];
+  const score = weekScore(wk, profile, g), prevScore = weekScore(pw, profile, g), look = weekLook(score), tr = TRACK_TEXT[g.onTrack];
   const scored = wk.days >= 3 || sessions.length > 0 || weighIns.length > 1;
   const tip = weekTips(wk, pw, profile, g).find((t) => !t.good);
   const rm = useMemo(() => retroMonth(td, { meals, sessions, weighIns, profile }), [meals.length, sessions.length, weighIns.length]);

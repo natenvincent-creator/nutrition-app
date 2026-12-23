@@ -2,7 +2,8 @@ import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
 import { useStore } from '../store';
 import { dailyTargets, today } from '../lib/nutrition';
-import { dailyAt, ensurePermission, weeklyAt } from './notify';
+import { cancelReminders, dailyAt, ensurePermission, weeklyAt } from './notify';
+import { estSessionKcal, likelyTrainingDay } from '../lib/plan';
 import { reviewSchedule } from '../lib/weeklyReview';
 
 const at = (h: number, m = 0) => { const d = new Date(); d.setHours(h, m, 0, 0); return d; };
@@ -15,17 +16,19 @@ const once = (title: string, body: string, when: Date) =>
  * saisir un repas annule donc le rappel correspondant. Les rappels compléments/récap sont quotidiens.
  */
 export function useSmartNotifications() {
-  const { meals, profile, supplements, settings, ready, workouts, sessions } = useStore();
+  const { meals, profile, supplements, settings, ready, workouts, sessions, programs } = useStore();
   useEffect(() => {
     if (!ready || !settings.onboarded) return; // la permission est demandée à l'onboarding
     (async () => {
       if (!(await ensurePermission())) return;
-      await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
+      await cancelReminders();
       const now = new Date(), d = today();
       const todays = meals.filter((m) => m.date === d);
       const eaten = todays.reduce((a, m) => a + m.kcal, 0);
       const burned = workouts.filter((w) => w.date === d).reduce((a, w) => a + w.kcal, 0) + sessions.filter((x) => x.date === d).reduce((a, x) => a + x.kcal, 0);
-      const tgt = dailyTargets(profile, burned).kcal;
+      // même cible que l'accueil : la séance prévue compte dès le matin
+      const planned = settings.adaptiveTargets !== false && likelyTrainingDay({ sessions, programs, profile }, d) ? estSessionKcal(sessions) : 0;
+      const tgt = dailyTargets(profile, burned + planned).kcal;
       const n = settings.notifications;
       if (n.missedMeal) {
         if (now < at(13, 30) && !todays.some((m) => m.meal === 'lunch')) await once('Olos', "Rien noté pour le déjeuner. Tu manges quand même, hein ?", at(13, 30));
@@ -39,5 +42,5 @@ export function useSmartNotifications() {
       if (settings.reviewNotif !== false) { const r = reviewSchedule(settings); await weeklyAt('Olos', 'Ton bilan de la semaine est prêt : on ajuste tes objectifs ?', r.day + 1, r.hour, 0); }
       if (n.dailyRecap) await dailyAt('Récap du jour', 'Ouvre Holmos pour voir ton bilan et préparer demain.', 21, 45);
     })();
-  }, [ready, settings.onboarded, meals.length, supplements.length, JSON.stringify(settings.notifications), settings.reviewDay, settings.reviewHour, settings.reviewNotif, profile.weightKg, workouts.length, sessions.length]);
+  }, [ready, settings.onboarded, meals.length, supplements.length, JSON.stringify(settings.notifications), settings.reviewDay, settings.reviewHour, settings.reviewNotif, profile.weightKg, workouts.length, sessions.length, programs.length, settings.adaptiveTargets]);
 }

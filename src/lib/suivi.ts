@@ -24,11 +24,11 @@ export function goalInfo(profile: Profile, weighIns: WeighIn[]): GoalInfo {
   const etaWeeks = Math.abs(leftKg) < 0.1 ? 0 : Math.ceil(Math.abs(leftKg) / eff);
   const d = new Date(); d.setDate(d.getDate() + etaWeeks * 7);
   let onTrack: GoalInfo['onTrack'] = 'unknown';
-  if (rate != null) { const r = rate * dir; onTrack = r < 0 ? 'wrong' : r < want * 0.6 ? 'slow' : r > want * 1.5 ? 'fast' : 'ok'; }
+  if (rate != null) { const r = rate * dir; onTrack = r < 0 ? 'wrong' : r < want * 0.75 ? 'slow' : r > want * 1.35 ? 'fast' : 'ok'; }
   return { startKg, nowKg, targetKg, pct, leftKg, etaDate: etaWeeks ? d.toISOString().slice(0, 10) : null, etaWeeks, rate, onTrack };
 }
 export const TRACK_TEXT: Record<GoalInfo['onTrack'], { label: string; color: string; text: string }> = {
-  ok: { label: 'En bonne voie', color: '#8FD9B6', text: 'Ton rythme est pile dans la cible. Continue comme ça.' },
+  ok: { label: 'En bonne voie', color: '#8FD9B6', text: 'Ton rythme est dans la cible. Continue comme ça.' },
   slow: { label: 'Un peu lent', color: '#E9B872', text: 'Tu progresses, mais moins vite que prévu : ajoute environ 150 à 200 kcal par jour.' },
   fast: { label: 'Un peu rapide', color: '#E9A35E', text: 'Tu prends vite : une partie risque d\'être du gras. Réduis de 100 à 150 kcal par jour.' },
   wrong: { label: 'À corriger', color: '#F08A6C', text: 'Ton poids ne monte pas, ou baisse. Mange davantage et vérifie que tu notes bien tout.' },
@@ -89,6 +89,19 @@ export function weekScore(w: WeekStats, profile: Profile, g: GoalInfo): { total:
   ].map((p) => ({ ...p, got: Math.round(p.got) }));
   return { total: parts.reduce((a, p) => a + p.got, 0), parts };
 }
+/** Note de la semaine en mots. Une semaine loin de la cible en calories n'est pas appelée « bonne », même si le reste suit. */
+export const weekLook = (sc: { total: number; parts: { label: string; got: number; max: number }[] }) => {
+  const k = sc.parts.find((p) => p.label === 'Calories');
+  return sc.total >= 60 && k && k.got < k.max * 0.4 ? { label: 'Calories à revoir', color: '#E9B872' } : scoreLook(sc.total);
+};
+export const nightLook = (n: number) => ({ ...scoreLook(n), label: n >= 80 ? 'Très bonne nuit' : n >= 60 ? 'Bonne nuit' : n >= 40 ? 'Nuit moyenne' : 'Mauvaise nuit' });
+/** Conseil réaliste : au-delà de 400 kcal d'écart, une seule collation ne suffit pas, on répartit et on monte par étapes. */
+export function gapTip(kcal: number, target: number) {
+  const gap = Math.round((target - kcal) / 50) * 50, head = `Tu es à ${kcal} kcal/j pour ${target} visées.`;
+  if (gap <= 400) return `${head} Ajoute une collation de ${gap} kcal (shaker, beurre de cacahuète, banane).`;
+  if (gap <= 900) return `${head} Ajoute une collation de 300 kcal et environ ${Math.round((gap - 300) / 3 / 10) * 10} kcal à chacun de tes 3 repas (plus de féculents, un filet d'huile d'olive).`;
+  return `${head} L'écart est grand : vérifie d'abord que tu notes tout, puis monte par étapes, avec 300 à 400 kcal de plus par jour cette semaine.`;
+}
 export const scoreLook = (n: number) => (n >= 80 ? { label: 'Semaine solide', color: '#8FD9B6' } : n >= 60 ? { label: 'Bonne semaine', color: '#C9B8FF' } : n >= 40 ? { label: 'À relancer', color: '#E9B872' } : { label: 'Semaine difficile', color: '#F08A6C' });
 
 export interface Tip { good: boolean; text: string }
@@ -98,7 +111,7 @@ export function weekTips(w: WeekStats, p: WeekStats, profile: Profile, g: GoalIn
   if (w.days < 5) out.push({ good: false, text: `Tu n'as noté que ${w.days} jour(s) sur 7. Sans saisie, impossible d'ajuster : essaie d'en noter au moins 6.` });
   else out.push({ good: true, text: `${w.days} jours saisis sur 7 : ton suivi est fiable.` });
   if (w.days >= 3) {
-    if (w.kcal < t.kcal * 0.9) out.push({ good: false, text: `Tu es à ${w.kcal} kcal/j pour ${t.kcal} visées. Ajoute une collation de ${Math.round((t.kcal - w.kcal) / 50) * 50} kcal (shaker, beurre de cacahuète, banane).` });
+    if (w.kcal < t.kcal * 0.9) out.push({ good: false, text: gapTip(w.kcal, t.kcal) });
     else if (w.kcal > t.kcal * 1.12) out.push({ good: false, text: `Tu dépasses ton objectif (${w.kcal} pour ${t.kcal} kcal/j). Resserre un peu pour limiter le gras.` });
     else out.push({ good: true, text: 'Calories au bon niveau toute la semaine.' });
     if (w.protein < t.protein * 0.9) out.push({ good: false, text: `Protéines : ${w.protein} g/j pour ${t.protein} visés. Ajoute une source à chaque repas (œufs, skyr, poulet, whey).` });

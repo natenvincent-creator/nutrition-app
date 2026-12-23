@@ -22,12 +22,13 @@ export interface RecoveryReport {
 /** Couleur d'un état de récupération : prêt (sève), en cours (ambre), fatigué (braise). */
 export const pctColor = (p: number) => (p >= 0.9 ? '#8FD9B6' : p >= 0.65 ? '#E9B872' : '#F08A6C');
 
-/** « ce soir », « demain vers 10 h », « jeudi vers 18 h ». */
+/** « ce soir », « demain matin », « jeudi après-midi ». Une échéance en pleine nuit devient le matin. */
 export function etaText(hours: number, now = Date.now()) {
   if (hours <= 0) return 'Prêt';
   const t = new Date(now + hours * H), d0 = new Date(now); d0.setHours(0, 0, 0, 0);
   const day = Math.floor((t.getTime() - d0.getTime()) / DAY), hh = t.getHours();
-  const when = day === 0 ? (hh >= 18 ? 'ce soir' : `aujourd'hui vers ${hh} h`) : day === 1 ? `demain vers ${hh} h` : `${t.toLocaleDateString('fr-FR', { weekday: 'long' })} vers ${hh} h`;
+  const part = hh < 12 ? 'matin' : hh < 18 ? 'après-midi' : 'soir';
+  const when = day === 0 ? (part === 'après-midi' ? 'cet après-midi' : `ce ${part}`) : `${day === 1 ? 'demain' : t.toLocaleDateString('fr-FR', { weekday: 'long' })} ${part}`;
   return `Prêt ${when}`;
 }
 export const pctText = (p: number) => `${Math.round(p * 100)} %`;

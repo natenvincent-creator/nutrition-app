@@ -18,7 +18,7 @@ import { isOfflineError } from '../services/net';
 
 /** Photo -> Olos balaie l'image d'un faisceau et entoure les aliments -> ajout direct si confiant, sinon validation avec curseurs. */
 export default function Analyse({ route, navigation }: any) {
-  const { uri: uri0, base64, review } = route.params ?? {};
+  const { uri: uri0, base64, review, meal: meal0, date: date0 } = route.params ?? {};
   const q = useQueue();
   // Mode « à vérifier » : analyse déjà faite au retour du réseau, on affiche la première en attente.
   const rv = review ? q.reviews[0] : undefined;
@@ -30,7 +30,7 @@ export default function Analyse({ route, navigation }: any) {
   const errObj = useRef<any>(null);
   const [box, setBox] = useState({ w: 1, h: 1 });
   const beam = useSharedValue(0);
-  const meal = rv?.meal ?? slotForHour(slots);
+  const meal = rv?.meal ?? meal0 ?? slotForHour(slots), date = rv?.date ?? date0;
 
   useEffect(() => {
     if (!rv) return;
@@ -49,7 +49,7 @@ export default function Analyse({ route, navigation }: any) {
 
   const commit = (its: (AnalyzedItem & { base: number })[], auto = false) => {
     const ok = its.filter((i) => i.food);
-    ok.forEach((i) => addMeal(entryFor(i.food as Food, i.grams, meal, rv?.date)));
+    ok.forEach((i) => addMeal(entryFor(i.food as Food, i.grams, meal, date)));
     if (rv) dropReview(rv.id);
     hSuccess(); absorb();
     say(auto ? `Ajouté automatiquement : ${Math.round(sum(ok.map((i) => scale(i.food as Food, i.grams))).kcal)} kcal. Bien joué.` : 'Repas absorbé. Les anneaux se remplissent.', 'ok');
@@ -68,10 +68,10 @@ export default function Analyse({ route, navigation }: any) {
           <View key={k} style={{ position: 'absolute', left: i.box[0] * box.w, top: i.box[1] * box.h, width: i.box[2] * box.w, height: i.box[3] * box.h, borderWidth: 2, borderColor: i.confidence >= AUTO_ADD_CONFIDENCE ? c.accentSoft : c.warn, borderRadius: 12, shadowColor: c.accent, shadowOpacity: 0.9, shadowRadius: 8 }} />))}
       </View>
       {err === 'offline' && <Card><T bold>Pas de réseau</T><T mute>Garde la photo : Olos l'analysera dès le retour du réseau et ajoutera le repas à l'heure de la prise de vue.</T>
-        <Btn title="Garder pour plus tard" onPress={async () => { try { await enqueuePhoto(base64, uri, meal); say('Photo gardée. Je m’en occupe au retour du réseau.', 'ok'); navigation.navigate('Accueil'); } catch (e: any) { setErr(e.message); } }} /></Card>}
+        <Btn title="Garder pour plus tard" onPress={async () => { try { await enqueuePhoto(base64, uri, meal, date); say('Photo gardée. Je m’en occupe au retour du réseau.', 'ok'); navigation.navigate('Accueil'); } catch (e: any) { setErr(e.message); } }} /></Card>}
       {err && err !== 'offline' && (() => { const p = humanError(errObj.current ?? err); return <ErrorState error={errObj.current ?? err} actions={[
-        p.kind === 'auth' ? { title: 'Se connecter', onPress: () => navigation.navigate('Connexion') } : { title: 'Saisir le repas à la main', onPress: () => navigation.navigate('Ajouter', { meal }) },
-        ...(p.kind === 'quota' ? [{ title: 'Garder la photo pour demain', onPress: async () => { try { await enqueuePhoto(base64, uri, meal); say('Photo gardée.', 'ok'); navigation.navigate('Accueil'); } catch (e: any) { alert('Photo', humanError(e).body); } } }] : []),
+        p.kind === 'auth' ? { title: 'Se connecter', onPress: () => navigation.navigate('Connexion') } : { title: 'Saisir le repas à la main', onPress: () => navigation.navigate('Ajouter', { meal, date }) },
+        ...(p.kind === 'quota' ? [{ title: 'Garder la photo pour demain', onPress: async () => { try { await enqueuePhoto(base64, uri, meal, date); say('Photo gardée.', 'ok'); navigation.navigate('Accueil'); } catch (e: any) { alert('Photo', humanError(e).body); } } }] : []),
         ...(p.kind === 'server' || p.kind === 'other' || p.kind === 'photo' ? [{ title: 'Reprendre une photo', onPress: () => navigation.goBack() }] : []),
       ]} />; })()}
       {!items && !err && !rv && <View style={{ gap: 10 }}>

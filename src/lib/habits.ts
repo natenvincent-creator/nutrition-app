@@ -16,7 +16,10 @@ export function qtyLabel(m: Pick<MealEntry, 'foodId' | 'name' | 'grams'>): strin
   return `${Math.round(m.grams)} g`;
 }
 
-/** Les plus fréquents pour ce repas (au moins 2 ajouts), sinon sur tous les repas. */
+/** Repas où l'on mange le même genre de choses : jamais de riz-poulet proposé au petit-déjeuner. */
+const KIN: Record<string, string[]> = { breakfast: ['snack'], snack: ['breakfast'], lunch: ['dinner'], dinner: ['lunch'] };
+
+/** Les plus fréquents pour ce repas (au moins 2 ajouts), complétés par ceux du repas le plus proche. */
 export function habitsFor(meals: MealEntry[], slotId: string, limit = 5, skip: Set<string> = new Set()): Habit[] {
   const build = (src: MealEntry[]) => {
     const by = new Map<string, MealEntry[]>();
@@ -29,7 +32,7 @@ export function habitsFor(meals: MealEntry[], slotId: string, limit = 5, skip: S
     });
   };
   const here = build(meals.filter((m) => m.meal === slotId));
-  return here.length >= 3 ? here : [...here, ...build(meals).filter((h) => !here.some((x) => x.key === h.key))].slice(0, limit);
+  return here.length >= 3 ? here : [...here, ...build(meals.filter((m) => !KIN[slotId] || KIN[slotId].includes(m.meal))).filter((h) => !here.some((x) => x.key === h.key))].slice(0, limit);
 }
 
 /** Repas habituel : le même ensemble d'aliments pris au moins 2 jours à ce créneau. On propose la dernière version. */
