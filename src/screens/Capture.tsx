@@ -9,7 +9,8 @@ import { startDictation, stopDictation } from '../services/voice';
 import { hMed, hTap } from '../haptics';
 import { isOnline } from '../services/net';
 import { enqueuePhoto } from '../services/queue';
-import { slotForHour } from '../lib/nutrition';
+import { slotForHour, today } from '../lib/nutrition';
+import { frDate } from '../lib/suivi';
 import { useStore } from '../store';
 import { useOrbActions } from '../orb/OrbContext';
 import { Btn, Card, H, Input, T, c, font, s } from '../ui';
@@ -44,6 +45,7 @@ export default function Capture({ navigation, route }: any) {
   const busy = useRef(false);
 
   const { slots } = useStore(); const { say } = useOrbActions();
+  const destLabel = dest.meal ? `${slots.find((x) => x.id === dest.meal)?.name ?? 'Repas'}${dest.date && dest.date !== today() ? ` · ${frDate(dest.date, { weekday: 'long', day: 'numeric', month: 'long' })}` : ''}` : undefined;
   // Hors-ligne : la photo est gardée sur le téléphone et analysée dès que le réseau revient.
   const goPlat = async (r: { base64?: string | null; uri: string }) => {
     if (!r.base64) return;
@@ -86,7 +88,7 @@ export default function Capture({ navigation, route }: any) {
 
   if (mode === 'decrire') return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled">
-      <PageHeader title="Ajouter un repas" right={<AccountButton />} />
+      <PageHeader title="Ajouter un repas" sub={destLabel} right={<AccountButton />} />
       {switcher}
       <Card glow>
         <H>Décris le produit</H>
@@ -100,7 +102,7 @@ export default function Capture({ navigation, route }: any) {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }}>
-      <PageHeader title="Ajouter un repas" right={<AccountButton />} />
+      <PageHeader title="Ajouter un repas" sub={destLabel} right={<AccountButton />} />
       {switcher}
       <View style={{ height: 420, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(201,184,255,0.45)', backgroundColor: '#000' }}>
         {!perm ? null : !perm.granted
