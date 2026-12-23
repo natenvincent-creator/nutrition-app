@@ -38,8 +38,10 @@ export function weekStreak(sessions: Session[], now = Date.now()) {
 
 /** Dernière fois qu'un exercice a été fait : la meilleure série, et l'écart avec la fois d'avant. */
 export function lastPerf(sessions: Session[], exerciseId: string) {
-  const logs: ExerciseLog[] = [];
-  sessions.slice().sort((a, b) => b.date.localeCompare(a.date)).forEach((s) => s.exercises.forEach((e) => { if (e.exerciseId === exerciseId && e.sets.length) logs.push(e); }));
+  const all: ExerciseLog[] = [];
+  sessions.slice().sort((a, b) => b.date.localeCompare(a.date)).forEach((s) => s.exercises.forEach((e) => { if (e.exerciseId === exerciseId && e.sets.length) all.push(e); }));
+  // les séances allégées ne comptent que s'il n'y a rien d'autre
+  const logs = all.some((e) => !e.eased) ? all.filter((e) => !e.eased) : all;
   if (!logs.length) return null;
   const top = (e: ExerciseLog) => e.sets.reduce((b, x) => (x.weightKg > b.weightKg || (x.weightKg === b.weightKg && x.reps > b.reps) ? x : b), e.sets[0]);
   const a = top(logs[0]), b = logs[1] ? top(logs[1]) : null;

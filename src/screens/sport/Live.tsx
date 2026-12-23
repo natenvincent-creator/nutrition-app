@@ -240,7 +240,7 @@ export default function Live({ navigation }: any) {
 
   const save = (x: LiveT) => {
     stopRest(); unpinScreen();
-    const exercises = x.items.filter((it) => !it.drill).map((it) => ({ exerciseId: it.exerciseId, name: it.name, sets: it.sets.filter((t) => countedSet(it, t)).map((t) => ({ reps: t.reps, weightKg: t.kg })) })).filter((e) => e.sets.length);
+    const exercises = x.items.filter((it) => !it.drill).map((it) => ({ exerciseId: it.exerciseId, name: it.name, ...(it.eased ? { eased: true } : {}), sets: it.sets.filter((t) => countedSet(it, t)).map((t) => ({ reps: t.reps, weightKg: t.kg })) })).filter((e) => e.sets.length);
     const mins = Math.max(1, Math.round((Date.now() - x.startedAt) / 60000));
     const records = exercises.filter((e) => {
       const prev = Math.max(0, ...sessions.flatMap((s) => s.exercises.filter((y) => y.exerciseId === e.exerciseId).flatMap((y) => y.sets.map((t) => e1rm(t.weightKg, t.reps)))));

@@ -1,3 +1,4 @@
+import { cyclePrograms } from './cycle';
 import { DayEdits, Pain, PainZone, Program, ProgramExercise, Session, Settings } from '../types';
 import { info, liftName as liftNameOf } from '../data/liftInfo';
 import { gearCat, guide } from '../data/liftGuide';
@@ -105,7 +106,8 @@ export function todayEdits(settings: Pick<Settings, 'dayEdits' | 'pains'>, sessi
   return e?.exercises ? { ...e, exercises: painExercises(e.exercises, activePains(settings), sessions).exercises } : e;
 }
 /** Séances types telles qu'elles se feront aujourd'hui. Une séance entièrement mise au repos n'est plus proposée. */
-export function todayPrograms(programs: Program[], settings: Pick<Settings, 'dayEdits' | 'pains'>, sessions: Session[]): Program[] {
+export function todayPrograms(programs: Program[], settings: Pick<Settings, 'dayEdits' | 'pains' | 'cycle'>, sessions: Session[]): Program[] {
+  programs = cyclePrograms(programs, settings, sessions);
   const e = todayEdits(settings, sessions), pains = activePains(settings);
   if (!e?.exercises && !pains.length) return programs;
   return programs.map((p) => {

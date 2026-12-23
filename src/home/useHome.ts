@@ -31,7 +31,7 @@ export function useHome() {
   const store = useStore();
   const { water, meals, profile, slots, sessions, settings } = store;
   // séances du jour : adaptées par Olos et par les douleurs signalées
-  const programs = useMemo(() => todayPrograms(store.programs, settings, sessions), [store.programs, settings.dayEdits, settings.pains, sessions]);
+  const programs = useMemo(() => todayPrograms(store.programs, settings, sessions), [store.programs, settings.dayEdits, settings.pains, settings.cycle, sessions]);
   const edits = useMemo(() => todayEdits(settings, sessions), [settings.dayEdits, settings.pains, sessions]);
   const { target, eaten, todays } = day;
   const rec = useRecovery();

@@ -35,7 +35,9 @@ export interface WorkoutEntry { id: string; date: string; exerciseId: string; na
 
 // Carnet d'entraînement : séances > exercices > séries (charge x reps), + calories estimées par MET.
 export interface SetLog { reps: number; weightKg: number }
-export interface ExerciseLog { exerciseId: string; name: string; sets: SetLog[] }
+export interface ExerciseLog { exerciseId: string; name: string; sets: SetLog[]; /** fait exprès plus léger (douleur, semaine légère) : ne sert pas de référence pour la fois suivante */ eased?: boolean }
+/** Programme de six semaines : lundi de départ, et exercices en cours de déblocage. */
+export interface Cycle { /** absent : programme pas démarré, seuls les déblocages comptent */ start?: string; boosts?: Record<string, { from: string; kg: number }> }
 export interface Session { id: string; date: string; title: string; minutes: number; kcal: number; exercises: ExerciseLog[]; finisher?: FinisherResult; warmup?: boolean; cooldown?: boolean; note?: string; /** heure de début, en minutes depuis minuit (séances lancées dans l'appli) */ start?: number }
 
 // ───── Modèles préparés pour la suite (écrans à construire par étapes) ─────
@@ -56,7 +58,7 @@ export interface DayEdits { date: string; programId?: string; exercises?: Progra
 export type PainZone = 'epaule' | 'coude' | 'poignet' | 'genou' | 'dos' | 'hanche' | 'cheville';
 /** Zone douloureuse : 1 gêne, 2 douleur, 3 vive, 0 reprise en douceur. `asked` : dernier point fait avec Olos. */
 export interface Pain { zone: PainZone; level: 0 | 1 | 2 | 3; since: string; asked: string }
-export interface Settings { pains?: Pain[]; dayEdits?: DayEdits; /** Cibles adaptées aux jours de séance (défaut : oui). */ adaptiveTargets?: boolean; waterGoalMl: number; notifications: { missedMeal: boolean; calorieBehind: boolean; supplements: boolean; dailyRecap: boolean }; cloudBackup: boolean; music?: 'spotify' | 'apple' | 'youtube' | 'deezer'; sounds: boolean; aiSuggestions: boolean; onboarded: boolean; goalCelebrated?: number; healthConnect?: boolean; olosPresented?: boolean; firstStepsHidden?: boolean; quickIntro?: boolean; devTools?: boolean;
+export interface Settings { pains?: Pain[]; cycle?: Cycle; dayEdits?: DayEdits; /** Cibles adaptées aux jours de séance (défaut : oui). */ adaptiveTargets?: boolean; waterGoalMl: number; notifications: { missedMeal: boolean; calorieBehind: boolean; supplements: boolean; dailyRecap: boolean }; cloudBackup: boolean; music?: 'spotify' | 'apple' | 'youtube' | 'deezer'; sounds: boolean; aiSuggestions: boolean; onboarded: boolean; goalCelebrated?: number; healthConnect?: boolean; olosPresented?: boolean; firstStepsHidden?: boolean; quickIntro?: boolean; devTools?: boolean;
   /** Bilan hebdo d'Olos : jour (0 = dimanche … 6), heure, et dernière semaine traitée (date de fin). Défaut : dimanche 19 h. */
   reviewDay?: number; reviewHour?: number; reviewDone?: string; reviewNotif?: boolean;
   /** Prix au kilo modifiés par l'utilisateur (page « Protéines pas chères »). */
@@ -78,7 +80,9 @@ export interface DetectedItem { name: string; grams: number; foodId?: string }
 /** superset : identifiant partagé par les exercices enchaînés sans repos. */
 export interface ProgramExercise { exerciseId: string; name: string; sets: number; reps: number; weightKg?: number; restSec?: number; superset?: string;
   /** posés par « J'ai mal ici », jamais enregistrés dans la séance type : part de la charge habituelle, et exercice remplacé */
-  lighter?: number; instead?: string }
+  lighter?: number; instead?: string;
+  /** posés par le programme de six semaines, jamais enregistrés non plus : semaine légère, et charge de départ d'un déblocage */
+  deload?: number; startKg?: number }
 /** Finisher prévu : protocole du catalogue (src/data/finishers.ts) appliqué à un exercice. */
 export interface FinisherPlan { id: string; exerciseId: string }
 /** Séance type en 4 blocs : échauffement généré (auto / off), corps de séance, finisher, retour au calme. */
