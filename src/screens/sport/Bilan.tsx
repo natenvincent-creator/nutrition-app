@@ -128,7 +128,7 @@ export default function Bilan({ route, navigation }: any) {
           </View>))}
         {saved && !programId && !kept && <BigBtn ghost icon="plus" title="Garder comme séance type" onPress={keep} style={{ marginTop: 12 }} />}
       </ScrollView>
-      <View style={foot}><BigBtn title="Terminé" onPress={() => navigation.navigate('Tabs', { screen: 'Sport' })} /></View>
+      <View style={foot}><BigBtn title="Terminé" onPress={() => navigation.popTo('Tabs', { screen: 'Sport' })} /></View>
     </View>);
 }
 

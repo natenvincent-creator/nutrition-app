@@ -19,6 +19,9 @@ import { AddedBar, Vials } from '../home/parts';
 import { JarShelf } from '../journal/JarShelf';
 import { WeekStrip } from '../journal/WeekStrip';
 import { HabitRow, SmartBar, UndoPill } from './journalSmart';
+import Cuisine from '../cuisine/Cuisine';
+import { DishImage, dishIdOf } from '../cuisine/parts';
+import { Seg } from '../hubKit';
 
 const JAR_COLORS = [c.accentSoft, c.amber, c.mint, c.cyan, c.indigo, c.coral];
 
@@ -39,7 +42,7 @@ const short = (name: string) => name.split(',')[0];
 /** Une ligne d'aliment : dessin, quantité parlante, macronutriments arrondis. */
 const Food = ({ m, ghost }: { m: MealEntry; ghost?: boolean }) => (
   <View style={[st.food, ghost && { opacity: 0.86 }]}>
-    <FoodBadge name={m.name} size={36} />
+    {dishIdOf(m.name) ? <DishImage id={dishIdOf(m.name)!} size={40} /> : <FoodBadge name={m.name} size={36} />}
     <View style={{ flex: 1 }}><Text numberOfLines={1} style={st.foodT}>{short(m.name)}</Text><T mute size={12.5}>{qtyLabel(m)} · P {Math.round(m.protein)} · G {Math.round(m.carbs)} · L {Math.round(m.fat)}</T></View>
     <Text style={st.kcal}>{n0(m.kcal)}<Text style={st.unit}> kcal</Text></Text>
   </View>);
@@ -48,7 +51,7 @@ const Food = ({ m, ghost }: { m: MealEntry; ghost?: boolean }) => (
  * Journal : la semaine en haut, un bocal par repas, et sous l'étagère le seul repas touché.
  * Gestes sur un aliment : toucher = changer les grammes, glisser à gauche = supprimer, à droite = dupliquer. Appui long sur le titre du repas : ses options.
  */
-export default function Journal({ navigation }: any) {
+function Notes({ navigation, tabs }: { navigation: any; tabs: React.ReactNode }) {
   const { meals, setMeals, removeMeal, updateMeal, addMeal, slots, addSlot, removeSlot, setSlots, profile, sessions, workouts } = useStore();
   const { target: live } = useDay();
   const typing = useKeyboardOpen(), td = today();
@@ -120,6 +123,7 @@ export default function Journal({ navigation }: any) {
     <View style={{ flex: 1 }}>
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: barB + barH + 40 }}>
         <PageHeader title="Journal" sub={date.charAt(0).toUpperCase() + date.slice(1)} right={<AccountButton />} />
+        {tabs}
         <WeekStrip days={strip} sel={day} today={td} onSel={goDay} onShift={moveWeek} />
         <JarShelf key={day} total={tot.kcal} target={target.kcal} title={day === td ? "aujourd'hui" : 'ce jour-là'} jars={jars} sel={slotId} onSel={setPick} recent={chips} onDrop={(to, key) => { const m = recent.find((x) => x.id === key); if (m) put([m], to); }} />
 
@@ -192,6 +196,17 @@ export default function Journal({ navigation }: any) {
       </View>
     </View>
   );
+}
+
+type View2 = 'journal' | 'cuisine';
+/** L'onglet Journal a deux faces : ce qu'on a mangé, et la Cuisine pour préparer la suite. */
+export default function Journal({ navigation, route }: any) {
+  const ask = route?.params as { view?: View2; at?: number; frigo?: number } | undefined;
+  const [view, setView] = useState<View2>(ask?.view ?? 'journal'), at = useRef(ask?.at);
+  // une autre page demande une face précise (fin de recette, « Mon frigo », raccourci)
+  if (ask?.at && at.current !== ask.at) { at.current = ask.at; if (ask.view && ask.view !== view) setView(ask.view); }
+  const tabs = <Seg big value={view} options={[{ v: 'journal' as View2, l: 'Journal' }, { v: 'cuisine' as View2, l: 'Cuisine' }]} onChange={setView} style={{ marginBottom: 14 }} />;
+  return view === 'cuisine' ? <Cuisine navigation={navigation} tabs={tabs} frigo={ask?.frigo} /> : <Notes navigation={navigation} tabs={tabs} />;
 }
 
 const st = StyleSheet.create({

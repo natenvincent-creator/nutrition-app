@@ -97,9 +97,9 @@ export default function Scan({ navigation, route }: any) {
           </Card>
           <Text style={[type.footnote, { textAlign: 'center', marginBottom: 12 }]}>Tu peux scanner le produit suivant.</Text>
           {msg ? null : !last.meal && <Text style={[type.footnote, { textAlign: 'center', marginBottom: 8 }]}>Pas encore ajouté : touche un repas.</Text>}
-          <Button variant={last.meal ? undefined : 'secondary'} title={!last.meal ? 'Terminer sans l’ajouter' : count > 1 ? `Terminer, ${count} produits ajoutés` : 'Terminer'} onPress={() => navigation.navigate('Tabs', { screen: 'Journal' })} />
+          <Button variant={last.meal ? undefined : 'secondary'} title={!last.meal ? 'Terminer sans l’ajouter' : count > 1 ? `Terminer, ${count} produits ajoutés` : 'Terminer'} onPress={() => navigation.popTo('Tabs', { screen: 'Journal' })} />
         </Animated.View>
-      ) : <Text style={{ color: msg ? c.amber : '#D5D0E2', fontFamily: font.medium, fontSize: 14.5, lineHeight: 21, textAlign: 'center', paddingHorizontal: 20 }}>{loading ? 'Recherche du produit…' : msg || `Vise un code-barres : tu choisis ensuite le repas (${mealName}).`}</Text>}
+      ) : <Text style={{ color: msg ? c.amber : '#D5D0E2', fontFamily: font.medium, fontSize: 14.5, lineHeight: 21, textAlign: 'center', paddingHorizontal: 20 }}>{loading ? 'Recherche du produit…' : msg || 'Vise un code-barres : tu choisis ensuite le repas.'}</Text>}
       {last && msg ? <Text style={{ color: c.amber, fontFamily: font.medium, fontSize: 14, textAlign: 'center', marginTop: 12 }}>{msg}</Text> : null}
       {msg && !last ? <Button title="Chercher par son nom" variant="secondary" style={{ marginTop: 16 }} onPress={() => navigation.navigate('Ajouter', { meal: route?.params?.meal, date })} /> : null}
     </ScrollView>);
