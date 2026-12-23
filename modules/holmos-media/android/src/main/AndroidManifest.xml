@@ -1,5 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Séance en cours : service au premier plan de type « health » (applis de sport). HIGH_SAMPLING_RATE_SENSORS est une
+       permission normale, accordée d'office : c'est la condition demandée par Android 14+ pour ce type, aucun capteur n'est lu. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+  <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
   <application>
+    <service
+      android:name="expo.modules.holmosmedia.HolmosSessionService"
+      android:exported="false"
+      android:foregroundServiceType="health" />
     <!-- Lit le morceau en cours (titre, artiste, pochette) des lecteurs de musique, une fois l'accès accordé dans les réglages Android. -->
     <service
       android:name="expo.modules.holmosmedia.HolmosMediaListener"
