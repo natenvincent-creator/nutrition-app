@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
 import { todayPrograms } from '../../lib/pain';
+import { WEEKS, cycleAt } from '../../lib/cycle';
 import { useStore } from '../../store';
 import { hTap } from '../../haptics';
 import { Icon } from '../../icons';
@@ -27,7 +28,7 @@ export default function Avant({ route, navigation }: any) {
   const foot = useFooter();
   const rec = useRecovery();
   const p = todayPrograms(programs, settings, sessions).find((x) => x.id === route.params?.id) ?? programs.find((x) => x.id === route.params?.id);
-  const d = defaultOpts(p);
+  const d = defaultOpts(p), cyc = cycleAt(settings.cycle);
   const [warm, setWarm] = useState<WarmMode>(d.warmup);
   const [fin, setFin] = useState<FinisherPlan | null>(d.finisher ?? (p ? suggestFinisher(p.exercises) : null));
   const [finMode, setFinMode] = useState<FinMode>(d.finisher ? 'end' : 'none');
@@ -62,6 +63,7 @@ export default function Avant({ route, navigation }: any) {
         <View>
           <Text style={st.title}>{p.name}</Text>
           <Text style={st.sub}>{p.exercises.length} exercices · environ {total} min</Text>
+          {cyc ? <Text style={[st.sub, { color: c.mint }]}>Semaine {cyc.week + 1} sur 6 : {WEEKS[cyc.week].title.toLowerCase()}</Text> : null}
         </View>
         <Timeline parts={[{ key: 'warmup', min: mins.warmup }, { key: 'main', min: mins.main }, { key: 'finisher', min: mins.finisher }, { key: 'cooldown', min: mins.cooldown }]} />
 
