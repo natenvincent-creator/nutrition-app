@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useIsFocused } from '@react-navigation/native';
 import { useCameraPermissions } from 'expo-camera';
@@ -11,7 +11,7 @@ import { ProductPic } from '../scan/ScoreCloche';
 import { useCode } from '../scan/useCode';
 import { AddedBar } from '../home/parts';
 import { fetchByBarcode } from '../services/openFoodFacts';
-import { entryFor, scale, scaleMicros, slotForHour, today } from '../lib/nutrition';
+import { entryFor, scale, scaleMicros, today } from '../lib/nutrition';
 import { portionText, usualGrams } from '../lib/scans';
 import { humanError, Button, type } from '../kit';
 import { uid, useStore } from '../store';
@@ -21,15 +21,17 @@ import { hWarn, hMed, hSuccess } from '../haptics';
 import { Card, T, c, font, s } from '../ui';
 import { Food } from '../types';
 
-/** Scan depuis le Journal ou la recherche : le produit s'ajoute tout seul au repas, avec ta quantité habituelle. On ajuste ou on annule après. */
+/** Scan depuis le Journal ou la recherche : le produit s'affiche avec ta quantité habituelle, et c'est toi qui choisis le repas (un toucher l'ajoute). Aucun repas n'est imposé. */
 export default function Scan({ navigation, route }: any) {
   const [perm, ask] = useCameraPermissions();
   const { meals, setMeals, slots } = useStore();
   const { absorb } = useOrbActions();
   const focused = useIsFocused();
-  const meal = route?.params?.meal ?? slotForHour(slots), date = route?.params?.date ?? today();
-  const mealName = (slots.find((x) => x.id === meal)?.name ?? 'journal').toLowerCase();
-  const [last, setLast] = useState<{ id: string; food: Food; grams: number; base: number; code: string } | null>(null);
+  const date = route?.params?.date ?? today();
+  // meal = null : le produit n'est pas encore dans le journal
+  const [last, setLast] = useState<{ id: string; food: Food; grams: number; base: number; code: string; meal: string | null } | null>(null);
+  const pending = useRef(false);
+  const mealName = (slots.find((x) => x.id === last?.meal)?.name ?? 'journal').toLowerCase();
   const [count, setCount] = useState(0), [msg, setMsg] = useState(''), [loading, setLoading] = useState(false), [ready, setReady] = useState(false), [torch, setTorch] = useState(false);
   const busy = useRef(false), done = useRef({ code: '', at: 0 });
   const onCode = useCode(async (code) => {
@@ -42,8 +44,9 @@ export default function Scan({ navigation, route }: any) {
       if (!f) { hWarn(); setMsg('Produit inconnu. Essaie de le chercher par son nom.'); }
       else {
         const grams = usualGrams(f, meals), id = uid();
-        setMeals((p) => [...p, { ...entryFor(f, grams, meal, date), id }]);
-        setLast({ id, food: f, grams, base: f.portions?.[0]?.grams ?? grams, code }); setCount((n) => n + 1); hSuccess(); absorb();
+        if (pending.current) setMsg('Le produit précédent n’a pas été ajouté : aucun repas choisi.');
+        pending.current = true;
+        setLast({ id, food: f, grams, base: f.portions?.[0]?.grams ?? grams, code, meal: null }); hSuccess();
       }
     } catch (e) { hWarn(); setMsg(humanError(e).body); }
     done.current = { code, at: Date.now() }; setLoading(false); busy.current = false;
@@ -52,6 +55,14 @@ export default function Scan({ navigation, route }: any) {
     if (!last) return;
     setLast({ ...last, grams: g });
     setMeals((p) => p.map((m) => (m.id === last.id ? { ...m, grams: g, ...scale(last.food, g), micros: scaleMicros(last.food.micros, g) } : m)));
+  };
+  const choose = (meal: string) => {
+    if (!last) return;
+    hMed();
+    const entry = { ...entryFor(last.food, last.grams, meal, date), id: last.id };
+    if (last.meal) setMeals((p) => p.map((m) => (m.id === last.id ? entry : m)));
+    else { setMeals((p) => [...p, entry]); setCount((n) => n + 1); pending.current = false; absorb(); setMsg(''); }
+    setLast({ ...last, meal });
   };
   const undo = () => { if (!last) return; setMeals((p) => p.filter((m) => m.id !== last.id)); setCount((n) => Math.max(0, n - 1)); setLast(null); };
   const granted = !!perm?.granted, m = last && scale(last.food, last.grams);
@@ -66,7 +77,7 @@ export default function Scan({ navigation, route }: any) {
       </View>
       {last && m ? (
         <Animated.View key={last.id} entering={FadeInDown.duration(260)}>
-          <AddedBar text={`Ajouté, repas : ${mealName}`} onUndo={undo} />
+          {last.meal ? <AddedBar text={`Ajouté, repas : ${mealName}`} onUndo={undo} /> : null}
           <Card>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
               <ProductPic uri={last.food.image} name={last.food.name} size={58} />
@@ -74,13 +85,22 @@ export default function Scan({ navigation, route }: any) {
               <Text style={{ color: c.text, fontFamily: font.num, fontSize: 30 }}>{Math.round(m.kcal)}<Text style={{ color: '#B9B4C8', fontFamily: font.regular, fontSize: 12.5 }}> kcal</Text></Text>
             </View>
             <GramSlider key={last.id} value={last.grams} base={last.base} onChange={regram} unit={last.food.liquid ? 'ml' : 'g'} />
-            <Button title="Voir sa note" variant="plain" onPress={() => navigation.navigate('Produit', { code: last.code, meal, date })} />
+            <Text style={[type.footnote, { marginTop: 10, marginBottom: 8 }]}>{last.meal ? 'Changer de repas' : 'Dans quel repas ?'}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
+              {slots.map((x) => (
+                <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: last.meal === x.id }} onPress={() => choose(x.id)}
+                  style={({ pressed }) => ({ flexGrow: 1, flexBasis: '45%', minHeight: 48, borderRadius: 14, borderWidth: 1.4, alignItems: 'center', justifyContent: 'center', borderColor: last.meal === x.id ? c.light : 'rgba(201,184,255,0.45)', backgroundColor: last.meal === x.id ? c.light : pressed ? 'rgba(155,123,255,0.28)' : 'rgba(155,123,255,0.1)' })}>
+                  <Text style={{ color: last.meal === x.id ? c.ink : c.text, fontFamily: font.semi, fontSize: 14 }}>{x.name}</Text>
+                </Pressable>))}
+            </View>
+            <Button title="Voir sa note" variant="plain" onPress={() => navigation.navigate('Produit', { code: last.code, date })} />
           </Card>
           <Text style={[type.footnote, { textAlign: 'center', marginBottom: 12 }]}>Tu peux scanner le produit suivant.</Text>
-          <Button title={count > 1 ? `Terminer, ${count} produits ajoutés` : 'Terminer'} onPress={() => navigation.popTo('Tabs', { screen: 'Journal' })} />
+          {msg ? null : !last.meal && <Text style={[type.footnote, { textAlign: 'center', marginBottom: 8 }]}>Pas encore ajouté : touche un repas.</Text>}
+          <Button variant={last.meal ? undefined : 'secondary'} title={!last.meal ? 'Terminer sans l’ajouter' : count > 1 ? `Terminer, ${count} produits ajoutés` : 'Terminer'} onPress={() => navigation.popTo('Tabs', { screen: 'Journal' })} />
         </Animated.View>
-      ) : <Text style={{ color: msg ? c.amber : '#D5D0E2', fontFamily: font.medium, fontSize: 14.5, lineHeight: 21, textAlign: 'center', paddingHorizontal: 20 }}>{loading ? 'Recherche du produit…' : msg || `Vise un code-barres : le produit s'ajoute tout seul (${mealName}).`}</Text>}
+      ) : <Text style={{ color: msg ? c.amber : '#D5D0E2', fontFamily: font.medium, fontSize: 14.5, lineHeight: 21, textAlign: 'center', paddingHorizontal: 20 }}>{loading ? 'Recherche du produit…' : msg || 'Vise un code-barres : tu choisis ensuite le repas.'}</Text>}
       {last && msg ? <Text style={{ color: c.amber, fontFamily: font.medium, fontSize: 14, textAlign: 'center', marginTop: 12 }}>{msg}</Text> : null}
-      {msg && !last ? <Button title="Chercher par son nom" variant="secondary" style={{ marginTop: 16 }} onPress={() => navigation.navigate('Ajouter', { meal, date })} /> : null}
+      {msg && !last ? <Button title="Chercher par son nom" variant="secondary" style={{ marginTop: 16 }} onPress={() => navigation.navigate('Ajouter', { meal: route?.params?.meal, date })} /> : null}
     </ScrollView>);
 }
