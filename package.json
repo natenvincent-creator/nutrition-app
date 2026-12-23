@@ -36,6 +36,7 @@
     "expo-speech-recognition": "^58.2.0",
     "expo-status-bar": "~58.0.6",
     "expo-updates": "~58.0.24",
+    "expo-web-browser": "~58.1.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-freeze": "^1.0.4",
