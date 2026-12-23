@@ -19,7 +19,7 @@ import { hSuccess } from '../../haptics';
 import { useOrbActions } from '../../orb/OrbContext';
 import { alert } from '../../kit';
 import { DAYS_FR } from '../../lib/weeklyReview';
-import { WEIGH_CONDS, condOf, nextWeigh, routineOn, routineHour, weighRegularity } from '../../lib/weighRoutine';
+import { WeighRoutineCard } from '../../progress/WeighRoutine';
 
 const Stat = ({ l, v, col = c.text }: { l: string; v: string; col?: string }) => (
   <View style={{ flex: 1, alignItems: 'center' }}><Text style={{ color: col, fontFamily: font.bold, fontSize: 18 }}>{v}</Text><Text style={k.mute}>{l}</Text></View>);
@@ -73,25 +73,7 @@ export function PoidsPage() {
           </View>
         </Card>)}
 
-      <SectionHead title="Rendez-vous de pesée" />
-      <Card>
-        <Sub>Le poids varie d'un à deux kilos dans la journée (repas, eau, sel). Se peser toujours au même moment est ce qui rend la courbe fiable.</Sub>
-        <View style={{ height: 12 }} />
-        {routineOn(settings) ? (<>
-          <Stepper label="Jour" value={settings.weighDay!} step={1} min={0} max={6} format={(v) => DAYS_FR[v]} onChange={(v) => setSettings({ ...settings, weighDay: v })} />
-          <View style={{ height: 12 }} />
-          <Stepper label="Heure" value={routineHour(settings)} step={1} min={0} max={23} format={(v) => `${v} h`} onChange={(v) => setSettings({ ...settings, weighHour: v })} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>{WEIGH_CONDS.map((x) => <Chip key={x.id} label={x.label} on={condOf(settings).id === x.id} onPress={() => setSettings({ ...settings, weighCond: x.id })} />)}</View>
-          <Sub>{condOf(settings).hint}</Sub>
-          <View style={[k.deltaRow, { justifyContent: 'space-between' }]}><Text style={k.deltaLabel}>Rappel à l'heure dite</Text><Chip label={settings.weighNotif !== false ? 'Activé' : 'Coupé'} on={settings.weighNotif !== false} onPress={() => setSettings({ ...settings, weighNotif: settings.weighNotif === false })} /></View>
-          <View style={[k.deltaRow, { justifyContent: 'space-between' }]}><Text style={k.deltaLabel}>Prochain rendez-vous</Text><Text style={k.deltaNow}>{nextWeigh(settings)!.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })}</Text></View>
-          <View style={[k.deltaRow, { justifyContent: 'space-between', borderBottomWidth: 0 }]}><Text style={k.deltaLabel}>Tenus ces 4 semaines</Text><Text style={k.deltaNow}>{weighRegularity(weighIns, today()).done} sur 4</Text></View>
-          <BigBtn ghost style={{ marginTop: 8 }} title="Retirer le rendez-vous" onPress={() => setSettings({ ...settings, weighDay: undefined })} />
-        </>) : (<>
-          <BigBtn icon="scale" title="Fixer mon rendez-vous" onPress={() => setSettings({ ...settings, weighDay: 5, weighHour: 21, weighCond: 'avantRepas', weighNotif: true })} />
-          <Sub>Par exemple le vendredi à 21 h, avant de manger. Les pesées prises à un autre moment restent dans l'historique, mais ne comptent pas dans la tendance.</Sub>
-        </>)}
-      </Card>
+      <WeighRoutineCard />
 
       <SectionHead title="Mes objectifs" />
       <Card>

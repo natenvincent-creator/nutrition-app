@@ -2,12 +2,14 @@ import { Settings, WeighIn } from '../types';
 import { DAYS_FR } from './weeklyReview';
 
 /** Condition de la pesée choisie (rappelée à l'écran, elle ne se mesure pas). */
-export type WeighCond = 'jeun' | 'avantRepas' | 'matin';
+export type WeighCond = 'jeun' | 'avantRepas' | 'coucher';
 export const WEIGH_CONDS: { id: WeighCond; label: string; hint: string }[] = [
-  { id: 'jeun', label: 'À jeun', hint: 'Le matin, après les toilettes, avant de boire et de manger.' },
-  { id: 'avantRepas', label: 'Avant de manger', hint: 'Avant un repas, toujours le même.' },
-  { id: 'matin', label: 'Au réveil', hint: 'Dès le lever, avant le petit-déjeuner.' },
+  { id: 'jeun', label: 'Matin à jeun', hint: 'Au lever, après les toilettes, avant de boire et de manger. La référence : le corps a fini de digérer.' },
+  { id: 'avantRepas', label: 'Avant un repas', hint: 'Juste avant un repas, toujours le même (par exemple le dîner du vendredi), sans avoir mangé depuis plusieurs heures.' },
+  { id: 'coucher', label: 'Au coucher', hint: 'Le soir avant de dormir, à la même heure : plus lourd que le matin, mais tout aussi comparable d\'une semaine à l\'autre.' },
 ];
+/** Pourquoi, en une phrase, affichée à côté du rendez-vous (source : Cleveland Clinic). */
+export const WEIGH_WHY = "Ton poids varie d'un à deux kilos dans la journée (repas, eau, sel) : un moment fixe, idéalement le matin à jeun, rend les pesées comparables entre elles.";
 /** Tolérance autour de l'heure choisie : au-delà, la pesée est notée « hors rendez-vous ». */
 export const WEIGH_TOLERANCE_H = 2;
 
@@ -52,9 +54,8 @@ export function weighHint(s: Pick<Settings, 'weighDay' | 'weighHour' | 'weighCon
   return { ok: false, text: `Ton rendez-vous est le ${t}. Tu peux te peser maintenant, mais la pesée sera notée à part et ne comptera pas dans ta tendance.` };
 }
 
-/** Nombre de pesées « sur le rendez-vous » parmi les 4 dernières semaines, pour le petit compteur de régularité. */
-export function weighRegularity(ws: WeighIn[], today: string): { done: number; of: number } {
-  const lim = new Date(today + 'T12:00:00'); lim.setDate(lim.getDate() - 28);
-  const from = `${lim.getFullYear()}-${p2(lim.getMonth() + 1)}-${p2(lim.getDate())}`;
-  return { done: ws.filter((w) => w.date > from && w.std === true).length, of: 4 };
+/** Les 4 dernières semaines (de la plus ancienne à la plus récente) : vrai si une pesée a été prise sur le rendez-vous. */
+export function weighWeeks(ws: WeighIn[], today: string): boolean[] {
+  const end = new Date(today + 'T12:00:00').getTime();
+  return [3, 2, 1, 0].map((i) => ws.some((w) => { const d = (end - new Date(w.date + 'T12:00:00').getTime()) / 864e5; return w.std === true && d >= i * 7 && d < i * 7 + 7; }));
 }

@@ -62,7 +62,7 @@ export interface Settings { pains?: Pain[]; cycle?: Cycle; dayEdits?: DayEdits; 
   /** Bilan hebdo d'Olos : jour (0 = dimanche … 6), heure, et dernière semaine traitée (date de fin). Défaut : dimanche 19 h. */
   reviewDay?: number; reviewHour?: number; reviewDone?: string; reviewNotif?: boolean;
   /** Rendez-vous de pesée : jour (0 = dimanche … 6), heure, condition ; absent = pas de rendez-vous. */
-  weighDay?: number; weighHour?: number; weighCond?: 'jeun' | 'avantRepas' | 'matin'; weighNotif?: boolean;
+  weighDay?: number; weighHour?: number; weighCond?: 'jeun' | 'avantRepas' | 'coucher'; weighNotif?: boolean;
   /** Prix au kilo modifiés par l'utilisateur (page « Protéines pas chères »). */
   proteinPrices?: Record<string, number>;
   /** Accueil complet (tout le détail à la suite, par défaut) ou simplifié (false : l'essentiel, le reste d'un appui). */
