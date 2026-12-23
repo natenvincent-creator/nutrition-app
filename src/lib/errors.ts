@@ -7,6 +7,7 @@ export function humanError(e: any): Problem {
   const status: number | undefined = e?.status;
   if (isOfflineError(e) || /hors-ligne/i.test(msg)) return { kind: 'offline', title: 'Pas de connexion', body: 'Vérifie ton réseau. Tes données restent sur le téléphone et seront envoyées au retour de la connexion.' };
   if (status === 429 || /limite .* atteinte/i.test(msg)) return { kind: 'quota', title: 'Limite du jour atteinte', body: msg && /limite/i.test(msg) ? msg.replace(/, reviens demain\.?$/, '. Elle revient demain à minuit.') : 'Tu as utilisé toutes tes analyses d’aujourd’hui. Elles reviennent demain à minuit.' };
+  if (e?.detail === 'gateway_jwt') return { kind: 'server', title: 'Serveur mal réglé', body: 'Tu es bien connecté, mais le serveur d’Olos refuse ta connexion. Dans Supabase, désactive « Verify JWT » sur la fonction ia.' };
   if (status === 401 || /connecte-toi|clé api|identifiants/i.test(msg)) return { kind: 'auth', title: 'Connexion nécessaire', body: 'Connecte-toi à ton compte Holmos pour utiliser Olos et l’analyse photo.' };
   if (/illisible/i.test(msg)) return { kind: 'photo', title: 'Photo difficile à lire', body: 'Reprends la photo de plus près, avec plus de lumière, en montrant bien chaque aliment.' };
   if (/credit balance|billing|purchase credits/i.test(msg + String(e?.detail ?? ''))) return { kind: 'server', title: 'Crédit du service IA épuisé', body: 'Le crédit du compte Anthropic utilisé par Holmos est épuisé : à recharger dans la console Anthropic (Billing).' };
