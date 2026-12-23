@@ -19,7 +19,7 @@ export { OLOS_SIZE, useOlosAnchor };
 const COACH_ROUTES = ['Sport', 'Séance', 'Cardio', 'SportProgramme', 'SportEditeur', 'SportRelecture', 'SportPretes', 'SportPrete', 'SportBiblio', 'SportExercice', 'SportLive', 'SportBilan', 'SportNouvelExo', 'SportRecup', 'SportMuscle', 'SportCycle', 'SportCourbe', 'SportRoutine', 'SportHistorique', 'Carnet', 'SeanceIA'];
 const WANDER_ROUTES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
 /** Pages où Olos est déjà dans la scène (il éclaire l'assiette ou le produit) : pas de second Olos dans le coin. */
-const ON_STAGE = ['Photo', 'Analyse', 'Produit'];
+const ON_STAGE = ['Photo', 'Analyse', 'Produit', 'Recette', 'Cuisiner', 'Frigo'];
 const TAB_ROUTES = ['Accueil', 'Journal', 'Produits', 'Photo', 'Sport', 'Progrès'];
 /** Hauteur de la barre d'onglets (au-dessus de laquelle Olos se tient sur les onglets). */
 export const DOCK_DROP = 58;
