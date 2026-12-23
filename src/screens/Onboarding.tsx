@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView, KeyboardLift } from '../keyboard';
 import Animated, { Easing, FadeIn, FadeInRight, FadeOutLeft, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +18,8 @@ import { About, Sex } from '../types';
 import { Btn, Chip, Input, Label, PressScale, T, c, font } from '../ui';
 import { Icon } from '../icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { SvgImage } from '../SvgImage';
+import { DECOR_SVG } from '../decor';
 import { SeamNumber } from '../serre';
 import { HAS_BACKEND } from '../config';
 import { Mannequin } from '../sport/Mannequin';
@@ -58,6 +60,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   const { setRoute, say, energize } = useOrbActions();
   const signedIn = useSignedIn();
   const ins = useSafeAreaInsets();
+  const { width: W, height: H } = useWindowDimensions();
   const [step, setStep] = useState(0);
   const [f, setF] = useState({ age: String(profile.age), weightKg: String(profile.weightKg), heightCm: String(profile.heightCm), targetKg: String(profile.targetKg) });
   const [sex, setSex] = useState<Sex>(profile.sex);
@@ -198,6 +201,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   const accountStep = cur.title === 'Ton compte';
   return (
     <View style={[StyleSheet.absoluteFill, { zIndex: 50, backgroundColor: c.bg }]}>
+      <Animated.View entering={FadeIn.duration(900)} pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.6 }]}><SvgImage xml={DECOR_SVG} width={W} height={H} slice /></Animated.View>
       <KeyboardLift><View style={{ flex: 1, paddingTop: ins.top + 10 }}>
         <View style={st.progress}>
           {step > 0 ? <Pressable onPress={() => setStep(step - 1)} hitSlop={12} style={st.back}><Icon name="back" size={18} color={c.text} /></Pressable> : <View style={st.back} />}
