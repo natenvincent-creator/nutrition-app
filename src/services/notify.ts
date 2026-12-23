@@ -52,10 +52,10 @@ export async function restAlarm(title: string, body: string, at: number): Promis
   } catch { return inSeconds(title, body, (at - Date.now()) / 1000); }
 }
 export const cancel = (id: string | null) => { if (id) Notifications.cancelScheduledNotificationAsync(id).catch(() => {}); };
-/** Annule les rappels du jour, sans toucher à la séance en cours (fin de repos, « Ta séance t'attend »). */
+/** Annule les rappels du jour, sans toucher à la séance en cours (fin de repos, « Ta séance t'attend ») ni aux rappels d'Olos (services/reminders). */
 export async function cancelReminders() {
   try {
     const all = await Notifications.getAllScheduledNotificationsAsync();
-    await Promise.all(all.filter((n) => !n.content.data?.rest && !n.content.data?.live).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier).catch(() => {})));
+    await Promise.all(all.filter((n) => !n.content.data?.rest && !n.content.data?.live && !n.content.data?.remind).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier).catch(() => {})));
   } catch {}
 }

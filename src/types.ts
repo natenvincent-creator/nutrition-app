@@ -77,6 +77,8 @@ export interface Settings { kitchen?: Kitchen; pains?: Pain[]; cycle?: Cycle; da
   lightFx?: boolean; perfHud?: boolean;
   /** Mannequin des exercices : corps (h/f, défaut selon le profil), couleur du muscle travaillé, vignettes animées. */
   mannequin?: 'h' | 'f'; muscleColor?: string; animThumbs?: boolean;
+  /** Rappels d'Olos : mode, heures choisies (minutes depuis minuit ; absent = heure apprise) et rappels coupés. */
+  remind?: { mode?: 'calm' | 'tap' | 'guide'; hours?: Record<string, number>; off?: string[] };
   /** Courbatures signalées le matin (muscle -> 1 légères, 2 moyennes, 3 fortes) ; routines de récupération faites. */
   soreness?: { date: string; m: Record<string, number> }; routinesDone?: { date: string; id: string }[] }
 export const DEFAULT_SETTINGS: Settings = { waterGoalMl: 3000, notifications: { missedMeal: true, calorieBehind: true, supplements: true, dailyRecap: true }, cloudBackup: false, sounds: true, aiSuggestions: true, onboarded: false };
