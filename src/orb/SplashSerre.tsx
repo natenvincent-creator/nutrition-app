@@ -14,6 +14,7 @@ import { useOrbActions } from './OrbContext';
 import { SERRE_HOME_SVG, SERRE_HOME_SWAY } from '../scenes/serreHome';
 import { Sway } from '../serrePages';
 import { homeAnchor } from '../serreHome';
+import { getPerch, usePerched } from './perch';
 
 /**
  * Intro « L'éclat tombe, la serre naît » (validée par Nathan, planche Intro2).
@@ -50,7 +51,9 @@ export function SplashSerre({ onDone }: { onDone: () => void }) {
 
 function Intro({ short, onDone }: { short: boolean; onDone: () => void }) {
   const { width: W, height: H } = useWindowDimensions();
-  const a = useOlosAnchor();
+  const corner = useOlosAnchor();
+  usePerched();
+  const a = { ...corner, ...getPerch() }; // il finit là où l'accueil l'attend
   const { energize } = useOrbActions();
   const k = W / 390;
   const t = useSharedValue(short ? SHORT_FROM : 0);

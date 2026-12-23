@@ -5,7 +5,7 @@ import { sum, today } from './nutrition';
 import { estMinutes } from '../sport/live';
 
 /** Un moment de la journée : repas, avant/après séance, séance. */
-export interface PlanStep { key: string; time: string; at: number; title: string; sub: string; right?: string; kind: 'meal' | 'pre' | 'session' | 'post'; done: boolean; slotId?: string; late?: boolean }
+export interface PlanStep { key: string; time: string; at: number; title: string; sub: string; right?: string; kind: 'meal' | 'pre' | 'session' | 'post'; done: boolean; slotId?: string; late?: boolean; goal?: { kcal: number; protein: number } }
 export interface DayPlan { steps: PlanStep[]; trainingDay: boolean; sessionDone: boolean; program?: Program; restPct: number; why: string; estKcal: number }
 
 /** Calories d'une séance type : moyenne des dernières séances, sinon 350. */
@@ -28,7 +28,14 @@ export function likelyTrainingDay(o: { sessions: Session[]; programs: Program[];
 export const programMuscles = (p: Program) => Array.from(new Set(p.exercises.map((e) => liftMuscles(e.exerciseId).primary))) as MuscleKey[];
 const SLOT_H: Record<string, number> = { breakfast: 8, lunch: 12.5, snack: 16, dinner: 20 };
 const hhmm = (h: number) => `${Math.floor(h)} h${h % 1 ? ' 30' : ''}`;
-const SESSION_H = 18;
+/** Heure de séance tant que l'appli ne connaît pas la tienne. */
+const DEFAULT_SESSION_H = 18;
+/** Séance type dont les muscles sont les plus reposés. */
+export function freshest(programs: Program[], rec: RecoveryReport): Program | undefined {
+  const pct = (m: MuscleKey) => rec.muscles.find((x) => x.m === m)?.pct ?? 1;
+  const tired = (p: Program) => programMuscles(p).reduce((t, m) => t + (1 - pct(m)), 0);
+  return programs.slice().sort((a, b) => tired(a) - tired(b))[0];
+}
 /** Poids d'un repas dans la journée : une collation reste une collation. */
 const shareOf = (s: MealSlot) => ({ breakfast: 0.25, lunch: 0.33, snack: 0.12, dinner: 0.3 } as Record<string, number>)[s.id] ?? (/collation|go[uû]ter|snack|encas/i.test(s.name) ? 0.12 : 0.22);
 /** Un repas ne dépasse jamais 1,35 fois sa part normale : on ne rattrape pas une journée en une assiette. */
@@ -38,14 +45,14 @@ const STRETCH = 1.35;
  * Plan du jour, calculé sur le téléphone (aucun appel IA) : repas (faits et à venir), séance conseillée
  * (la plus reposée, si l'objectif de la semaine n'est pas atteint), repas avant et après séance.
  */
-export function dayPlan(o: { now?: Date; slots: MealSlot[]; todays: MealEntry[]; target: { kcal: number; protein: number }; eaten: { kcal: number; protein: number }; programs: Program[]; sessions: Session[]; rec: RecoveryReport; profile: Profile; weekCount: number }): DayPlan {
+export function dayPlan(o: { now?: Date; slots: MealSlot[]; todays: MealEntry[]; target: { kcal: number; protein: number }; eaten: { kcal: number; protein: number }; programs: Program[]; sessions: Session[]; rec: RecoveryReport; profile: Profile; weekCount: number; sessionHour?: number | null }): DayPlan {
   const { slots, todays, target, eaten, programs, sessions, rec, profile, weekCount } = o;
+  const SESSION_H = o.sessionHour ?? DEFAULT_SESSION_H;
   const d = today();
   const goal = profile.about?.sessionsPerWeek ?? 4;
   const sessionDone = sessions.some((s) => s.date === d);
   const pctOf = (m: MuscleKey) => rec.muscles.find((x) => x.m === m)?.pct ?? 1;
-  const ranked = programs.slice().sort((a, b) => programMuscles(a).reduce((t, m) => t + (1 - pctOf(m)), 0) - programMuscles(b).reduce((t, m) => t + (1 - pctOf(m)), 0));
-  const program = ranked[0];
+  const program = freshest(programs, rec);
   const ms = program ? programMuscles(program) : [];
   const restPct = ms.length ? ms.reduce((a, m) => a + pctOf(m), 0) / ms.length : 1;
   const trainingDay = !!program && likelyTrainingDay({ sessions, programs, profile });
@@ -68,7 +75,7 @@ export function dayPlan(o: { now?: Date; slots: MealSlot[]; todays: MealEntry[];
     const items = todays.filter((m) => m.meal === s.id), h = hours(i, s.id), t = sum(items), g = aim(s), late = past(s, i);
     return { key: `m-${s.id}`, time: hhmm(h), at: h, kind: 'meal' as const, slotId: s.id, done: items.length > 0, title: s.name,
       sub: items.length ? `Noté : ${Math.round(t.kcal)} kcal, ${Math.round(t.protein)} g de protéines` : late ? 'Pas encore noté : ajoute-le si tu l\'as mangé' : g.kcal ? `Vise ${g.kcal} kcal dont ${g.protein} g de protéines` : 'Objectif du jour déjà atteint',
-      right: items.length ? '✓' : late ? 'Noter' : g.kcal ? `${g.kcal} kcal` : undefined, late };
+      right: items.length ? '✓' : late ? 'Noter' : g.kcal ? `${g.kcal} kcal` : undefined, late, goal: !items.length && !late && g.kcal ? g : undefined };
   });
   const post = Math.min(40, Math.max(25, Math.round(profile.weightKg * 0.4)));
   if (trainingDay && program) {

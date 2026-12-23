@@ -34,7 +34,7 @@ export interface WorkoutEntry { id: string; date: string; exerciseId: string; na
 // Carnet d'entraînement : séances > exercices > séries (charge x reps), + calories estimées par MET.
 export interface SetLog { reps: number; weightKg: number }
 export interface ExerciseLog { exerciseId: string; name: string; sets: SetLog[] }
-export interface Session { id: string; date: string; title: string; minutes: number; kcal: number; exercises: ExerciseLog[]; finisher?: FinisherResult; warmup?: boolean; cooldown?: boolean; note?: string }
+export interface Session { id: string; date: string; title: string; minutes: number; kcal: number; exercises: ExerciseLog[]; finisher?: FinisherResult; warmup?: boolean; cooldown?: boolean; note?: string; /** heure de début, en minutes depuis minuit (séances lancées dans l'appli) */ start?: number }
 
 // ───── Modèles préparés pour la suite (écrans à construire par étapes) ─────
 export interface Recipe { id: string; name: string; servings: number; ingredients: { foodId: string; name: string; grams: number }[]; favorite?: boolean }

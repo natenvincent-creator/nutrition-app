@@ -250,7 +250,7 @@ export default function Live({ navigation }: any) {
     const kc = workoutKcal(5, profile.weightKg, mins);
     const warm = x.items.some((it) => it.block === 'warmup' && it.sets.some((t) => t.done));
     const cool = x.items.some((it) => it.block === 'cooldown' && it.sets.some((t) => t.done));
-    if (exercises.length) addSession({ date: today(), title: x.title, minutes: mins, kcal: kc, exercises, finisher: fin && fin.score > 0 ? fin : undefined, warmup: warm || undefined, cooldown: cool || undefined, note: x.note || undefined });
+    if (exercises.length) addSession({ date: today(), start: new Date(x.startedAt).getHours() * 60 + new Date(x.startedAt).getMinutes(), title: x.title, minutes: mins, kcal: kc, exercises, finisher: fin && fin.score > 0 ? fin : undefined, warmup: warm || undefined, cooldown: cool || undefined, note: x.note || undefined });
     setTimeout(() => live.set(null), 300);
     navigation.replace('SportBilan', { title: x.title, minutes: mins, kcal: kc, exercises, records, programId: x.programId, saved: exercises.length > 0, items: x.items, fin, finPrev, warm, cool });
   };

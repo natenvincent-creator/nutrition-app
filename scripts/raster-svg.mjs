@@ -21,12 +21,19 @@ const JOBS = [
   ['src/labDecor.ts', 'LAB_SVG', 'decor-labo'],
   ['src/sport/gymDecor.ts', 'GYM_SVG', 'decor-gym'],
   ['src/shopDecor.ts', 'SHOP_SVG', 'decor-boutique'],
-  ['src/scenes/serreHome.ts', 'SERRE_HOME_SVG', 'scene-accueil'],
+  // 4e valeur : hauteur du fondu en bas du décor (sinon son bord coupe net sur le fond de page)
+  ['src/scenes/serreHome.ts', 'SERRE_HOME_SVG', 'scene-accueil', 260],
   ['src/scenes/serreJournal.ts', 'SERRE_JOURNAL_SVG', 'scene-journal'],
   ['src/scenes/serreSport.ts', 'SERRE_SPORT_SVG', 'scene-sport'],
   ['src/scenes/serreProgres.ts', 'SERRE_PROGRES_SVG', 'scene-progres'],
 ];
 mkdirSync('assets/raster', { recursive: true });
+/** Le bas du dessin s'efface sur `h` unités. */
+const fadeBottom = (svg, h) => {
+  const [x, y, w, ht] = /viewBox="([^"]+)"/.exec(svg)[1].split(' ').map(Number), end = y + ht;
+  const open = svg.indexOf('>') + 1, close = svg.lastIndexOf('</svg>');
+  return `${svg.slice(0, open)}<defs><linearGradient id="fadeG" gradientUnits="userSpaceOnUse" x1="0" y1="${end - h}" x2="0" y2="${end}"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="fadeM" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${ht}"><rect x="${x}" y="${y}" width="${w}" height="${ht}" fill="url(#fadeG)"/></mask></defs><g mask="url(#fadeM)">${svg.slice(open, close)}</g></svg>`;
+};
 const render = (svg, out) => {
   const r = new Resvg(svg, { fitTo: { mode: 'zoom', value: 3 }, font: { loadSystemFonts: true, defaultFontFamily: 'DejaVu Sans Mono', monospaceFamily: 'DejaVu Sans Mono' } });
   const img = r.render();
@@ -37,8 +44,9 @@ const render = (svg, out) => {
 // Table générée : chaîne SVG -> image, pour que les écrans gardent la même API (<SvgImage xml=...>).
 const imports = new Map(); const entries = [];
 const imp = (file, name) => { const rel = '.' + file.slice(3).replace(/\.ts$/, ''); imports.set(rel, [...(imports.get(rel) ?? []), name]); };
-for (const [file, name, out] of JOBS) {
-  render(load(file, name), out); imp(file, name);
+for (const [file, name, out, fade] of JOBS) {
+  const svg = load(file, name);
+  render(fade ? fadeBottom(svg, fade) : svg, out); imp(file, name);
   entries.push(`  [${name}, require('../assets/raster/${out}.png')],`);
   const swayName = name.replace(/_SVG$/, '_SWAY');
   const sway = file.includes('/scenes/') ? load(file, swayName) : null;
