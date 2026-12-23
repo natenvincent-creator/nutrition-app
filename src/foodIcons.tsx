@@ -162,12 +162,15 @@ export function FoodIcon({ name, cat, size = 28, color = '#F4F1FF', glow = true 
 }
 
 /** Pastille sombre arrondie portant l'icône, à placer à gauche d'une ligne d'aliment. */
+/** Le dessin seul d'un aliment, sans pastille : émoji, sinon illustration, sinon icône au trait. */
+export function FoodGlyph({ name, size }: { name: string; size: number }) {
+  const emoji = foodEmoji(name), art = emoji ? null : foodArtId(name);
+  return emoji ? <Text allowFontScaling={false} style={{ fontSize: size, lineHeight: size * 1.22, includeFontPadding: false, textAlign: 'center' }}>{emoji}</Text> : art ? <FoodArt id={art} size={size * 1.18} /> : <FoodIcon name={name} size={size * 1.15} />;
+}
 export function FoodBadge({ name, size = 40 }: { name: string; size?: number }) {
-  const emoji = foodEmoji(name);
-  const art = emoji ? null : foodArtId(name);
   return (
     <View style={{ width: size, height: size, borderRadius: size * 0.32, backgroundColor: 'rgba(124,92,255,0.10)', borderWidth: 1, borderColor: 'rgba(160,140,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>
-      {emoji ? <Text allowFontScaling={false} style={{ fontSize: size * 0.54, lineHeight: size * 0.66, includeFontPadding: false, textAlign: 'center' }}>{emoji}</Text> : art ? <FoodArt id={art} size={size * 0.64} /> : <FoodIcon name={name} size={size * 0.62} />}
+      <FoodGlyph name={name} size={size * 0.54} />
     </View>
   );
 }

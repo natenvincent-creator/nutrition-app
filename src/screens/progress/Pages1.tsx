@@ -7,9 +7,10 @@ import * as ImagePicker from 'expo-image-picker';
 import * as LocalAuth from 'expo-local-authentication';
 import * as FS from 'expo-file-system/legacy';
 import { useStore, uid } from '../../store';
-import { dailyTargets, proposeKcal, today } from '../../lib/nutrition';
+import { dailyTargets, today } from '../../lib/nutrition';
 import { weightTrend } from '../../lib/progress';
 import { compositions, compositionVerdict } from '../../lib/bodyfat';
+import { weekAdvice } from '../../lib/voyage';
 import { TRACK_TEXT, fnum, frDate, goalInfo } from '../../lib/suivi';
 import { Card, Chip, c, font, s } from '../../ui';
 import { BigBtn, IconBtn, Pill, SectionHead, Stepper } from '../../sport/kit';
@@ -23,14 +24,16 @@ const Stat = ({ l, v, col = c.text }: { l: string; v: string; col?: string }) =>
 
 /** Page Poids : courbe, tendance, objectifs réglables, ajustement calorique proposé, historique. */
 export function PoidsPage() {
-  const { profile, setProfile, weighIns, setWeighIns, adjustments, setAdjustments } = useStore();
+  const { profile, setProfile, weighIns, setWeighIns, meals, sessions, workouts, checkins, adjustments, setAdjustments } = useStore();
   const { say } = useOrbActions();
   const { width } = useWindowDimensions(); const cw = width - 64;
   const [range, setRange] = useState<30 | 90 | 0>(90);
   const g = useMemo(() => goalInfo(profile, weighIns), [profile, weighIns]);
   const tr = weightTrend(weighIns), target = dailyTargets(profile);
-  const prop = tr.ratePerWeek != null ? proposeKcal(target.kcal, tr.ratePerWeek, profile.gainKgPerWeek) : null;
-  const pending = prop != null && Math.abs(prop - target.kcal) >= 100;
+  // le même conseil que sur la page Progrès, jamais un deuxième chiffre
+  const adv = useMemo(() => weekAdvice({ profile, meals, sessions, workouts, weighIns, checkins, adjustedOn: adjustments.filter((x) => x.accepted).map((x) => x.weekStart).sort().pop() }, today()), [profile, meals, sessions, workouts, weighIns, checkins, adjustments]);
+  const prop = adv.kind === 'change' ? adv.to! : null, kept = adjustments.some((x) => x.accepted === false && +new Date(today()) - +new Date(x.weekStart) < 7 * 864e5);
+  const pending = prop != null && !kept;
   const lim = range ? new Date(Date.now() - range * 864e5).toISOString().slice(0, 10) : '';
   const series = tr.series.filter((p) => p.date >= lim);
   const tk = TRACK_TEXT[g.onTrack];

@@ -5,18 +5,17 @@ import { Habit } from '../lib/habits';
 import { c, font } from '../ui';
 import { hTap } from '../haptics';
 
-/** Barre unique du Journal : on écrit la phrase, ou on dicte, photographie, scanne. */
-export function SmartBar({ value, onChange, onSubmit, onMic, onCamera, onScan }: { value: string; onChange: (v: string) => void; onSubmit: () => void; onMic: () => void; onCamera: () => void; onScan: () => void }) {
-  const ib = { width: 40, height: 40, alignItems: 'center' as const, justifyContent: 'center' as const };
+/** Barre unique du Journal, toujours sous le pouce, à côté d'Olos : on écrit la phrase, ou on dicte, photographie, scanne. */
+export function SmartBar({ value, onChange, onSubmit, onMic, onCamera, onScan, typing }: { value: string; onChange: (v: string) => void; onSubmit: () => void; onMic: () => void; onCamera: () => void; onScan: () => void; typing?: boolean }) {
+  const ib = { width: 42, height: 48, alignItems: 'center' as const, justifyContent: 'center' as const };
   return (
-    <View style={{ borderRadius: 18, backgroundColor: 'rgba(155,123,255,0.09)', borderWidth: 1, borderColor: 'rgba(185,163,255,0.4)', paddingLeft: 14, paddingRight: 4, paddingTop: 8, paddingBottom: 4, marginTop: 6 }}>
-      <Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 11.5, letterSpacing: 0.3 }}>QU'AS-TU MANGÉ ?</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <TextInput value={value} onChangeText={onChange} onSubmitEditing={onSubmit} returnKeyType="search" placeholder="2 œufs, 80 g de pain, un yaourt…" placeholderTextColor="#7E7A92" style={{ flex: 1, color: c.text, fontFamily: font.regular, fontSize: 16, paddingVertical: 8 }} />
-        <Pressable accessibilityLabel="Dicter mon repas" onPress={() => { hTap(); onMic(); }} style={ib}><Icon name="mic" size={22} color={c.accentSoft} /></Pressable>
-        <Pressable accessibilityLabel="Photographier mon repas" onPress={() => { hTap(); onCamera(); }} style={ib}><Icon name="camera" size={22} color={c.accentSoft} /></Pressable>
-        <Pressable accessibilityLabel="Scanner un code-barres" onPress={() => { hTap(); onScan(); }} style={ib}><Icon name="barcode" size={22} color={c.accentSoft} /></Pressable>
-      </View>
+    <View style={{ height: 52, borderRadius: 18, borderBottomLeftRadius: typing ? 18 : 6, backgroundColor: '#15131E', borderWidth: 1, borderColor: 'rgba(185,163,255,0.5)', paddingLeft: 14, paddingRight: 2, flexDirection: 'row', alignItems: 'center' }}>
+      <TextInput accessibilityLabel="Qu'as-tu mangé ?" value={value} onChangeText={onChange} onSubmitEditing={onSubmit} returnKeyType="search" placeholder={typing ? '2 œufs, 80 g de pain…' : "Qu'as-tu mangé ?"} placeholderTextColor="#B9B4C8" style={{ flex: 1, minWidth: 0, color: c.text, fontFamily: font.regular, fontSize: 15, paddingVertical: 0, height: 48 }} />
+      {value.trim() ? <Pressable accessibilityRole="button" accessibilityLabel="Chercher" onPress={() => { hTap(); onSubmit(); }} style={ib}><Icon name="search" size={21} color={c.accentSoft} /></Pressable> : <>
+        <Pressable accessibilityRole="button" accessibilityLabel="Dicter mon repas" onPress={() => { hTap(); onMic(); }} style={ib}><Icon name="mic" size={21} color="#D9CCFF" /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Photographier mon repas" onPress={() => { hTap(); onCamera(); }} style={ib}><Icon name="camera" size={21} color="#D9CCFF" /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Scanner un code-barres" onPress={() => { hTap(); onScan(); }} style={ib}><Icon name="barcode" size={21} color="#D9CCFF" /></Pressable>
+      </>}
     </View>);
 }
 
@@ -43,17 +42,5 @@ export function UndoPill({ label, onMinus, onPlus, onUndo }: { label: string; on
       <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 14.5 }}>{label}</Text>
       <Pressable accessibilityLabel="Plus" onPress={onPlus} style={b}><Text style={{ color: c.text, fontSize: 20, lineHeight: 22 }}>+</Text></Pressable>
       <Pressable hitSlop={8} onPress={onUndo}><Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 13 }}>Annuler</Text></Pressable>
-    </View>);
-}
-
-/** Repas habituel détecté : un seul bouton pour le noter. */
-export function HabitualCard({ names, kcal, protein, onAdd }: { names: string; kcal: number; protein: number; onAdd: () => void }) {
-  return (
-    <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(185,163,255,0.45)', backgroundColor: 'rgba(155,123,255,0.07)', padding: 11 }}>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 11, letterSpacing: 0.3 }}>TON REPAS HABITUEL</Text>
-        <Text numberOfLines={2} style={{ color: '#D9D3EC', fontFamily: font.regular, fontSize: 13, marginTop: 2 }}>{names} · {kcal} kcal · {protein} g de protéines</Text>
-      </View>
-      <Pressable accessibilityLabel="Ajouter mon repas habituel" onPress={() => { hTap(); onAdd(); }} style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#9B7BFF' }}><Text style={{ color: '#0C0B14', fontFamily: font.semi, fontSize: 13.5 }}>Ajouter</Text></Pressable>
     </View>);
 }

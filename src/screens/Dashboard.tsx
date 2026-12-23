@@ -3,7 +3,7 @@ import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { play } from '../orb/sounds';
-import { setPerch } from '../orb/perch';
+import { leavePerch, setPerch } from '../orb/perch';
 import { KScroll as ScrollView } from '../keyboard';
 import { today } from '../lib/nutrition';
 import { Card, Chip, PressScale, c, font, s } from '../ui';
@@ -27,8 +27,11 @@ import { clockText, focusNow, momentAt, olosLine } from '../lib/moment';
 import { addTitle } from '../lib/photo';
 import { monthLabel, retroMonth } from '../lib/retro';
 import { useHome } from '../home/useHome';
+import { DayDetails } from './Journee';
 import { AddedBar, FocusCard, FoldRow, Folds, HomeSky, OlosLine, Vials } from '../home/parts';
 
+/** Lignes déjà présentes, en plus riche, dans le détail de l'accueil complet. */
+const IN_DETAILS = ['eau', 'forme', 'comp'];
 const greeting = (h: number) => (h < 5 ? 'Bonne nuit' : h < 18 ? 'Bonjour' : 'Bonsoir');
 const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
 const litres = (ml: number) => String(Math.round(ml / 100) / 10).replace('.', ',');
@@ -36,14 +39,15 @@ const tomorrowOf = (d: Date) => { const x = new Date(d); x.setDate(x.getDate() +
 
 /**
  * Accueil : la grande cloche, la phrase d'Olos, UNE chose à faire maintenant, les fioles, trois lignes à ouvrir.
- * Le contenu suit l'heure (matin, journée et avant séance, soir). Tout le détail est derrière « Tout voir ».
+ * Le contenu suit l'heure (matin, journée et avant séance, soir). Accueil complet (réglage par défaut) : tout le détail à la suite ;
+ * accueil simplifié : il est derrière « Tout voir ».
  */
 export default function Dashboard({ navigation }: any) {
   const h = useHome();
   const { ready, target, eaten, burned, planned, todays, now, clock, rec, plan, slots, meals, setMeals, sessions, programs, checkins, water, setWater, settings, setSettings, supplements, suppLogs, setSuppLogs, profile, weighIns, slotNow, cands, ml, drunk, food, left, pLeft, series: st } = h;
   const ins = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
-  const live = useLive();
+  const live = useLive(), full = settings.homeFull !== false;
   const day = today();
   const moment = momentAt(clock, plan.sessionDone);
   const night = checkins.find((x) => x.date === day && x.bed != null && x.wake != null);
@@ -58,9 +62,9 @@ export default function Dashboard({ navigation }: any) {
   const spot = useRef({ y: 0, h: 0, scroll: 0, on: false });
   const place = useCallback(() => {
     const p = spot.current, cy = ins.top + 4 + p.y - p.scroll + p.h / 2;
-    setPerch(p.on && p.h > 0 && cy > ins.top + 40 && cy < H - 120 ? { cx: 16 + 30, cy } : null);
+    if (p.on && p.h > 0 && cy > ins.top + 40 && cy < H - 120) setPerch({ cx: 16 + 30, cy, route: 'Accueil' }); else leavePerch('Accueil');
   }, [ins.top, H]);
-  useFocusEffect(useCallback(() => { spot.current.on = true; place(); return () => { spot.current.on = false; setPerch(null); }; }, [place]));
+  useFocusEffect(useCallback(() => { spot.current.on = true; place(); return () => { spot.current.on = false; leavePerch('Accueil'); }; }, [place]));
 
   const startSession = () => { if (plan.program && !live) startLive(plan.program.name, plan.program.exercises, sessions, plan.program.id); navigation.navigate('SportLive'); };
   const addFocus = () => {
@@ -201,7 +205,8 @@ export default function Dashboard({ navigation }: any) {
           </Card>);
       })()}
 
-      <Folds rows={rows} open={open} setOpen={setOpen} />
-      <Button title="Tout voir : plan du jour, semaine, gadgets" variant="secondary" onPress={() => navigation.navigate('Journee')} />
+      <Folds rows={full ? rows.filter((x) => !IN_DETAILS.includes(x.key)) : rows} open={open} setOpen={setOpen} />
+      {full ? <DayDetails navigation={navigation} h={h} /> : <Button title="Tout voir : plan du jour, semaine, gadgets" variant="secondary" onPress={() => navigation.navigate('Journee')} />}
+      <Pressable accessibilityRole="button" onPress={() => { hTap(); setSettings({ ...settings, homeFull: !full }); }} style={{ alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, marginTop: 6 }}><Text style={{ color: '#A7A1B8', fontFamily: font.medium, fontSize: 13 }}>{full ? 'Passer à l\'accueil simplifié' : 'Passer à l\'accueil complet'}</Text></Pressable>
     </ScrollView>);
 }

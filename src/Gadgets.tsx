@@ -5,7 +5,6 @@ import { Card, PressScale, c, font } from './ui';
 import { Icon } from './icons';
 import { FoodBadge } from './foodIcons';
 import { Discovery } from './lib/discoveries';
-import { Forecast } from './lib/forecast';
 import { Round, Trajectory, Versus } from './lib/versus';
 import { Swap } from './lib/swap';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -196,27 +195,6 @@ export function LeSavaisTu({ items }: { items: Discovery[] }) {
       </View>
       {items.length > 1 && <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 5, marginTop: 8 }}>{items.map((d, i) => <View key={d.id} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: i === page ? c.accentSoft : 'rgba(255,255,255,0.2)' }} />)}</View>}
     </Card>);
-}
-
-const f1 = (v: number) => v.toFixed(1).replace('.', ',');
-/** « Machine à voyager » : trois cartes (1, 3 et 6 mois) avec le poids estimé et ce qu'il faut ajuster. */
-export function MachineAVoyager({ fc }: { fc: Forecast }) {
-  return (
-    <View>
-      <Text style={[st.lab, { marginHorizontal: 20, marginBottom: 2 }]}>MACHINE À VOYAGER</Text>
-      <Text style={[st.itemS, { marginHorizontal: 20, marginBottom: 6 }]}>Ton poids si tu gardes ton rythme des 4 dernières semaines ({fc.rate >= 0 ? '+' : ''}{f1(fc.rate)} kg par semaine). Une estimation, pas une promesse.</Text>
-      {fc.cards.map((m, i) => (
-        <Animated.View key={m.months} entering={FadeInDown.delay(i * 110).duration(320)}>
-          <Card pad={14}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <Text style={st.lab}>DANS {m.months} MOIS</Text>
-              <Text style={{ color: m.tone === 'ok' ? c.mint : c.amber, fontFamily: font.semi, fontSize: 14 }}>{m.delta >= 0 ? '+' : '−'}{f1(Math.abs(m.delta))} kg</Text>
-            </View>
-            <Text style={{ color: c.text, fontFamily: font.num, fontSize: 30, marginTop: 2 }}>{f1(m.kg)} kg</Text>
-            <Text style={[st.itemS, { marginTop: 2 }]}>{m.text}</Text>
-          </Card>
-        </Animated.View>))}
-    </View>);
 }
 
 const Spark = ({ pts, color, w = 240, h = 40 }: { pts: number[]; color: string; w?: number; h?: number }) => {

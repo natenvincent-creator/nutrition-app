@@ -54,7 +54,8 @@ export function Olos() {
   const [spot, setSpot] = useState<{ cx: number; cy: number } | null>(null);
   const [bh, setBh] = useState(60);
 
-  const perched = usePerched() && route === 'Accueil'; // dessiné dans la page, à côté de sa phrase
+  // dessiné dans la page ; ailleurs que sur l'accueil (qui affiche ses messages), il revient dans son coin pour parler
+  const perched = usePerched() === route && (route === 'Accueil' || !message);
   useEffect(() => { const p = perched ? getPerch() : null; px.value = p?.cx ?? a.cx; py.value = p?.cy ?? a.cy; }, [a.cx, a.cy, perched]);
   useEffect(() => { bob.value = withRepeat(withTiming(1, { duration: 3200, easing: Easing.inOut(Easing.sin) }), -1, true); }, []);
 

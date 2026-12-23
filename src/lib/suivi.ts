@@ -29,9 +29,9 @@ export function goalInfo(profile: Profile, weighIns: WeighIn[]): GoalInfo {
 }
 export const TRACK_TEXT: Record<GoalInfo['onTrack'], { label: string; color: string; text: string }> = {
   ok: { label: 'En bonne voie', color: '#8FD9B6', text: 'Ton rythme est dans la cible. Continue comme ça.' },
-  slow: { label: 'Un peu lent', color: '#E9B872', text: 'Tu progresses, mais moins vite que prévu : ajoute environ 150 à 200 kcal par jour.' },
-  fast: { label: 'Un peu rapide', color: '#E9A35E', text: 'Tu prends vite : une partie risque d\'être du gras. Réduis de 100 à 150 kcal par jour.' },
-  wrong: { label: 'À corriger', color: '#F08A6C', text: 'Ton poids ne monte pas, ou baisse. Mange davantage et vérifie que tu notes bien tout.' },
+  slow: { label: 'Un peu lent', color: '#E9B872', text: 'Tu progresses, mais moins vite que prévu. Le conseil de la semaine te dit combien manger.' },
+  fast: { label: 'Un peu rapide', color: '#E9A35E', text: 'Tu prends vite : une partie risque d\'être du gras. Le conseil de la semaine te dit combien manger.' },
+  wrong: { label: 'À corriger', color: '#F08A6C', text: 'Ton poids ne va pas dans le bon sens. Vérifie que tu notes bien tout ce que tu manges.' },
   unknown: { label: 'Pas assez de données', color: '#948FA6', text: 'Pèse-toi au moins deux fois à une semaine d\'écart pour voir ta tendance.' },
 };
 export const frDate = (d: string, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', o);
