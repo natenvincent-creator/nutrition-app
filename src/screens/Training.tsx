@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { hTap } from '../haptics';
 import { KScroll as ScrollView } from '../keyboard';
@@ -21,6 +21,7 @@ import { MarcheCard } from './sport/Marche';
 import { estMinutes, fmt, startLive, useLive } from '../sport/live';
 import { PageHeader } from '../kit';
 import { AccountButton } from '../AccountButton';
+import { HubTools } from '../sport/HubTools';
 
 /** Cible de la prochaine fois : +2,5 kg si les répétitions visées ont été faites, sinon +1 répétition. */
 function nextTarget(sessions: any[], e: ProgramExercise) {
@@ -61,7 +62,9 @@ export default function Training({ navigation }: any) {
   const next = ranked.length ? ranked[pick % ranked.length] : undefined;
   const launch = (p: Program) => { if (l) navigation.navigate('SportLive'); else navigation.navigate('SportAvant', { id: p.id }); };
   const volPct = prevWeek.vol ? Math.round(((week.vol - prevWeek.vol) / prevWeek.vol) * 100) : null;
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  // les animations du bas de page ne jouent que lorsqu'il est à l'écran
+  const toolsY = useRef(Infinity), [toolsSeen, setToolsSeen] = useState(false);
   const tileW = (width - 32 - 32 - 12) / 3;
   const nextMs = next ? programMuscles(next) : [];
   const nextRest = nextMs.length ? Math.round((nextMs.reduce((a, m) => a + pctOf(m), 0) / nextMs.length) * 100) : 100;
@@ -69,7 +72,8 @@ export default function Training({ navigation }: any) {
   const groupsText = next ? Array.from(new Set(next.exercises.map((e) => liftGroup(e.exerciseId)).filter(Boolean))).join(', ') : '';
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}
+      onScroll={(e) => { const on = e.nativeEvent.contentOffset.y + height * 0.8 > toolsY.current; if (on !== toolsSeen) setToolsSeen(on); }}>
       <PageHeader title="Sport" sub={`Cette semaine : ${week.n} séance${week.n > 1 ? 's' : ''} sur ${goal}`} right={<AccountButton />} />
       <SerreSport done={week.n} goal={goal} />
 
@@ -220,12 +224,7 @@ export default function Training({ navigation }: any) {
               right={`${fnum(r.kg)} kg`} rightSub={<Delta v={r.gain} unit=" kg" />} />))}
         </Card></>) : null}
 
-      <Card pad={14}>
-        <Row first title="Bibliothèque d'exercices" sub="Chaque exercice animé, fiches complètes" onPress={nav('SportBiblio')} />
-        <Row title="Finishers" sub="6 protocoles intenses, ton record à battre" color={c.coral} onPress={nav('SportFinishers')} />
-        <Row title="Historique complet" sub="Séances et records" onPress={nav('Carnet', { tab: 'hist' })} />
-        <Row title="Boutique et compléments" sub="Doses, rappels et offres" color={c.amber} onPress={nav('SportSuppl')} />
-      </Card>
+      <View onLayout={(e) => { toolsY.current = e.nativeEvent.layout.y; }}><HubTools navigation={navigation} seen={toolsSeen} /></View>
     </ScrollView>
   );
 }

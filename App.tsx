@@ -254,7 +254,7 @@ function Shell() {
         <Stack.Screen name="SportAvant" component={Avant} options={{ title: 'Avant de commencer' }} />
         <Stack.Screen name="SportFinishers" component={Finishers} options={{ title: 'Finishers' }} />
         <Stack.Screen name="SportMarche" component={Marche} options={{ title: 'Marche' }} />
-        <Stack.Screen name="SportSuppl" component={Suppl} options={{ title: 'Compléments' }} />
+        <Stack.Screen name="SportSuppl" component={Suppl} options={{ title: 'Boutique d’Olos' }} />
         <Stack.Screen name="SportNouvelExo" component={NouvelExo} options={{ title: 'Créer un exercice' }} />
         <Stack.Screen name="SportLive" component={LiveScreen} options={{ headerShown: false, cardStyleInterpolator: fromBottom, gestureEnabled: false }} />
         <Stack.Screen name="SportBilan" component={Bilan} options={{ title: 'Bilan', headerLeft: () => null, gestureEnabled: false, cardStyleInterpolator: fade }} />
