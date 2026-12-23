@@ -4,7 +4,9 @@ import React, { useState } from 'react';
 import { View, Pressable, Platform, Text, Easing, Dimensions } from 'react-native';
 const SCREEN_W = Dimensions.get('window').width;
 // Pages with horizontal sliders keep a thin edge zone so dragging a slider never goes back.
-const NARROW_BACK = ['SportFinishers', 'Analyse', 'Portion', 'Produit', 'Scan', 'ProgSommeil', 'ProgPhotos'];
+/** Pages qu'on balaie du doigt dans les deux sens : le geste de retour de l'appli y est coupé (la flèche et le retour du téléphone restent). */
+const SWIPE_PAGES = ['SportExercice', 'SportFinishers'];
+const NARROW_BACK = ['Analyse', 'Portion', 'Produit', 'Scan', 'ProgSommeil', 'ProgPhotos'];
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAutoUpdate, UpdateBanner } from './src/updates';
@@ -209,8 +211,7 @@ function Shell() {
           headerTransparent: true, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal',
           headerStyle: { backgroundColor: 'rgba(9,8,12,0.78)' }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 18 },
           cardStyle: { flex: 1, backgroundColor: 'transparent' }, cardOverlayEnabled: true, cardShadowEnabled: false,
-          // la fiche d'exercice se balaie entre ses onglets : son retour passe par la flèche ou le geste du téléphone
-          gestureEnabled: route.name !== 'SportExercice', gestureDirection: 'horizontal', gestureResponseDistance: NARROW_BACK.includes(route.name) ? 36 : Math.round(SCREEN_W * 0.4),
+          gestureEnabled: !SWIPE_PAGES.includes(route.name), gestureDirection: 'horizontal', gestureResponseDistance: NARROW_BACK.includes(route.name) ? 36 : Math.round(SCREEN_W * 0.4),
           cardStyleInterpolator: route.name === 'SportExercice' ? fromLeft : o ? fromRect(o) : slide, transitionSpec: { open: OPEN, close: CLOSE },
         };
       }}>

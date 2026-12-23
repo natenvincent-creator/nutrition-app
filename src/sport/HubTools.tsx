@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
-import Animated, { Easing, SharedValue, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, SharedValue, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useStore, uid } from '../store';
 import { today } from '../lib/nutrition';
 import { Card, PressScale, c, font } from '../ui';
@@ -13,7 +13,7 @@ import { FINISHERS, better, finisher, scoreText } from '../data/finishers';
 import { byTime, dosesOf, hourText, potLeft, potText, shortName, takenToday } from '../lib/suppl';
 import { weekStart } from '../lib/training';
 import { Session } from '../types';
-import { Mannequin } from './Mannequin';
+import { useMannequinPrefs } from './mannequinPrefs';
 import { BigBtn } from './kit';
 import { Vitrine } from './Vitrine';
 
@@ -56,6 +56,30 @@ function Flame({ on }: { on: boolean }) {
     </View>);
 }
 
+const LIFT = { h: [require('../../assets/shop/biblio-h.png'), require('../../assets/shop/biblio-h-halo.png')], f: [require('../../assets/shop/biblio-f.png'), require('../../assets/shop/biblio-f-halo.png')] };
+/**
+ * Mannequin de la tuile Bibliothèque : une planche de 16 images qu'on décale (scripts/raster-tile.mjs). Il est là dès l'ouverture de
+ * l'onglet, fait trois répétitions quand il arrive à l'écran, puis reprend la pose.
+ */
+function Lift({ on }: { on: boolean }) {
+  const prefs = useMannequinPrefs(), p = useSharedValue(0), [body, halo] = LIFT[prefs.sex];
+  useEffect(() => {
+    cancelAnimation(p); p.value = 0;
+    const ease = Easing.inOut(Easing.cubic);
+    if (on && prefs.anim) p.value = withRepeat(withSequence(withTiming(1, { duration: 1100, easing: ease }), withTiming(1, { duration: 250 }), withTiming(0, { duration: 1100, easing: ease }), withTiming(0, { duration: 250 })), 3);
+    return () => cancelAnimation(p);
+  }, [on, prefs.anim]);
+  const sheet = useAnimatedStyle(() => { const i = Math.round(p.value * 15); return { transform: [{ translateX: -(i % 4) * ART }, { translateY: -Math.floor(i / 4) * ART }] }; });
+  const box = { position: 'absolute', width: ART * 4, height: ART * 4 } as const;
+  return (
+    <View style={{ width: ART, height: ART, overflow: 'hidden' }}>
+      <Animated.View style={[box, sheet]}>
+        <Image source={body} fadeDuration={0} style={box} />
+        <Image source={halo} fadeDuration={0} style={[box, { tintColor: prefs.color, opacity: 0.55 }]} />
+      </Animated.View>
+    </View>);
+}
+
 const BH = 58;
 function WeekBar({ k, i, n, max, now }: { k: SharedValue<number>; i: number; n: number; max: number; now: boolean }) {
   const st = useAnimatedStyle(() => { const x = Math.max(0, Math.min(1, (k.value * 1.5 - i * 0.1))); return { transform: [{ scaleY: Math.max(0.001, 1 - Math.pow(1 - x, 3)) }] }; });
@@ -86,10 +110,6 @@ export const HubTools = React.memo(function HubTools({ navigation, seen }: { nav
   const nav = (r: string, p?: any) => () => navigation.navigate(r, p);
   const tw = (width - 32 - 16) / 3;
 
-  // le mannequin fait quelques répétitions en arrivant à l'écran, puis reprend la pose
-  const [move, setMove] = useState(false);
-  useEffect(() => { setMove(on); if (!on) return; const x = setTimeout(() => setMove(false), 9000); return () => clearTimeout(x); }, [on]);
-
   const record = useMemo(() => lastRecord(sessions), [sessions]);
   const ws = weekStart();
   const weeks = useMemo(() => { const w = [0, 0, 0, 0, 0, 0]; sessions.forEach((s) => { const i = 5 - Math.floor((ws + 7 * 864e5 - 1 - new Date(s.date).getTime()) / (7 * 864e5)); if (i >= 0 && i < 6) w[i]++; }); return w; }, [sessions, ws]);
@@ -105,7 +125,7 @@ export const HubTools = React.memo(function HubTools({ navigation, seen }: { nav
     <>
       <Head title="Outils" />
       <View style={t.tiles}>
-        <Tile title="Bibliothèque" value={String(LIFTS.length)} sub="exercices" color={c.accentSoft} width={tw} onPress={nav('SportBiblio')}><Mannequin id="bench" size={ART} animate={move} /></Tile>
+        <Tile title="Bibliothèque" value={String(LIFTS.length)} sub="exercices" color={c.accentSoft} width={tw} onPress={nav('SportBiblio')}><Lift on={on} /></Tile>
         <Tile title="Finishers" value={record ?? String(FINISHERS.length)} sub={record ? 'à battre' : 'protocoles'} color={c.coral} width={tw} onPress={nav('SportFinishers')}><Flame on={on} /></Tile>
         <Tile title="Historique" value={String(nMonth)} sub={`séance${nMonth > 1 ? 's' : ''} ce mois`} color={c.cyan} width={tw} onPress={nav('SportHistorique')}><Weeks weeks={weeks} on={on} /></Tile>
       </View>
