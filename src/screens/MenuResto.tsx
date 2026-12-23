@@ -1,3 +1,4 @@
+import { PAGE_END } from '../lib/pageEnd';
 import { kindOf } from '../lib/goal';
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -30,7 +31,7 @@ export default function MenuResto() {
     run(await ImagePicker.launchCameraAsync({ base64: true, quality: 0.6 }));
   };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}>
       <View style={{ marginHorizontal: -16, marginBottom: 18 }}><Still kind="card" /></View>
       {!adv && <>
         <Text accessibilityRole="header" style={{ color: c.text, fontFamily: font.display, fontSize: 25, lineHeight: 32 }}>Que prendre au restaurant ?</Text>

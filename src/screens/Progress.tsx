@@ -1,3 +1,4 @@
+import { TAB_END } from '../lib/pageEnd';
 import { signedRate } from '../lib/goal';
 import React, { useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -99,7 +100,7 @@ export default function Progress({ navigation }: any) {
     </View>);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false} scrollEventThrottle={80} onScroll={(e) => olos.scroll(e.nativeEvent.contentOffset.y)}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: TAB_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={80} onScroll={(e) => olos.scroll(e.nativeEvent.contentOffset.y)}>
       <PageHeader title="Progrès" sub={`Objectif ${fnum(g.targetKg)} kg`} right={<AccountButton />} />
       <View onLayout={(e) => { top.current = e.nativeEvent.layout.y; }}><TimeTravel v={trip} start={g.startKg} target={g.targetKg} onOlos={(x, y) => olos.spot(x, top.current + y)} /></View>
 

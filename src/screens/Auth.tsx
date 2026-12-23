@@ -1,30 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KScroll as ScrollView } from '../keyboard';
-import { OlosArt } from '../orb/OlosArt';
+import { Door } from '../account/Door';
+import { Field } from '../account/Field';
 import { googleEnabled, hasGoogle, signIn, signInWithGoogle } from '../services/cloud';
 import Svg, { Path } from 'react-native-svg';
 import { hTap } from '../haptics';
-import { Card, Input, T, c, font } from '../ui';
-import { Button } from '../kit';
+import { T, c, font } from '../ui';
+import { Button, type } from '../kit';
 
-/** Page de connexion : « Créer un compte » (e-mail, nom d'utilisateur, mot de passe + confirmation) ou « Se connecter » (e-mail ou identifiant + mot de passe). */
+/** Page de connexion : « Créer un compte » (e-mail, nom d'utilisateur, mot de passe) ou « Se connecter » (e-mail ou identifiant + mot de passe). La porte de la serre s'ouvre à mesure que les champs se remplissent. */
 export default function Auth() {
   const nav = useNavigation<any>();
   const route = useRoute<any>();
   const [create, setCreate] = useState<boolean>(!!route.params?.create);
-  const [f, setF] = useState({ email: '', user: '', pw: '', pw2: '', login: '' });
-  const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<{ t: string; bad?: boolean } | null>(null);
+  const [f, setF] = useState({ email: '', user: '', pw: '', login: '' });
+  const bottom = useSafeAreaInsets().bottom;
+  const [busy, setBusy] = useState(false); const [done, setDone] = useState(false); const [msg, setMsg] = useState<{ t: string; bad?: boolean } | null>(null);
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   const go = async () => {
-    if (create && f.pw !== f.pw2) return setMsg({ t: 'Les mots de passe ne correspondent pas.', bad: true });
     setBusy(true); setMsg(null);
     try {
       await signIn(create ? f.email : f.login, f.pw, create, f.user);
-      setMsg({ t: create ? 'Compte créé ! Bienvenue.' : 'Connecté !' });
-      setTimeout(() => nav.goBack(), 700);
+      setMsg({ t: create ? 'Compte créé ! Bienvenue.' : 'Connecté !' }); setDone(true);
+      setTimeout(() => nav.goBack(), 1000);
     } catch (e: any) { setMsg({ t: String(e?.message ?? e), bad: true }); } finally { setBusy(false); }
   };
   // Bouton Google seulement si l'APK l'embarque ET si Google est activé dans Supabase : jamais de bouton qui échoue.
@@ -32,45 +33,40 @@ export default function Auth() {
   useEffect(() => { if (hasGoogle()) googleEnabled().then(setGOn); }, []);
   const google = async () => {
     hTap(); setBusy(true); setMsg(null);
-    try { if (await signInWithGoogle()) { setMsg({ t: 'Connecté !' }); setTimeout(() => nav.goBack(), 700); } }
+    try { if (await signInWithGoogle()) { setMsg({ t: 'Connecté !' }); setDone(true); setTimeout(() => nav.goBack(), 1000); } }
     catch (e: any) { setMsg({ t: String(e?.message ?? e), bad: true }); } finally { setBusy(false); }
   };
-  const tab = (label: string, on: boolean, v: boolean) => (
-    <Pressable onPress={() => { hTap(); setCreate(v); setMsg(null); }} style={{ flex: 1, paddingVertical: 11, borderRadius: 12, alignItems: 'center', backgroundColor: on ? 'rgba(155,123,255,0.28)' : 'transparent', borderWidth: 1, borderColor: on ? c.accentSoft : 'transparent' }}>
-      <Text style={{ color: on ? '#fff' : c.mute, fontFamily: font.semi, fontSize: 14 }}>{label}</Text>
-    </Pressable>);
+  // La porte suit les champs remplis ; elle s'ouvre en grand une fois connecté.
+  const filled = create ? [/@/.test(f.email), f.user.trim().length > 2, f.pw.length >= 6] : [f.login.trim().length > 2, f.pw.length >= 6];
+  const open = done ? 1 : 0.12 + 0.68 * (filled.filter(Boolean).length / filled.length);
+  const swap = () => { hTap(); setCreate(!create); setMsg(null); };
+  const line = <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' }} />;
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, gap: 14 }}>
-      <Animated.View entering={FadeInDown.delay(80)} style={{ alignItems: 'center', marginTop: 4 }}>
-        <OlosArt size={96} />
-        <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 25, marginTop: 10 }}>{create ? 'Rejoins Holmos' : 'Content de te revoir'}</Text>
-        <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13.5, textAlign: 'center', marginTop: 4 }}>Un compte pour retrouver Olos et tes données partout.</Text>
-      </Animated.View>
-      <View style={{ flexDirection: 'row', gap: 6, padding: 4, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)' }}>{tab('Se connecter', !create, false)}{tab('Créer un compte', create, true)}</View>
-      {gOn && (<>
-        <Pressable onPress={google} disabled={busy} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 50, borderRadius: 14, backgroundColor: '#fff', opacity: busy ? 0.6 : pressed ? 0.85 : 1 })}>
-          <GoogleG />
-          <Text style={{ color: '#1f1f1f', fontFamily: font.semi, fontSize: 15 }}>Continuer avec Google</Text>
-        </Pressable>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' }} /><T mute size={12}>ou avec ton e-mail</T><View style={{ flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' }} /></View>
-      </>)}
-      <Animated.View key={String(create)} entering={FadeIn.duration(220)}>
-        <Card>
-          {create ? (<>
-            <Input placeholder="Adresse e-mail" autoCapitalize="none" keyboardType="email-address" autoComplete="email" value={f.email} onChangeText={set('email')} />
-            <Input placeholder="Nom d'utilisateur" autoCapitalize="none" autoCorrect={false} value={f.user} onChangeText={set('user')} />
-            <Input placeholder="Mot de passe (6 caractères min.)" autoCapitalize="none" secureTextEntry value={f.pw} onChangeText={set('pw')} />
-            <Input placeholder="Confirmer le mot de passe" autoCapitalize="none" secureTextEntry value={f.pw2} onChangeText={set('pw2')} />
-          </>) : (<>
-            <Input placeholder="E-mail ou nom d'utilisateur" autoCapitalize="none" autoCorrect={false} value={f.login} onChangeText={set('login')} />
-            <Input placeholder="Mot de passe" autoCapitalize="none" secureTextEntry value={f.pw} onChangeText={set('pw')} />
-          </>)}
-          {msg && <T color={msg.bad ? c.bad : c.ok}>{msg.t}</T>}
-          {!create && <Pressable onPress={() => nav.navigate('MotDePasse', { email: /@/.test(f.login) ? f.login.trim() : '' })} hitSlop={8} style={{ alignSelf: 'flex-end', paddingVertical: 4 }}><T size={13} color={c.accentSoft}>Mot de passe oublié ?</T></Pressable>}
-          <Button loading={busy} title={create ? 'Créer mon compte' : 'Me connecter'} onPress={go} style={{ marginTop: 8 }} />
-        </Card>
-      </Animated.View>
-      <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12, lineHeight: 17, textAlign: 'center' }}>En continuant, tu acceptes les <Text style={{ color: c.accentSoft }} onPress={() => nav.navigate('CompteDoc', { id: 'terms' })}>Conditions d'utilisation</Text> et la <Text style={{ color: c.accentSoft }} onPress={() => nav.navigate('CompteDoc', { id: 'privacy' })}>Politique de confidentialité</Text>.</Text>
+    <ScrollView contentContainerStyle={{ paddingBottom: bottom + 20 }} showsVerticalScrollIndicator={false}>
+      <Door open={open} />
+      <View style={{ paddingHorizontal: 20 }}>
+        <Text style={[type.display, { marginTop: 14, marginBottom: 14 }]}>{create ? 'Crée ton compte' : 'Content de te revoir'}</Text>
+        {create ? (<>
+          <Field key="email" label="Adresse e-mail" keyboardType="email-address" autoComplete="email" value={f.email} onChangeText={set('email')} />
+          <Field key="user" label="Nom d'utilisateur (facultatif)" autoComplete="username-new" value={f.user} onChangeText={set('user')} />
+          <Field key="new" secret label="Mot de passe, 6 caractères minimum" autoComplete="new-password" value={f.pw} onChangeText={set('pw')} />
+        </>) : (<>
+          <Field key="login" label="E-mail ou nom d'utilisateur" autoComplete="username" value={f.login} onChangeText={set('login')} />
+          <Field key="pw" secret label="Mot de passe" autoComplete="current-password" value={f.pw} onChangeText={set('pw')} onSubmitEditing={go} />
+          <Pressable accessibilityRole="button" onPress={() => nav.navigate('MotDePasse', { email: /@/.test(f.login) ? f.login.trim() : '' })} hitSlop={8} style={{ alignSelf: 'flex-end', paddingBottom: 10 }}><T size={14} color={c.accentSoft}>Mot de passe oublié ?</T></Pressable>
+        </>)}
+        {msg && <T color={msg.bad ? c.bad : c.ok}>{msg.t}</T>}
+        <Button loading={busy} title={create ? 'Créer mon compte' : 'Me connecter'} onPress={go} style={{ marginTop: 8 }} />
+        {gOn && (<>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 12 }}>{line}<T mute size={13}>ou</T>{line}</View>
+          <Pressable accessibilityRole="button" onPress={google} disabled={busy} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 50, borderRadius: 14, backgroundColor: '#fff', opacity: busy ? 0.6 : pressed ? 0.85 : 1 })}>
+            <GoogleG />
+            <Text style={{ color: '#1f1f1f', fontFamily: font.semi, fontSize: 15 }}>Continuer avec Google</Text>
+          </Pressable>
+        </>)}
+        <Pressable accessibilityRole="button" onPress={swap} style={{ alignItems: 'center', justifyContent: 'center', minHeight: 48, marginTop: 4 }}><Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 14.5 }}>{create ? "J'ai déjà un compte" : 'Créer un compte'}</Text></Pressable>
+        <Text style={[type.footnote, { textAlign: 'center' }]}>En continuant, tu acceptes les <Text style={{ color: c.accentSoft }} onPress={() => nav.navigate('CompteDoc', { id: 'terms' })}>Conditions d'utilisation</Text> et la <Text style={{ color: c.accentSoft }} onPress={() => nav.navigate('CompteDoc', { id: 'privacy' })}>Politique de confidentialité</Text>.</Text>
+      </View>
     </ScrollView>);
 }
 

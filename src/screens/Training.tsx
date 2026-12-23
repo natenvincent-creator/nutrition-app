@@ -1,3 +1,4 @@
+import { TAB_END } from '../lib/pageEnd';
 import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView as RNScroll, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { hTap } from '../haptics';
@@ -89,7 +90,7 @@ export default function Training({ navigation }: any) {
   const olos = useStagePerch('Sport'), top = useRef(0);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: TAB_END }} showsVerticalScrollIndicator={false}
       scrollEventThrottle={80} onScroll={(e) => { olos.scroll(e.nativeEvent.contentOffset.y); const on = e.nativeEvent.contentOffset.y + height * 0.8 > toolsY.current; if (on !== toolsSeen) setToolsSeen(on); }}>
       <PageHeader title="Sport" sub={`${week.n} séance${week.n > 1 ? 's' : ''} sur ${goal} cette semaine`} right={<AccountButton />} />
       <View onLayout={(e) => { top.current = e.nativeEvent.layout.y; }}>

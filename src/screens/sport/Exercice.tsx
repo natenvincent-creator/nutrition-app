@@ -1,3 +1,4 @@
+import { PAGE_END } from '../../lib/pageEnd';
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -204,7 +205,7 @@ export default function Exercice({ route, navigation }: any) {
   ];
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
       <GestureDetector gesture={pan}>
         <View collapsable={false} style={{ marginHorizontal: -16, paddingHorizontal: 16 }}>
           <CapsuleStage colors={COL} p={p}>

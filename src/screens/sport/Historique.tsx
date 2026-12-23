@@ -1,3 +1,4 @@
+import { PAGE_END } from '../../lib/pageEnd';
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -77,7 +78,7 @@ export default function Historique({ navigation }: any) {
     <ScrollView style={s.screen}><EmptyState icon="dumbbell" title="Aucune séance pour l’instant" body="Chaque séance terminée remplira un bocal, avec tes exercices et tes records." action="Lancer une séance" onAction={() => navigation.popTo('Tabs', { screen: 'Sport' })} /></ScrollView>);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
       <View style={{ marginHorizontal: -16, paddingHorizontal: 14 }}>
         <LinearGradient pointerEvents="none" colors={['rgba(155,123,255,0)', 'rgba(155,123,255,0.16)', 'rgba(155,123,255,0.03)']} style={StyleSheet.absoluteFill} />
         <View style={st.monthRow}>

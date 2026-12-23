@@ -1,3 +1,4 @@
+import { PAGE_END } from '../lib/pageEnd';
 import { kindOf } from '../lib/goal';
 import React, { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -100,5 +101,5 @@ export function DayDetails({ navigation, h, macro }: { navigation: any; h: Retur
 /** « Toute ma journée » : la page de détail de l'accueil simplifié (et des macronutriments touchés). */
 export default function Journee({ navigation, route }: any) {
   const h = useHome();
-  return <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 60 }}><DayDetails navigation={navigation} h={h} macro={route.params?.macro} /></ScrollView>;
+  return <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}><DayDetails navigation={navigation} h={h} macro={route.params?.macro} /></ScrollView>;
 }

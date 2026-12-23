@@ -1,3 +1,4 @@
+import { PAGE_END } from '../lib/pageEnd';
 import { Button, SectionTitle, alert } from '../kit';
 import { Still } from '../still';
 import { Icon } from '../icons';
@@ -46,7 +47,7 @@ export default function Recettes() {
     hSuccess(); absorb(); say('Favori ajouté.', 'ok');
   };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} keyboardShouldPersistTaps="handled">
       <View style={{ marginHorizontal: -16, marginBottom: 18 }}><Still kind="book" /></View>
       {!recipes.length && !favorites.length && !make ? <>
         <Text accessibilityRole="header" style={st.h}>Tes plats, en un geste</Text>

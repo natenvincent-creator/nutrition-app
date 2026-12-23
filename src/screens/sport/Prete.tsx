@@ -17,7 +17,7 @@ import { estMinutes, fmt, useLive } from '../../sport/live';
 import { Mannequin } from '../../sport/Mannequin';
 import { MUSCLE_LABEL, liftMuscles } from '../../sport/muscles';
 import { ZONE_LIGHT } from '../../sport/zones';
-import { Footer } from '../../nav/footer';
+import { Footer, useFooterEnd } from '../../nav/footer';
 
 const Stat = ({ v, l }: { v: string; l: string }) => <View style={{ flex: 1 }}><Text style={st.num}>{v}</Text><Text style={st.small}>{l}</Text></View>;
 
@@ -36,6 +36,7 @@ function tipsOf(r: ReadySession): { icon: IconName; col: string; t: string; sub:
 
 /** Une séance prête : chaque exercice en mouvement (on balaie), sa consigne, une solution de rechange, puis lancer ou garder la séance. */
 export default function Prete({ route, navigation }: any) {
+  const footerEnd = useFooterEnd();
   const r = readySession(route.params?.id) ?? readySession('salle-entier')!;
   const { programs, setPrograms } = useStore(), { say } = useOrbActions();
   const focused = useIsFocused(), l = useLive();
@@ -75,7 +76,7 @@ export default function Prete({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd }} showsVerticalScrollIndicator={false}>
         <GestureDetector gesture={pan}>
           <View collapsable={false} style={{ marginHorizontal: -16, paddingHorizontal: 16 }}>
             <CapsuleStage colors={plan.map(() => col)} p={p}>

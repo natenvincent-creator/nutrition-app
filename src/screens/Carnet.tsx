@@ -1,3 +1,4 @@
+import { PAGE_END } from '../lib/pageEnd';
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
@@ -40,7 +41,7 @@ export default function Carnet({ navigation }: any) {
     hSuccess(); say('Séance enregistrée.', 'ok'); navigation.goBack();
   };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} keyboardShouldPersistTaps="handled">
       {!lines.length && <>
         <View style={{ marginHorizontal: -16, marginBottom: 18 }}><Still kind="bar" /></View>
         {programs.length ? <>

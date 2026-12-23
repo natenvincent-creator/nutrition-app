@@ -1,3 +1,4 @@
+import { PAGE_END } from '../lib/pageEnd';
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {Pressable, ScrollView as RNScroll, Text, View} from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
@@ -199,7 +200,7 @@ export default function AddFood({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: basket.length ? 260 : 120 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: basket.length ? 260 : PAGE_END }} keyboardShouldPersistTaps="handled">
         <SerreBench band={236}><Dish basket={basket} total={total} drop={drop} /></SerreBench>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
           <View style={{ flex: 1 }}><Input placeholder="Aliment ou marque" value={q} onChangeText={setQ} returnKeyType="search" /></View>

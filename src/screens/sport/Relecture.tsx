@@ -19,7 +19,7 @@ import { litMuscles } from '../../sport/lit';
 import { MUSCLE_LABEL } from '../../sport/muscles';
 import { reviewBus } from '../../sport/pick';
 import { ProgramExercise } from '../../types';
-import { Footer } from '../../nav/footer';
+import { Footer, useFooterEnd } from '../../nav/footer';
 
 const OLOS = 72, BAR = 64, SCALE = 14, BODY = 104;
 const KIND: Record<Advice['kind'], string> = { order: LIGHT.coral, double: LIGHT.violet, volume: LIGHT.blue };
@@ -64,6 +64,7 @@ const Volume = React.memo(function Volume({ label, n, col }: { label: string; n:
  * et l'effet avant / après. Rien ne change sans un appui ; la séance peut toujours rester telle quelle.
  */
 export default function Relecture({ route, navigation }: any) {
+  const footerEnd = useFooterEnd();
   const ex: ProgramExercise[] = route.params?.ex ?? [], name: string = route.params?.name || 'Ta séance';
   const { width: W } = useWindowDimensions();
   const advice = useMemo(() => reviewSession(ex), [ex]);
@@ -85,7 +86,7 @@ export default function Relecture({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
+      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
         <View onLayout={(e) => { top.current = e.nativeEvent.layout.y; perch(); }}>
           <CapsuleStage colors={[LIGHT.violet]} p={p}>
             {(k, Y) => (<>

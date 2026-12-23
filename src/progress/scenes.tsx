@@ -1,3 +1,4 @@
+import { PAGE_END } from '../lib/pageEnd';
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -207,7 +208,7 @@ export function DayLamp({ day, names, onPick }: { day: number; names: string[]; 
 }
 
 const st = StyleSheet.create({
-  sheet: { flexGrow: 1, marginHorizontal: -16, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 130, borderTopLeftRadius: 22, borderTopRightRadius: 22, marginTop: -16, backgroundColor: '#15131B' },
+  sheet: { flexGrow: 1, marginHorizontal: -16, paddingHorizontal: 16, paddingTop: 4, paddingBottom: PAGE_END, borderTopLeftRadius: 22, borderTopRightRadius: 22, marginTop: -16, backgroundColor: '#15131B' },
   soft: { color: SOFT, fontFamily: font.regular, fontSize: 13 },
   strong: { color: c.text, fontFamily: font.medium, fontSize: 13.5, marginTop: 8 },
   big: { color: c.text, fontFamily: font.num, fontSize: 52, lineHeight: 60 },

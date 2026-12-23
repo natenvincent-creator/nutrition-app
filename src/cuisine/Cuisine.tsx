@@ -1,3 +1,4 @@
+import { TAB_END } from '../lib/pageEnd';
 import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView as RNScroll, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
@@ -48,7 +49,7 @@ export default function Cuisine({ navigation, tabs, frigo }: { navigation: any; 
   };
   const drop = (ids: string[]) => setKitchen((k) => ({ ...k, left: (k.left ?? []).filter((x) => !ids.includes(x.id)) }));
   return (
-    <ScrollView ref={scroll} style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled" scrollEventThrottle={32} onScroll={(e: any) => perch.scroll(e.nativeEvent.contentOffset.y)}>
+    <ScrollView ref={scroll} style={s.screen} contentContainerStyle={{ paddingBottom: TAB_END }} keyboardShouldPersistTaps="handled" scrollEventThrottle={32} onScroll={(e: any) => perch.scroll(e.nativeEvent.contentOffset.y)}>
       <PageHeader title="Cuisine" sub={g.left > 60 ? `Il te reste ${n0(g.left)} kcal aujourd'hui` : 'Ta journée est complète'} right={<AccountButton />} />
       {tabs}
       {cd && cooking ? (
