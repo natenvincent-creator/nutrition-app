@@ -202,22 +202,6 @@ export function ComptePrefs() {
     </Page>);
 }
 
-export function CompteNotifs() {
-  const { settings, setSettings } = useStore();
-  const n = (k: keyof typeof settings.notifications) => (v: boolean) => setSettings({ ...settings, notifications: { ...settings.notifications, [k]: v } });
-  return (
-    <Page>
-      <ListGroup>
-        <SwitchRow label="Repas oublié" sub="Si un repas habituel n'est pas noté" value={settings.notifications.missedMeal} onChange={n('missedMeal')} />
-        <SwitchRow label="Calories en retard" sub="En fin d'après-midi, si tu es loin de ta cible" value={settings.notifications.calorieBehind} onChange={n('calorieBehind')} />
-        <SwitchRow label="Compléments" sub="À l'heure de chaque prise" value={settings.notifications.supplements} onChange={n('supplements')} />
-        <SwitchRow label="Récap du soir" sub="Le bilan de ta journée" value={settings.notifications.dailyRecap} onChange={n('dailyRecap')} />
-      </ListGroup>
-      <P mute style={{ marginTop: space.md, marginHorizontal: space.xs }}>Si rien n'arrive, vérifie que les notifications de Holmos sont autorisées dans les réglages du téléphone.</P>
-      <Button variant="secondary" title="Ouvrir les réglages du téléphone" onPress={() => Linking.openSettings()} style={{ marginTop: space.md }} />
-    </Page>);
-}
-
 export function CompteSante() { return <Page><HealthCard /></Page>; }
 
 // ───────────────────────── Données ─────────────────────────
