@@ -27,7 +27,7 @@ export function useSmartNotifications() {
       const eaten = todays.reduce((a, m) => a + m.kcal, 0);
       const burned = workouts.filter((w) => w.date === d).reduce((a, w) => a + w.kcal, 0) + sessions.filter((x) => x.date === d).reduce((a, x) => a + x.kcal, 0);
       // même cible que l'accueil : la séance prévue compte dès le matin
-      const planned = settings.adaptiveTargets !== false && likelyTrainingDay({ sessions, programs, profile }, d) ? estSessionKcal(sessions) : 0;
+      const planned = settings.adaptiveTargets !== false && likelyTrainingDay({ sessions, programs, profile, edits: settings.dayEdits }, d) ? estSessionKcal(sessions) : 0;
       const tgt = dailyTargets(profile, burned + planned).kcal;
       const n = settings.notifications;
       if (n.missedMeal) {

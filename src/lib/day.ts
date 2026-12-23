@@ -18,7 +18,7 @@ export function useDay() {
   return useMemo(() => {
     const burned = workouts.filter((w) => w.date === d).reduce((a, w) => a + w.kcal, 0) + sessions.filter((x) => x.date === d).reduce((a, x) => a + x.kcal, 0);
     // jour d'entraînement : la cible monte dès le matin de la séance prévue (déjà comptée dans `burned` une fois faite)
-    const training = settings.adaptiveTargets !== false && likelyTrainingDay({ sessions, programs, profile }, d);
+    const training = settings.adaptiveTargets !== false && likelyTrainingDay({ sessions, programs, profile, edits: settings.dayEdits }, d);
     const planned = training ? estSessionKcal(sessions) : 0;
     const target = dailyTargets(profile, burned + planned);
     const todays = meals.filter((m) => m.date === d);
@@ -27,5 +27,5 @@ export function useDay() {
     // nouvel utilisateur (aucun repas jamais noté) : Olos accueille, il ne gronde pas
     const fresh = !meals.some((m) => m.date < d) && !todays.length;
     return { target, eaten, burned, planned, trainingDay: training, todays, progress, fresh, mood: fresh ? 'ok' as Mood : moodFor(progress, hour) };
-  }, [profile, meals, workouts, sessions, programs, settings.adaptiveTargets, d, hour]);
+  }, [profile, meals, workouts, sessions, programs, settings.adaptiveTargets, settings.dayEdits, d, hour]);
 }

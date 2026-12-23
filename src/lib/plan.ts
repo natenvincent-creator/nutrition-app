@@ -1,4 +1,4 @@
-import { MealEntry, MealSlot, Profile, Program, Session } from '../types';
+import { DayEdits, MealEntry, MealSlot, Profile, Program, Session } from '../types';
 import { RecoveryReport } from './recovery';
 import { liftMuscles, MuscleKey } from '../sport/muscles';
 import { sum, today } from './nutrition';
@@ -13,9 +13,10 @@ export const estSessionKcal = (sessions: Session[]) => { const past = sessions.f
 const wd = (d: string) => new Date(d + 'T12:00:00').getDay();
 const addDays = (d: string, n: number) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 /** Jour d'entraînement probable : séance pas encore faite, objectif de la semaine non atteint, et soit tu t'entraînes d'habitude ce jour-là, soit il ne reste plus assez de jours. */
-export function likelyTrainingDay(o: { sessions: Session[]; programs: Program[]; profile: Profile }, d = today()): boolean {
+export function likelyTrainingDay(o: { sessions: Session[]; programs: Program[]; profile: Profile; edits?: DayEdits }, d = today()): boolean {
   const { sessions, programs, profile } = o;
   if (!programs.length || sessions.some((s) => s.date === d)) return false;
+  if (o.edits?.date === d) { if (o.edits.skip) return false; if (o.edits.train) return true; }
   const goal = profile.about?.sessionsPerWeek ?? 4;
   const dow = (wd(d) + 6) % 7; // 0 = lundi
   const monday = addDays(d, -dow);
@@ -45,17 +46,19 @@ const STRETCH = 1.35;
  * Plan du jour, calculé sur le téléphone (aucun appel IA) : repas (faits et à venir), séance conseillée
  * (la plus reposée, si l'objectif de la semaine n'est pas atteint), repas avant et après séance.
  */
-export function dayPlan(o: { now?: Date; slots: MealSlot[]; todays: MealEntry[]; target: { kcal: number; protein: number }; eaten: { kcal: number; protein: number }; programs: Program[]; sessions: Session[]; rec: RecoveryReport; profile: Profile; weekCount: number; sessionHour?: number | null }): DayPlan {
+export function dayPlan(o: { now?: Date; slots: MealSlot[]; todays: MealEntry[]; target: { kcal: number; protein: number }; eaten: { kcal: number; protein: number }; programs: Program[]; sessions: Session[]; rec: RecoveryReport; profile: Profile; weekCount: number; sessionHour?: number | null; edits?: DayEdits }): DayPlan {
   const { slots, todays, target, eaten, programs, sessions, rec, profile, weekCount } = o;
-  const SESSION_H = o.sessionHour ?? DEFAULT_SESSION_H;
-  const d = today();
+  const d = today(), edits = o.edits?.date === d ? o.edits : undefined;
+  const SESSION_H = edits?.hour ?? o.sessionHour ?? DEFAULT_SESSION_H;
   const goal = profile.about?.sessionsPerWeek ?? 4;
   const sessionDone = sessions.some((s) => s.date === d);
   const pctOf = (m: MuscleKey) => rec.muscles.find((x) => x.m === m)?.pct ?? 1;
-  const program = freshest(programs, rec);
+  const pinned = edits?.programId ? programs.find((p) => p.id === edits.programId) : undefined;
+  const base = pinned ?? freshest(programs, rec);
+  const program = base && pinned && edits?.exercises?.length ? { ...base, exercises: edits.exercises } : base;
   const ms = program ? programMuscles(program) : [];
   const restPct = ms.length ? ms.reduce((a, m) => a + pctOf(m), 0) / ms.length : 1;
-  const trainingDay = !!program && likelyTrainingDay({ sessions, programs, profile });
+  const trainingDay = !!program && likelyTrainingDay({ sessions, programs, profile, edits });
   const estKcal = estSessionKcal(sessions);
 
   const hours = (i: number, id: string) => SLOT_H[id] ?? 8 + (i * 12) / Math.max(1, slots.length - 1);
@@ -64,16 +67,19 @@ export function dayPlan(o: { now?: Date; slots: MealSlot[]; todays: MealEntry[];
   // un repas passé depuis plus de 3 h et pas noté ne reçoit plus de calories : elles vont aux repas suivants
   const past = (s: MealSlot, i: number) => !noted(s) && clock > hours(i, s.id) + 3;
   const todo = slots.filter((s, i) => !noted(s) && !past(s, i));
-  const all = slots.reduce((a, s) => a + shareOf(s), 0) || 1, left = todo.reduce((a, s) => a + shareOf(s), 0) || 1;
+  const all = slots.reduce((a, s) => a + shareOf(s), 0) || 1;
   const kLeft = Math.max(0, target.kcal - eaten.kcal), pLeft = Math.max(0, target.protein - eaten.protein);
   const aim = (s: MealSlot) => {
-    const part = shareOf(s) / left, max = (shareOf(s) / all) * STRETCH;
-    return { kcal: Math.round(Math.min(kLeft * part, target.kcal * max) / 10) * 10, protein: Math.round(Math.min(pLeft * part, Math.max(20, target.protein * max))) };
+    // repas au restaurant : plus de calories pour ce repas, et une partie de ses protéines avancée sur les autres
+    const kw = (x: MealSlot) => shareOf(x) * (x.id === edits?.out ? 1.25 : 1), pw = (x: MealSlot) => shareOf(x) * (x.id === edits?.out ? 0.7 : 1);
+    const kPart = kw(s) / (todo.reduce((a, x) => a + kw(x), 0) || 1), pPart = pw(s) / (todo.reduce((a, x) => a + pw(x), 0) || 1);
+    const max = (shareOf(s) / all) * STRETCH, kMax = max * (s.id === edits?.out ? 1.15 : 1);
+    return { kcal: Math.round(Math.min(kLeft * kPart, target.kcal * kMax) / 10) * 10, protein: Math.round(Math.min(pLeft * pPart, Math.max(20, target.protein * max * (edits?.out && s.id !== edits.out ? 1.5 : 1)))) };
   };
   const over = todo.length ? Math.round((kLeft - todo.reduce((a, s) => a + aim(s).kcal, 0)) / 50) * 50 : 0;
   const steps: PlanStep[] = slots.map((s, i) => {
     const items = todays.filter((m) => m.meal === s.id), h = hours(i, s.id), t = sum(items), g = aim(s), late = past(s, i);
-    return { key: `m-${s.id}`, time: hhmm(h), at: h, kind: 'meal' as const, slotId: s.id, done: items.length > 0, title: s.name,
+    return { key: `m-${s.id}`, time: hhmm(h), at: h, kind: 'meal' as const, slotId: s.id, done: items.length > 0, title: s.id === edits?.out && !items.length ? `${s.name} au restaurant` : s.name,
       sub: items.length ? `Noté : ${Math.round(t.kcal)} kcal, ${Math.round(t.protein)} g de protéines` : late ? 'Pas encore noté : ajoute-le si tu l\'as mangé' : g.kcal ? `Vise ${g.kcal} kcal dont ${g.protein} g de protéines` : 'Objectif du jour déjà atteint',
       right: items.length ? '✓' : late ? 'Noter' : g.kcal ? `${g.kcal} kcal` : undefined, late, goal: !items.length && !late && g.kcal ? g : undefined };
   });
@@ -89,6 +95,7 @@ export function dayPlan(o: { now?: Date; slots: MealSlot[]; todays: MealEntry[];
   const catchUp = over >= 150 ? ` Il manquera environ ${over} kcal ce soir : inutile de tout rattraper d'un coup, reprends normalement demain.` : '';
   const why = (trainingDay
     ? `Séance conseillée : ${program!.name}. Ses muscles sont reposés à ${Math.round(restPct * 100)} %${restPct < 0.6 ? ' (encore un peu fatigués : vise léger)' : ''} et tu as fait ${weekCount} séance${weekCount > 1 ? 's' : ''} sur ${goal} cette semaine. Les glucides avant la séance remplissent tes réserves d'énergie, les protéines après réparent le muscle. Estimation, pas un avis médical.`
+    : edits?.skip ? 'Tu as choisi de ne pas t\'entraîner aujourd\'hui : ton objectif de calories est celui d\'un jour de repos.'
     : sessionDone ? 'Ta séance du jour est faite : le plus utile maintenant est de manger assez de protéines et de bien dormir pour récupérer.'
     : programs.length ? (weekCount >= goal ? `Tu as déjà fait ${weekCount} séances sur ${goal} cette semaine : aujourd'hui, repos conseillé pour que le muscle progresse.` : 'Tes muscles principaux sont encore en récupération : une journée de repos ou de marche est plus utile qu\'une séance de plus.')
     : 'Enregistre une séance type et Olos te dira chaque jour quand la faire, avec les repas adaptés.') + catchUp;

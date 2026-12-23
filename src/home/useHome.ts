@@ -36,7 +36,7 @@ export function useHome() {
     const st = weekStart(), td = today(), fmt = (t: number) => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
     return Array.from({ length: 7 }, (_, i) => { const d = fmt(st + i * 864e5 + 36e5 * 12); return { letter: 'LMMJVSD'[i], noted: meals.some((m) => m.date === d), trained: sessions.some((x) => x.date === d), today: d === td, future: d > td }; });
   }, [meals, sessions]);
-  const plan = useMemo(() => dayPlan({ now, slots, todays, target, eaten, programs, sessions, rec, profile, weekCount: week.filter((d) => d.trained).length, sessionHour: usualSessionHour(sessions) }), [now, slots, todays, target, eaten, programs, sessions, rec, profile, week]);
+  const plan = useMemo(() => dayPlan({ now, slots, todays, target, eaten, programs, sessions, rec, profile, weekCount: week.filter((d) => d.trained).length, sessionHour: usualSessionHour(sessions), edits: store.settings.dayEdits }), [now, slots, todays, target, eaten, programs, sessions, rec, profile, week, store.settings.dayEdits]);
   const slotNow = slotForHour(slots, now.getHours());
   const cands = useMemo(() => candidates(meals, slotNow), [meals.length, slotNow]);
   return {

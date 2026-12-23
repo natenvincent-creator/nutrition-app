@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView as RNScroll, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { hTap } from '../haptics';
 import { KScroll as ScrollView } from '../keyboard';
+import { withEdits } from '../lib/dayEdits';
 import { useStore } from '../store';
 import { Icon } from '../icons';
 import { Card, PressScale, c, font, s } from '../ui';
@@ -41,7 +42,10 @@ const daysAgo = (d?: string) => { if (!d) return null; const n = Math.round((Dat
 
 /** Onglet Sport : le corps allumé sur les muscles du jour (ou sa récupération), la séance conseillée, la semaine, les actions, puis séries, séances et records. */
 export default function Training({ navigation }: any) {
-  const { sessions, programs, profile } = useStore();
+  const { sessions, programs: saved, profile, settings } = useStore();
+  // séance du jour adaptée par Olos : visible ici aussi, sans changer la séance type
+  const edits = settings.dayEdits?.date === today() ? settings.dayEdits : undefined;
+  const programs = useMemo(() => withEdits(saved, edits), [saved, edits]);
   const l = useLive();
   const nav = (r: string, p?: any) => () => navigation.navigate(r, p);
   const goal = profile.about?.sessionsPerWeek ?? 4;
@@ -59,8 +63,9 @@ export default function Training({ navigation }: any) {
   // Séance suggérée : ses muscles sont les plus reposés, puis celle faite il y a le plus longtemps.
   const ranked = useMemo(() => programs.slice().sort((a, b) => {
     const tired = (p: Program) => programMuscles(p).reduce((t, m) => t + (1 - pctOf(m)), 0);
-    return tired(a) - tired(b) || (lastDone(a) ?? '').localeCompare(lastDone(b) ?? '');
-  }), [programs, rec, sessions]);
+    const pin = (p: Program) => (p.id === edits?.programId && !edits?.skip ? 0 : 1);
+    return pin(a) - pin(b) || tired(a) - tired(b) || (lastDone(a) ?? '').localeCompare(lastDone(b) ?? '');
+  }), [programs, rec, sessions, edits]);
   const [pick, setPick] = useState(0);
   const next = ranked.length ? ranked[pick % ranked.length] : undefined;
   const launch = (p: Program) => { if (l) navigation.navigate('SportLive'); else navigation.navigate('SportAvant', { id: p.id }); };
@@ -72,8 +77,8 @@ export default function Training({ navigation }: any) {
   // muscles secondaires : éclairés plus doucement que les principaux
   const helpers = useMemo(() => (next ? Array.from(new Set(next.exercises.flatMap((e) => liftMuscles(e.exerciseId).secondary))).filter((m) => !nextMs.includes(m)) : []), [next?.id, next?.exercises, nextMs]);
   const [view, setView] = useState<'ses' | 'rec'>('ses');
-  const td = today(), doneToday = sessions.some((x) => x.date === td), hour = usualSessionHour(sessions);
-  const eyebrow = doneToday ? 'Pour la prochaine fois' : likelyTrainingDay({ sessions, programs, profile }, td) ? (hour ? `Prévue vers ${clockText(hour)}` : "Séance du jour") : 'Quand tu veux';
+  const td = today(), doneToday = sessions.some((x) => x.date === td), hour = edits?.hour ?? usualSessionHour(sessions);
+  const eyebrow = doneToday ? 'Pour la prochaine fois' : likelyTrainingDay({ sessions, programs, profile, edits }, td) ? (hour ? `Prévue vers ${clockText(hour)}` : "Séance du jour") : 'Quand tu veux';
   const nSets = next?.exercises.reduce((t, e) => t + e.sets, 0) ?? 0;
   const olos = useStagePerch('Sport'), top = useRef(0);
 

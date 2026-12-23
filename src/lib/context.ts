@@ -7,7 +7,7 @@ import { estSessionKcal, likelyTrainingDay } from './plan';
 export function buildContext(p: { profile: Profile; meals: MealEntry[]; sessions: Session[]; workouts: WorkoutEntry[]; weighIns: WeighIn[]; programs?: Program[]; settings?: Settings }): string {
   const { profile, meals, sessions, workouts, weighIns } = p;
   const burnedToday = workouts.filter((w) => w.date === today()).reduce((a, w) => a + w.kcal, 0) + sessions.filter((s) => s.date === today()).reduce((a, s) => a + s.kcal, 0);
-  const planned = p.settings?.adaptiveTargets !== false && likelyTrainingDay({ sessions, programs: p.programs ?? [], profile }) ? estSessionKcal(sessions) : 0;
+  const planned = p.settings?.adaptiveTargets !== false && likelyTrainingDay({ sessions, programs: p.programs ?? [], profile, edits: p.settings?.dayEdits }) ? estSessionKcal(sessions) : 0;
   const t = dailyTargets(profile, burnedToday + planned);
   const eaten = sum(meals.filter((m) => m.date === today()));
   const avg = macroAvg(meals, lastDays(7));
