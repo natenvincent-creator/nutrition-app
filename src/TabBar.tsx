@@ -7,10 +7,10 @@ import { c } from './ui';
 import { hTap } from './haptics';
 import { useKeyboardOpen } from './keyboard';
 
-const ICONS: Record<string, IconName> = { Accueil: 'home', Journal: 'book', Photo: 'scanner', Sport: 'dumbbell', 'Progrès': 'chart' };
-const VISIBLE = ['Accueil', 'Journal', 'Photo', 'Sport', 'Progrès'];
+const ICONS: Record<string, IconName> = { Accueil: 'home', Journal: 'book', Produits: 'barcode', Sport: 'dumbbell', 'Progrès': 'chart' };
+const VISIBLE = ['Accueil', 'Journal', 'Produits', 'Sport', 'Progrès'];
 
-/** Barre du bas : 5 onglets sans libellé (accessibles), fond qui se fond dans la page, bouton central = l'objectif d'Olos. */
+/** Barre du bas : 5 onglets sans libellé (accessibles), fond qui se fond dans la page, bouton central = le scan de produit. */
 export function TabBar({ state, navigation }: any) {
   const ins = useSafeAreaInsets();
   const typing = useKeyboardOpen();
@@ -22,14 +22,13 @@ export function TabBar({ state, navigation }: any) {
         const idx = state.routes.findIndex((r: any) => r.name === name);
         const focused = state.index === idx;
         const press = () => { navigation.navigate(name); hTap(); };
-        if (name === 'Photo')
+        if (name === 'Produits')
           return (
-            <Pressable key={name} onPress={press} style={st.center} accessibilityRole="button" accessibilityLabel="Photo d'un repas">
+            <Pressable key={name} onPress={press} style={st.center} accessibilityRole="button" accessibilityLabel="Scanner un produit" accessibilityState={{ selected: focused }}>
               {({ pressed }) => (
                 <View style={[st.lens, pressed && { transform: [{ scale: 0.94 }] }]}>
-                  <View style={st.lensRing} />
-                  <View style={[st.lensGlow, pressed && { opacity: 0.6 }]} />
-                  <View style={st.lensCore} />
+                  <View style={[st.lensGlow, focused && { backgroundColor: 'rgba(155,123,255,0.42)' }]} />
+                  <Icon name="barcode" size={25} color={c.light} stroke={1.8} />
                 </View>)}
             </Pressable>);
         return (
@@ -47,7 +46,5 @@ const st = StyleSheet.create({
   dot: { width: 4, height: 4, borderRadius: 2, marginTop: 6, backgroundColor: c.accentSoft, shadowColor: c.accent, shadowOpacity: 1, shadowRadius: 4, shadowOffset: { width: 0, height: 0 } },
   center: { flex: 1, alignItems: 'center' },
   lens: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#141020', borderWidth: 1, borderColor: 'rgba(201,184,255,0.55)', shadowColor: c.accent, shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, marginTop: -6 },
-  lensRing: { position: 'absolute', width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
-  lensGlow: { position: 'absolute', width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(155,123,255,0.28)' },
-  lensCore: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.light, shadowColor: '#FFFFFF', shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
+  lensGlow: { position: 'absolute', width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(155,123,255,0.18)' },
 });

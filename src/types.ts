@@ -25,6 +25,8 @@ export type Micros = Partial<Record<MicroKey, number>>; // valeurs pour 100 g (F
 export type MicroKey = 'fiber' | 'sugar' | 'sodium' | 'calcium' | 'iron' | 'magnesium' | 'zinc' | 'potassium' | 'vitD' | 'b12';
 export interface Portion { label: string; grams: number }   // ex. « 1 bol » = 250 g
 export interface Food extends Macros { id: string; name: string; per100g: true; barcode?: string; source: 'manual' | 'off' | 'ciqual' | 'ai' | 'chain'; portions?: Portion[]; micros?: Micros; image?: string; nutri?: string; liquid?: boolean }
+/** Produit scanné depuis la page Scan : son analyse est gardée, il se rouvre sans réseau. */
+export interface ScanItem { code: string; at: number; a: import('./services/productAnalysis').ProductAnalysis }
 export type MealType = string; // id d'un créneau de repas (personnalisable)
 export interface MealSlot { id: string; name: string }
 export interface MealEntry extends Macros { id: string; date: string; meal: MealType; name: string; grams: number; foodId?: string; portions?: number; micros?: Micros }

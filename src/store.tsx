@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { setMannequinPrefs } from './sport/mannequinPrefs';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEFAULT_PROFILE, DEFAULT_SLOTS, localRepo as repo, reloadListeners } from './db';
-import { Badge, BodyMeasure, CalorieAdjustment, CheckIn, DEFAULT_SETTINGS, FavoriteMeal, MealEntry, MealSlot, Profile, Program, Recipe, Session, Settings, Supplement, SupplementLog, WaterLog, WeighIn, WorkoutEntry } from './types';
+import { Badge, BodyMeasure, CalorieAdjustment, CheckIn, DEFAULT_SETTINGS, FavoriteMeal, MealEntry, MealSlot, Profile, Program, Recipe, ScanItem, Session, Settings, Supplement, SupplementLog, WaterLog, WeighIn, WorkoutEntry } from './types';
 
 type Upd<T> = T | ((p: T) => T);
 interface Ctx {
@@ -24,6 +24,7 @@ interface Ctx {
   suppLogs: SupplementLog[]; setSuppLogs(u: Upd<SupplementLog[]>): void;
   adjustments: CalorieAdjustment[]; setAdjustments(u: Upd<CalorieAdjustment[]>): void;
   badges: Badge[]; setBadges(u: Upd<Badge[]>): void;
+  scans: ScanItem[]; setScans(u: Upd<ScanItem[]>): void;
   settings: Settings; setSettings(u: Upd<Settings>): void;
 }
 const C = createContext<Ctx>(null as unknown as Ctx);
@@ -77,6 +78,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [suppLogs, setSuppLogs] = usePersisted<SupplementLog[]>('suppLogs', []);
   const [adjustments, setAdjustments] = usePersisted<CalorieAdjustment[]>('adjustments', []);
   const [badges, setBadges] = usePersisted<Badge[]>('badges', []);
+  const [scans, setScans] = usePersisted<ScanItem[]>('scans', []);
   const [settings, setSettings, r2] = usePersisted<Settings>('settings', DEFAULT_SETTINGS);
   // Réglages du mannequin diffusés aux vignettes sans re-rendre tout l'arbre.
   React.useEffect(() => { setMannequinPrefs({ sex: settings.mannequin ?? (profile.sex === 'female' ? 'f' : 'h'), color: settings.muscleColor ?? '#C9B8FF', anim: settings.animThumbs !== false }); }, [settings.mannequin, settings.muscleColor, settings.animThumbs, profile.sex]);
@@ -101,7 +103,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const value: Ctx = useMemo(() => ({
     ready: r1 && r2, profile, setProfile, meals, setMeals, slots, setSlots, workouts, sessions, recipes, setRecipes, favorites, setFavorites,
     programs, setPrograms, weighIns, setWeighIns, measures, setMeasures, checkins, setCheckins, water, setWater, supplements, setSupplements, suppLogs, setSuppLogs,
-    adjustments, setAdjustments, badges, setBadges, settings: { ...DEFAULT_SETTINGS, ...settings, notifications: { ...DEFAULT_SETTINGS.notifications, ...settings.notifications } }, setSettings,
+    adjustments, setAdjustments, badges, setBadges, scans, setScans, settings: { ...DEFAULT_SETTINGS, ...settings, notifications: { ...DEFAULT_SETTINGS.notifications, ...settings.notifications } }, setSettings,
     addMeal: (m) => setMeals((p) => [...p, { ...m, id: uid() }]),
     removeMeal: (id) => setMeals((p) => p.filter((x) => x.id !== id)),
     updateMeal: (id, patch) => setMeals((p) => p.map((x) => (x.id === id ? { ...x, ...patch } : x))),
@@ -109,6 +111,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     removeSlot: (id) => { setSlots((p) => p.filter((x) => x.id !== id)); setMeals((p) => p.filter((x) => x.meal !== id)); },
     setWorkouts, addWorkout: (w) => setWorkouts((p) => [...p, { ...w, id: uid() }]), removeWorkout: (id) => setWorkouts((p) => p.filter((x) => x.id !== id)),
     addSession: (x) => setSessions((p) => [...p, { ...x, id: uid() }]), removeSession: (id) => setSessions((p) => p.filter((x) => x.id !== id)),
-  }), [r1, r2, profile, meals, slots, workouts, sessions, recipes, favorites, programs, weighIns, measures, checkins, water, supplements, suppLogs, adjustments, badges, settings]);
+  }), [r1, r2, profile, meals, slots, workouts, sessions, recipes, favorites, programs, weighIns, measures, checkins, water, supplements, suppLogs, adjustments, badges, scans, settings]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }

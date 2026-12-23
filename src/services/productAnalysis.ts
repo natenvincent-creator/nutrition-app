@@ -3,6 +3,7 @@ import { toFood } from './openFoodFacts';
 import { additiveFor, Additive } from '../data/additives';
 import { claudeJson } from './vision';
 import { fetchT } from './net';
+import { ProductScore, scoreProduct, tierFor } from '../lib/productScore';
 
 const FIELDS = 'code,product_name,brands,quantity,image_front_small_url,image_front_url,nutriments,nutriscore_grade,nova_group,additives_tags,ingredients_text_fr,ingredients_text,allergens_tags,labels_tags,categories_tags,serving_quantity,serving_size,ecoscore_grade';
 export type Grade = 'a' | 'b' | 'c' | 'd' | 'e';
@@ -10,7 +11,8 @@ export interface Point { text: string; detail: string; level: 'good' | 'ok' | 'b
 export interface ProductAnalysis {
   food: Food; code?: string; image?: string; brand?: string; quantity?: string;
   nutri?: Grade; nutriEstimated?: boolean; nova?: number; eco?: string;
-  score: number; verdict: string; color: string;
+  /** null : informations insuffisantes pour noter. */
+  score: number | null; verdict: string; color: string; detail: ProductScore; category?: string;
   positives: Point[]; negatives: Point[]; additives: Additive[];
   ingredients?: string; allergens: string[]; labels: string[];
   maxDaily: { grams: number | null; text: string; why: string };
@@ -37,20 +39,6 @@ function estimateNutri(n: any): Grade | undefined {
   const score = neg >= 11 ? neg - posFiber : neg - posFiber - posProt;
   return score <= -1 ? 'a' : score <= 2 ? 'b' : score <= 10 ? 'c' : score <= 18 ? 'd' : 'e';
 }
-
-/** Verdict : 55 % Nutri-Score, 25 % additifs, 20 % transformation (NOVA). Un additif à éviter plafonne la note à 49. */
-function computeScore(nutri: Grade | undefined, nova: number | undefined, adds: Additive[]) {
-  const parts: { v: number; w: number }[] = [];
-  if (nutri) parts.push({ v: { a: 100, b: 80, c: 58, d: 32, e: 8 }[nutri], w: 55 });
-  const pen = adds.reduce((a, d) => a + [0, 6, 20, 45][d.risk], 0);
-  parts.push({ v: Math.max(0, 100 - pen), w: 25 });
-  if (nova) parts.push({ v: { 1: 100, 2: 85, 3: 60, 4: 22 }[nova] ?? 60, w: 20 });
-  const tw = parts.reduce((a, p) => a + p.w, 0);
-  let score = Math.round(parts.reduce((a, p) => a + p.v * p.w, 0) / tw);
-  if (adds.some((d) => d.risk === 3)) score = Math.min(score, 49);
-  return score;
-}
-export const verdictFor = (s: number) => (s >= 75 ? { verdict: 'Excellent', color: '#2FBF71' } : s >= 50 ? { verdict: 'Bon', color: '#8BC34A' } : s >= 25 ? { verdict: 'Médiocre', color: '#F28C28' } : { verdict: 'À éviter', color: '#E5484D' });
 
 export function analyse(p: any, kcalTarget = 3000): ProductAnalysis | null {
   const food = toFood(p, p.code);
@@ -81,8 +69,8 @@ export function analyse(p: any, kcalTarget = 3000): ProductAnalysis | null {
   else if (bad.length) pt(negatives, bad.length > 1 ? `${bad.length} additifs à limiter` : 'Additif à limiter', bad.map((a) => a.code).join(', '), bad.some((a) => a.risk === 3) ? 'bad' : 'warn');
   if (organic) pt(positives, 'Label bio', 'Agriculture biologique', 'good');
 
-  const score = computeScore(nutri, nova, additives);
-  const v = verdictFor(score);
+  const detail = scoreProduct({ nutri, nutriEstimated, nova, additives: p.additives_tags ? additives : undefined, kcal: food.kcal, protein: food.protein, liquid: food.liquid });
+  const score = detail.score, v = tierFor(score);
 
   // Quantité maximale conseillée : un produit ne doit pas consommer plus de 30 % du plafond du jour pour chaque nutriment limité.
   const limits: { name: string; per100?: number; day: number }[] = [
@@ -104,7 +92,7 @@ export function analyse(p: any, kcalTarget = 3000): ProductAnalysis | null {
 
   return {
     food, code: p.code, image: p.image_front_url ?? p.image_front_small_url, brand: p.brands?.split(',')[0], quantity: p.quantity, nutri, nutriEstimated, nova, eco: grade(p.ecoscore_grade),
-    score, verdict: v.verdict, color: v.color, positives, negatives, additives, ingredients: p.ingredients_text_fr || p.ingredients_text, allergens: (p.allergens_tags ?? []).map((t: string) => t.replace(/^[a-z]{2}:/, '')),
+    score, verdict: v.verdict, color: v.color, detail, category: [...(p.categories_tags ?? [])].reverse().find((t: string) => /^en:/.test(t)), positives, negatives, additives, ingredients: p.ingredients_text_fr || p.ingredients_text, allergens: (p.allergens_tags ?? []).map((t: string) => t.replace(/^[a-z]{2}:/, '')),
     labels, maxDaily: { grams, text, why }, bulk, per100,
   };
 }
@@ -113,6 +101,16 @@ export async function fetchAnalysis(code: string, kcalTarget?: number): Promise<
   const r = await fetchT(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${FIELDS}`);
   const j = await r.json();
   return j.status === 1 ? analyse(j.product, kcalTarget) : null;
+}
+/** « Mieux dans le même rayon » : produits courants en France, de la même catégorie, mieux notés par Holmos. */
+export async function betterThan(a: ProductAnalysis, kcalTarget?: number): Promise<ProductAnalysis[]> {
+  if (!a.category || a.score == null) return [];
+  const r = await fetchT(`https://world.openfoodfacts.org/api/v2/search?categories_tags=${encodeURIComponent(a.category)}&countries_tags=en:france&sort_by=unique_scans_n&page_size=24&fields=${FIELDS}`);
+  const j = await r.json(), seen = new Set<string>([a.food.name.toLowerCase()]);
+  return ((j.products ?? []) as any[]).map((p) => (p.product_name ? analyse(p, kcalTarget) : null))
+    .filter((x): x is ProductAnalysis => !!x && !!x.code && x.code !== a.code && x.score != null && x.score >= a.score! + 8)
+    .sort((x, y) => y.score! - x.score!)
+    .filter((x) => { const k = x.food.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 3);
 }
 /** Recherche textuelle -> liste de produits à choisir. */
 export async function searchCandidates(q: string): Promise<Candidate[]> {

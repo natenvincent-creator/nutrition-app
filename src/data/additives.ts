@@ -150,7 +150,7 @@ export const ADDITIVES: Record<string, Additive> = {};
 RAW.split('\n').forEach((l) => { const [code, name, risk, why] = l.split('|'); ADDITIVES[code] = { code, name, risk: +risk as Additive['risk'], why }; });
 /** « en:e330 » ou « e150a » -> fiche (inconnu : risque 1 par prudence). */
 export const additiveFor = (tag: string): Additive => {
-  const code = tag.replace(/^[a-z]{2}:/, '').toUpperCase();
+  const code = tag.replace(/^[a-z]{2}:/, '').toLowerCase().replace(/^e/, 'E'); // « E150d » : la lettre finale reste minuscule, comme dans la table
   return ADDITIVES[code] ?? { code, name: 'Additif ' + code, risk: 1 };
 };
 export const RISK_LABEL = ['Sans risque connu', 'À surveiller', 'À limiter', 'À éviter'];

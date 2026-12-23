@@ -12,7 +12,7 @@ const parseQuantity = (q?: string): { total: number; each?: number; liquid: bool
 };
 const CONTAINERS: [RegExp, string, string][] = [
   [/canette|\bcan\b/i, 'canette', 'canettes'], [/yaourt|skyr|fromage blanc|dessert|creme|mousse|petit suisse|compote/i, 'pot', 'pots'],
-  [/tablette|chocolat/i, 'tablette', 'tablettes'], [/barre/i, 'barre', 'barres'], [/biscuit|cookie|gaufrette|galette/i, 'paquet', 'paquets'],
+  [/biscuit|cookie|gaufrette|galette/i, 'paquet', 'paquets'], [/tablette|chocolat/i, 'tablette', 'tablettes'], [/barre/i, 'barre', 'barres'],
   [/boisson|eau|jus|soda|cola|limonade|nectar|th[eé] glac|sirop|smoothie|lait|biere|vin|cidre/i, 'bouteille', 'bouteilles'], [/surgel|plat|salade|sandwich/i, 'barquette', 'barquettes'],
 ];
 /** Portions « logiques » d'un produit : verre pour les boissons, contenant (bouteille, pot…), puis portion indiquée par la marque. Jamais de « 1 ml ». */
