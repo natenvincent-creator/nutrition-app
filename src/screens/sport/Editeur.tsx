@@ -97,8 +97,8 @@ export default function Editeur({ route, navigation }: any) {
           {warm === 'auto' && ex.length > 0 && (
             <View style={{ marginTop: 8 }}>
               {wp.lines.map((x, k) => <DrillRow key={k} name={x.name} detail={x.detail} pose={x.pose} color={BLOCK_COLOR.warmup} />)}
-              {wp.heavy ? <DrillRow id={wp.heavy.exerciseId} name={`Séries d'approche · ${wp.heavy.name}`} sub={wp.heavy.sets.map((a) => `${Math.round(a.pct * 100)} % × ${a.reps}`).join(' · ')} color={BLOCK_COLOR.warmup} />
-                : <Text style={st.hint}>Les séries d'approche s'ajoutent au premier exercice lourd dès qu'il a une charge.</Text>}
+              {wp.heavy ? <DrillRow id={wp.heavy.exerciseId} name={`Série légère · ${wp.heavy.name}`} sub={`${String(wp.heavy.light.kg).replace('.', ',')} kg × ${wp.heavy.light.reps}, la moitié de ta charge`} color={BLOCK_COLOR.warmup} />
+                : <Text style={st.hint}>Une série légère s'ajoute au premier exercice lourd dès qu'il a une charge.</Text>}
             </View>)}
         </Card>
 
