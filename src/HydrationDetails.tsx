@@ -8,7 +8,7 @@ import { WaterLog } from './types';
 import { SLOTS, preSessionMl, waterByPeriod } from './lib/hydration';
 
 const L = (ml: number) => (ml / 1000).toFixed(1).replace('.', ',');
-const sub = { color: c.mute, fontFamily: font.semi, fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' as const, marginTop: 12, marginBottom: 6 };
+const sub = { color: c.mute, fontFamily: font.semi, fontSize: 11, marginTop: 12, marginBottom: 6 };
 
 /** Rythme de la journée : l'eau bue (aliments compris) face au repère de l'heure. */
 export function PaceLine({ ml, goal, pace, hour }: { ml: number; goal: number; pace: number; hour: number }) {

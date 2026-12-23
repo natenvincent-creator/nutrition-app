@@ -72,7 +72,7 @@ export default function NiveauForce({ navigation, route }: any) {
         {all.map((x) => <Pick key={x.id} label={x.name} on={x.id === sel} onPress={() => setSel(x.id)} />)}
       </ScrollView>
 
-      <Card pad={16} accent={col} style={{ marginBottom: 10, borderWidth: 1, borderColor: `${col}57`, backgroundColor: tint(col, 0.08) }}>
+      <Card pad={16} accent={col} style={{ marginBottom: 10 }}>
         {lv && cur.best ? (<>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
             <Text style={g.num}>{Math.round(cur.best.kg)} kg</Text><Text style={[g.title, { color: col }]}>{LEVELS[lv.level]}</Text>

@@ -8,6 +8,7 @@ import { Card, Chip, c, font } from '../ui';
 import { Icon } from '../icons';
 import { BigBtn, SectionHead, Stepper } from '../sport/kit';
 import { Sub, k } from './kit';
+import { DayLamp } from './scenes';
 
 /** Rendez-vous de pesée : un moment fixe, un rappel, et quatre pastilles pour la régularité. */
 export function WeighRoutineCard() {
@@ -44,7 +45,7 @@ export function WeighRoutineCard() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{WEIGH_CONDS.map((x) => <Chip key={x.id} label={x.label} on={cond.id === x.id} onPress={() => setSettings({ ...settings, weighCond: x.id })} />)}</View>
           <Sub>{cond.hint}</Sub>
           <View style={{ height: 14 }} />
-          <Stepper label="Jour" value={settings.weighDay!} step={1} min={0} max={6} format={(v) => DAYS_FR[v]} onChange={(v) => setSettings({ ...settings, weighDay: v })} />
+          <DayLamp day={(settings.weighDay! + 6) % 7} names={[1, 2, 3, 4, 5, 6, 0].map((d) => DAYS_FR[d])} onPick={(i) => setSettings({ ...settings, weighDay: (i + 1) % 7 })} />
           <View style={{ height: 12 }} />
           <Stepper label="Heure" value={routineHour(settings)} step={1} min={0} max={23} format={(v) => `${v} h`} onChange={(v) => setSettings({ ...settings, weighHour: v })} />
 

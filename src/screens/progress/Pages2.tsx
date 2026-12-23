@@ -13,30 +13,28 @@ import { DAYS_FR, reviewSchedule } from '../../lib/weeklyReview';
 import { dailyAt, cancel } from '../../services/notify';
 import { BarChart } from '../../charts';
 import { Bar, Card, Chip, Input, c, font, s } from '../../ui';
-import { Ring } from '../../Ring';
+import { ForceScene, NutritionScene, ScoreScene, Sheet } from '../../progress/scenes';
 import { Icon } from '../../icons';
 import { BigBtn, IconBtn, SectionHead, Stepper, Thumb } from '../../sport/kit';
-import { Area, DeltaRow, Sub, Title, k } from '../../progress/kit';
+import { Area, DeltaRow, Sub, k } from '../../progress/kit';
 import * as Updates from 'expo-updates';
 import { play } from '../../orb/sounds';
 
 const nk = (n: number) => Math.round(n).toLocaleString('fr-FR');
-const Scr = ({ children }: { children: React.ReactNode }) => <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>;
+const Scr = ({ children }: { children: React.ReactNode }) => <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>;
 
 /** Page Nutrition : calories, macros et hydratation de la semaine. */
 export function NutritionPage() {
   const { meals, profile, water, settings } = useStore();
   const { width } = useWindowDimensions(); const cw = width - 64;
   const days = lastDays(7), t = dailyTargets(profile), a = macroAvg(meals, days);
+  const kcals = kcalByDay(meals, days);
   const lab = days.map((d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'narrow' }));
   return (
     <Scr>
-      <Title>Cette semaine</Title>
-      <Card glow>
-        <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Calories par jour</Text>
-        <BarChart values={kcalByDay(meals, days)} labels={lab} target={t.kcal} width={cw} height={170} />
-        <Sub>Moyenne de {nk(a.kcal)} kcal par jour pour {nk(t.kcal)} visées. {a.days} jour{a.days > 1 ? 's' : ''} noté{a.days > 1 ? 's' : ''} sur 7.</Sub>
-      </Card>
+      <NutritionScene target={t.kcal} avg={a.kcal} days={days.map((d, i) => ({ key: d, short: lab[i].toUpperCase(), long: frDate(d, { weekday: 'long', day: 'numeric', month: 'long' }), kcal: kcals[i] }))} />
+      <Sheet>
+      <Card><Sub>{a.days} jour{a.days > 1 ? 's' : ''} noté{a.days > 1 ? 's' : ''} sur 7. Le trait marque ton objectif ; touche une fiole pour voir le jour.</Sub></Card>
       <Card>
         <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15, marginBottom: 8 }}>Macros moyennes</Text>
         <Bar label="Protéines" value={a.protein} target={t.protein} color={c.p} /><Bar label="Glucides" value={a.carbs} target={t.carbs} color={c.g} /><Bar label="Lipides" value={a.fat} target={t.fat} color={c.l} />
@@ -46,6 +44,7 @@ export function NutritionPage() {
         <BarChart values={days.map((d) => waterOn(water, d) + foodWaterOn(meals, d))} labels={lab} target={settings.waterGoalMl} width={cw} height={140} color={c.cyan} />
         <Sub>Aujourd'hui : {fnum((waterOn(water) + foodWaterOn(meals)) / 1000, 1)} L sur {fnum(settings.waterGoalMl / 1000, 1)} L, dont {fnum(foodWaterOn(meals) / 1000, 1)} L dans tes aliments.</Sub>
       </Card>
+      </Sheet>
     </Scr>);
 }
 
@@ -57,8 +56,8 @@ export function ForcePage({ navigation }: any) {
   const vol = sessions.slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-12).map((x) => ({ label: frDate(x.date), v: Math.round(volume(x)) }));
   return (
     <Scr>
-      <Title>Tes records</Title>
-      {vol.length > 1 && <Card glow><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Volume par séance (kg)</Text><Area pts={vol} width={cw} color={c.amber} dec={0} id="v" /></Card>}
+      <ForceScene name={recs[0]?.name} kg={recs[0]?.best1rm} />
+      <Sheet>
       <Card pad={14}><Row first title="Niveau de force" sub="Débutant ou élite, à ton poids" color={c.mint} onPress={() => navigation.navigate('NiveauForce')} /></Card>
       <SectionHead title="Mes meilleures charges" />
       {recs.length ? <Text style={[k.mute, { marginTop: -4, marginBottom: 10 }]}>À droite : ta charge maximale estimée pour une seule répétition, et ton gain depuis le début.</Text> : null}
@@ -68,9 +67,11 @@ export function ForcePage({ navigation }: any) {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Thumb id={r.id} size={54} />
             <View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }} numberOfLines={1}>{r.name}</Text><Text style={k.mute}>Plus lourd : {fnum(r.heaviest)} kg · {frDate(r.lastDate)}</Text></View>
-            <View style={{ alignItems: 'flex-end' }}><Text style={{ color: c.amber, fontFamily: font.bold, fontSize: 18 }}>{Math.round(r.best1rm)} kg</Text><Text style={{ color: r.best1rm > r.first1rm + 0.5 ? c.ok : c.mute, fontFamily: font.medium, fontSize: 11 }}>{r.best1rm > r.first1rm + 0.5 ? `+${Math.round(r.best1rm - r.first1rm)} kg` : '1RM estimé'}</Text></View>
+            <View style={{ alignItems: 'flex-end' }}><Text style={{ color: c.text, fontFamily: font.bold, fontSize: 18 }}>{Math.round(r.best1rm)} kg</Text><Text style={{ color: r.best1rm > r.first1rm + 0.5 ? c.accentSoft : c.mute, fontFamily: font.medium, fontSize: 11 }}>{r.best1rm > r.first1rm + 0.5 ? `+${Math.round(r.best1rm - r.first1rm)} kg` : '1RM estimé'}</Text></View>
           </View>
         </Card>))}
+      {vol.length > 1 && <Card><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Volume par séance (kg)</Text><Area pts={vol} width={cw} color={c.accentSoft} dec={0} /></Card>}
+      </Sheet>
     </Scr>);
 }
 
@@ -94,13 +95,10 @@ export function BilanPage({ navigation }: any) {
   };
   return (
     <Scr>
-      <Title>Tes 7 derniers jours</Title>
-      <Card glow pad={18}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <Ring value={sc.total} target={100} size={120} stroke={9} color={look.color} label={String(sc.total)} sub="/100" hint="Score de la semaine" />
-          <View style={{ flex: 1 }}><Text style={{ color: look.color, fontFamily: font.bold, fontSize: 20 }}>{look.label}</Text><Sub>Détail des points ci-dessous.</Sub></View>
-        </View>
-        <View style={{ marginTop: 12 }}>{sc.parts.map((x) => <Bar key={x.label} label={x.label} value={x.got} target={x.max} color={look.color} />)}</View>
+      <ScoreScene score={sc.total} color={look.color} label={w.days || w.sessions ? look.label : 'À remplir'} sub={w.days || w.sessions ? 'Tes 7 derniers jours, points détaillés ci-dessous.' : 'Note tes repas et tes séances : ta note se construit ici.'} />
+      <Sheet>
+      <Card>
+        <View>{sc.parts.map((x) => <Bar key={x.label} label={x.label} value={x.got} target={x.max} color={look.color} />)}</View>
       </Card>
 
       <SectionHead title="Par rapport aux 7 jours d'avant" />
@@ -141,5 +139,6 @@ export function BilanPage({ navigation }: any) {
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('CompteNotifs')} style={k.deltaRow}><Icon name="bell" size={18} color={c.accentSoft} /><Text style={k.deltaLabel}>Rappels et notifications</Text><Icon name="chevron" size={16} color={c.mute} /></Pressable>
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('ComptePrefs')} style={[k.deltaRow, { borderBottomWidth: 0 }]}><Icon name="drop" size={18} color={c.cyan} /><Text style={k.deltaLabel}>Objectif d'eau, sons, affichage</Text><Icon name="chevron" size={16} color={c.mute} /></Pressable>
       </Card>
+      </Sheet>
     </Scr>);
 }

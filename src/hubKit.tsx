@@ -86,7 +86,7 @@ export const h = StyleSheet.create({
   rowT: { color: c.text, fontFamily: font.medium, fontSize: 14.5 },
   rowS: { color: c.mute, fontFamily: font.regular, fontSize: 12, marginTop: 2 },
   rowV: { color: c.text, fontFamily: font.num, fontSize: 19 },
-  seg: { flexDirection: 'row', padding: 3, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', backgroundColor: 'rgba(12,14,14,0.88)', marginBottom: 12 },
+  seg: { flexDirection: 'row', padding: 3, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', backgroundColor: 'rgba(19,17,25,0.88)', marginBottom: 12 },
   segI: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 11 },
   segOn: { backgroundColor: 'rgba(201,184,255,0.14)' },
   segBig: { height: 44, paddingVertical: 0, justifyContent: 'center', borderRadius: 12 },

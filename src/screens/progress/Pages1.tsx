@@ -14,15 +14,14 @@ import { weekAdvice } from '../../lib/voyage';
 import { TRACK_TEXT, fnum, frDate, goalInfo } from '../../lib/suivi';
 import { Card, Chip, c, font, s } from '../../ui';
 import { BigBtn, IconBtn, Pill, SectionHead, Stepper } from '../../sport/kit';
-import { Area, Kicker, MultiLine, Sub, Title, k } from '../../progress/kit';
+import { Area, MultiLine, Sub, k } from '../../progress/kit';
+import { BodyScene, PhotosScene, Sheet, WeightScene } from '../../progress/scenes';
+import { Seg } from '../../hubKit';
 import { hSuccess } from '../../haptics';
 import { useOrbActions } from '../../orb/OrbContext';
 import { alert } from '../../kit';
 import { DAYS_FR } from '../../lib/weeklyReview';
 import { WeighRoutineCard } from '../../progress/WeighRoutine';
-
-const Stat = ({ l, v, col = c.text }: { l: string; v: string; col?: string }) => (
-  <View style={{ flex: 1, alignItems: 'center' }}><Text style={{ color: col, fontFamily: font.bold, fontSize: 18 }}>{v}</Text><Text style={k.mute}>{l}</Text></View>);
 
 /** Page Poids : courbe, tendance, objectifs réglables, ajustement calorique proposé, historique. */
 export function PoidsPage() {
@@ -38,6 +37,7 @@ export function PoidsPage() {
   const pending = prop != null && !kept;
   const lim = range ? new Date(Date.now() - range * 864e5).toISOString().slice(0, 10) : '';
   const series = tr.series.filter((p) => p.date >= lim);
+  const first = weighIns.map((x) => x.date).sort()[0];
   const tk = TRACK_TEXT[g.onTrack];
   const accept = () => {
     if (prop == null) return;
@@ -46,25 +46,23 @@ export function PoidsPage() {
     say(`Objectif ajusté à ${prop} kcal.`, 'ok'); hSuccess();
   };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-      <Title>Ta courbe</Title>
-      <Card glow>
-        <View style={{ flexDirection: 'row', marginBottom: 8 }}>
-          <Stat l="départ" v={`${fnum(g.startKg)} kg`} /><Stat l="actuel" v={`${fnum(g.nowKg)} kg`} col={c.accentSoft} /><Stat l="objectif" v={`${fnum(g.targetKg, 0)} kg`} col={c.ok} />
-        </View>
-        <View style={{ flexDirection: 'row' }}>{([[30, '1 mois'], [90, '3 mois'], [0, 'Tout']] as [30 | 90 | 0, string][]).map(([v, l]) => <Chip key={l} label={l} on={range === v} onPress={() => setRange(v)} />)}</View>
-        <Area pts={series.map((p) => ({ label: frDate(p.date), v: p.t }))} width={cw} height={190} target={g.targetKg} unit=" kg" id="w" />
-        <Sub>La courbe montre ta tendance lissée : elle gomme les variations d'eau et de repas d'un jour à l'autre.</Sub>
+    <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <WeightScene start={g.startKg} now={g.nowKg} target={g.targetKg} since={weighIns.length > 1 ? frDate(first) : undefined} />
+      <Sheet>
+      <Card>
+        <Seg value={String(range)} options={[{ v: '30', l: '1 mois' }, { v: '90', l: '3 mois' }, { v: '0', l: 'Tout' }]} onChange={(v) => setRange(+v as 30 | 90 | 0)} />
+        <Area pts={series.map((p) => ({ label: frDate(p.date), v: p.t }))} width={cw} height={170} unit=" kg" />
+        <Sub>Tendance lissée : elle gomme les variations d'eau et de repas d'un jour à l'autre.</Sub>
       </Card>
 
-      <Card accent={tk.color}>
+      <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 16 }}>Rythme</Text><Pill text={tk.label} color={tk.color} /></View>
         <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 26, marginTop: 6 }}>{g.rate != null ? `${g.rate >= 0 ? '+' : ''}${fnum(g.rate, 2)} kg / sem.` : '–'}</Text>
         <Sub>Visé : +{fnum(profile.gainKgPerWeek, 2)} kg / semaine. {tk.text}</Sub>
       </Card>
 
       {pending && prop != null && (
-        <Card glow>
+        <Card>
           <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 16, marginBottom: 6 }}>Ajustement proposé par Olos</Text>
           <Sub>Objectif suggéré : {prop} kcal par jour (actuel : {target.kcal}), d'après ton rythme réel.</Sub>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
@@ -95,6 +93,7 @@ export function PoidsPage() {
             <IconBtn name="trash" size={34} onPress={() => setWeighIns((p) => p.filter((x) => x.id !== w.id))} />
           </View>))}
       </Card>
+      </Sheet>
     </ScrollView>);
 }
 
@@ -107,11 +106,11 @@ function Silhouette({ last, first }: { last: Partial<Record<MKey, number>>; firs
   const tag = (k2: MKey, x: number, y: number, anchor: 'start' | 'end', lx: number) => {
     const v = last[k2]; if (v == null) return null; const d = first[k2] != null ? v - first[k2]! : 0;
     return (<G key={k2}><Line x1={x} y1={y} x2={lx} y2={y} stroke={c.cyan} strokeWidth={1} opacity={0.6} /><Circle cx={x} cy={y} r={3.5} fill={c.cyan} />
-      <SText x={anchor === 'end' ? lx - 4 : lx + 4} y={y - 3} fill="#fff" fontSize={12} fontWeight="bold" textAnchor={anchor}>{fnum(v)} cm</SText>
-      <SText x={anchor === 'end' ? lx - 4 : lx + 4} y={y + 11} fill={Math.abs(d) < 0.05 ? c.mute : d > 0 ? c.ok : c.coral} fontSize={10} textAnchor={anchor}>{MLAB[k2]} {Math.abs(d) < 0.05 ? '' : `${d > 0 ? '+' : ''}${fnum(d)}`}</SText></G>);
+      <SText x={anchor === 'end' ? lx - 4 : lx + 4} y={y - 3} fill="#fff" fontFamily={font.semi} fontSize={12.5} textAnchor={anchor}>{fnum(v)} cm</SText>
+      <SText x={anchor === 'end' ? lx - 4 : lx + 4} y={y + 11} fill={Math.abs(d) < 0.05 ? c.mute : d > 0 ? c.ok : c.coral} fontFamily={font.regular} fontSize={11} textAnchor={anchor}>{MLAB[k2]} {Math.abs(d) < 0.05 ? '' : `${d > 0 ? '+' : ''}${fnum(d)}`}</SText></G>);
   };
   return (
-    <Svg width={300} height={250} viewBox="0 0 300 250" style={{ alignSelf: 'center' }}>
+    <Svg width={318} height={250} viewBox="0 0 318 250" style={{ alignSelf: 'center' }}>
       <G stroke={c.accentSoft} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round">
         <Circle cx={150} cy={26} r={16} />
         <Path d="M142 42v8c-14 3-28 6-34 14l-8 44M158 42v8c14 3 28 6 34 14l8 44" />
@@ -137,13 +136,11 @@ export function CorpsPage() {
   const firstObj = Object.fromEntries(keys.map((x) => [x, list.find((m) => m[x] != null)?.[x]])) as Partial<Record<MKey, number>>;
   const save = () => { setMeasures((p) => [...p, { id: uid(), date: today(), ...Object.fromEntries(keys.map((x) => [x, vals[x]])) }]); hSuccess(); };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-      <Title>Composition</Title>
-      <Card glow>
+    <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <BodyScene fatPct={lc?.fatPct} leanKg={lc?.leanKg} fatKg={lc?.fatKg} />
+      <Sheet>
+      <Card>
         {lc ? (<>
-          <View style={{ flexDirection: 'row', marginBottom: 10 }}>
-            <Stat l="masse grasse" v={`${fnum(lc.fatPct)} %`} col={c.coral} /><Stat l="masse maigre" v={`${fnum(lc.leanKg)} kg`} col={c.cyan} /><Stat l="gras" v={`${fnum(lc.fatKg)} kg`} />
-          </View>
           <MultiLine width={cw} series={[{ name: 'Poids', color: c.accentSoft, v: comp.map((x) => x.weightKg) }, { name: 'Maigre', color: c.cyan, v: comp.map((x) => x.leanKg) }, { name: 'Gras', color: c.coral, v: comp.map((x) => x.fatKg) }]} />
           <Text style={[k.sub, { color: c.text, marginTop: 8 }]}>{compositionVerdict(comp[0], lc)}</Text>
         </>) : <Sub>Enregistre ton tour de taille et ton cou plus bas : Holmos estime ta masse grasse (méthode de la Marine américaine, ± 3 à 4 points). Mesure toujours au même moment, détendu.</Sub>}
@@ -161,9 +158,10 @@ export function CorpsPage() {
         <SectionHead title="Évolution" />
         <Card>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{keys.map((x) => <Chip key={x} label={MLAB[x]} on={sel === x} onPress={() => setSel(x)} color={c.cyan} />)}</View>
-          <Area pts={list.filter((m) => m[sel] != null).map((m) => ({ label: frDate(m.date), v: m[sel]! }))} width={cw} unit=" cm" color={c.cyan} id="m" />
+          <Area pts={list.filter((m) => m[sel] != null).map((m) => ({ label: frDate(m.date), v: m[sel]! }))} width={cw} unit=" cm" color={c.cyan} />
         </Card>
       </>)}
+      </Sheet>
     </ScrollView>);
 }
 
@@ -192,10 +190,11 @@ export function PhotosPage() {
   };
   const first = photos[0], last = photos[photos.length - 1];
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-      <Title>Avant / après</Title>
+    <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <PhotosScene locked={!unlocked} count={photos.length} first={first && frDate(first.date)} last={last && last.id !== first?.id ? frDate(last.date) : undefined} />
+      <Sheet>
       {!unlocked ? (
-        <Card glow><Sub>Tes photos sont stockées uniquement sur ton téléphone et protégées par Face ID / empreinte.</Sub><BigBtn style={{ marginTop: 12 }} icon="lock" title="Déverrouiller" onPress={unlock} /></Card>
+        <Card><Sub>Tes photos sont stockées uniquement sur ton téléphone et protégées par Face ID / empreinte.</Sub><BigBtn style={{ marginTop: 12 }} icon="lock" title="Déverrouiller" onPress={unlock} /></Card>
       ) : (<>
         <Card>
           {first && last && first.id !== last.id ? (<>
@@ -219,5 +218,6 @@ export function PhotosPage() {
         <Text style={[k.mute, { marginTop: 8 }]}>Appui long sur une photo pour la supprimer.</Text>
         <BigBtn ghost style={{ marginTop: 14 }} title="Reverrouiller" onPress={() => setUnlocked(false)} />
       </>)}
+      </Sheet>
     </ScrollView>);
 }

@@ -68,7 +68,7 @@ export function NutrientFiche({ k, ctx, onAdd, compact }: { k: NutrientKey; ctx:
         </Pressable>) : null}
     </Animated.View>);
 }
-const sub = { color: c.mute, fontFamily: font.semi, fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' as const, marginTop: 12, marginBottom: 6 };
+const sub = { color: c.mute, fontFamily: font.semi, fontSize: 11, marginTop: 12, marginBottom: 6 };
 const body = { color: '#D8D4E8', fontFamily: font.regular, fontSize: 13, lineHeight: 18 };
 
 /** Ligne dépliante : nom, état, barre, valeur ; la flèche ouvre la fiche. */
@@ -123,7 +123,7 @@ export function MacroTabs({ ctx, open, setOpen, onAdd }: { ctx: DayCtx; open: Nu
             <Text style={{ color: cur === k ? c.text : c.mute, fontFamily: font.medium, fontSize: 13 }}>{NUTRIENTS[k].label}</Text>
           </Pressable>))}
       </View>
-      <Text style={{ color: c.mute, fontFamily: font.semi, fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' }}>Origine · {fmt(b.total)} / {fmt(ctx.macroTarget[cur])} g</Text>
+      <Text style={{ color: c.mute, fontFamily: font.semi, fontSize: 11 }}>Origine · {fmt(b.total)} / {fmt(ctx.macroTarget[cur])} g</Text>
       <View style={{ marginTop: 6 }}><NutrientFiche key={cur} k={cur} ctx={ctx} onAdd={onAdd} compact /></View>
     </Card>);
 }

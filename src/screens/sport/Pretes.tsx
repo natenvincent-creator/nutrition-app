@@ -24,7 +24,7 @@ const Tile = React.memo(function Tile({ r, width, onPress }: { r: ReadySession; 
   const col = ZONE_LIGHT[r.zone], plan = useMemo(() => readyPlan(r), [r]);
   return (
     <PressScale morph={col} scale={0.96} onPress={onPress} outer={{ width }}>
-      <Card pad={14} accent={col} style={{ borderWidth: 1, borderColor: `${col}57`, backgroundColor: tint(col, 0.1), minHeight: 232 }}>
+      <Card pad={14} accent={col} style={{ minHeight: 232 }}>
         <View style={{ alignItems: 'center', marginBottom: 10 }}><BodyMap side={bestSide(plan)} state={litMuscles(plan, col)} width={58} /></View>
         <Text style={st.name}>{r.name}</Text><Text style={st.small}>{readyMeta(r)}</Text>
       </Card>
@@ -46,7 +46,7 @@ export default function Pretes({ navigation }: any) {
         {READY_GEAR.map((g) => <Pressable key={g.id} accessibilityRole="tab" accessibilityState={{ selected: gear === g.id }} onPress={() => { hTick(); setGear(g.id); }} style={[st.segB, gear === g.id && { backgroundColor: c.light }]}><Text style={[st.segT, gear === g.id && { color: c.ink }]}>{g.label}</Text></Pressable>)}
       </View>
       <Animated.View key={gear} entering={FadeIn.duration(240)}>
-        <Card pad={0} accent={col} style={{ borderWidth: 1, borderColor: `${col}66`, backgroundColor: tint(col, 0.08), marginBottom: 18, overflow: 'hidden' }}>
+        <Card pad={0} accent={col} style={{ marginBottom: 18, overflow: 'hidden' }}>
           <LinearGradient pointerEvents="none" colors={[tint(col, 0.34), tint(col, 0.05)]} style={StyleSheet.absoluteFill} />
           <View style={{ alignItems: 'center', paddingTop: 10 }}><Mannequin id={hero.ex[0][0]} size={208} animate paused={!focused} /></View>
           <View style={{ padding: 16, paddingTop: 4 }}>

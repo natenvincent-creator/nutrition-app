@@ -31,7 +31,7 @@ export default function Plante({ navigation }: any) {
         <Pick flex col={LIGHT.mint} label="Aujourd'hui" on={!peek} onPress={() => setPeek(null)} />
         {ahead.map((d) => <Pick key={d} flex col={LIGHT.mint} label={`Jour ${d}`} on={peek === d} onPress={() => setPeek(d)} />)}
       </View> : null}
-      <Card pad={16} accent={LIGHT.mint} style={{ marginBottom: 10, borderWidth: 1, borderColor: `${LIGHT.mint}40`, backgroundColor: tint(LIGHT.mint, 0.07) }}>
+      <Card pad={16} accent={LIGHT.mint} style={{ marginBottom: 10 }}>
         <Text style={[g.eye, { color: peek ? LIGHT.mint : LIGHT.violet }]}>{peek ? `Aperçu, dans ${peek - p.days} jour${peek - p.days > 1 ? 's' : ''} noté${peek - p.days > 1 ? 's' : ''}` : `${p.days} jour${p.days > 1 ? 's' : ''} noté${p.days > 1 ? 's' : ''}`}</Text>
         <Text accessibilityRole="header" style={[g.title, { marginTop: 2 }]}>{shown.name}</Text>
         <Text style={[g.body, { marginTop: 6 }]}>Un jour compte dès que tu notes un repas ou une séance. Si tu fais une pause, la plante t'attend : elle ne perd jamais ses feuilles.</Text>

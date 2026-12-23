@@ -10,7 +10,7 @@ export const Pick = ({ label, on, onPress, col = '#B9A3FF', flex }: { label: str
   </Pressable>);
 
 export const g = StyleSheet.create({
-  pick: { height: 46, paddingHorizontal: 16, borderRadius: 15, borderWidth: 1, backgroundColor: 'rgba(12,14,14,0.6)', alignItems: 'center', justifyContent: 'center' },
+  pick: { height: 46, paddingHorizontal: 16, borderRadius: 15, borderWidth: 1, backgroundColor: 'rgba(19,17,25,0.6)', alignItems: 'center', justifyContent: 'center' },
   eye: { fontFamily: font.semi, fontSize: 13.5 },
   title: { color: c.text, fontFamily: font.display, fontSize: 24, lineHeight: 31 },
   head: { color: c.text, fontFamily: font.semi, fontSize: 15, lineHeight: 20 },
