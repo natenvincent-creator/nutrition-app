@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Row } from '../../hubKit';
 import { Dots as Loading } from '../../kit';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
@@ -49,7 +50,7 @@ export function NutritionPage() {
 }
 
 /** Page Force : records estimés (1RM) et volume des séances. */
-export function ForcePage() {
+export function ForcePage({ navigation }: any) {
   const { sessions } = useStore();
   const { width } = useWindowDimensions(); const cw = width - 64;
   const recs = strengthRecords(sessions);
@@ -58,6 +59,7 @@ export function ForcePage() {
     <Scr>
       <Title>Tes records</Title>
       {vol.length > 1 && <Card glow><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Volume par séance (kg)</Text><Area pts={vol} width={cw} color={c.amber} dec={0} id="v" /></Card>}
+      <Card pad={14}><Row first title="Niveau de force" sub="Débutant ou élite, à ton poids" color={c.mint} onPress={() => navigation.navigate('NiveauForce')} /></Card>
       <SectionHead title="Mes meilleures charges" />
       {recs.length ? <Text style={[k.mute, { marginTop: -4, marginBottom: 10 }]}>À droite : ta charge maximale estimée pour une seule répétition, et ton gain depuis le début.</Text> : null}
       {!recs.length && <Card><Sub>Termine des séances avec charges pour voir tes records apparaître ici.</Sub></Card>}

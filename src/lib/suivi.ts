@@ -18,7 +18,7 @@ export function goalInfo(profile: Profile, weighIns: WeighIn[]): GoalInfo {
   const nowKg = tr.latest ?? profile.weightKg, startKg = sorted[0]?.weightKg ?? profile.weightKg, targetKg = profile.targetKg;
   const span = targetKg - startKg;
   const pct = Math.abs(span) < 0.1 ? 1 : Math.max(0, Math.min(1, (nowKg - startKg) / span));
-  const leftKg = targetKg - nowKg, rate = tr.ratePerWeek, want = profile.gainKgPerWeek || 0.5;
+  const leftKg = targetKg - nowKg, rate = tr.ratePerWeek, want = Math.abs(profile.gainKgPerWeek) || 0.5;
   const dir = Math.sign(leftKg) || 1;
   const eff = rate != null && rate * dir > 0.05 ? Math.abs(rate) : want;
   const etaWeeks = Math.abs(leftKg) < 0.1 ? 0 : Math.ceil(Math.abs(leftKg) / eff);
