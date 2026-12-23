@@ -9,6 +9,7 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Base64
@@ -65,6 +66,39 @@ class HolmosMediaModule : Module() {
         "durationMs" to (md?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L).toDouble(),
         "artwork" to artData
       ).filterValues { it != null }
+    }
+
+    /** Titres à venir, si le lecteur partage sa file (`canSkip`, `canSearch` : ce qu'il déclare accepter). */
+    Function("queue") {
+      val m = controller() ?: return@Function emptyMap<String, Any?>()
+      val st = m.playbackState
+      val acts = st?.actions ?: 0L
+      val all = try { m.queue ?: emptyList() } catch (_: Throwable) { emptyList() }
+      val at = all.indexOfFirst { it.queueId == st?.activeQueueItemId }
+      // la file complète peut compter des centaines de titres : on envoie seulement les prochains
+      val items = all.drop(at + 1).take(20).map { q ->
+        val d = q.description
+        val uri = d.iconUri?.toString()?.takeIf { u -> u.startsWith("https://") }
+        mapOf("id" to q.queueId.toString(), "title" to d.title?.toString(), "artist" to d.subtitle?.toString(), "artwork" to uri).filterValues { v -> v != null }
+      }.filter { x -> x["title"] != null }
+      mapOf(
+        "app" to m.packageName,
+        "canSkip" to (acts and PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM != 0L),
+        "canSearch" to (acts and PlaybackState.ACTION_PLAY_FROM_SEARCH != 0L),
+        "items" to items
+      )
+    }
+
+    Function("playQueueItem") { id: String ->
+      val m = controller() ?: return@Function false
+      val n = id.toLongOrNull() ?: return@Function false
+      try { m.transportControls.skipToQueueItem(n); true } catch (_: Throwable) { false }
+    }
+
+    /** « Mets ma playlist muscu » : le lecteur cherche lui-même et lance ce qu'il trouve. */
+    Function("playSearch") { query: String ->
+      val m = controller() ?: return@Function false
+      try { m.transportControls.playFromSearch(query, Bundle()); true } catch (_: Throwable) { false }
     }
 
     Function("command") { action: String ->

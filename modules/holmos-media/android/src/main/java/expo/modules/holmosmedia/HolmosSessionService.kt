@@ -8,6 +8,9 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.drawable.Icon
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
@@ -20,8 +23,10 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.widget.RemoteViews
 
 /** Ce que montre la notification de séance. endMs = fin du repos (0 : pas de repos en cours). */
 data class SessionState(
@@ -31,7 +36,25 @@ data class SessionState(
   val endMs: Long,
   val endTitle: String,
   val endBody: String,
-  val canDone: Boolean
+  val canDone: Boolean,
+  /** Détails de la carte dessinée ; null si l'app ne les envoie pas : notification simple. */
+  val card: SessionCard? = null
+)
+
+/** Contenu de la carte : la série à faire, la dernière fois, l'avancement de la séance. */
+data class SessionCard(
+  val restLabel: String,
+  /** « série 3 sur 4 » */
+  val set: String,
+  /** « 40 kg × 8 » */
+  val aim: String,
+  val name: String,
+  /** « 37,5 kg × 8 », vide la première fois. */
+  val last: String,
+  val foot: String,
+  val eta: String,
+  /** Part faite de chaque exercice, de 0 à 1. */
+  val progress: List<Float>
 )
 
 /**
@@ -182,12 +205,60 @@ class HolmosSessionService : Service() {
       .setVisibility(Notification.VISIBILITY_PUBLIC)
     open()?.let { b.setContentIntent(it) }
     if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+    val card = s?.card
+    if (card != null) {
+      // La carte dessinée exclut l'affichage « Live Updates » d'Android 16, qui n'accepte que le modèle standard.
+      b.setStyle(Notification.DecoratedCustomViewStyle())
+        .setCustomContentView(cardView(s, card, resting, false))
+        .setCustomBigContentView(cardView(s, card, resting, true))
+        .setShowWhen(false).setUsesChronometer(false)
+    }
     if (resting) {
       // Android 16 : demande l'affichage du compte à rebours en haut de l'écran (« Live Updates »), si le téléphone le permet
-      b.addExtras(Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
+      if (card == null) b.addExtras(Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
       if (!orphan) { b.addAction(button("+30 s", "plus")); b.addAction(button("Passer", "skip")) }
     } else if (s?.canDone == true && !orphan) b.addAction(button("Série faite", "done"))
     return b.build()
+  }
+
+  /** Repos : chrono en très grand et série suivante. Sinon : la série à faire et la dernière performance. */
+  private fun cardView(s: SessionState, c: SessionCard, resting: Boolean, big: Boolean): RemoteViews {
+    val v = RemoteViews(packageName, if (resting) (if (big) R.layout.holmos_rest_big else R.layout.holmos_rest_small) else if (big) R.layout.holmos_set_big else R.layout.holmos_set_small)
+    if (resting) {
+      v.setChronometer(R.id.holmos_chrono, SystemClock.elapsedRealtime() + (s.endMs - System.currentTimeMillis()), null, true)
+      v.setChronometerCountDown(R.id.holmos_chrono, true)
+    } else v.setTextViewText(R.id.holmos_aim, c.aim)
+    v.setTextViewText(R.id.holmos_name, c.name)
+    if (!big) {
+      v.setTextViewText(R.id.holmos_side, if (resting) c.aim else c.set.replaceFirstChar { it.uppercase() })
+      return v
+    }
+    v.setTextViewText(R.id.holmos_label, if (resting) c.restLabel else "${c.set.replaceFirstChar { it.uppercase() }}, à toi")
+    v.setTextViewText(R.id.holmos_side, if (resting) "Ensuite, ${c.set}" else if (c.last.isEmpty()) "" else "La dernière fois")
+    v.setTextViewText(R.id.holmos_side_big, if (resting) c.aim else c.last)
+    v.setTextViewText(R.id.holmos_foot, c.foot)
+    v.setTextViewText(R.id.holmos_eta, c.eta)
+    v.setImageViewBitmap(R.id.holmos_bar, bar(c.progress))
+    return v
+  }
+
+  /** Une barre par exercice : verte quand il est fini, violette pour la part déjà faite. */
+  private fun bar(parts: List<Float>): Bitmap {
+    val w = 640; val h = 12; val gap = 8f
+    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val n = parts.size.coerceAtLeast(1)
+    val cw = ((w - gap * (n - 1)) / n).coerceAtLeast(2f)
+    val canvas = Canvas(bmp); val p = Paint(Paint.ANTI_ALIAS_FLAG); val r = h / 2f
+    for (i in 0 until n) {
+      val x = i * (cw + gap); val f = parts.getOrElse(i) { 0f }.coerceIn(0f, 1f)
+      p.color = 0x33FFFFFF
+      canvas.drawRoundRect(x, 0f, x + cw, h.toFloat(), r, r, p)
+      if (f > 0f) {
+        p.color = if (f >= 1f) 0xFF8FD9B6.toInt() else 0xFFC9B8FF.toInt()
+        canvas.drawRoundRect(x, 0f, x + (cw * f).coerceAtLeast(h.toFloat().coerceAtMost(cw)), h.toFloat(), r, r, p)
+      }
+    }
+    return bmp
   }
 
   private fun buildEnd(s: SessionState): Notification = Notification.Builder(this, CH_END)

@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { AppState, Platform } from 'react-native';
 import { Live, live } from './live';
 import { adjustRest, startRest, stopRest } from './kit';
+import { sessionInfo, currentItem } from './notifCard';
 import { SessionAction, onSessionAction, sessionNative, stopSession, updateSession } from './session';
 import { cancel, ensurePermission, inSeconds } from '../services/notify';
 
@@ -55,15 +56,16 @@ const hide = () => { last = ''; Notifications.dismissNotificationAsync(ID).catch
 
 /** Valide la série en cours depuis la notification (même logique que la page, sans les records). */
 function doneFromNotif() {
-  const l = live.get(); const it = l?.items[l.idx]; if (!l || !it) return;
+  const l = live.get(); if (!l) return;
+  const at = currentItem(l), it = l.items[at]; if (!it) return;
   const i = it.sets.findIndex((x) => !x.done); if (i < 0) return;
-  live.set((x) => ({ ...x, items: x.items.map((y, k) => (k === x.idx ? { ...y, sets: y.sets.map((s, j) => (j === i ? { ...s, done: true } : s)) } : y)) }));
-  const after = live.get()!; const cur = after.items[after.idx];
+  live.set((x) => ({ ...x, items: x.items.map((y, k) => (k === at ? { ...y, sets: y.sets.map((s, j) => (j === i ? { ...s, done: true } : s)) } : y)) }));
+  const after = live.get()!; const cur = after.items[at];
   if (cur.sets.every((s) => s.done)) {
     const nxt = after.items.findIndex((y) => y.sets.some((s) => !s.done));
     if (nxt >= 0) live.set((x) => ({ ...x, idx: nxt }));
   }
-  if (after.items.some((y) => y.sets.some((s) => !s.done))) startRest(it.restSec, it.exerciseId);
+  if (after.items.some((y) => y.sets.some((s) => !s.done))) startRest(it.sets[i].rest || it.restSec, it.exerciseId);
 }
 
 /** À appeler une fois au démarrage : suit la séance et répond aux boutons de la notification. */
@@ -97,17 +99,7 @@ function startNativeSession() {
   const sync = () => {
     const l = live.get();
     if (!l) { if (on) stopSession(); on = false; key = ''; return; }
-    const it = l.items[l.idx], i = it ? it.sets.findIndex((x) => !x.done) : -1, set = it && i >= 0 ? it.sets[i] : null;
-    const what = it ? `${it.name}${set ? ` · série ${i + 1}/${it.sets.length}` : ''}` : l.title;
-    const aim = set ? (set.unit === 's' ? `${set.reps} s` : `${set.kg ? `${String(set.kg).replace('.', ',')} kg × ` : ''}${set.reps} reps`) : '';
-    const resting = !!l.restEnd && l.restEnd > Date.now(), timer = l.restKind === 'timer';
-    const info = {
-      title: resting ? (timer ? it?.name ?? 'Minuteur' : 'Repos') : what,
-      body: resting ? (timer ? 'En cours' : `Ensuite : ${what}${aim ? ` · ${aim}` : ''}`) : aim || l.title,
-      startMs: l.startedAt, endMs: resting ? l.restEnd! : 0,
-      endTitle: timer ? 'Temps écoulé' : 'Repos terminé', endBody: `${what}${aim ? ` · ${aim}` : ''}`,
-      canDone: !!set && set.unit !== 's',
-    };
+    const info = sessionInfo(l, Date.now());
     const k = JSON.stringify(info);
     if (k === key) return;
     key = k;
