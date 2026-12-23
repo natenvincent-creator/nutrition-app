@@ -98,7 +98,7 @@ export default function RetroMois({ route, navigation }: any) {
       </View>
       <Pressable onPress={() => navigation.goBack()} hitSlop={14} style={{ position: 'absolute', top: ins.top + 24, right: 16, zIndex: 5 }}><Icon name="close" size={22} color="#fff" /></Pressable>
       <View style={{ flex: 1, paddingTop: ins.top + 64, paddingHorizontal: 22, paddingBottom: Math.max(ins.bottom, 14) + 12 }} pointerEvents="none">
-        <Text style={{ color: s.color, fontFamily: font.semi, fontSize: 12, letterSpacing: 1.2 }}>{s.title.toUpperCase()}</Text>
+        <Text style={{ color: s.color, fontFamily: font.semi, fontSize: 12, }}>{s.title}</Text>
         <View style={{ marginTop: 'auto', marginBottom: 14 }}>
           <Count key={s.key} to={s.num} style={{ color: s.color, fontFamily: font.numMedium, fontSize: s.num.length > 5 ? 64 : s.num.length > 3 ? 84 : 104, lineHeight: s.num.length > 5 ? 72 : s.num.length > 3 ? 92 : 112, textShadowColor: s.color + '66', textShadowRadius: 24 }} />
           {!!s.unit && <Text style={{ color: c.text, fontFamily: font.regular, fontSize: 20 }}>{s.unit}</Text>}

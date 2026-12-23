@@ -142,7 +142,7 @@ export default function Progress({ navigation }: any) {
 
       <Card pad={16}>
         <View style={st.between}><Text style={st.cardT}>Ton poids</Text><Text style={h.muted}>{fnum(g.nowKg)} kg aujourd'hui</Text></View>
-        <Area pts={(inP.length >= 2 ? inP : series.slice(-2)).map((p) => ({ label: frDate(p.date), v: p.w }))} width={width - 64} height={160} target={g.targetKg} unit=" kg" id="hub" />
+        <Area pts={(inP.length >= 2 ? inP : series.slice(-2)).map((p) => ({ label: frDate(p.date), v: p.w }))} width={width - 64} height={160} target={g.targetKg} unit=" kg" />
       </Card>
 
       <Head title="Score de la semaine" action="Bilan et conseils" onAction={go('ProgBilan')} />

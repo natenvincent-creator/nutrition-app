@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop, Text as SText } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path, Rect, Text as SText } from 'react-native-svg';
 import { LinearGradient as LG } from 'expo-linear-gradient';
 import { Icon, IconName } from '../icons';
 import { PressScale, c, font } from '../ui';
@@ -9,8 +9,8 @@ import { BMI_ZONES, PHASE_LOOK, Phase, bmiZone, fnum } from '../lib/suivi';
 
 export interface Pt { label: string; v: number }
 
-/** Courbe en aire lumineuse (poids, mensurations, humeur…). Ligne d'objectif en pointillés. */
-export function Area({ pts, width, height = 150, color = c.accent, unit = '', target, dec = 1, id = 'a' }: { pts: Pt[]; width: number; height?: number; color?: string; unit?: string; target?: number; dec?: number; id?: string }) {
+/** Courbe nette, sans lueur (poids, mensurations, humeur…). Ligne d'objectif en pointillés. */
+export function Area({ pts, width, height = 150, color = c.accent, unit = '', target, dec = 1 }: { pts: Pt[]; width: number; height?: number; color?: string; unit?: string; target?: number; dec?: number  }) {
   if (pts.length < 2) return <View style={{ height: 50, justifyContent: 'center' }}><Text style={k.mute}>Il faut au moins deux mesures pour tracer la courbe.</Text></View>;
   const vals = pts.map((p) => p.v).concat(target != null ? [target] : []);
   const pad = Math.max(0.3, (Math.max(...vals) - Math.min(...vals)) * 0.15), lo = Math.min(...vals) - pad, hi = Math.max(...vals) + pad;
@@ -19,16 +19,12 @@ export function Area({ pts, width, height = 150, color = c.accent, unit = '', ta
   const last = pts.length - 1;
   return (
     <Svg width={width} height={height}>
-      <Defs><LinearGradient id={`g${id}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={color} stopOpacity="0.4" /><Stop offset="1" stopColor={color} stopOpacity="0" /></LinearGradient></Defs>
       {[0, 1, 2].map((i) => <Line key={i} x1={10} x2={width - 10} y1={16 + (i * (height - 40)) / 2} y2={16 + (i * (height - 40)) / 2} stroke="rgba(255,255,255,0.06)" />)}
-      <Path d={`${d} L${X(last)},${height - 24} L${X(0)},${height - 24} Z`} fill={`url(#g${id})`} />
-      {target != null && <><Line x1={10} x2={width - 10} y1={Y(target)} y2={Y(target)} stroke={c.ok} strokeDasharray="5 5" opacity={0.8} /><SText x={width - 10} y={Y(target) - 4} fill={c.ok} fontSize={10} textAnchor="end">objectif {fnum(target, dec)}{unit}</SText></>}
-      <Path d={d} stroke={color} strokeWidth={8} opacity={0.22} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      {target != null && <><Line x1={10} x2={width - 10} y1={Y(target)} y2={Y(target)} stroke={c.ok} strokeDasharray="5 5" opacity={0.8} /><SText x={width - 10} y={Y(target) - 4} fill={c.ok} fontFamily={font.regular} fontSize={11} textAnchor="end">objectif {fnum(target, dec)}{unit}</SText></>}
       <Path d={d} stroke={color} strokeWidth={2.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
       {pts.length <= 24 && pts.map((p, i) => <Circle key={i} cx={X(i)} cy={Y(p.v)} r={i === last ? 5 : 2.5} fill={i === last ? '#fff' : color} />)}
-      <Circle cx={X(last)} cy={Y(pts[last].v)} r={10} fill={color} opacity={0.25} />
-      <SText x={X(last)} y={Math.max(11, Y(pts[last].v) - 12)} fill="#fff" fontSize={11} fontWeight="bold" textAnchor={last > 0 ? 'end' : 'start'}>{fnum(pts[last].v, dec)}{unit}</SText>
-      <SText x={10} y={height - 8} fill={c.mute} fontSize={10}>{pts[0].label}</SText><SText x={width - 10} y={height - 8} fill={c.mute} fontSize={10} textAnchor="end">{pts[last].label}</SText>
+      <SText x={X(last)} y={Math.max(11, Y(pts[last].v) - 12)} fill="#fff" fontFamily={font.semi} fontSize={12} textAnchor={last > 0 ? 'end' : 'start'}>{fnum(pts[last].v, dec)}{unit}</SText>
+      <SText x={10} y={height - 8} fill={c.mute} fontFamily={font.regular} fontSize={11}>{pts[0].label}</SText><SText x={width - 10} y={height - 8} fill={c.mute} fontFamily={font.regular} fontSize={11} textAnchor="end">{pts[last].label}</SText>
     </Svg>);
 }
 
@@ -41,7 +37,7 @@ export function MultiLine({ series, width, height = 160 }: { series: { name: str
     <View>
       <Svg width={width} height={height}>
         {series.map((s) => { const d = s.v.map((v, i) => `${i ? 'L' : 'M'}${X(i)},${Y(v)}`).join(' '); return (
-          <G key={s.name}><Path d={d} stroke={s.color} strokeWidth={7} opacity={0.2} fill="none" strokeLinecap="round" /><Path d={d} stroke={s.color} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <G key={s.name}><Path d={d} stroke={s.color} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
             <Circle cx={X(n - 1)} cy={Y(s.v[n - 1])} r={4} fill="#fff" /></G>); })}
       </Svg>
       <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>{series.map((s) => <View key={s.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 10, height: 3, borderRadius: 2, backgroundColor: s.color }} /><Text style={k.mute}>{s.name} {fnum(s.v[n - 1])} kg</Text></View>)}</View>
@@ -54,8 +50,8 @@ export function BmiBar({ value, goal, width }: { value: number; goal?: number; w
   let from = lo;
   return (
     <Svg width={width} height={74}>
-      {BMI_ZONES.map((z, i) => { const to = Math.min(z.to, hi), x0 = X(from), x1 = X(to); from = to; return <G key={i}><Rect x={x0 + 1} y={30} width={Math.max(0, x1 - x0 - 2)} height={14} rx={7} fill={z.color} opacity={0.75} /><SText x={(x0 + x1) / 2} y={64} fill={c.mute} fontSize={10} textAnchor="middle">{z.label}</SText></G>; })}
-      {goal != null && <G><Line x1={X(goal)} x2={X(goal)} y1={26} y2={48} stroke={c.ok} strokeWidth={2} strokeDasharray="3 3" /><SText x={X(goal)} y={20} fill={c.ok} fontSize={10} textAnchor="middle">objectif</SText></G>}
+      {BMI_ZONES.map((z, i) => { const to = Math.min(z.to, hi), x0 = X(from), x1 = X(to); from = to; return <G key={i}><Rect x={x0 + 1} y={30} width={Math.max(0, x1 - x0 - 2)} height={14} rx={7} fill={z.color} opacity={0.75} /><SText x={(x0 + x1) / 2} y={64} fill={c.mute} fontFamily={font.regular} fontSize={11} textAnchor="middle">{z.label}</SText></G>; })}
+      {goal != null && <G><Line x1={X(goal)} x2={X(goal)} y1={26} y2={48} stroke={c.ok} strokeWidth={2} strokeDasharray="3 3" /><SText x={X(goal)} y={20} fill={c.ok} fontFamily={font.regular} fontSize={11} textAnchor="middle">objectif</SText></G>}
       <Circle cx={X(value)} cy={37} r={11} fill="#fff" opacity={0.2} /><Circle cx={X(value)} cy={37} r={6.5} fill="#fff" stroke={bmiZone(value).color} strokeWidth={3} />
       <SText x={X(value)} y={14} fill="#fff" fontSize={12} fontWeight="bold" textAnchor="middle">{fnum(value)}</SText>
     </Svg>);
@@ -101,7 +97,7 @@ export function HubTile({ icon, title, value, sub, color, onPress, wide }: { ico
 export function DeltaRow({ icon, label, now, prev, unit = '', better = 'up', dec = 0 }: { icon: IconName; label: string; now: number | null; prev: number | null; unit?: string; better?: 'up' | 'down' | 'none'; dec?: number }) {
   const d = now != null && prev != null ? now - prev : null;
   const good = d == null || better === 'none' ? null : better === 'up' ? d >= 0 : d <= 0;
-  const col = d == null || Math.abs(d) < 0.005 ? c.mute : good ? c.ok : c.coral;
+  const col = good == null || d == null || Math.abs(d) < 0.005 ? c.mute : good ? c.ok : c.coral;
   return (
     <View style={k.deltaRow}>
       <Icon name={icon} size={18} color={c.accentSoft} />
@@ -124,7 +120,7 @@ export const k = StyleSheet.create({
   title: { color: c.text, fontFamily: font.bold, fontSize: 28, marginBottom: 10 },
   sub: { color: c.mute, fontFamily: font.regular, fontSize: 13, lineHeight: 19 },
   dot: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.04)', alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 0 } },
-  tile: { borderRadius: 22, borderWidth: 1, padding: 14, marginBottom: 12, overflow: 'hidden', backgroundColor: 'rgba(12,14,14,0.88)' },
+  tile: { borderRadius: 22, borderWidth: 1, padding: 14, marginBottom: 12, overflow: 'hidden', backgroundColor: 'rgba(19,17,25,0.88)' },
   tileIcon: { width: 38, height: 38, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   tileTitle: { color: c.mute, fontFamily: font.medium, fontSize: 12.5 },
   tileValue: { color: c.text, fontFamily: font.display, fontSize: 20, marginTop: 0 },

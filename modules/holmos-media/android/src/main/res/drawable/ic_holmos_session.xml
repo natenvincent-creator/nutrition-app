@@ -1,5 +1,8 @@
+<!-- Olos plein, généré par scripts/gen-icon.mjs -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-  android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-  <path android:fillColor="#FFFFFFFF"
-    android:pathData="M2,10h2v4h-2z M5,7h3v10h-3z M9,11h6v2h-6z M16,7h3v10h-3z M20,10h2v4h-2z" />
+  android:width="24dp" android:height="24dp" android:viewportWidth="1024" android:viewportHeight="1024">
+  <group android:pivotX="512" android:pivotY="506" android:scaleX="1.25" android:scaleY="1.25" android:translateY="6">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+      android:pathData="M584 146 C578 240 634 300 700 362 C766 426 800 500 800 592 C800 752 672 866 512 866 C352 866 224 752 224 592 C224 510 254 440 306 384 C318 412 338 430 366 436 C374 306 444 204 584 146 Z M420 566 A40 40 0 0 1 500 566 V646 A40 40 0 0 1 420 646 Z M580 566 A40 40 0 0 1 660 566 V646 A40 40 0 0 1 580 646 Z" />
+  </group>
 </vector>
