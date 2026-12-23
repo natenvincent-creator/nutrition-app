@@ -26,7 +26,7 @@ export function WeighRoutineCard() {
           </View>
           <View style={{ flex: 1 }}>
             {on ? (<>
-              <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 22 }}>{DAYS_FR[settings.weighDay!]} · {routineHour(settings)} h</Text>
+              <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 22 }}>{DAYS_FR[settings.weighDay!]}, {routineHour(settings)} h</Text>
               <Text style={{ color: c.mute, fontFamily: font.medium, fontSize: 13.5, marginTop: 2 }}>{cond.label}</Text>
             </>) : (<>
               <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 18 }}>Pas de rendez-vous fixé</Text>

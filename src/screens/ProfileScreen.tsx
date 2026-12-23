@@ -101,7 +101,7 @@ export default function ProfileScreen() {
 
       {!!account && <Button variant="secondary" title="Se déconnecter" onPress={logout} style={{ marginTop: space.xl }} />}
       <Pressable onPress={versionTap} onLongPress={() => (ready ? Updates.reloadAsync() : checkForUpdate())} style={{ alignItems: 'center', paddingVertical: space.lg, gap: 4 }}>
-        <Text style={type.caption}>Holmos {VERSION}{ready ? ' · mise à jour prête' : busyUpd ? ' · recherche de mise à jour…' : ''}</Text>
+        <Text style={type.caption}>Holmos {VERSION}{ready ? ', mise à jour prête' : busyUpd ? ', recherche de mise à jour…' : ''}</Text>
       </Pressable>
       <Button variant="plain" title={ready ? 'Redémarrer pour mettre à jour' : 'Vérifier les mises à jour'} loading={busyUpd} onPress={() => (ready ? Updates.reloadAsync() : checkForUpdate())} />
     </ScrollView>);

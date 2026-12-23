@@ -227,7 +227,7 @@ export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line
   return (
     <View ref={r.ref} collapsable={false} onLayout={onLayout} style={[s.cardShell, style]}>
       {/* fond mat : pas de flou ni de reflet, une matière sobre posée par Olos */}
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.cardFrame, stacked ? s.cardSolid : glow && { borderColor: `${accent ?? c.accent}55`, backgroundColor: `${accent ?? c.accent}12` }, body]} />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.cardFrame, stacked ? s.cardSolid : glow && { borderColor: `${accent ?? c.accent}40` }, body]} />
       {M === 1 && building && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: R, borderWidth: 1.5, borderColor: c.amber, shadowColor: c.amber, shadowOpacity: 1, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } }, ignite]} />}
       {w > 0 && building && (
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fade]}>

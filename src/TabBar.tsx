@@ -23,7 +23,7 @@ export function TabBar({ state, navigation }: any) {
   return (
     <View style={[st.wrap, typing && { display: 'none' }, { paddingBottom: Math.max(ins.bottom, 8) }]}>
       <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.88)', 'rgba(9,8,12,0.97)']} locations={[0, 0.45, 1]} style={[StyleSheet.absoluteFill, { top: -26 }]} />
-      {settings.onboarded && !settings.shortcutsSeen ? (
+      {settings.onboarded && !settings.shortcutsSeen && state.routes[state.index]?.name === 'Accueil' ? (
         <Pressable accessibilityRole="button" onPress={shortcuts} style={st.tip}><Text style={st.tipT}>Appui long : raccourcis</Text></Pressable>) : null}
       {VISIBLE.map((name) => {
         const idx = state.routes.findIndex((r: any) => r.name === name);

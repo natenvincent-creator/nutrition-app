@@ -67,7 +67,7 @@ export default function Dictee({ route, navigation }: any) {
       {mode === 'repas' && !meal && frequent.length > 0 && (<Card>
         <H>Tes repas habituels</H>
         <T mute size={12}>Un appui pour l'ajouter tel quel.</T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>{frequent.map((m) => <Chip key={m.id} label={`${m.name} · ${Math.round(m.kcal)} kcal`} onPress={() => reAdd(m)} />)}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>{frequent.map((m) => <Chip key={m.id} label={`${m.name}, ${Math.round(m.kcal)} kcal`} onPress={() => reAdd(m)} />)}</View>
       </Card>)}
       {meal && (<Card>
         <H>Repas détecté</H>
@@ -77,7 +77,7 @@ export default function Dictee({ route, navigation }: any) {
         <Btn title="Valider" onPress={commitMeal} />
       </Card>)}
       {wk && (<Card>
-        <H>{wk.title}</H><T mute>{wk.kind === 'activity' ? `${wk.activityName} · ${wk.minutes} min` : `Musculation · ${wk.minutes} min`}</T>
+        <H>{wk.title}</H><T mute>{wk.kind === 'activity' ? `${wk.activityName}, ${wk.minutes} min` : `Musculation, ${wk.minutes} min`}</T>
         {wk.exercises.map((e, k) => <T key={k}>{e.name} : {e.sets.map((x) => `${x.weightKg}×${x.reps}`).join(' ')}</T>)}
         <Btn title="Valider" onPress={commitWorkout} />
       </Card>)}

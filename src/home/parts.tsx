@@ -54,7 +54,7 @@ export function OlosLine({ text, onLayout }: { text: string; onLayout?: (y: numb
 export function FocusCard({ focus, title, onMain, second, onSecond }: { focus: Focus; title: string | null; onMain: () => void; second?: string; onSecond?: () => void }) {
   return (
     <Animated.View key={`${focus.kind}-${focus.slotId ?? ''}-${focus.title}`} entering={FadeIn.duration(320)} style={st.focus}>
-      <Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 12, letterSpacing: 0.5, textTransform: 'uppercase' }}>{focus.eyebrow}</Text>
+      <Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 13 }}>{focus.eyebrow}</Text>
       <Text accessibilityRole="header" style={{ color: c.text, fontFamily: font.display, fontSize: 25, lineHeight: 32, marginTop: 5 }}>{focus.title}</Text>
       <Text style={{ color: '#B9B4C8', fontFamily: font.regular, fontSize: 14, lineHeight: 20, marginTop: 4 }}>{focus.sub}</Text>
       {focus.items.map((x) => (

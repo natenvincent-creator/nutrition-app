@@ -64,6 +64,6 @@ export default function Frigo({ navigation }: any) {
 }
 const st = StyleSheet.create({
   h: { color: c.text, fontFamily: font.display, fontSize: 19, lineHeight: 24 }, sub: { color: '#A7A1B8', fontFamily: font.regular, fontSize: 13.5, lineHeight: 19 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(12,14,14,0.88)', paddingLeft: 9, paddingRight: 13 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(21,19,27,0.94)', paddingLeft: 9, paddingRight: 13 },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, backgroundColor: '#0E0C14', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' },
 });

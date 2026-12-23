@@ -170,6 +170,6 @@ const st = StyleSheet.create({
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.1)' },
   exT: { color: c.text, fontFamily: font.semi, fontSize: 14.5 },
   fin: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(240,138,108,0.14)' },
-  olos: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(201,184,255,0.28)', backgroundColor: 'rgba(12,14,14,0.86)', paddingHorizontal: 12, paddingVertical: 6 },
+  olos: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(201,184,255,0.28)', backgroundColor: 'rgba(21,19,27,0.94)', paddingHorizontal: 12, paddingVertical: 6 },
   note: { flex: 1, color: c.text, fontFamily: font.regular, fontSize: 14, lineHeight: 20 },
 });

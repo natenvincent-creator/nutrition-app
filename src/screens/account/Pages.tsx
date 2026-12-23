@@ -18,7 +18,7 @@ import { LEGAL, LegalId, SUPPORT_EMAIL } from '../../legal';
 import { hTap } from '../../haptics';
 import { Chip, Input, Label, c, font } from '../../ui';
 import { WeightRule, StatLine } from '../../dome';
-import { Button, ListGroup, ListRow, SectionTitle, alert, space, surface, type } from '../../kit';
+import { EmptyState, Button, ListGroup, ListRow, SectionTitle, alert, space, surface, type } from '../../kit';
 
 const VERSION: string = (() => { try { return require('../../../app.json').expo.version; } catch { return ''; } })();
 const ACTIVITY: [number, string][] = [[1.2, 'Sédentaire'], [1.375, 'Léger'], [1.5, 'Actif'], [1.65, 'Très actif']];
@@ -75,7 +75,7 @@ export function ComptePlan() {
       <Panel>
         <Text style={type.title}>Objectif de poids</Text>
         <WeightRule start={start} now={cur} target={profile.targetKg} />
-        <P mute>{kind === 'keep' ? 'Tu gardes ton poids.' : toGo ? `Encore ${fr(Math.abs(left))} kg · environ ${weeks} semaine${weeks > 1 ? 's' : ''} à ${signedRate(profile.gainKgPerWeek)} kg par semaine.` : 'Objectif atteint.'}</P>
+        <P mute>{kind === 'keep' ? 'Tu gardes ton poids.' : toGo ? `Encore ${fr(Math.abs(left))} kg, environ ${weeks} semaine${weeks > 1 ? 's' : ''} à ${signedRate(profile.gainKgPerWeek)} kg par semaine.` : 'Objectif atteint.'}</P>
         {tr.ratePerWeek != null && <P mute>Rythme réel : {tr.ratePerWeek >= 0 ? '+' : ''}{fr(tr.ratePerWeek, 2)} kg/sem.</P>}
       </Panel>
       <SectionTitle title="Cible quotidienne" />
@@ -87,7 +87,7 @@ export function ComptePlan() {
           <P mute>Dépense totale avec ton activité : {Math.round(tdee(profile))} kcal</P>
           {kind !== 'keep' && <P mute>{kind === 'loss' ? 'Déficit' : 'Surplus'} pour ton rythme : {surplus(profile) > 0 ? '+' : '−'}{Math.abs(surplus(profile))} kcal par jour</P>}
           {floored(profile) && <P mute>On ne descend pas sous {kcalFloor(profile)} kcal, le minimum conseillé pour ton corps : la perte sera un peu plus lente.</P>}
-          <P mute>IMC {fr(bmi)} · {bmiLabel}</P>
+          <P mute>IMC {fr(bmi)}, {bmiLabel}</P>
         </>}
       </Panel>
       <SectionTitle title="Jours d'entraînement" />
@@ -95,7 +95,7 @@ export function ComptePlan() {
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {[{ l: 'Jour de repos', t, hi: false }, { l: "Jour d'entraînement", t: tt, hi: true }].map((x) => (
             <View key={x.l} style={{ flex: 1, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: x.hi ? 'rgba(185,163,255,0.5)' : 'rgba(255,255,255,0.09)', backgroundColor: x.hi ? 'rgba(155,123,255,0.09)' : 'rgba(255,255,255,0.03)' }}>
-              <Text style={{ color: x.hi ? c.accentSoft : c.mute, fontFamily: font.semi, fontSize: 11.5 }}>{x.l.toUpperCase()}</Text>
+              <Text style={{ color: x.hi ? c.accentSoft : c.mute, fontFamily: font.semi, fontSize: 11.5 }}>{x.l}</Text>
               <Text style={{ color: c.text, fontFamily: font.num, fontSize: 26, marginTop: 4 }}>{x.t.kcal.toLocaleString('fr-FR')}</Text>
               <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12 }}>kcal</Text>
               <Text style={{ color: c.text, fontFamily: font.regular, fontSize: 13, marginTop: 6, lineHeight: 19 }}>Protéines {x.t.protein} g{'\n'}Glucides {x.t.carbs} g{'\n'}Lipides {x.t.fat} g</Text>
@@ -212,11 +212,11 @@ export function CompteSync({ navigation }: any) {
   const [last, setLast] = useState('');
   const go = async () => {
     setBusy(true);
-    try { const n = await syncNow(); setLast(`Synchronisé à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${n ? ` · ${n} élément${n > 1 ? 's' : ''} récupéré${n > 1 ? 's' : ''}` : ''}`); }
+    try { const n = await syncNow(); setLast(`Synchronisé à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${n ? `, ${n} élément${n > 1 ? 's' : ''} récupéré${n > 1 ? 's' : ''}` : ''}`); }
     catch (e) { alert('Synchronisation impossible', /hors-ligne|fetch|network/i.test(String((e as any)?.message)) ? 'Pas de connexion internet. Tes données sont gardées et partiront dès le retour du réseau.' : 'Réessaie dans un instant.'); }
     setBusy(false);
   };
-  if (HAS_BACKEND && !account) return <Page><Panel><Text style={type.title}>Sauvegarde désactivée</Text><P mute>Connecte-toi pour sauvegarder tes données et les retrouver sur un autre téléphone.</P><Button title="Se connecter" onPress={() => navigation.navigate('Connexion')} style={{ marginTop: space.md }} /></Panel></Page>;
+  if (HAS_BACKEND && !account) return <Page><EmptyState still="phones" title="Sauvegarde désactivée" body="Connecte-toi pour sauvegarder tes données et les retrouver sur un autre téléphone." action="Se connecter" onAction={() => navigation.navigate('Connexion')} /></Page>;
   const pending = pendingSyncCount();
   return (
     <Page>
@@ -247,10 +247,10 @@ export function CompteExport() {
     <Page>
       <P mute style={{ marginBottom: space.md, marginHorizontal: space.xs }}>Les fichiers CSV s'ouvrent dans Excel, Google Sheets ou Numbers. Le fichier complet contient toutes tes données Holmos.</P>
       <ListGroup>
-        <Item id="m" label="Journal des repas" sub={`CSV · ${meals.length} aliment${meals.length > 1 ? 's' : ''}`} onPress={() => run('m', `holmos-repas-${day}.csv`, 'text/csv', () => mealsCsv(meals))} />
-        <Item id="w" label="Pesées" sub={`CSV · ${weighIns.length} pesée${weighIns.length > 1 ? 's' : ''}`} onPress={() => run('w', `holmos-poids-${day}.csv`, 'text/csv', () => weightCsv(weighIns))} />
-        <Item id="s" label="Séances de musculation" sub={`CSV · ${sessions.length} séance${sessions.length > 1 ? 's' : ''}`} onPress={() => run('s', `holmos-seances-${day}.csv`, 'text/csv', () => sessionsCsv(sessions))} />
-        <Item id="a" label="Toutes mes données" sub="JSON · profil, journal, sport, réglages" onPress={() => run('a', `holmos-donnees-${day}.json`, 'application/json', allJson)} />
+        <Item id="m" label="Journal des repas" sub={`CSV, ${meals.length} aliment${meals.length > 1 ? 's' : ''}`} onPress={() => run('m', `holmos-repas-${day}.csv`, 'text/csv', () => mealsCsv(meals))} />
+        <Item id="w" label="Pesées" sub={`CSV, ${weighIns.length} pesée${weighIns.length > 1 ? 's' : ''}`} onPress={() => run('w', `holmos-poids-${day}.csv`, 'text/csv', () => weightCsv(weighIns))} />
+        <Item id="s" label="Séances de musculation" sub={`CSV, ${sessions.length} séance${sessions.length > 1 ? 's' : ''}`} onPress={() => run('s', `holmos-seances-${day}.csv`, 'text/csv', () => sessionsCsv(sessions))} />
+        <Item id="a" label="Toutes mes données" sub="JSON, profil, journal, sport, réglages" onPress={() => run('a', `holmos-donnees-${day}.json`, 'application/json', allJson)} />
       </ListGroup>
       <P mute style={{ marginTop: space.md, marginHorizontal: space.xs }}>Les photos de ton corps ne sont pas incluses : elles restent sur ce téléphone.</P>
     </Page>);
@@ -270,7 +270,7 @@ export function CompteSuppr({ navigation }: any) {
       setBusy(false);
     } },
   ]);
-  if (!account) return <Page><Panel><Text style={type.title}>Aucun compte connecté</Text><P mute>Sans compte, tes données ne sont que sur ce téléphone : désinstalle l'app pour tout effacer.</P></Panel></Page>;
+  if (!account) return <Page><EmptyState still="phones" title="Aucun compte connecté" body="Sans compte, tes données ne sont que sur ce téléphone : désinstalle l'app pour tout effacer." /></Page>;
   return (
     <Page>
       <Panel>
@@ -314,7 +314,7 @@ export function CompteAide() {
     </Page>);
 }
 export const mailSupport = (subject: string, body = '') => {
-  const info = `\n\n---\nHolmos ${VERSION} · ${Updates.updateId ? `mise à jour ${String(Updates.updateId).slice(0, 8)}` : 'version intégrée'}`;
+  const info = `\n\n---\nHolmos ${VERSION}, ${Updates.updateId ? `mise à jour ${String(Updates.updateId).slice(0, 8)}` : 'version intégrée'}`;
   Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body + info)}`).catch(() => alert('Aucune app de messagerie', `Écris-nous à ${SUPPORT_EMAIL}.`));
 };
 

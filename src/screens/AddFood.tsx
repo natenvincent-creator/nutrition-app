@@ -191,8 +191,8 @@ export default function AddFood({ route, navigation }: any) {
       <FoodThumb food={f} size={60} />
       <View style={{ flex: 1, marginLeft: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}><T bold>{f.name}</T><NutriDot grade={f.nutri} /></View>
-        <T mute size={12}>{f.source === 'off' ? 'Produit' : f.source === 'ciqual' ? 'Aliment de base' : 'Estimé'} · {f.kcal} kcal/100 g</T>
-        <T mute size={12}>P {Math.round(f.protein)} · G {Math.round(f.carbs)} · L {Math.round(f.fat)}</T>
+        <T mute size={12}>{f.source === 'off' ? 'Produit' : f.source === 'ciqual' ? 'Aliment de base' : 'Estimé'}, {f.kcal} kcal/100 g</T>
+        <T mute size={12}>P {Math.round(f.protein)}, G {Math.round(f.carbs)}, L {Math.round(f.fat)}</T>
       </View>
       <Pressable onPress={() => push(f)} hitSlop={8} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(155,123,255,0.14)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.55)', alignItems: 'center', justifyContent: 'center' }}><T bold color={c.accentSoft}>+</T></Pressable>
     </Pressable>);
@@ -235,19 +235,19 @@ export default function AddFood({ route, navigation }: any) {
           <View style={{ marginBottom: 8 }}><T mute size={12}>Souvent oubliés :</T>
             <RNScroll horizontal showsHorizontalScrollIndicator={false}>{extras.map((e) => <Chip key={e.name} label={`+ ${e.name}`} onPress={() => addExtra(e.name)} />)}</RNScroll></View>)}
         {phrase && <Pressable onPress={() => { phrase.forEach((l) => push(l.food, l.grams)); }} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(155,123,255,0.14)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.5)', borderRadius: 16, padding: 10, marginBottom: 8 }}>
-          <View style={{ flex: 1 }}><T bold>Combo · {phrase.length} aliments</T><T mute size={12}>{phrase.map((l) => `${l.food.name.split(' ')[0]} ${l.grams} g`).join(' + ')}</T></View><T bold color={c.accentSoft}>Tout ajouter</T></Pressable>}
+          <View style={{ flex: 1 }}><T bold>Combo : {phrase.length} aliments</T><T mute size={12}>{phrase.map((l) => `${l.food.name.split(' ')[0]} ${l.grams} g`).join(' + ')}</T></View><T bold color={c.accentSoft}>Tout ajouter</T></Pressable>}
         {!phrase && q.trim().length > 6 && /,|\bet\b|\+|\bavec\b/i.test(q) && <Btn title="Combo : laisser Olos découper la phrase" onPress={() => combo()} ghost small />}
         {busy && <SkeletonRows n={3} />}
 
         {!q.trim() && frequent.length > 0 && (<>
-          <T mute size={12}>FRÉQUENTS</T>
+          <T mute size={12}>Tes habitudes</T>
           <RNScroll horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 8 }}>
             {frequent.map((m, k) => { const f = frequentFoods[k]; return (
               <Pressable key={m.id} onPress={() => addFrequent(m)} style={{ width: 92, alignItems: 'center', marginRight: 10 }}>
                 <FoodThumb food={f ?? { name: m.name }} size={64} /><T size={11} mute>{m.name.length > 22 ? m.name.slice(0, 21) + '…' : m.name}</T><T size={11}>{m.grams} g</T>
               </Pressable>); })}
           </RNScroll></>)}
-        {!q.trim() && <><T mute size={12}>COURANTS</T>{FOODS.slice(0, 12).map((f) => <Row key={f.id} f={f} i={0} />)}</>}
+        {!q.trim() && <><T mute size={12}>Aliments courants</T>{FOODS.slice(0, 12).map((f) => <Row key={f.id} f={f} i={0} />)}</>}
         {top.map((f, i) => <Row key={f.id} f={f} i={i} />)}
         {rest.length > 0 && (all
           ? rest.slice(0, 60).map((f, i) => <Row key={f.id} f={f} i={i} />)
@@ -268,13 +268,13 @@ export default function AddFood({ route, navigation }: any) {
       {basket.length > 0 && (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,12,13,0.97)', borderTopWidth: 2, borderColor: '#5E5A70', padding: 14, paddingBottom: 24, maxHeight: 330 }}>
           <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginBottom: 8 }}><View style={{ height: 4, width: `${Math.min(100, (total / 900) * 100)}%`, backgroundColor: c.accentSoft }} /></View>
-          <T bold>{total} kcal · {basket.length} aliment{basket.length > 1 ? 's' : ''}</T>
-          <T mute size={12}>P {Math.round(tot.p)} g · G {Math.round(tot.g)} g · L {Math.round(tot.l)} g</T>
+          <T bold>{total} kcal, {basket.length} aliment{basket.length > 1 ? 's' : ''}</T>
+          <T mute size={12}>P {Math.round(tot.p)} g, G {Math.round(tot.g)} g, L {Math.round(tot.l)} g</T>
           <RNScroll style={{ marginVertical: 6 }}>
             {basket.map((l) => (
               <View key={l.key} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4 }}>
                 <FoodThumb food={l.food} size={34} />
-                <View style={{ flex: 1, marginLeft: 8 }}><T size={13}>{l.food.name}</T><T mute size={11}>{l.unit ? `${Math.round(l.grams / l.unit.grams)} ${Math.round(l.grams / l.unit.grams) > 1 ? l.unit.plural : l.unit.label} · ` : ''}{l.grams} g · {kcalOf(l)} kcal</T></View>
+                <View style={{ flex: 1, marginLeft: 8 }}><T size={13}>{l.food.name}</T><T mute size={11}>{l.unit ? `${Math.round(l.grams / l.unit.grams)} ${Math.round(l.grams / l.unit.grams) > 1 ? l.unit.plural : l.unit.label}, ` : ''}{l.grams} g, {kcalOf(l)} kcal</T></View>
                 <Pressable onPress={() => setG(l.key, -(l.grams > 100 ? 10 : 5))} hitSlop={6} style={{ padding: 8 }}><T bold>−</T></Pressable>
                 <Pressable onPress={() => setG(l.key, l.grams >= 100 ? 10 : 5)} hitSlop={6} style={{ padding: 8 }}><T bold>+</T></Pressable>
                 <Pressable onPress={() => del(l.key)} hitSlop={6} style={{ padding: 8 }}><T mute>✕</T></Pressable>

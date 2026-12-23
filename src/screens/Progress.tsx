@@ -170,7 +170,7 @@ export default function Progress({ navigation }: any) {
       {recs.length ? (<>
         <Head title="Force" action="Tout voir" onAction={go('ProgForce')} />
         <Card pad={14}>
-          {recs.map((r, i) => <Row key={r.id} first={i === 0} color={c.amber} title={r.name} sub={`1RM estimé · ${frDate(r.lastDate)}`} right={`${fnum(r.best1rm)} kg`} rightSub={<Delta v={r.best1rm - r.first1rm} unit=" kg" />} onPress={go('ProgForce')} />)}
+          {recs.map((r, i) => <Row key={r.id} first={i === 0} color={c.amber} title={r.name} sub={`1RM estimé, ${frDate(r.lastDate)}`} right={`${fnum(r.best1rm)} kg`} rightSub={<Delta v={r.best1rm - r.first1rm} unit=" kg" />} onPress={go('ProgForce')} />)}
         </Card></>) : null}
 
       {mRows.length ? (<>
@@ -180,8 +180,8 @@ export default function Progress({ navigation }: any) {
         </Card></>) : null}
 
       <Card pad={14}>
-        <Row first title="Sommeil" sub={night ? `Dernière nuit · ${dur(sleepHours(night)!)}` : 'Nuit, humeur, énergie'} color={c.indigo} onPress={go('ProgSommeil')} />
-        <Row title="Nutrition détaillée" sub={wk.days ? `Moyenne 7 j · ${wk.kcal} kcal · P${wk.protein} g` : 'Calories et macronutriments'} color={c.orange} onPress={go('ProgNutrition')} />
+        <Row first title="Sommeil" sub={night ? `Dernière nuit : ${dur(sleepHours(night)!)}` : 'Nuit, humeur, énergie'} color={c.indigo} onPress={go('ProgSommeil')} />
+        <Row title="Nutrition détaillée" sub={wk.days ? `Moyenne 7 j : ${wk.kcal} kcal, P${wk.protein} g` : 'Calories et macronutriments'} color={c.orange} onPress={go('ProgNutrition')} />
         <Row title="Photos avant / après" sub={`${photos} photo${photos > 1 ? 's' : ''}, protégées`} color={c.coral} onPress={go('ProgPhotos')} />
         <Row title="Compléments" sub={supplements.length ? `${nSupp} / ${supplements.length} pris aujourd'hui` : 'Rappels et suivi du jour'} color={c.mint} onPress={go('SportSuppl')} />
         <Row title="Bilan et réglages du suivi" sub="Conseils, eau, rappels" onPress={go('ProgBilan')} />

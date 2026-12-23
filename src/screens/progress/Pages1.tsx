@@ -119,7 +119,7 @@ function Silhouette({ last, first }: { last: Partial<Record<MKey, number>>; firs
         <Path d="M120 66c-3 30-2 55 4 80h52c6-25 7-50 4-80" />
         <Path d="M124 146l-6 90M176 146l6 90M150 146v10" />
       </G>
-      {tag('neckCm', 150, 48, 'end', 62)}{tag('chestCm', 150, 82, 'start', 244)}{tag('armCm', 104, 96, 'end', 62)}{tag('waistCm', 150, 122, 'end', 62)}{tag('thighCm', 138, 180, 'start', 244)}
+      {tag('neckCm', 150, 48, 'end', 62)}{tag('chestCm', 150, 82, 'start', 244)}{tag('armCm', 103, 90, 'end', 62)}{tag('waistCm', 126, 132, 'end', 62)}{tag('thighCm', 138, 180, 'start', 244)}
     </Svg>);
 }
 
@@ -206,7 +206,7 @@ export function PhotosPage() {
               <View style={{ position: 'absolute', left: pos - 1, top: 0, bottom: 0, width: 2, backgroundColor: '#fff' }} />
               <View style={{ position: 'absolute', left: pos - 18, top: H / 2 - 18, width: 36, height: 36, borderRadius: 18, backgroundColor: c.accent, borderWidth: 2, borderColor: '#fff' }} />
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}><Text style={k.mute}>Avant · {frDate(first.date)}</Text><Text style={k.mute}>Après · {frDate(last.date)}</Text></View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}><Text style={k.mute}>Avant, {frDate(first.date)}</Text><Text style={k.mute}>Après, {frDate(last.date)}</Text></View>
           </>) : <Sub>Prends au moins deux photos (même lumière, même pose) pour comparer avec le curseur.</Sub>}
           <BigBtn style={{ marginTop: 12 }} icon="camera" title="Prendre une photo" onPress={add} />
         </Card>

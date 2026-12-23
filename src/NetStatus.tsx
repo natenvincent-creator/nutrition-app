@@ -27,7 +27,7 @@ export function NetStatus({ onReview }: { onReview: () => void }) {
     </Pressable>);
   if (online && !back) return null;
   const dot = online ? '#2FBF71' : '#F59E0B';
-  const label = online ? 'Synchronisé' : `Hors-ligne${waiting ? ` · ${waiting} en attente` : ' · tout est gardé sur ton téléphone'}`;
+  const label = online ? 'Synchronisé' : `Hors-ligne${waiting ? `, ${waiting} en attente` : ', tout est gardé sur ton téléphone'}`;
   return (
     <Pressable onPress={() => { setOpen((o) => !o); probe(); }} style={[base, { flexDirection: 'row', alignItems: 'center', paddingHorizontal: open || online ? 12 : 8, paddingVertical: open || online ? 6 : 8, borderRadius: 999, backgroundColor: 'rgba(20,16,32,0.86)', borderWidth: 1, borderColor: dot + '66' }]}>
       <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: dot, shadowColor: dot, shadowOpacity: 0.9, shadowRadius: 5 }} />

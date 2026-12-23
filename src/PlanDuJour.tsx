@@ -19,7 +19,7 @@ export function FormeDuJour({ rec, onPress }: { rec: RecoveryReport; onPress: ()
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <ScoreRing value={rec.score / 100} size={64} stroke={6} color={col}><Text style={{ color: c.text, fontFamily: font.num, fontSize: 20 }}>{rec.score}</Text></ScoreRing>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: col, fontFamily: font.semi, fontSize: 11.5, letterSpacing: 0.4 }}>FORME DU JOUR</Text>
+            <Text style={{ color: col, fontFamily: font.semi, fontSize: 13 }}>Forme du jour</Text>
             <Text style={{ color: c.text, fontFamily: font.medium, fontSize: 14.5, marginTop: 2 }}>{rec.headline}</Text>
             <Text numberOfLines={2} style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 1 }}>{rec.sub}</Text>
           </View>
@@ -36,7 +36,7 @@ export function PlanDuJour({ plan, onStep, onAdapt, adapted }: { plan: DayPlan; 
     <Card pad={14}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <Text style={{ color: c.text, fontFamily: font.display, fontSize: 19 }}>Plan du jour</Text>
-        <Text style={{ color: plan.trainingDay ? c.accentSoft : c.mute, fontFamily: font.semi, fontSize: 11.5 }}>{plan.trainingDay ? `Jour d'entraînement · ${plan.program?.name}` : plan.sessionDone ? 'Séance faite' : 'Jour de repos'}</Text>
+        <Text style={{ color: plan.trainingDay ? c.accentSoft : c.mute, fontFamily: font.semi, fontSize: 11.5 }}>{plan.trainingDay ? `Jour d'entraînement : ${plan.program?.name}` : plan.sessionDone ? 'Séance faite' : 'Jour de repos'}</Text>
       </View>
       {plan.steps.map((s, i) => {
         const col = s.done ? c.mint : TONE[s.kind], isNext = s.key === nextKey;

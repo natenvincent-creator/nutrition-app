@@ -82,7 +82,7 @@ export default function Bilan({ route, navigation }: any) {
           <View style={[st.rec, { borderColor: 'rgba(240,138,108,0.45)', backgroundColor: 'rgba(240,138,108,0.08)' }]}>
             <Flames n={finisher(fin.id).flames} />
             <View style={{ flex: 1 }}>
-              <Text style={st.recT}>Finisher · {fin.name} sur {liftName(fin.exerciseId).toLowerCase()} : {scoreText(finisher(fin.id).score, fin.score)}</Text>
+              <Text style={st.recT}>Finisher, {fin.name} sur {liftName(fin.exerciseId).toLowerCase()} : {scoreText(finisher(fin.id).score, fin.score)}</Text>
               <Text style={st.meta}>{finRec ? `Nouveau record (avant : ${scoreText(finisher(fin.id).score, finPrev!)}).` : finPrev != null ? `Record : ${scoreText(finisher(fin.id).score, finPrev)}. Holmos te proposera de le battre.` : 'Premier score : il devient ta référence.'}</Text>
             </View>
           </View>)}
@@ -123,7 +123,7 @@ export default function Bilan({ route, navigation }: any) {
             <Thumb id={e.exerciseId} size={46} />
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={st.name}>{e.name}</Text>
-              <Text style={st.meta}>{e.sets.map((x) => `${x.weightKg}×${x.reps}`).join('  ·  ')}</Text>
+              <Text style={st.meta}>{e.sets.map((x) => `${x.weightKg}×${x.reps}`).join(', ')}</Text>
             </View>
           </View>))}
         {saved && !programId && !kept && <BigBtn ghost icon="plus" title="Garder comme séance type" onPress={keep} style={{ marginTop: 12 }} />}
@@ -175,12 +175,12 @@ const st = StyleSheet.create({
   title: { color: c.text, fontFamily: font.bold, fontSize: 26, marginTop: 14, letterSpacing: -0.5 },
   sub: { color: c.mute, fontFamily: font.regular, fontSize: 14, marginTop: 2 },
   grid: { flexDirection: 'row', gap: 8, marginTop: 20 },
-  stat: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)' },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(21,19,27,0.94)' },
   statV: { color: c.text, fontFamily: font.bold, fontSize: 17 },
   statL: { color: c.mute, fontFamily: font.regular, fontSize: 11 },
   rec: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(233,184,114,0.4)', backgroundColor: 'rgba(233,184,114,0.08)' },
   recT: { flex: 1, color: c.text, fontFamily: font.semi, fontSize: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)', marginTop: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(21,19,27,0.94)', marginTop: 10 },
   name: { color: c.text, fontFamily: font.semi, fontSize: 14.5 },
   meta: { color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 3 },
   chT: { color: c.text, fontFamily: font.semi, fontSize: 17 },

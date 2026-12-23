@@ -28,10 +28,10 @@ export function MarcheCard({ onOpen, onSetup }: { onOpen: () => void; onSetup: (
     <Card pad={14} accent={c.mint}>
       <View style={st.between}>
         <Text style={st.t}>Marche aujourd'hui</Text>
-        <Text style={h.muted}>{day.walks.length ? `${day.walks.length} marche${day.walks.length > 1 ? 's' : ''} · ${min} min` : 'Aucune marche détectée'}</Text>
+        <Text style={h.muted}>{day.walks.length ? `${day.walks.length} marche${day.walks.length > 1 ? 's' : ''}, ${min} min` : 'Aucune marche détectée'}</Text>
       </View>
       <View style={[st.between, { marginTop: 10, alignItems: 'flex-end' }]}>
-        <View><Text style={st.big}>{day.steps.toLocaleString('fr-FR')}<Text style={st.u}> pas</Text></Text><Text style={h.muted}>{km(day.meters)} · base de ton profil : {base.toLocaleString('fr-FR')} pas</Text></View>
+        <View><Text style={st.big}>{day.steps.toLocaleString('fr-FR')}<Text style={st.u}> pas</Text></Text><Text style={h.muted}>{km(day.meters)}, base de ton profil : {base.toLocaleString('fr-FR')} pas</Text></View>
       </View>
       <View style={st.track}><View style={[st.fill, { width: `${Math.min(100, (day.steps / (base * 1.6)) * 100)}%` }]} /><View style={[st.mark, { left: `${100 / 1.6}%` }]} /></View>
       <Text style={[st.note, extra ? { color: c.mint } : null]}>{extra ? `+${extra} kcal ajoutées à ton objectif du jour` : `Au-delà de ${base.toLocaleString('fr-FR')} pas, chaque pas ajoute des calories à ton objectif.`}</Text>
@@ -67,7 +67,7 @@ export default function Marche() {
           <Head title={frDate(d.date, { weekday: 'long', day: 'numeric', month: 'long' })} action={extraKcal(d.steps, profile) ? `+${extraKcal(d.steps, profile)} kcal` : undefined} />
           <Card pad={14}>
             {d.walks.map((w, i) => (
-              <Row key={w.start} first={i === 0} title={`${hm(w.start)} · ${walkMinutes(w)} min`} sub={`${km(w.meters)} · ${w.steps.toLocaleString('fr-FR')} pas · ${Math.round(w.steps / Math.max(1, walkMinutes(w)))} pas/min`} right={`${walkKcal(w, profile.weightKg)} kcal`} />))}
+              <Row key={w.start} first={i === 0} title={`${hm(w.start)}, ${walkMinutes(w)} min`} sub={`${km(w.meters)}, ${w.steps.toLocaleString('fr-FR')} pas, ${Math.round(w.steps / Math.max(1, walkMinutes(w)))} pas/min`} right={`${walkKcal(w, profile.weightKg)} kcal`} />))}
           </Card>
         </View>))}
       {!days.some((d) => d.walks.length) ? <EmptyState icon="run" title="Aucune marche détectée" body="Une marche est comptée à partir de 8 minutes d'affilée. Garde ton téléphone sur toi : Santé Connect transmet tes pas à Holmos." /> : null}

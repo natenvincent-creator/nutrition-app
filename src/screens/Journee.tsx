@@ -67,7 +67,7 @@ export function DayDetails({ navigation, h, macro }: { navigation: any; h: Retur
             <Label>Eau</Label>
             <Text style={{ color: c.text, fontFamily: font.num, fontSize: 30 }}>{(ml / 1000).toFixed(1).replace('.', ',')} L</Text>
             <T mute size={11}>sur {(settings.waterGoalMl / 1000).toFixed(1).replace('.', ',')} L</T>
-            <T mute size={11}>dont {n(drunk)} ml bu · {n(food)} ml dans tes aliments</T>
+            <T mute size={11}>dont {n(drunk)} ml bu, {n(food)} ml dans tes aliments</T>
           </View>
         </View>
         <PaceLine ml={ml} goal={settings.waterGoalMl} pace={paceMl(settings.waterGoalMl, now.getHours() + now.getMinutes() / 60)} hour={now.getHours()} />

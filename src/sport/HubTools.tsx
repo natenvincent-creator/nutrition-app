@@ -119,7 +119,7 @@ export const HubTools = React.memo(function HubTools({ navigation, seen }: { nav
   const next = left[0];
   const low = supplements.map((x) => ({ x, p: potLeft(x, suppLogs) })).filter((y) => y.p && y.p.days <= 7).sort((a, b) => a.p!.days - b.p!.days)[0];
   const take = () => { if (!next) return; hSuccess(); play('ok'); setSuppLogs((p) => [...p, { id: uid(), date: today(), supplementId: next.id }]); };
-  const status = !supplements.length ? 'Tes compléments, leurs rappels et les bonnes affaires' : !next ? 'Tout est pris aujourd’hui' : `${left.length} complément${left.length > 1 ? 's' : ''} à prendre${next.reminderTime ? ` · ${shortName(next.name)} à ${hourText(next.reminderTime)}` : ''}`;
+  const status = !supplements.length ? 'Tes compléments, leurs rappels et les bonnes affaires' : !next ? 'Tout est pris aujourd’hui' : `${left.length} complément${left.length > 1 ? 's' : ''} à prendre${next.reminderTime ? `, ${shortName(next.name)} à ${hourText(next.reminderTime)}` : ''}`;
 
   return (
     <>
@@ -138,7 +138,7 @@ export const HubTools = React.memo(function HubTools({ navigation, seen }: { nav
         <PressScale scale={0.985} morph={c.accentSoft} onPress={nav('SportSuppl')}><Vitrine supplements={supplements} logs={suppLogs} seen={on} /></PressScale>
         {low ? <View style={t.low}><View style={t.lowDot} /><Text style={t.lowT} numberOfLines={1}>{shortName(low.x.name)} : {potText(low.p!)}</Text></View> : null}
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-          {next ? <BigBtn style={{ flex: 1.25 }} color={c.light} title={`Prendre · ${shortName(next.name)}`} onPress={take} /> : null}
+          {next ? <BigBtn style={{ flex: 1.25 }} color={c.light} title={`Prendre ${shortName(next.name)}`} onPress={take} /> : null}
           <BigBtn style={{ flex: 1 }} ghost={!!next} color={c.light} title={next ? 'Boutique' : supplements.length ? 'Ouvrir la boutique' : 'Garnir ma vitrine'} onPress={nav('SportSuppl')} />
         </View>
       </Card>

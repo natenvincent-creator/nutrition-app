@@ -35,7 +35,7 @@ export function NutrientFiche({ k, ctx, onAdd, compact }: { k: NutrientKey; ctx:
           {top.map((x, i) => (
             <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 }}>
               {compact ? null : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: DOTS[i % 5] }} />}
-              <Text numberOfLines={1} style={{ flex: 1, color: c.text, fontFamily: font.regular, fontSize: 13 }}>{x.name}<Text style={{ color: c.mute }}> · {x.meal}</Text></Text>
+              <Text numberOfLines={1} style={{ flex: 1, color: c.text, fontFamily: font.regular, fontSize: 13 }}>{x.name}<Text style={{ color: c.mute }}>, {x.meal}</Text></Text>
               <Text style={{ color: c.text, fontFamily: font.medium, fontSize: 13 }}>{fmt(x.amount)} {info.unit}</Text>
             </View>))}
           {rest > 0 ? <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12, marginLeft: 16 }}>+ {b.sources.length - 5} autres aliments : {fmt(rest)} {info.unit}</Text> : null}
@@ -123,7 +123,7 @@ export function MacroTabs({ ctx, open, setOpen, onAdd }: { ctx: DayCtx; open: Nu
             <Text style={{ color: cur === k ? c.text : c.mute, fontFamily: font.medium, fontSize: 13 }}>{NUTRIENTS[k].label}</Text>
           </Pressable>))}
       </View>
-      <Text style={{ color: c.mute, fontFamily: font.semi, fontSize: 11 }}>Origine · {fmt(b.total)} / {fmt(ctx.macroTarget[cur])} g</Text>
+      <Text style={{ color: c.mute, fontFamily: font.semi, fontSize: 11 }}>Origine : {fmt(b.total)} / {fmt(ctx.macroTarget[cur])} g</Text>
       <View style={{ marginTop: 6 }}><NutrientFiche key={cur} k={cur} ctx={ctx} onAdd={onAdd} compact /></View>
     </Card>);
 }
@@ -141,7 +141,7 @@ export function BilanNutritionnel({ ctx, onOpen }: { ctx: DayCtx; onOpen: (k: Nu
   return (
     <PressScale onPress={() => low[0] && onOpen(low[0].k)}>
       <Card accent={c.accentSoft} pad={14} style={{ marginBottom: 10 }}>
-        <Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 11.5, letterSpacing: 0.4 }}>BILAN NUTRITIONNEL DU JOUR</Text>
+        <Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 13 }}>Bilan nutritionnel du jour</Text>
         {low.length ? (
           <Text style={{ color: c.text, fontFamily: font.regular, fontSize: 14, lineHeight: 20, marginTop: 4 }}>
             <Text style={{ fontFamily: font.semi }}>{low.length} micronutriment{low.length > 1 ? 's' : ''} à compléter</Text> : {names.join(', ')}.{ideas.length ? <Text style={{ color: c.mute }}> Idées pour le prochain repas : {ideas.join(', ')}.</Text> : null}

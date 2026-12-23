@@ -72,7 +72,7 @@ export function SleepTimeline({ bed, wake, onChange, yesterday, ideal }: { bed: 
   return (
     <View>
       <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 34, textAlign: 'center' }}>{dur(shown.bed, shown.wake)}</Text>
-      <Text style={{ color: 'rgba(255,255,255,0.5)', fontFamily: font.regular, fontSize: 12, textAlign: 'center' }}>de sommeil · {Math.max(0, cyclesBetween(shown.bed, shown.wake))} cycles complets de 90 min</Text>
+      <Text style={{ color: 'rgba(255,255,255,0.5)', fontFamily: font.regular, fontSize: 12, textAlign: 'center' }}>de sommeil, {Math.max(0, cyclesBetween(shown.bed, shown.wake))} cycles complets de 90 min</Text>
       <GestureDetector gesture={pan}>
         <View style={{ width: W, height: 96, alignSelf: 'center', marginTop: 10 }} collapsable={false}>
           {bubble(shown.bed, c.indigo)}{bubble(shown.wake, c.amber)}

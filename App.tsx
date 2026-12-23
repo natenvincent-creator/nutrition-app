@@ -262,7 +262,7 @@ function Shell() {
         <Stack.Screen name="Dictée" component={Dictee} options={{ title: 'Dictée' }} />
         <Stack.Screen name="RaccourciSeance" component={RaccourciSeance} options={{ headerShown: false, cardStyleInterpolator: noAnim, gestureEnabled: false }} />
         <Stack.Screen name="Séance" component={Seance} options={{ title: '' }} />
-        <Stack.Screen name="Carnet" component={Carnet} options={{ title: 'Carnet' }} />
+        <Stack.Screen name="Carnet" component={Carnet} options={{ title: 'Saisie rapide' }} />
         <Stack.Screen name="SeanceIA" component={SeanceIA} options={{ title: 'Séance Olos' }} />
         <Stack.Screen name="Olos" component={OlosChat} options={{ title: 'Olos' }} />
         <Stack.Screen name="Menu" component={MenuResto} options={{ title: 'Menu du restaurant' }} />
