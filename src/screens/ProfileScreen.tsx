@@ -9,16 +9,17 @@ import { useStore } from '../store';
 import { dailyTargets } from '../lib/nutrition';
 import { weightTrend } from '../lib/progress';
 import { HAS_BACKEND } from '../config';
-import { Icon } from '../icons';
-import { hTap } from '../haptics';
-import { c, font } from '../ui';
-import { Button, ListGroup, ListRow, SectionTitle, alert, nums, space, surface, type } from '../kit';
+import { c } from '../ui';
+import { Button, ListGroup, ListRow, SectionTitle, alert, space, surface, type } from '../kit';
+import { estSessionKcal } from '../lib/plan';
+import { useStagePerch } from '../orb/StageOlos';
+import { CompteHero, PlanCard } from './account/Hero';
 import { mailSupport } from './account/Pages';
 
 const VERSION: string = (() => { try { return require('../../app.json').expo.version; } catch { return ''; } })();
 const fr = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
 
-/** Mon compte : une carte d'identité, trois chiffres clés, puis des groupes de réglages (chaque ligne ouvre sa page). */
+/** Mon compte : Olos sous sa cloche, ton plan en chiffres, puis des groupes de réglages (chaque ligne ouvre sa page). */
 export default function ProfileScreen() {
   const nav = useNavigation<any>();
   const { profile, settings, setSettings, weighIns, sessions } = useStore();
@@ -32,6 +33,7 @@ export default function ProfileScreen() {
   const tr = useMemo(() => weightTrend(weighIns), [weighIns]);
   const cur = tr.latest ?? profile.weightKg;
   const name = account?.username || profile.about?.name || account?.email.split('@')[0] || '';
+  const olos = useStagePerch('Profil');
   const go = (r: string, p?: any) => nav.navigate(r, p);
   const logout = () => alert('Se déconnecter ?', 'Tes données restent sur ce téléphone. Olos et l\'analyse photo seront indisponibles jusqu\'à ta prochaine connexion.', [
     { text: 'Annuler', style: 'cancel' }, { text: 'Se déconnecter', style: 'destructive', onPress: () => signOut().catch(() => alert('Déconnexion impossible', 'Réessaie dans un instant.')) }]);
@@ -45,41 +47,20 @@ export default function ProfileScreen() {
   const status = account ? (pending ? `${pending} modification${pending > 1 ? 's' : ''} en attente d'envoi` : 'Sauvegardé') : HAS_BACKEND ? 'Non connecté' : 'Données sur ce téléphone';
 
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
-      {/* Identité */}
-      <View style={[surface.panel, { flexDirection: 'row', alignItems: 'center', gap: 14, padding: space.lg }]}>
-        <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#120E1C', borderWidth: 1.5, borderColor: 'rgba(201,184,255,0.7)' }}>
-          {name ? <Text style={{ color: '#F2EDFF', fontFamily: font.display, fontSize: 24 }}>{name.charAt(0).toUpperCase()}</Text> : <Icon name="user" size={24} color="#F2EDFF" />}
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text numberOfLines={1} style={type.title}>{name || 'Invité'}</Text>
-          {!!account?.email && <Text numberOfLines={1} style={type.footnote}>{account.email}</Text>}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: account ? (pending ? c.warn : c.ok) : c.mute }} />
-            <Text style={type.caption}>{status}</Text>
-          </View>
-        </View>
-      </View>
+    <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: 48 }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
+      <CompteHero name={name} email={account?.email} status={status} tone={account ? (pending ? c.warn : c.ok) : '#B9B4C8'} saved={!!account && !pending} onSpot={olos.spot} />
       {HAS_BACKEND && signedIn === false && (
-        <View style={[surface.panel, { padding: space.lg, gap: space.sm, marginTop: space.md }]}>
+        <View style={[surface.panel, { padding: space.lg, gap: space.sm, marginBottom: space.md }]}>
           <Text style={type.headline}>Sauvegarde ton profil</Text>
           <Text style={[type.footnote, { fontSize: 14, lineHeight: 20 }]}>Un compte gratuit garde tes données en sécurité et active Olos et l'analyse photo.</Text>
           <Button title="Se connecter ou créer un compte" onPress={() => go('Connexion')} style={{ marginTop: space.xs }} />
         </View>)}
 
-      {/* Chiffres clés */}
-      <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>
-        {[[t.kcal.toLocaleString('fr-FR'), 'kcal par jour'], [fr(cur), 'kg actuels'], [String(sessions.length), `séance${sessions.length > 1 ? 's' : ''}`]].map(([v, l]) => (
-          <View key={l} style={[surface.panel, { flex: 1, borderRadius: 14, padding: space.md }]}>
-            <Text style={[nums.big, { fontSize: 22 }]}>{v}</Text>
-            <Text style={type.caption}>{l}</Text>
-          </View>))}
-      </View>
+      <PlanCard profile={profile} kg={cur} rest={t} training={settings.adaptiveTargets !== false && sessions.length ? dailyTargets(profile, estSessionKcal(sessions)) : null} onEdit={() => go('ComptePlan')} />
 
       <SectionTitle title="Objectifs" />
       <ListGroup>
-        <ListRow icon="target" label="Mon plan" sub="Objectif, cible quotidienne, informations" onPress={() => go('ComptePlan')} />
-        <ListRow icon="scale" label="Poids et mensurations" onPress={() => go('ProgPoids')} />
+        <ListRow icon="scale" label="Poids et mensurations" value={`${fr(cur)} kg`} onPress={() => go('ProgPoids')} />
         <ListRow icon="pill" label="Compléments" onPress={() => go('SportSuppl')} />
       </ListGroup>
 
