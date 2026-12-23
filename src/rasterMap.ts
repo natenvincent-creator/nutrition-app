@@ -8,6 +8,7 @@ import { SERRE_HOME_SVG, SERRE_HOME_SWAY } from './scenes/serreHome';
 import { SERRE_JOURNAL_SVG, SERRE_JOURNAL_SWAY } from './scenes/serreJournal';
 import { SERRE_SPORT_SVG, SERRE_SPORT_SWAY } from './scenes/serreSport';
 import { SERRE_PROGRES_SVG, SERRE_PROGRES_SWAY } from './scenes/serreProgres';
+import { SERRE_COMPTE_SVG, SERRE_COMPTE_SWAY } from './scenes/serreCompte';
 
 export const RASTER = new Map<string, number>([
   [DECOR_SVG, require('../assets/raster/decor-serre.png')],
@@ -27,4 +28,5 @@ export const RASTER = new Map<string, number>([
   [SERRE_SPORT_SWAY[1].xml, require('../assets/raster/scene-sport-plante1.png')],
   [SERRE_PROGRES_SVG, require('../assets/raster/scene-progres.png')],
   [SERRE_PROGRES_SWAY[0].xml, require('../assets/raster/scene-progres-plante0.png')],
+  [SERRE_COMPTE_SVG, require('../assets/raster/scene-compte.png')],
 ]);

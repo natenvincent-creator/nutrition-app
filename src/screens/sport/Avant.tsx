@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
-import { withEdits } from '../../lib/dayEdits';
+import { todayPrograms } from '../../lib/pain';
 import { useStore } from '../../store';
 import { hTap } from '../../haptics';
 import { Icon } from '../../icons';
@@ -26,7 +26,7 @@ export default function Avant({ route, navigation }: any) {
   const { programs, sessions, settings } = useStore();
   const foot = useFooter();
   const rec = useRecovery();
-  const p = withEdits(programs, settings.dayEdits).find((x) => x.id === route.params?.id);
+  const p = todayPrograms(programs, settings, sessions).find((x) => x.id === route.params?.id) ?? programs.find((x) => x.id === route.params?.id);
   const d = defaultOpts(p);
   const [warm, setWarm] = useState<WarmMode>(d.warmup);
   const [fin, setFin] = useState<FinisherPlan | null>(d.finisher ?? (p ? suggestFinisher(p.exercises) : null));

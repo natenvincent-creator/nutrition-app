@@ -4,13 +4,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import { StageOlos } from '../../orb/StageOlos';
 import { Macros, Profile } from '../../types';
+import { SvgImage } from '../../SvgImage';
+import { SERRE_COMPTE_SVG } from '../../scenes/serreCompte';
 import { Icon } from '../../icons';
 import { hTap } from '../../haptics';
 import { type } from '../../kit';
 import { Card, c, font, useReveal } from '../../ui';
 
 const FERN = require('../../../assets/raster/fougere.png');
-const DW = 140, DH = 164, OLOS = 104, TOP = 12, HEADER = 60;
+const DW = 140, DH = 164, OLOS = 104, TOP = 12, HEADER = 60, SCENE = 600;
 const n0 = (x: number) => Math.round(x).toLocaleString('fr-FR');
 
 /** Haut de Mon compte : Olos veille sous sa cloche, ton nom gravé dessous et l'état de la sauvegarde. */
@@ -19,7 +21,7 @@ export function CompteHero({ name, email, status, tone, saved, onSpot }: { name:
   const r = useReveal({ color: c.accentSoft, dur: 900 });
   return (
     <View onLayout={(e) => onSpot(cx, HEADER + e.nativeEvent.layout.y + TOP + DH / 2)} style={{ marginHorizontal: -16, alignItems: 'center', paddingBottom: 18 }}>
-      <LinearGradient pointerEvents="none" colors={['#1A1730', 'rgba(27,24,54,0.55)', 'rgba(9,10,13,0)']} locations={[0, 0.6, 1]} style={[StyleSheet.absoluteFill, { top: -80 }]} />
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: SCENE * (W / 390) }}><SvgImage xml={SERRE_COMPTE_SVG} width={W} height={SCENE * (W / 390)} /></View>
       <View ref={r.ref} collapsable={false} style={{ width: DW + 20, height: TOP + DH + 14 }}>
         <View style={{ position: 'absolute', left: 10, top: TOP, width: DW, height: DH, borderTopLeftRadius: DW / 2, borderTopRightRadius: DW / 2, borderWidth: 1.5, borderBottomWidth: 0, borderColor: 'rgba(217,207,245,0.7)', overflow: 'hidden' }}>
           <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.13)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0.07)']} locations={[0, 0.45, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.4 }} style={StyleSheet.absoluteFill} />
@@ -30,7 +32,7 @@ export function CompteHero({ name, email, status, tone, saved, onSpot }: { name:
         <View style={{ position: 'absolute', left: (DW + 20 - OLOS) / 2, top: TOP + (DH - OLOS) / 2 }}><StageOlos route="Profil" size={OLOS} /></View>
       </View>
       <Text accessibilityRole="header" numberOfLines={1} style={{ color: c.text, fontFamily: font.display, fontSize: 26, marginTop: 12, paddingHorizontal: 20 }}>{name || 'Invité'}</Text>
-      {!!email && <Text numberOfLines={1} style={[type.footnote, { color: '#B9B4C8', paddingHorizontal: 20 }]}>{email}</Text>}
+      {!!email && <Text numberOfLines={1} style={[type.footnote, { color: '#DAD5E8', paddingHorizontal: 20 }]}>{email}</Text>}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
         {saved ? <Icon name="check" size={15} color={tone} /> : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: tone }} />}
         <Text style={{ color: tone, fontFamily: font.medium, fontSize: 13.5 }}>{status}</Text>

@@ -53,7 +53,10 @@ export interface SupplementLog { id: string; date: string; supplementId: string 
 export interface CalorieAdjustment { id: string; weekStart: string; fromKcal: number; proposedKcal: number; accepted?: boolean } // proposé chaque semaine, validé par l'utilisateur
 /** Changements du jour préparés par Olos et validés : ils ne touchent ni les séances types ni les autres jours. */
 export interface DayEdits { date: string; programId?: string; exercises?: ProgramExercise[]; hour?: number; skip?: boolean; train?: boolean; /** repas pris au restaurant (créneau) */ out?: string }
-export interface Settings { dayEdits?: DayEdits; /** Cibles adaptées aux jours de séance (défaut : oui). */ adaptiveTargets?: boolean; waterGoalMl: number; notifications: { missedMeal: boolean; calorieBehind: boolean; supplements: boolean; dailyRecap: boolean }; cloudBackup: boolean; music?: 'spotify' | 'apple' | 'youtube' | 'deezer'; sounds: boolean; aiSuggestions: boolean; onboarded: boolean; goalCelebrated?: number; healthConnect?: boolean; olosPresented?: boolean; firstStepsHidden?: boolean; quickIntro?: boolean; devTools?: boolean;
+export type PainZone = 'epaule' | 'coude' | 'poignet' | 'genou' | 'dos' | 'hanche' | 'cheville';
+/** Zone douloureuse : 1 gêne, 2 douleur, 3 vive, 0 reprise en douceur. `asked` : dernier point fait avec Olos. */
+export interface Pain { zone: PainZone; level: 0 | 1 | 2 | 3; since: string; asked: string }
+export interface Settings { pains?: Pain[]; dayEdits?: DayEdits; /** Cibles adaptées aux jours de séance (défaut : oui). */ adaptiveTargets?: boolean; waterGoalMl: number; notifications: { missedMeal: boolean; calorieBehind: boolean; supplements: boolean; dailyRecap: boolean }; cloudBackup: boolean; music?: 'spotify' | 'apple' | 'youtube' | 'deezer'; sounds: boolean; aiSuggestions: boolean; onboarded: boolean; goalCelebrated?: number; healthConnect?: boolean; olosPresented?: boolean; firstStepsHidden?: boolean; quickIntro?: boolean; devTools?: boolean;
   /** Bilan hebdo d'Olos : jour (0 = dimanche … 6), heure, et dernière semaine traitée (date de fin). Défaut : dimanche 19 h. */
   reviewDay?: number; reviewHour?: number; reviewDone?: string; reviewNotif?: boolean;
   /** Prix au kilo modifiés par l'utilisateur (page « Protéines pas chères »). */
@@ -73,7 +76,9 @@ export const DEFAULT_SETTINGS: Settings = { waterGoalMl: 3000, notifications: { 
 export interface DetectedItem { name: string; grams: number; foodId?: string }
 
 /** superset : identifiant partagé par les exercices enchaînés sans repos. */
-export interface ProgramExercise { exerciseId: string; name: string; sets: number; reps: number; weightKg?: number; restSec?: number; superset?: string }
+export interface ProgramExercise { exerciseId: string; name: string; sets: number; reps: number; weightKg?: number; restSec?: number; superset?: string;
+  /** posés par « J'ai mal ici », jamais enregistrés dans la séance type : part de la charge habituelle, et exercice remplacé */
+  lighter?: number; instead?: string }
 /** Finisher prévu : protocole du catalogue (src/data/finishers.ts) appliqué à un exercice. */
 export interface FinisherPlan { id: string; exerciseId: string }
 /** Séance type en 4 blocs : échauffement généré (auto / off), corps de séance, finisher, retour au calme. */

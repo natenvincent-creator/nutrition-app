@@ -28,6 +28,7 @@ import { useOrbActions } from '../../orb/OrbContext';
 import { play } from '../../orb/sounds';
 import { alert } from '../../kit';
 import { MachinePrise } from '../../Gadgets';
+import { PainSheet } from '../../pain/PainSheet';
 import { RecordRain } from '../../RecordRain';
 import { Equivalent, equivalents } from '../../lib/gadgets';
 
@@ -90,6 +91,7 @@ export default function Live({ navigation }: any) {
   const [sheet, setSheet] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [swapIdx, setSwapIdx] = useState<number | null>(null);
+  const [pain, setPain] = useState(false);
   const [rain, setRain] = useState<number | null>(null);
   const rained = React.useRef(false);
   // Mode focus (épinglage) : on le quitte toujours en sortant de la séance.
@@ -291,7 +293,7 @@ export default function Live({ navigation }: any) {
 
       {view === 'focus' ? (
         <Focus l={l} sessions={sessions} exIdx={Math.min(focusEx ?? activeIdx, Math.max(0, l.items.length - 1))} setExIdx={setFocusEx} allDone={allDone} left={left} nextSet={nextSet || nextLabel(l)}
-          patchSet={patchSet} validate={validate} onList={() => { hTap(); setView('list'); }} onAdd={() => { hTap(); setSheet(true); }} onAddEx={addExercises} onFinish={finish} navigation={navigation} onSkipBlock={skipBlock}  onSwap={(k) => setSwapIdx(k)}/>
+          patchSet={patchSet} validate={validate} onList={() => { hTap(); setView('list'); }} onAdd={() => { hTap(); setSheet(true); }} onAddEx={addExercises} onFinish={finish} navigation={navigation} onSkipBlock={skipBlock}  onSwap={(k) => setSwapIdx(k)} onPain={() => setPain(true)} />
       ) : (<>
       <Pressable onPress={() => { hTap(); setView('focus'); setFocusEx(null); }} style={st.backFocus}><Icon name="target" size={15} color={c.accentSoft} /><Text style={st.link}>Revenir à la série en cours</Text></Pressable>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 250 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -391,6 +393,7 @@ export default function Live({ navigation }: any) {
       </View>
       {rain != null && <RecordRain key={rain} onDone={() => setRain(null)} />}
       {swapIdx != null && l.items[swapIdx] && <MachinePrise name={l.items[swapIdx].name} eq={equivalents(l.items[swapIdx].exerciseId, l.items[swapIdx].reps, sessions, Math.max(0, ...l.items[swapIdx].sets.map((t) => t.kg)))} onPick={(e, f) => swapTo(swapIdx, e, f)} onClose={() => setSwapIdx(null)} bottom={ins.bottom} />}
+      {pain && <PainSheet l={l} bottom={ins.bottom} onClose={() => setPain(false)} onDone={(t) => { setPain(false); setFocusEx(null); setClosed({}); say(t, 'ok'); }} />}
       {sheet && <AddSheet l={l} onClose={() => setSheet(false)} onEx={addExercises} onSuperset={() => addSuperset(focusEx ?? activeIdx)} onFinisher={addFinisher} onWarmup={addWarmup} onCooldown={addCooldown} bottom={ins.bottom} />}
     </View>);
 }
@@ -459,10 +462,10 @@ function AddSheet({ l, onClose, onEx, onSuperset, onFinisher, onWarmup, onCooldo
 }
 
 /** Mode focus : une série à la fois, gros chiffres, gros bouton ; pendant le repos, le minuteur prend toute la place. */
-function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet, validate, onList, onAdd, onAddEx, onFinish, navigation, onSkipBlock, onSwap }: {
+function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet, validate, onList, onAdd, onAddEx, onFinish, navigation, onSkipBlock, onSwap, onPain }: {
   l: LiveT; sessions: any[]; exIdx: number; setExIdx: (i: number | null) => void; allDone: boolean; left: number; nextSet: string;
   patchSet: (i: number, j: number, p: Partial<LiveSet>, spread?: boolean) => void; validate: (i: number, j: number) => number | null | undefined;
-  onList: () => void; onAdd: () => void; onAddEx: () => void; onFinish: () => void; navigation: any; onSkipBlock: (b: Block) => void; onSwap: (i: number) => void;
+  onList: () => void; onAdd: () => void; onAddEx: () => void; onFinish: () => void; navigation: any; onSkipBlock: (b: Block) => void; onSwap: (i: number) => void; onPain: () => void;
 }) {
   const [selSet, setSelSet] = useState<number | null>(null);
   useEffect(() => { setSelSet(null); }, [exIdx]);
@@ -542,6 +545,7 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
         </>) : (<>
           <Pressable disabled={!!it.drill} onPress={() => navigation.navigate('SportExercice', { id: it.exerciseId })} style={{ alignItems: 'center', marginTop: 6 }}>
             <Thumb {...thumbOf(it)} size={150} animate />
+            {!it.drill && !exDone ? <Pressable accessibilityRole="button" accessibilityLabel="J'ai mal" hitSlop={8} onPress={() => { hTap(); onPain(); }} style={st.painBtn}><View style={st.painDot} /><Text style={{ color: '#F6C9BA', fontFamily: font.semi, fontSize: 13 }}>J'ai mal</Text></Pressable> : null}
           </Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Pressable disabled={exIdx === 0} onPress={() => { hTap(); setExIdx(exIdx - 1); }} hitSlop={10} style={[st.arrow, exIdx === 0 && { opacity: 0.25 }]}><Icon name="back" size={18} color={c.text} /></Pressable>
@@ -793,6 +797,8 @@ const st = StyleSheet.create({
   fName: { color: c.text, fontFamily: font.display, fontSize: 26, textAlign: 'center', letterSpacing: -0.3 },
   fSub: { color: c.mute, fontFamily: font.regular, fontSize: 13, textAlign: 'center', marginTop: 2 },
   arrow: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.05)' },
+  painBtn: { position: 'absolute', right: 0, top: 4, flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingHorizontal: 12, borderRadius: 19, borderWidth: 1, borderColor: 'rgba(240,138,108,0.45)', backgroundColor: 'rgba(240,138,108,0.1)' },
+  painDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#F08A6C' },
   pill: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   pillT: { color: c.mute, fontFamily: font.semi, fontSize: 15 },
   fCard: { borderRadius: 20, borderWidth: 1, backgroundColor: 'rgba(12,14,14,0.9)', paddingVertical: 16, paddingHorizontal: 12, gap: 14 },

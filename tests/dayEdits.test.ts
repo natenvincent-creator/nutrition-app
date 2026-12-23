@@ -1,7 +1,8 @@
 import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
 vi.mock('../src/services/vision', () => ({ claudeText: vi.fn(), claudeJson: vi.fn(), resolveFood: vi.fn() }));
 vi.mock('../src/foodIcons', () => ({ foodCategory: () => 'plat' }));
-import { DayInput, planFor, propose, quickAsks, shorten, withEdits } from '../src/lib/dayEdits';
+import { DayInput, planFor, propose, quickAsks, shorten } from '../src/lib/dayEdits';
+import { todayPrograms } from '../src/lib/pain';
 import { readReply, toActs } from '../src/services/olosActs';
 import { estMinutes } from '../src/sport/live';
 import { DEFAULT_SETTINGS } from '../src/types';
@@ -25,8 +26,8 @@ describe('Olos agit sur la journée', () => {
     expect(p.ok).toBe(true); expect(estMinutes(p.edits!.exercises!)).toBeLessThanOrEqual(35);
     expect(p.edits!.exercises![0].exerciseId).toBe('deadlift'); expect(pull.exercises).toHaveLength(5); expect(estMinutes(pull.exercises)).toBe(was);
     expect(row(p, 'session')).toMatchObject({ changed: true, old: `${was} min` }); expect(row(p, 'm-breakfast').changed).toBe(false);
-    expect(withEdits([pull], p.edits)[0].exercises).toEqual(p.edits!.exercises);
-    expect(withEdits([pull], { ...p.edits!, date: Y })[0]).toBe(pull);
+    expect(todayPrograms([pull], { dayEdits: p.edits }, [])[0].exercises).toEqual(p.edits!.exercises);
+    expect(todayPrograms([pull], { dayEdits: { ...p.edits!, date: Y } }, [])[0]).toBe(pull);
   });
   it('ne prétend pas raccourcir une séance déjà courte', () => { const p = propose(input(), [{ type: 'shorten', minutes: 90 }]); expect(p.ok).toBe(false); expect(p.why[0]).toContain('rien à enlever'); });
   it('raccourcir garde toujours au moins un exercice', () => { expect(shorten(pull.exercises, 1).length).toBeGreaterThan(0); });

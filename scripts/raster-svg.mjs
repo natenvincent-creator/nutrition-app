@@ -26,6 +26,7 @@ const JOBS = [
   ['src/scenes/serreJournal.ts', 'SERRE_JOURNAL_SVG', 'scene-journal', 90, 46],
   ['src/scenes/serreSport.ts', 'SERRE_SPORT_SVG', 'scene-sport', 90, 46],
   ['src/scenes/serreProgres.ts', 'SERRE_PROGRES_SVG', 'scene-progres', 90, 46],
+  ['src/scenes/serreCompte.ts', 'SERRE_COMPTE_SVG', 'scene-compte', 230],
 ];
 mkdirSync('assets/raster', { recursive: true });
 /** Le bas du dessin s'efface sur `h` unités, le haut sur `top` (0 : bord franc). */

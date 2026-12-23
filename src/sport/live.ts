@@ -23,7 +23,7 @@ export type Block = 'warmup' | 'main' | 'finisher' | 'cooldown';
 export interface Drill { pose: string; cue: string }
 export interface LiveItem {
   exerciseId: string; name: string; reps: number; restSec: number; sets: LiveSet[]; note?: string;
-  block?: Block; added?: boolean; superset?: string; drill?: Drill;
+  block?: Block; added?: boolean; /** charge déjà réduite pour une douleur */ eased?: boolean; superset?: string; drill?: Drill;
   fin?: { id: string; startedAt?: number; score?: number };
 }
 export interface Live {
@@ -60,10 +60,12 @@ export function makeItem(p: ProgramExercise, sessions: Session[]): LiveItem {
   // Progression : si toutes les reps visées étaient faites la dernière fois, on propose +2,5 kg.
   const allHit = prev && prev.length >= p.sets && prev.every((t) => t.reps >= p.reps);
   const base = prev ? prev[prev.length - 1].weightKg : p.weightKg ?? 0;
-  const kg = prev && allHit && base > 0 ? base + 2.5 : base;
+  // zone douloureuse : charge réduite, sans progression
+  const ease = (v: number) => (p.lighter && v > 0 ? (v * p.lighter >= 20 ? Math.round((v * p.lighter) / 2.5) * 2.5 : Math.max(1, Math.round(v * p.lighter))) : v);
+  const kg = p.lighter ? ease(base) : prev && allHit && base > 0 ? base + 2.5 : base;
   return {
-    exerciseId: p.exerciseId, name: p.name, reps: p.reps, restSec: p.restSec ?? info(p.exerciseId).rest ?? restFor(p.reps),
-    sets: Array.from({ length: Math.max(1, p.sets) }, (_, i) => ({ kg: p.weightKg && !prev ? p.weightKg : kg, reps: p.reps, done: false, prevKg: prev?.[i]?.weightKg, prevReps: prev?.[i]?.reps })),
+    exerciseId: p.exerciseId, name: p.name, reps: p.reps, ...(p.lighter ? { eased: true } : {}), restSec: p.restSec ?? info(p.exerciseId).rest ?? restFor(p.reps),
+    sets: Array.from({ length: Math.max(1, p.sets) }, (_, i) => ({ kg: p.weightKg && !prev ? ease(p.weightKg) : kg, reps: p.reps, done: false, prevKg: prev?.[i]?.weightKg, prevReps: prev?.[i]?.reps })),
   };
 }
 

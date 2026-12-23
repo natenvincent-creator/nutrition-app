@@ -4,12 +4,9 @@ import { DayPlan, dayPlan, estSessionKcal, freshest, likelyTrainingDay } from '.
 import { RecoveryReport } from './recovery';
 import { usualSessionHour } from './moment';
 import { dayShift } from './progress';
+import { todayEdits, todayPrograms } from './pain';
 import { fnum } from './suivi';
 import { estMinutes } from '../sport/live';
-
-/** Séances types, avec celle du jour adaptée par Olos. Rien n'est enregistré dans la séance type. */
-export const withEdits = (programs: Program[], e?: DayEdits): Program[] =>
-  e?.date === today() && e.programId && e.exercises?.length ? programs.map((p) => (p.id === e.programId ? { ...p, exercises: e.exercises! } : p)) : programs;
 
 type NewMeal = Omit<MealEntry, 'id'>;
 /** Ce qu'Olos sait faire. L'IA choisit l'action ; tous les chiffres sont calculés ici. */
@@ -32,8 +29,8 @@ const int = (v: number) => Math.round(v).toLocaleString('fr-FR');
 const weekTrained = (sessions: Session[], d: string) => { const dow = (new Date(d + 'T12:00:00').getDay() + 6) % 7, mon = dayShift(d, -dow); return new Set(sessions.filter((s) => s.date >= mon && s.date <= d).map((s) => s.date)).size; };
 
 /** Plan et cible du jour pour un état donné (réel ou proposé) : mêmes calculs que l'accueil. */
-export function planFor(o: DayInput, edits = o.settings.dayEdits, extra: NewMeal[] = []): { plan: DayPlan; target: ReturnType<typeof dailyTargets>; todays: MealEntry[] } {
-  const d = today(), { sessions, programs, profile } = o;
+export function planFor(o: DayInput, raw = o.settings.dayEdits, extra: NewMeal[] = []): { plan: DayPlan; target: ReturnType<typeof dailyTargets>; todays: MealEntry[] } {
+  const d = today(), { sessions, profile } = o, set = { ...o.settings, dayEdits: raw }, edits = todayEdits(set, sessions), programs = todayPrograms(o.programs, set, sessions);
   const burned = [...o.workouts, ...sessions].filter((w) => w.date === d).reduce((a, w) => a + w.kcal, 0);
   const training = o.settings.adaptiveTargets !== false && likelyTrainingDay({ sessions, programs, profile, edits }, d);
   const target = dailyTargets(profile, burned + (training ? estSessionKcal(sessions) : 0));
@@ -79,7 +76,7 @@ export function propose(o: DayInput, acts: Act[]): Proposal {
   const swapped: string[] = [], name = (id: string) => (o.slots.find((s) => s.id === id)?.name ?? 'Repas');
   const patch = (p: Partial<DayEdits>) => { edits = { ...(edits ?? { date: d }), ...p }; touched = true; };
   /** Séance du jour : celle du plan, sinon la plus reposée (tu décides de t'entraîner quand même). */
-  const session = () => (before.plan.sessionDone ? undefined : withEdits(o.programs, edits).find((p) => p.id === (edits?.programId ?? before.plan.program?.id)) ?? freshest(o.programs, o.rec));
+  const session = () => (before.plan.sessionDone ? undefined : todayPrograms(o.programs, { ...o.settings, dayEdits: edits }, o.sessions).find((p) => p.id === (edits?.programId ?? before.plan.program?.id)) ?? freshest(todayPrograms(o.programs, o.settings, o.sessions), o.rec));
   const noSession = () => why.push(before.plan.sessionDone ? 'Ta séance du jour est déjà faite.' : 'Crée d\'abord une séance type dans Sport, et je pourrai l\'adapter.');
 
   for (const a of acts) {

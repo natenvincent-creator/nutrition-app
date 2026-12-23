@@ -85,6 +85,7 @@ import Exercice from './src/screens/sport/Exercice';
 import LiveScreen from './src/screens/sport/Live';
 import Bilan from './src/screens/sport/Bilan';
 import NouvelExo from './src/screens/sport/NouvelExo';
+import Mal from './src/screens/sport/Mal';
 import Recup from './src/screens/sport/Recup';
 import MuscleScreen from './src/screens/sport/Muscle';
 import RoutineScreen from './src/screens/sport/Routine';
@@ -260,6 +261,7 @@ function Shell() {
         <Stack.Screen name="SportBiblio" component={Biblio} options={{ title: 'Exercices' }} />
         <Stack.Screen name="SportExercice" component={Exercice} options={{ title: 'Exercice' }} />
         <Stack.Screen name="SportRecup" component={Recup} options={{ title: 'Récupération' }} />
+        <Stack.Screen name="SportMal" component={Mal} options={{ title: "J'ai mal ici" }} />
         <Stack.Screen name="SportMuscle" component={MuscleScreen} options={{ title: 'Muscle' }} />
         <Stack.Screen name="SportRoutine" component={RoutineScreen} options={{ title: 'Routine' }} />
         <Stack.Screen name="SportAvant" component={Avant} options={{ title: 'Avant de commencer' }} />

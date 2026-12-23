@@ -17,7 +17,7 @@ export interface Jar { id: string; name: string; kcal: number; color: string; fo
 export interface RecentFood { key: string; name: string; kcal: number }
 
 // Repères du décor (unités du dessin, largeur 390) : la lanterne finit à 214, l'étagère est à 414.
-const Y0 = 70, SHELF = 414, JAR_H = 124, CHIP_Y = 470;
+const Y0 = 70, SHELF = 414, JAR_H = 112, CHIP_Y = 470;
 /** Place de chaque aliment dans le bocal, en part de la largeur (x, y depuis le fond, taille). */
 const PILE = [[0.1, 0.1, 0.38], [0.49, 0.14, 0.37], [0.27, 0.56, 0.35], [0.56, 0.62, 0.31]];
 
@@ -38,9 +38,9 @@ export function JarShelf({ total, target, title, jars, sel, onSel, recent, onDro
         const row = jars.map((j, i) => <JarView key={j.id} j={j} i={i} k={k} w={jw} cell={cell} pct={share ? j.kcal / share : 0} on={j.id === sel} hot={hover === i} v={r.v} onPress={() => { if (j.id !== sel) hTap(); onSel(j.id); }} />);
         return (<>
           <DayGlow cx={195 * k} cy={Y(160)} pct={target ? total / target : 0} v={r.v} />
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: Y(212), alignItems: 'center' }, text]}>
-            <Counted value={total} v={r.v} from={0.3} to={0.95}>{(shown) => <Text style={{ color: c.text, fontFamily: font.num, fontSize: Math.round(46 * Math.min(1.1, k)), lineHeight: Math.round(50 * Math.min(1.1, k)) }}>{n(shown)}</Text>}</Counted>
-            <Text style={{ color: '#D5D0E2', fontFamily: font.regular, fontSize: 13 }}>kcal {title}, {left >= 0 ? `il en reste ${n(left)}` : `${n(-left)} de plus que l'objectif`}</Text>
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: Y(209), alignItems: 'center' }, text]}>
+            <Counted value={total} v={r.v} from={0.3} to={0.95}>{(shown) => <Text allowFontScaling={false} style={{ color: c.text, fontFamily: font.num, fontSize: Math.round(46 * Math.min(1.1, k)), lineHeight: Math.round(50 * Math.min(1.1, k)) }}>{n(shown)}</Text>}</Counted>
+            <Text maxFontSizeMultiplier={1.1} style={{ color: '#D5D0E2', fontFamily: font.regular, fontSize: 13 }}>kcal {title}, {left >= 0 ? `il en reste ${n(left)}` : `${n(-left)} de plus que l'objectif`}</Text>
           </Animated.View>
           <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: Y(SHELF - JAR_H - 24), height: (JAR_H + 24 + 42) * k }}>
             {many ? <RNScroll horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: x0 * k }} onScroll={(e) => { scrolled.current = e.nativeEvent.contentOffset.x; }} scrollEventThrottle={32}>{row}</RNScroll>
@@ -72,10 +72,10 @@ const JarView = React.memo(function JarView({ j, i, k, w: w0, cell, pct, on, hot
     breath.value = 0;
     if (over && focused) breath.value = withRepeat(withTiming(1, { duration: 2200, easing: Easing.linear }), 3, false);
   }, [over, focused]);
-  const up = useAnimatedStyle(() => ({ transform: [{ translateY: -10 * k * lift.value }] }));
+  const up = useAnimatedStyle(() => ({ transform: [{ translateY: -5 * k * lift.value }] }));
   const halo = useAnimatedStyle(() => ({ opacity: Math.max(lift.value, over ? 0.55 + 0.45 * Math.sin(breath.value * Math.PI) : 0) }));
   const fill = useAnimatedStyle(() => ({ transform: [{ translateY: body * (1 - lvl.value * cl((v.value - 0.08 - 0.05 * i) / 0.4)) }] }));
-  const cap = useAnimatedStyle(() => ({ transform: [{ translateY: -5 * k * lid.value }, { rotate: `${5 * lid.value}deg` }] }));
+  const cap = useAnimatedStyle(() => ({ transform: [{ translateY: -3 * k * lid.value }, { rotate: `${5 * lid.value}deg` }] }));
   const g = w * 1.5;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${j.name}, ${n(j.kcal)} kcal`} style={{ width: cell * k, alignItems: 'center' }}>

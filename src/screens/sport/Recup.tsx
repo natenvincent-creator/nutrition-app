@@ -11,6 +11,7 @@ import { today } from '../../lib/nutrition';
 import { MUSCLE_KEYS, MUSCLE_LABEL, MUSCLE_SHORT, MuscleKey } from '../../sport/muscles';
 import { BodyPair, Chip, RecLegend, ScoreRing, rankRoutines, recState, scoreColor, useRecovery } from '../../sport/recoveryKit';
 import { routineSecs } from '../../data/routines';
+import { PainCard } from '../../pain/PainCard';
 import { Mannequin } from '../../sport/Mannequin';
 
 const FACTOR_ICON = { sleep: 'moon', protein: 'leaf', kcal: 'flame', water: 'drop' } as const;
@@ -97,6 +98,8 @@ export default function Recup({ navigation }: any) {
           <Chip label="Aucune" on={!Object.keys(sore).length && settings.soreness?.date === today()} color={c.mint} onPress={() => { hTick(); setSore({}); }} />
         </View>
       </Card>
+
+      <PainCard navigation={navigation} />
 
       <Head title="Récupération active" />
       <Card pad={10}>
