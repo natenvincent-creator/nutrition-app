@@ -1,12 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { AppState } from 'react-native';
+import React, { useMemo, useState } from 'react';
 import { Dots as Loading } from '../../kit';
-import { ActivityIndicator, Text, View, useWindowDimensions } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
 import { useStore, uid } from '../../store';
 import { dailyTargets, today, volume } from '../../lib/nutrition';
-import { dayShift, kcalByDay, lastDays, macroAvg, waterOn, foodWaterOn } from '../../lib/progress';
-import { PHASE_LOOK, Phase, dur, fnum, frDate, goalInfo, hhmm, prevEnd, nightLook, weekLook, sleepHours, sleepPhases, sleepScore, sleepVerdict, strengthRecords, weekScore, weekStats, weekTips } from '../../lib/suivi';
+import { kcalByDay, lastDays, macroAvg, waterOn, foodWaterOn } from '../../lib/progress';
+import { dur, fnum, frDate, goalInfo, prevEnd, weekLook, strengthRecords, weekScore, weekStats, weekTips } from '../../lib/suivi';
 import { buildContext } from '../../lib/context';
 import { askOlos } from '../../services/olos';
 import { DAYS_FR, reviewSchedule } from '../../lib/weeklyReview';
@@ -15,103 +14,12 @@ import { BarChart } from '../../charts';
 import { Bar, Card, Chip, Input, c, font, s } from '../../ui';
 import { Ring } from '../../Ring';
 import { Icon } from '../../icons';
-import { BigBtn, IconBtn, Pill, SectionHead, Stepper, Thumb } from '../../sport/kit';
-import { Area, DeltaRow, Dots, Hypno, Kicker, Sub, Title, k } from '../../progress/kit';
-import { SleepTimeline } from '../../progress/SleepTimeline';
-import { idealBedtime } from '../../lib/bedtime';
-import { detectLastNight, openSleepAccess, sleepAccess, sleepDetectAvailable } from '../../services/sleepDetect';
-import { hSuccess } from '../../haptics';
+import { BigBtn, IconBtn, SectionHead, Stepper, Thumb } from '../../sport/kit';
+import { Area, DeltaRow, Sub, Title, k } from '../../progress/kit';
 import * as Updates from 'expo-updates';
 import { play } from '../../orb/sounds';
 
 const Scr = ({ children }: { children: React.ReactNode }) => <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>;
-
-/** Page Sommeil : heures de coucher / réveil, jauge animée, phases estimées, humeur et énergie. */
-export function SommeilPage() {
-  const { checkins, setCheckins } = useStore();
-  const { width } = useWindowDimensions(); const cw = width - 64;
-  const [day, setDay] = useState<'today' | 'yest'>('today');
-  const date = day === 'today' ? today() : dayShift(today(), -1);
-  const cur = checkins.find((x) => x.date === date);
-  const [bed, setBed] = useState(1380), [wake, setWake] = useState(420);
-  const [q, setQ] = useState<number | undefined>(), [mood, setMood] = useState<number | undefined>(), [en, setEn] = useState<number | undefined>();
-  useEffect(() => { setBed(cur?.bed ?? 1380); setWake(cur?.wake ?? 420); setQ(cur?.sleepQ); setMood(cur?.mood); setEn(cur?.energy); }, [date, cur?.id]);
-  const draft = { id: cur?.id ?? '', date, bed, wake, sleepQ: q, mood, energy: en };
-  const h = sleepHours(draft)!, score = sleepScore(draft)!, ph = useMemo(() => sleepPhases(h), [h]);
-  const save = () => { setCheckins((p) => [...p.filter((x) => x.date !== date), { ...draft, id: cur?.id ?? uid() }]); hSuccess(); };
-  const curId = cur?.id;
-  const [access, setAccess] = useState(false), [guess, setGuess] = useState<ReturnType<typeof detectLastNight>>(null);
-  useEffect(() => {
-    const read = () => { const a = sleepAccess(); setAccess(a); setGuess(a ? detectLastNight() : null); };
-    read(); const sub = AppState.addEventListener('change', (st) => { if (st === 'active') read(); }); return () => sub.remove();
-  }, []);
-  const showGuess = guess && !checkins.some((x) => x.date === guess.date && x.bed != null);
-  const guessDraft = guess && date === guess.date ? guess : null;
-  const hist = checkins.slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
-  const sh = hist.filter((x) => sleepHours(x) != null);
-  const look = nightLook(score);
-  return (
-    <Scr>
-      <Title>Ta nuit</Title>
-      <Card glow pad={18}>
-        <View style={{ flexDirection: 'row', marginBottom: 12 }}>
-          <Chip label="Cette nuit" on={day === 'today'} onPress={() => setDay('today')} /><Chip label="La nuit d'avant" on={day === 'yest'} onPress={() => setDay('yest')} />
-        </View>
-        {sleepDetectAvailable && !access ? (
-          <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.border, padding: 12, marginBottom: 14 }}>
-            <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 14 }}>Détecter ma nuit automatiquement</Text>
-            <Text style={[k.mute, { marginTop: 4 }]}>Holmos lit au réveil les heures où ton écran s'est éteint et rallumé. Rien ne tourne la nuit, rien ne quitte ton téléphone. Android demande d'autoriser « Holmos » dans l'accès aux données d'utilisation.</Text>
-            <BigBtn style={{ marginTop: 10 }} icon="moon" title="Activer la détection" onPress={openSleepAccess} />
-          </View>
-        ) : null}
-        {showGuess && guessDraft && cur?.bed == null ? (
-          <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.indigo + '66', backgroundColor: c.indigo + '14', padding: 12, marginBottom: 14 }}>
-            <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 14 }}>Nuit détectée : {hhmm(guess!.bed)} → {hhmm(guess!.wake)}</Text>
-            <Text style={[k.mute, { marginTop: 4 }]}>Estimation d'après ton écran (confiance {guess!.confidence}, précision environ ± 20 min). C'est bien ça ?</Text>
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-              <View style={{ flex: 1 }}><BigBtn icon="check" title="Oui" onPress={() => { setBed(guess!.bed); setWake(guess!.wake); setCheckins((p) => [...p.filter((x) => x.date !== date), { ...draft, bed: guess!.bed, wake: guess!.wake, id: curId ?? uid() }]); hSuccess(); }} /></View>
-              <View style={{ flex: 1 }}><BigBtn icon="edit" title="Corriger" onPress={() => { setBed(guess!.bed); setWake(guess!.wake); }} /></View>
-            </View>
-          </View>
-        ) : null}
-        <SleepTimeline bed={bed} wake={wake} ideal={idealBedtime(checkins, dayShift(date, -1))} yesterday={(() => { const y = checkins.find((x) => x.date === dayShift(date, -1)); return y?.bed != null && y?.wake != null ? { bed: y.bed, wake: y.wake } : null; })()} onChange={(b, w) => { setBed(b); setWake(w); }} />
-        <View style={{ alignItems: 'center', marginVertical: 18 }}>
-          <Ring value={score} target={100} size={170} stroke={11} color={c.indigo} label={dur(h)} sub={`score ${score}/100`} hint="Ta nuit" />
-        </View>
-        <Text style={[k.sub, { color: c.text, textAlign: 'center' }]}>{sleepVerdict(h, score)}</Text>
-        <View style={{ height: 1, backgroundColor: c.border, marginVertical: 14 }} />
-        <Text style={k.mute}>Comment as-tu dormi ?</Text><View style={{ height: 6 }} /><Dots value={q} onChange={setQ} color={c.indigo} low="Mal" high="Très bien" />
-        <BigBtn style={{ marginTop: 16 }} icon="check" title={cur ? 'Mettre à jour' : 'Enregistrer la nuit'} onPress={save} />
-      </Card>
-
-      <Card>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Phases estimées</Text><Pill text={`${ph.cycles} cycles`} color={c.indigo} /></View>
-        <Hypno segs={ph.segs} width={cw} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          {(['light', 'deep', 'rem'] as Phase[]).map((p) => <View key={p} style={{ alignItems: 'center', flex: 1 }}><View style={{ width: 24, height: 5, borderRadius: 3, backgroundColor: PHASE_LOOK[p].color, marginBottom: 4 }} /><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 14 }}>{dur(ph[p] / 60)}</Text><Text style={k.mute}>{PHASE_LOOK[p].label}</Text></View>)}
-        </View>
-        <Text style={[k.mute, { marginTop: 10 }]}>Estimation d'après tes heures et les cycles de 90 min, pas une mesure : Holmos ne lit pas ton sommeil réel. Le sommeil profond sert surtout à la récupération musculaire.</Text>
-      </Card>
-
-      <SectionHead title="Forme du jour" />
-      <Card>
-        <Text style={k.mute}>Humeur</Text><View style={{ height: 6 }} /><Dots value={mood} onChange={setMood} color={c.coral} low="Bas" high="Au top" />
-        <View style={{ height: 14 }} />
-        <Text style={k.mute}>Énergie</Text><View style={{ height: 6 }} /><Dots value={en} onChange={setEn} color={c.amber} low="Vidé" high="Plein" />
-        <BigBtn ghost style={{ marginTop: 14 }} title="Enregistrer ma forme" onPress={save} />
-      </Card>
-
-      {sh.length > 1 && (<>
-        <SectionHead title="14 derniers jours" />
-        <Card>
-          <Text style={k.mute}>Durée de sommeil (h)</Text>
-          <Area pts={sh.map((x) => ({ label: frDate(x.date), v: sleepHours(x)! }))} width={cw} color={c.indigo} target={8} unit=" h" id="s" />
-          {hist.some((x) => x.mood) && <><Text style={[k.mute, { marginTop: 8 }]}>Humeur</Text><Area pts={hist.filter((x) => x.mood).map((x) => ({ label: frDate(x.date), v: x.mood! }))} width={cw} height={110} color={c.coral} dec={0} id="mo" /></>}
-          {hist.some((x) => x.energy) && <><Text style={[k.mute, { marginTop: 8 }]}>Énergie</Text><Area pts={hist.filter((x) => x.energy).map((x) => ({ label: frDate(x.date), v: x.energy! }))} width={cw} height={110} color={c.amber} dec={0} id="en" /></>}
-        </Card>
-      </>)}
-    </Scr>);
-}
 
 /** Page Nutrition : calories, macros et hydratation de la semaine. */
 export function NutritionPage() {
