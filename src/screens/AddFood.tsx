@@ -3,7 +3,7 @@ import {Pressable, ScrollView as RNScroll, Text, View} from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import { CIQUAL_ATTRIBUTION } from '../data/ciqual';
 import { FOODS } from '../data/foods';
-import { loadFoodCache, rememberFoods, searchFoods } from '../lib/foodSearch';
+import { loadFoodCache, rememberFoods, searchFoods, splitCommon } from '../lib/foodSearch';
 import { entryFor, slotForHour, today } from '../lib/nutrition';
 import { gramsOf, unitsFor, describeQty } from '../lib/portions';
 import { estimateFood } from '../services/olos';
@@ -110,9 +110,14 @@ export default function AddFood({ route, navigation }: any) {
   const phrase = useMemo(() => { const t = q.trim(); if (t.length < 5 || !/,|\bet\b|\+|\bavec\b/i.test(t)) return null; const r = parseLocal(t); return r && r.length > 1 ? r : null; }, [q, ver]);
   const list = useMemo(() => {
     if (!dq.trim()) return [];
-    const loc = searchFoods(dq, 40); const ids = new Set(loc.map((f) => f.id));
+    const loc = searchFoods(dq, 200); const ids = new Set(loc.map((f) => f.id));
     return [...loc, ...extra.filter((f) => !ids.has(f.id))];
   }, [dq, extra, ver]);
+  // Peu de lignes d'abord : tes habitudes et les aliments du quotidien, le reste sur demande.
+  const history = useMemo(() => { const h = new Map<string, number>(); meals.forEach((m) => { if (m.foodId) h.set(m.foodId, (h.get(m.foodId) ?? 0) + 1); }); return h; }, [meals]);
+  const { top, rest } = useMemo(() => splitCommon(dq, list, history), [dq, list, history]);
+  const [all, setAll] = useState(false);
+  useEffect(() => setAll(false), [q]);
 
   // Recherche en ligne automatique (Open Food Facts), en parallèle de la base locale.
   useEffect(() => {
@@ -243,7 +248,16 @@ export default function AddFood({ route, navigation }: any) {
               </Pressable>); })}
           </RNScroll></>)}
         {!q.trim() && <><T mute size={12}>COURANTS</T>{FOODS.slice(0, 12).map((f) => <Row key={f.id} f={f} i={0} />)}</>}
-        {list.map((f, i) => <Row key={f.id} f={f} i={i} />)}
+        {top.map((f, i) => <Row key={f.id} f={f} i={i} />)}
+        {rest.length > 0 && (all
+          ? rest.slice(0, 60).map((f, i) => <Row key={f.id} f={f} i={i} />)
+          : <Pressable accessibilityRole="button" onPress={() => { hTap(); setAll(true); }} style={{ height: 46, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: '#5E5A70', alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
+              <T color={c.accentSoft}>{rest.length === 1 ? 'Voir 1 autre résultat' : `Voir les ${Math.min(rest.length, 60)} autres résultats`}</T>
+            </Pressable>)}
+        {list.length > 0 && (
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Scan', { meal, date: route?.params?.date })} style={{ paddingVertical: 12 }}>
+            <T mute size={12}>Un produit de marque précis ? Scanne son code-barres.</T>
+          </Pressable>)}
         {q.trim().length > 1 && !busy && list.length < 5 && (
           <Card><T>Introuvable ? Scanne le produit ou laisse Olos estimer « {q.trim()} ».</T>
             <Btn title="Scanner un code-barres" onPress={() => navigation.navigate('Scan', { meal, date: route?.params?.date })} ghost />

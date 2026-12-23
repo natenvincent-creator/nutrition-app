@@ -8,7 +8,7 @@ import { Button, ErrorState, alert, type } from '../kit';
 import { ProductAnalysis, Candidate, betterThan, fetchAnalysis, gradeColor, identifyProduct, searchCandidates } from '../services/productAnalysis';
 import { RISK_LABEL } from '../data/additives';
 import { BandKey, bandFor, scoreSentence, tierFor } from '../lib/productScore';
-import { dailyTargets, entryFor, scale, slotForHour } from '../lib/nutrition';
+import { dailyTargets, entryFor, scale } from '../lib/nutrition';
 import { basePortion, portionText, usualGrams } from '../lib/scans';
 import { PointsBar, ProductPic, ScoreCloche } from '../scan/ScoreCloche';
 import { useStore } from '../store';
@@ -27,7 +27,7 @@ const Title = ({ children }: { children: string }) => <Text accessibilityRole="h
 
 /** La fiche d'un produit : sa note sur 100 et ce qui la compose, puis tout le détail. Par code-barres, photo ou description. */
 export default function Produit({ route, navigation }: any) {
-  const { code: code0, query, base64, meal: meal0, date } = route.params ?? {};
+  const { code: code0, query, base64, date } = route.params ?? {};
   const { addMeal, slots, meals, profile, scans, setScans } = useStore();
   const { say, absorb } = useOrbActions();
   const ins = useSafeAreaInsets();
@@ -39,7 +39,8 @@ export default function Produit({ route, navigation }: any) {
   const [turn, setTurn] = useState(0); // « Réessayer »
   const [better, setBetter] = useState<ProductAnalysis[]>([]);
   const [grams, setGrams] = useState(kept.current ? usualGrams(kept.current.a.food, meals) : 100);
-  const [meal, setMeal] = useState<string>(meal0 ?? slotForHour(slots));
+  // aucun repas imposé : on le demande au moment d'ajouter
+  const [meal, setMeal] = useState<string | null>(null);
   const [open, setOpen] = useState(false), [added, setAdded] = useState(false), [more, setMore] = useState(false);
   const target = useMemo(() => dailyTargets(profile), [profile]);
 
@@ -96,11 +97,10 @@ export default function Produit({ route, navigation }: any) {
   if (!a) return <View style={s.screen}><ScoreCloche loading score={0} color={c.accentSoft} verdict="" name="" /></View>;
 
   const m = scale(a.food, grams), base = basePortion(a.food).grams, liquid = a.food.liquid;
-  const mealName = (slots.find((x) => x.id === meal)?.name ?? 'journal').toLowerCase();
   const step = (d: 1 | -1) => { hTick(); setAdded(false); setGrams((g) => Math.max(base / 2, Math.round((g + d * base / 2) / (base / 2)) * (base / 2))); };
-  const add = () => {
-    addMeal(entryFor(a.food, grams, meal, date)); hSuccess(); absorb(); setAdded(true); setOpen(false);
-    say(`${name} ajouté, repas : ${mealName}.`, 'ok');
+  const add = (slot: string) => {
+    setMeal(slot); addMeal(entryFor(a.food, grams, slot, date)); hSuccess(); absorb(); setAdded(true); setOpen(false);
+    say(`${name} ajouté, repas : ${(slots.find((x) => x.id === slot)?.name ?? 'journal').toLowerCase()}.`, 'ok');
   };
   const p = a.per100, bands: [BandKey, string, number | undefined][] = [['sugars', 'Sucres', p.sugars], ['satFat', 'Graisses saturées', p.satFat], ['salt', 'Sel', p.salt]];
   const known = bands.filter((x) => x[2] != null);
@@ -137,7 +137,7 @@ export default function Produit({ route, navigation }: any) {
           <Animated.View entering={FadeIn.duration(300)}><Card>
             <Title>Mieux dans le même rayon</Title>
             {better.map((x, i) => (
-              <Pressable key={x.code} accessibilityRole="button" accessibilityLabel={`${x.food.name}, ${x.score} sur 100`} onPress={() => { hTap(); navigation.push('Produit', { code: x.code, meal: meal0, date }); }} style={[st.line, { gap: 12, minHeight: 64 }, !i && { borderTopWidth: 0 }]}>
+              <Pressable key={x.code} accessibilityRole="button" accessibilityLabel={`${x.food.name}, ${x.score} sur 100`} onPress={() => { hTap(); navigation.push('Produit', { code: x.code, date }); }} style={[st.line, { gap: 12, minHeight: 64 }, !i && { borderTopWidth: 0 }]}>
                 <ProductPic uri={x.image} name={x.food.name} size={46} />
                 <View style={{ flex: 1 }}><Text numberOfLines={2} style={st.row}>{x.food.name.split(' · ')[0]}</Text>{x.brand ? <Text style={type.footnote}>{x.brand}</Text> : null}</View>
                 <Text style={{ color: x.color, fontFamily: font.num, fontSize: 27 }}>{x.score}</Text>
@@ -193,7 +193,8 @@ export default function Produit({ route, navigation }: any) {
           <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOutDown.duration(140)} style={st.panel}>
             <Text style={[st.row, { marginBottom: 4 }]}>{n0(grams)} {liquid ? 'ml' : 'g'}, {n0(m.kcal)} kcal</Text>
             <GramSlider value={grams} base={base} onChange={(g) => { setAdded(false); setGrams(g); }} />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>{slots.map((x) => <Chip key={x.id} label={x.name} on={meal === x.id} onPress={() => { setMeal(x.id); setAdded(false); }} />)}</View>
+            <Text style={[st.row, { marginTop: 10 }]}>Dans quel repas ?</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>{slots.map((x) => <Chip key={x.id} label={x.name} on={added && meal === x.id} onPress={() => add(x.id)} />)}</View>
           </Animated.View>)}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={st.step}>
@@ -203,7 +204,7 @@ export default function Produit({ route, navigation }: any) {
           </View>
           {added
             ? <View style={[st.cta, { backgroundColor: 'rgb(24,44,36)', borderWidth: 1, borderColor: c.mint }]}><Icon name="check" size={17} color={c.mint} /><Text numberOfLines={1} style={{ color: '#BFF0D8', fontFamily: font.semi, fontSize: 15 }}>Ajouté</Text></View>
-            : <Pressable accessibilityRole="button" onPress={add} style={({ pressed }) => [st.cta, { backgroundColor: c.light, opacity: pressed ? 0.85 : 1 }]}><Text numberOfLines={1} adjustsFontSizeToFit style={{ color: c.ink, fontFamily: font.semi, fontSize: 15 }}>Ajouter, {mealName}</Text></Pressable>}
+            : <Pressable accessibilityRole="button" onPress={() => { hTap(); setOpen(true); }} style={({ pressed }) => [st.cta, { backgroundColor: c.light, opacity: pressed ? 0.85 : 1 }]}><Text numberOfLines={1} adjustsFontSizeToFit style={{ color: c.ink, fontFamily: font.semi, fontSize: 15 }}>Ajouter à un repas</Text></Pressable>}
         </View>
       </View>
     </View>

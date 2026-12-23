@@ -30,8 +30,52 @@ export async function rememberFoods(foods: Food[]) {
 }
 export const cachedFoods = () => cached;
 
+/** Mots de bruit retirés pour comparer deux noms (« cru » et « cuit » restent : ils changent les valeurs). */
+const NOISE = /\b(prepare|preemballe[es]?|appertise[es]?|en conserve|conserve|sans sel ajoute|pasteurise[es]?|bio|rayon frais|standard|moyenne?|aliment moyen|a la coupe|emballe[es]?|en boite|en vrac|libre service|marque nationale|marque de distributeur|premier prix|sans additif|artisanal[es]?|industriel[les]*|maison|surgele[es]?|egoutte[es]?)\b/g;
+const core = (n: string) => norm(n.replace(/\([^)]*\)/g, ' ')).replace(NOISE, ' ').replace(/\s+/g, ' ').trim();
+const close = (a: Food, b: Food) => Math.abs(a.kcal - b.kcal) <= Math.max(8, 0.05 * Math.max(a.kcal, b.kcal)) && Math.abs(a.protein - b.protein) <= 1 && Math.abs(a.carbs - b.carbs) <= 2 && Math.abs(a.fat - b.fat) <= 1;
+/** Retire les doublons et quasi-doublons (même nom épuré et mêmes valeurs). L'ordre de la liste fixe lequel reste : base locale d'abord. */
+export function dedupeFoods(list: Food[]): Food[] {
+  const seen = new Map<string, Food[]>();
+  return list.filter((f) => {
+    const k = core(f.name), g = seen.get(k);
+    if (g?.some((x) => close(x, f))) return false;
+    if (g) g.push(f); else seen.set(k, [f]);
+    return true;
+  });
+}
+
+/** Les aliments du quotidien (bases locales et chaînes), à l'opposé du détail de la table Ciqual. */
+let everyday: Map<string, number> | null = null;
+function everydayRank(f: Food): number {
+  everyday ??= new Map([...CHAIN_FOODS.map((x) => [x.id, 0.2] as const), ...extraFoods().map((x) => [x.id, 0.6] as const), ...FOODS.map((x) => [x.id, 2] as const)]);
+  return everyday.get(f.id) ?? -1;
+}
+
+/**
+ * Sépare des résultats en « les plus courants » (quelques lignes) et le reste.
+ * Passent devant : ce que tu as déjà noté, puis les aliments du quotidien. Un aliment cru passe après le cuit, sauf si tu écris « cru ».
+ */
+export function splitCommon(query: string, found: Food[], history: Map<string, number>, limit = 5): { top: Food[]; rest: Food[] } {
+  const raw = /\bcru/.test(norm(query));
+  const qw = words(query);
+  const rank = (f: Food, i: number) => {
+    // « oeuf » ne doit pas remonter « boeuf » : un courant doit avoir chaque mot tapé au début d'un des siens.
+    const fw = words(f.name);
+    if (!qw.every((t) => fw.some((w) => w.startsWith(t)))) return null;
+    const n = history.get(f.id) ?? 0, base = everydayRank(f);
+    if (!n && base < 0) return null;
+    const penalty = !raw && /\bcrue?s?\b/.test(norm(f.name)) && f.kcal > 80 ? 3 : 0;
+    return (n ? 6 + Math.min(n, 20) / 10 : 0) + Math.max(0, base) - penalty - Math.min(i, 40) * 0.03;
+  };
+  const common = found.map((f, i) => ({ f, r: rank(f, i) })).filter((x): x is { f: Food; r: number } => x.r !== null).sort((a, b) => b.r - a.r).slice(0, limit).map((x) => x.f);
+  // Rien de courant (produit rare, code-barres) : les meilleurs résultats tels quels.
+  const top = common.length ? common : found.slice(0, limit), ids = new Set(top.map((f) => f.id));
+  return { top, rest: found.filter((f) => !ids.has(f.id)) };
+}
+
 const build = () => {
-  index = [...FOODS, ...extraFoods(), ...CHAIN_FOODS, ...ciqualFoods(), ...cached].map((f) => ({ f, n: norm(f.name), w: words(f.name) }));
+  index = dedupeFoods([...FOODS, ...extraFoods(), ...CHAIN_FOODS, ...ciqualFoods(), ...cached]).map((f) => ({ f, n: norm(f.name), w: words(f.name) }));
   return index;
 };
 export const allFoods = () => (index ?? build()).map((x) => x.f);
