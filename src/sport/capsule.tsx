@@ -23,17 +23,20 @@ export function tint(hex: string, k = 0.1) {
  */
 export function useSwipePages(n: number, index: number, onChange: (i: number) => void) {
   const { width } = useWindowDimensions();
-  const x = useSharedValue(-index * width), start = useSharedValue(0);
+  const x = useSharedValue(-index * width), start = useSharedValue(0), dragged = useSharedValue(0);
   useEffect(() => { x.value = -index * width; }, [width]);
   const show = (i: number) => { hTick(); onChange(i); };
-  const go = (i: number) => { x.value = withTiming(-i * width, { duration: 280, easing: Easing.bezier(0.22, 1, 0.36, 1) }); onChange(i); };
+  // Un balayage qui part d'un bouton ne doit pas aussi l'actionner (deux pages d'un coup).
+  const go = (i: number) => { if (Date.now() - dragged.value < 250) return; x.value = withTiming(-i * width, { duration: 280, easing: Easing.bezier(0.22, 1, 0.36, 1) }); onChange(i); };
   const pan = useMemo(() => Gesture.Pan().activeOffsetX([-14, 14]).failOffsetY([-12, 12])
     .onBegin(() => { start.value = x.value; })
     .onUpdate((e) => {
+      dragged.value = Date.now();
       const v = start.value + e.translationX, min = -(n - 1) * width;
       x.value = v > 0 ? v * 0.28 : v < min ? min + (v - min) * 0.28 : v;
     })
     .onEnd((e) => {
+      dragged.value = Date.now();
       const from = Math.round(-start.value / width), moved = start.value - x.value;
       const step = moved > width * 0.2 || e.velocityX < -520 ? 1 : moved < -width * 0.2 || e.velocityX > 520 ? -1 : 0;
       const to = Math.max(0, Math.min(n - 1, from + step));
