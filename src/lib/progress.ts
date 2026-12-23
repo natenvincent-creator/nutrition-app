@@ -27,7 +27,9 @@ export const waterOn = (water: WaterLog[], d = today()) => water.filter((w) => w
 
 export interface TrendInfo { series: { date: string; w: number; t: number }[]; ratePerWeek: number | null; latest: number | null }
 /** Pesées triées + courbe de tendance (EMA) + rythme hebdo réel (kg/semaine). */
-export function weightTrend(ws: WeighIn[]): TrendInfo {
+export function weightTrend(all: WeighIn[]): TrendInfo {
+  // avec un rendez-vous de pesée : les pesées prises à côté (std === false) sortent de la tendance, dès qu'il en reste au moins deux
+  const kept = all.filter((w) => w.std !== false), ws = kept.length >= 2 ? kept : all;
   const sorted = ws.slice().sort((a, b) => a.date.localeCompare(b.date));
   const t = trend(sorted.map((x) => x.weightKg));
   const series = sorted.map((x, i) => ({ date: x.date, w: x.weightKg, t: t[i] }));

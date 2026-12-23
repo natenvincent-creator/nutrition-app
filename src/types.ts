@@ -43,7 +43,7 @@ export interface Session { id: string; date: string; title: string; minutes: num
 // ───── Modèles préparés pour la suite (écrans à construire par étapes) ─────
 export interface Recipe { id: string; name: string; servings: number; ingredients: { foodId: string; name: string; grams: number }[]; favorite?: boolean }
 export interface FavoriteMeal { id: string; name: string; items: { foodId?: string; name: string; grams: number }[] }
-export interface WeighIn { id: string; date: string; weightKg: number }                       // pesée hebdo + courbe de tendance (EMA)
+export interface WeighIn { id: string; date: string; weightKg: number; /** heure de la pesée (HH:MM) */ at?: string; /** false = prise hors du rendez-vous de pesée : gardée dans l'historique, écartée de la tendance */ std?: boolean }                       // pesée hebdo + courbe de tendance (EMA)
 export interface BodyMeasure { id: string; date: string; neckCm?: number; hipCm?: number; waistCm?: number; chestCm?: number; armCm?: number; thighCm?: number; photoUri?: string } // photos privées, stockées en local
 /** Bilan de nuit + forme du jour (sommeil, humeur, énergie). `date` = jour du réveil ; heures en minutes depuis minuit. */
 export interface CheckIn { id: string; date: string; bed?: number; wake?: number; sleepQ?: number; mood?: number; energy?: number }
@@ -65,6 +65,8 @@ export interface Kitchen { have?: string[]; no?: string[]; fav?: string[]; done?
 export interface Settings { kitchen?: Kitchen; pains?: Pain[]; cycle?: Cycle; dayEdits?: DayEdits; /** Cibles adaptées aux jours de séance (défaut : oui). */ adaptiveTargets?: boolean; waterGoalMl: number; notifications: { missedMeal: boolean; calorieBehind: boolean; supplements: boolean; dailyRecap: boolean }; cloudBackup: boolean; music?: 'spotify' | 'apple' | 'youtube' | 'deezer'; sounds: boolean; aiSuggestions: boolean; onboarded: boolean; goalCelebrated?: number; healthConnect?: boolean; olosPresented?: boolean; firstStepsHidden?: boolean; quickIntro?: boolean; devTools?: boolean;
   /** Bilan hebdo d'Olos : jour (0 = dimanche … 6), heure, et dernière semaine traitée (date de fin). Défaut : dimanche 19 h. */
   reviewDay?: number; reviewHour?: number; reviewDone?: string; reviewNotif?: boolean;
+  /** Rendez-vous de pesée : jour (0 = dimanche … 6), heure, condition ; absent = pas de rendez-vous. */
+  weighDay?: number; weighHour?: number; weighCond?: 'jeun' | 'avantRepas' | 'coucher'; weighNotif?: boolean;
   /** Prix au kilo modifiés par l'utilisateur (page « Protéines pas chères »). */
   proteinPrices?: Record<string, number>;
   /** Accueil complet (tout le détail à la suite, par défaut) ou simplifié (false : l'essentiel, le reste d'un appui). */
