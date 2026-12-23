@@ -135,9 +135,9 @@ export default function SommeilPage() {
         <SectionHead title="14 dernières nuits" />
         <Card>
           <Text style={k.mute}>Durée de sommeil (h)</Text>
-          <Area pts={sh.map((x) => ({ label: frDate(x.date), v: sleepHours(x)! }))} width={cw} color={c.indigo} target={GOAL} unit=" h" id="s" />
-          {hist.filter((x) => x.mood).length > 1 && <><Text style={[k.mute, { marginTop: 8 }]}>Humeur</Text><Area pts={hist.filter((x) => x.mood).map((x) => ({ label: frDate(x.date), v: x.mood! }))} width={cw} height={110} color={c.coral} dec={0} id="mo" /></>}
-          {hist.filter((x) => x.energy).length > 1 && <><Text style={[k.mute, { marginTop: 8 }]}>Énergie</Text><Area pts={hist.filter((x) => x.energy).map((x) => ({ label: frDate(x.date), v: x.energy! }))} width={cw} height={110} color={c.amber} dec={0} id="en" /></>}
+          <Area pts={sh.map((x) => ({ label: frDate(x.date), v: sleepHours(x)! }))} width={cw} color={c.indigo} target={GOAL} unit=" h" />
+          {hist.filter((x) => x.mood).length > 1 && <><Text style={[k.mute, { marginTop: 8 }]}>Humeur</Text><Area pts={hist.filter((x) => x.mood).map((x) => ({ label: frDate(x.date), v: x.mood! }))} width={cw} height={110} color={c.coral} dec={0} /></>}
+          {hist.filter((x) => x.energy).length > 1 && <><Text style={[k.mute, { marginTop: 8 }]}>Énergie</Text><Area pts={hist.filter((x) => x.energy).map((x) => ({ label: frDate(x.date), v: x.energy! }))} width={cw} height={110} color={c.amber} dec={0} /></>}
         </Card>
       </>)}
     </ScrollView>);

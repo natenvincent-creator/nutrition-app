@@ -36,7 +36,7 @@ export function PlanDuJour({ plan, onStep, onAdapt, adapted }: { plan: DayPlan; 
     <Card pad={14}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <Text style={{ color: c.text, fontFamily: font.display, fontSize: 19 }}>Plan du jour</Text>
-        <Text style={{ color: plan.trainingDay ? c.accentSoft : c.mute, fontFamily: font.semi, fontSize: 11.5, letterSpacing: 0.4 }}>{plan.trainingDay ? `JOUR D'ENTRAÎNEMENT · ${plan.program?.name.toUpperCase()}` : plan.sessionDone ? 'SÉANCE FAITE' : 'JOUR DE REPOS'}</Text>
+        <Text style={{ color: plan.trainingDay ? c.accentSoft : c.mute, fontFamily: font.semi, fontSize: 11.5 }}>{plan.trainingDay ? `Jour d'entraînement · ${plan.program?.name}` : plan.sessionDone ? 'Séance faite' : 'Jour de repos'}</Text>
       </View>
       {plan.steps.map((s, i) => {
         const col = s.done ? c.mint : TONE[s.kind], isNext = s.key === nextKey;

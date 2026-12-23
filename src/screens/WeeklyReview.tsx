@@ -107,7 +107,7 @@ export default function WeeklyReview({ navigation, route }: any) {
               <View style={{ flex: 1 }}><Text style={st.small}>Dernière pesée</Text><Text numberOfLines={1} adjustsFontSizeToFit style={st.big}>{r.weight.endKg != null ? `${fnum(r.weight.endKg)} kg` : 'Aucune'}</Text></View>
               <View style={{ flex: 1, alignItems: 'flex-end' }}><Text style={st.small}>Évolution</Text><Text numberOfLines={1} adjustsFontSizeToFit style={[st.big, { color: c.accentSoft }]}>{signed(r.weight.trendDelta, ' kg')}</Text></View>
             </View>
-            <Area pts={pts} width={W - 66} height={170} target={profile.targetKg} unit=" kg" id="wr" />
+            <Area pts={pts} width={W - 66} height={170} target={profile.targetKg} unit=" kg" />
           </Card>
           <Card>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}><Text style={st.h}>Rythme</Text><Pill text={TRACK[r.goal.onTrack]} color={r.goal.onTrack === 'ok' ? c.ok : c.amber} /></View>

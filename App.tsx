@@ -202,7 +202,8 @@ function StackFrame({ children, route, dockH, headerH }: any) {
   const dock = route.name !== 'Tabs' && !NO_DOCK.includes(route.name) && !kbOpen;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Backdrop />
+      {/* Le halo de lumière reste aux onglets ; les sous-pages ont un fond uni et leur propre scène. */}
+      {route.name === 'Tabs' ? <Backdrop /> : null}
       <View style={{ flex: 1, paddingTop: FULL.includes(route.name) ? 0 : headerH, paddingBottom: dock ? dockH : 0 }}>{route.name === 'Tabs' ? children : <KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift>}</View>
       {dock && <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.94)']} locations={[0, 0.4]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: dockH + 18 }} />}
     </View>);

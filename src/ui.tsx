@@ -12,7 +12,7 @@ import { FLUID, arrivalMs, fluidPoint, fluidTargets, newFluidId, useOlosAnchor }
 
 export const c = {
   // Palette « serre » : nuit de serre, verre, lueur d'Olos, ambre solaire, sève, rosée, braise. Plus aucune couleur de kit.
-  bg: '#09080C', card: 'rgba(12,14,14,0.88)', border: 'rgba(255,255,255,0.08)', text: '#F2F0F7', mute: '#948FA6',
+  bg: '#09080C', card: 'rgba(19,17,25,0.88)', border: 'rgba(255,255,255,0.08)', text: '#F2F0F7', mute: '#948FA6',
   accent: '#9B7BFF', accentSoft: '#C9B8FF', p: '#C9B8FF', g: '#E9B872', l: '#F08A6C', ok: '#8FD9B6', warn: '#E9B872', bad: '#F08A6C',
   cyan: '#BCD9F5', mint: '#8FD9B6', amber: '#E9B872', coral: '#F08A6C', orange: '#E9A35E', indigo: '#B9A3FF',
   /** Texte sur fond clair (bouton principal). */
@@ -169,6 +169,11 @@ export const Writ = ({ v, at, span = 0.24, color, children, building = true }: {
  * du bord gauche, côté Olos, et se rejoignent à droite), le fond se pose, puis il écrit chaque ligne l'une après
  * l'autre. Sport : le contour s'embrase à la fin ; Progrès : une ligne de balayage suit l'écriture.
  */
+/** Vrai dans une feuille unie : les cartes y perdent leur boîte et s'écrivent à même la feuille. */
+export const SheetCtx = React.createContext(false);
+/** Onglets : ils gardent leur décor lumineux, donc des panneaux légèrement translucides. */
+const TAB_ROUTES = ['Accueil', 'Journal', 'Sport', 'Progrès', 'Produits', 'Photo'];
+
 export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line }: { children: React.ReactNode; style?: ViewStyle; glow?: boolean; accent?: string; hint?: string; fkey?: string; pad?: number; line?: boolean }) => {
   const fluid = useFluidColor() ?? c.accentSoft;
   const items = React.Children.toArray(children);
@@ -179,6 +184,7 @@ export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line
   const dn = `M0.75 ${m} V${h - R} Q0.75 ${h - 0.75} ${R} ${h - 0.75} H${w - R} Q${w - 0.75} ${h - 0.75} ${w - 0.75} ${h - R} V${m}`;
   const L = Math.max(1, m - R + (w - 2 * R) + m - R + 2 * 1.6 * R);
   const route = useContext(NavigationRouteContext)?.name ?? '';
+  const sheet = useContext(SheetCtx), stacked = !!route && !TAB_ROUTES.includes(route);
   const M = route.startsWith('Sport') || route === 'Carnet' || route === 'Cardio' ? 1 : route === 'Progrès' ? 2 : 3;
   // Contour tracé par le fluide : des traits (vues) qui s'étirent par transformation, plus de SVG animé
   // (chaque image d'un trait SVG passait par un recalcul complet de l'arbre natif).
@@ -208,7 +214,7 @@ export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line
   const lines = items.map((ch, i) => <Writ key={i} v={r.v} at={at(i)} span={span} color={accent ?? fluid} building={building}>{ch}</Writ>);
   const onLayout = (e: any) => { const { width, height } = e.nativeEvent.layout; if (Math.abs(width - w) > 1 || Math.abs(height - h) > 1) setSz({ w: width, h: height }); };
   const lineTrace = useAnimatedStyle(() => ({ opacity: 0.85 * (1 - cl((r.v.value - 0.75) / 0.25)), transform: [{ scaleX: Math.max(0.001, cl(r.v.value / 0.3)) }] }));
-  if (line) {
+  if (line || sheet) {
     return (
       <View ref={r.ref} collapsable={false} onLayout={onLayout} style={[{ marginBottom: 0 }, style]}>
         {w > 0 && (
@@ -221,7 +227,7 @@ export const Card = ({ children, style, glow, accent, hint, fkey, pad = 16, line
   return (
     <View ref={r.ref} collapsable={false} onLayout={onLayout} style={[s.cardShell, style]}>
       {/* fond mat : pas de flou ni de reflet, une matière sobre posée par Olos */}
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.cardFrame, glow && { borderColor: `${accent ?? c.accent}55`, backgroundColor: `${accent ?? c.accent}12` }, body]} />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.cardFrame, stacked ? s.cardSolid : glow && { borderColor: `${accent ?? c.accent}55`, backgroundColor: `${accent ?? c.accent}12` }, body]} />
       {M === 1 && building && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: R, borderWidth: 1.5, borderColor: c.amber, shadowColor: c.amber, shadowOpacity: 1, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } }, ignite]} />}
       {w > 0 && building && (
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fade]}>
@@ -297,7 +303,9 @@ export const s = StyleSheet.create({
   card: { borderRadius: 24, overflow: 'hidden', marginBottom: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
   cardShell: { borderRadius: 20, marginBottom: 12 },
   rivet: { position: 'absolute', top: 9, width: 3.5, height: 3.5, borderRadius: 2, backgroundColor: 'rgba(207,202,223,0.45)', borderTopWidth: 0.5, borderTopColor: '#F2EEFA' },
-  cardFrame: { borderRadius: 20, backgroundColor: 'rgba(12,14,14,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.075)' },
+  cardFrame: { borderRadius: 20, backgroundColor: 'rgba(19,17,25,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.075)' },
+  /** Sous-pages : panneau plein, sans contour ni teinte. */
+  cardSolid: { backgroundColor: '#15131B', borderColor: 'transparent' },
   topLine: { position: 'absolute', top: 0, left: 18, right: 18, height: 1.5 },
   glow: { shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, borderColor: 'rgba(201,184,255,0.3)' },
   h: { color: c.text, fontSize: 20, fontFamily: font.display, marginBottom: 8 },
@@ -310,5 +318,5 @@ export const s = StyleSheet.create({
   comet: { position: 'absolute', left: 0, top: 0, width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFF6E4', shadowColor: '#FFD9A0', shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 }, elevation: 4 },
   track: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.07)', marginTop: 5, overflow: 'hidden' },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
-  tile: { flex: 1, borderRadius: 18, padding: 12, overflow: 'hidden', borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)' },
+  tile: { flex: 1, borderRadius: 18, padding: 12, overflow: 'hidden', borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(19,17,25,0.88)' },
 });
