@@ -66,7 +66,7 @@ export function buildReview(weekEnd: string, d: { profile: Profile; meals: MealE
   const none = (state: ProposalState, reason: string): Proposal => ({ state, reason, current, next: next0, deltaKcal: 0, maintenance: null });
 
   let proposal: Proposal;
-  if (a.days < 4) proposal = none('insufficient', `Seulement ${a.days} jour(s) de repas notés : il en faut au moins 4 pour ajuster sans te tromper.`);
+  if (a.days < 4) proposal = none('insufficient', `${a.days ? `Seulement ${a.days} jour${a.days > 1 ? 's' : ''} de repas noté${a.days > 1 ? 's' : ''}` : 'Aucun repas noté cette semaine'} : il en faut au moins 4 pour ajuster ton objectif sans se tromper.`);
   else if (weight.ratePerWeek == null || !endPt || endPt.date < dayShift(weekEnd, -9)) proposal = none('insufficient', 'Il me faut une pesée récente et une plus ancienne (au moins 6 jours d\'écart) pour calculer ta tendance.');
   else {
     // Dépense réelle estimée = apports moyens - ce que le poids a réellement pris (7700 kcal/kg), sans les séances (ajoutées à part chaque jour).
@@ -74,8 +74,14 @@ export function buildReview(weekEnd: string, d: { profile: Profile; meals: MealE
     const wanted = maintenance + (profile.gainKgPerWeek * KCAL_PER_KG) / 7;
     let delta = Math.round(wanted / 10) * 10 - current.kcal;
     delta = Math.max(-300, Math.min(300, delta));                       // jamais plus de 300 kcal de changement par semaine
+    // La cible ne bouge que dans le sens du poids : on ne baisse pas quelqu'un qui prend trop lentement, ni l'inverse.
+    const slow = weight.ratePerWeek < profile.gainKgPerWeek, under = a.kcal < current.kcal * 0.9;
+    const against = delta !== 0 && slow !== delta > 0;
     if (current.kcal + delta < 1500 || current.kcal + delta > 5500) delta = 0;
-    if (Math.abs(delta) < 80) proposal = { ...none('keep', 'Ton rythme réel est dans la cible : on ne touche à rien.'), maintenance: Math.round(maintenance) };
+    if (against || (slow && under)) proposal = { ...none('keep', slow && under
+      ? `Tu as mangé ${a.kcal} kcal par jour pour ${current.kcal} visées, et ton poids monte moins vite que prévu. Atteins d'abord ton objectif actuel : on l'ajustera ensuite si besoin.`
+      : 'Tes chiffres ne vont pas tous dans le même sens cette semaine : on garde ton objectif et on regarde la suivante.'), maintenance: Math.round(maintenance) };
+    else if (Math.abs(delta) < 80) proposal = { ...none('keep', 'Ton rythme réel est dans la cible : on ne touche à rien.'), maintenance: Math.round(maintenance) };
     else {
       const next = dailyTargets({ ...profile, kcalAdjust: (profile.kcalAdjust ?? 0) + delta });
       proposal = { state: 'change', current, next, deltaKcal: delta, maintenance: Math.round(maintenance),
@@ -88,8 +94,8 @@ export function buildReview(weekEnd: string, d: { profile: Profile; meals: MealE
 /** Commentaire d'Olos repli (sans IA). */
 export function localComment(r: Review): string {
   const bits: string[] = [];
-  bits.push(r.score >= 80 ? 'Belle semaine, vraiment solide.' : r.score >= 60 ? 'Bonne semaine, on peut encore resserrer.' : 'Semaine moyenne : rien de grave, on repart propre.');
-  if (r.loggedDays < 5) bits.push(`Je n'ai que ${r.loggedDays} jours de repas : plus tu notes, plus mes ajustements sont justes.`);
+  bits.push(r.score >= 80 ? 'Belle semaine, vraiment solide.' : r.score >= 60 ? 'Bonne semaine, on peut encore resserrer.' : r.score >= 40 ? 'Semaine moyenne : rien de grave, on repart propre.' : 'Semaine difficile, ça arrive : on repart sur une base simple.');
+  if (r.loggedDays < 5) bits.push(r.loggedDays ? `Je n'ai que ${r.loggedDays} jour${r.loggedDays > 1 ? 's' : ''} de repas : plus tu notes, plus mes ajustements sont justes.` : 'Commence par noter tes repas : sans eux, je ne peux rien ajuster.');
   if (r.week.sessions < 3) bits.push('Vise 3 séances la semaine prochaine.');
   return bits.join(' ');
 }

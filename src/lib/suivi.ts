@@ -108,7 +108,7 @@ export interface Tip { good: boolean; text: string }
 /** Conseils concrets pour la semaine suivante, d'après les chiffres (règles simples, sans IA). */
 export function weekTips(w: WeekStats, p: WeekStats, profile: Profile, g: GoalInfo): Tip[] {
   const t = dailyTargets(profile), out: Tip[] = [];
-  if (w.days < 5) out.push({ good: false, text: `Tu n'as noté que ${w.days} jour(s) sur 7. Sans saisie, impossible d'ajuster : essaie d'en noter au moins 6.` });
+  if (w.days < 5) out.push({ good: false, text: `${w.days ? `Tu n'as noté que ${w.days} jour${w.days > 1 ? 's' : ''} sur 7` : 'Tu n\'as rien noté cette semaine'}. Sans saisie, impossible d'ajuster : essaie d'en noter au moins 6.` });
   else out.push({ good: true, text: `${w.days} jours saisis sur 7 : ton suivi est fiable.` });
   if (w.days >= 3) {
     if (w.kcal < t.kcal * 0.9) out.push({ good: false, text: gapTip(w.kcal, t.kcal) });
@@ -117,7 +117,7 @@ export function weekTips(w: WeekStats, p: WeekStats, profile: Profile, g: GoalIn
     if (w.protein < t.protein * 0.9) out.push({ good: false, text: `Protéines : ${w.protein} g/j pour ${t.protein} visés. Ajoute une source à chaque repas (œufs, skyr, poulet, whey).` });
     else out.push({ good: true, text: `Protéines à ${w.protein} g/j : objectif atteint.` });
   }
-  if (w.sessions < 3) out.push({ good: false, text: `${w.sessions} séance(s) cette semaine. Vise 3 à 4 pour avancer en prise de masse.` });
+  if (w.sessions < 3) out.push({ good: false, text: `${w.sessions ? `${w.sessions} séance${w.sessions > 1 ? 's' : ''}` : 'Aucune séance'} cette semaine. Vise 3 à 4 pour avancer en prise de masse.` });
   else out.push({ good: true, text: `${w.sessions} séances : belle régularité.` });
   if (p.volume > 0 && w.volume > 0) out.push(w.volume >= p.volume ? { good: true, text: `Volume d'entraînement en hausse (${Math.round(((w.volume - p.volume) / p.volume) * 100)} %).` } : { good: false, text: 'Volume d\'entraînement en baisse : tente d\'ajouter une série ou 2,5 kg sur tes mouvements de base.' });
   if (w.sleep != null) out.push(w.sleep < 7 ? { good: false, text: `Sommeil moyen de ${dur(w.sleep)} : c'est le levier le plus simple. Couche-toi 30 min plus tôt.` } : { good: true, text: `Sommeil moyen de ${dur(w.sleep)} : parfait pour récupérer.` });
