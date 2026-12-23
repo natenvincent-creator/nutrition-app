@@ -1,7 +1,8 @@
 import * as Notifications from 'expo-notifications';
 import { AppState, Platform } from 'react-native';
 import { Live, live } from './live';
-import { startRest } from './kit';
+import { adjustRest, startRest, stopRest } from './kit';
+import { SessionAction, onSessionAction, sessionNative, stopSession, updateSession } from './session';
 import { cancel, ensurePermission, inSeconds } from '../services/notify';
 
 /**
@@ -75,6 +76,7 @@ export function startLiveNotif() {
       else if (r.actionIdentifier === 'skip') live.set((x) => ({ ...x, restEnd: null }));
     });
   } catch {}
+  if (sessionNative) { startNativeSession(); watchAway(); return; }
   let tick: ReturnType<typeof setInterval> | null = null;
   const sync = () => {
     const l = live.get();
@@ -85,6 +87,43 @@ export function startLiveNotif() {
   };
   live.subscribe(sync);
   sync();
+  watchAway();
+}
+
+/** Nouvel APK : le service de séance montre l'exercice et le chrono, et sonne lui-même à la fin du repos. */
+function startNativeSession() {
+  Notifications.dismissNotificationAsync(ID).catch(() => {}); // reste d'une version précédente
+  let key = '', on = false;
+  const sync = () => {
+    const l = live.get();
+    if (!l) { if (on) stopSession(); on = false; key = ''; return; }
+    const it = l.items[l.idx], i = it ? it.sets.findIndex((x) => !x.done) : -1, set = it && i >= 0 ? it.sets[i] : null;
+    const what = it ? `${it.name}${set ? ` · série ${i + 1}/${it.sets.length}` : ''}` : l.title;
+    const aim = set ? (set.unit === 's' ? `${set.reps} s` : `${set.kg ? `${String(set.kg).replace('.', ',')} kg × ` : ''}${set.reps} reps`) : '';
+    const resting = !!l.restEnd && l.restEnd > Date.now(), timer = l.restKind === 'timer';
+    const info = {
+      title: resting ? (timer ? it?.name ?? 'Minuteur' : 'Repos') : what,
+      body: resting ? (timer ? 'En cours' : `Ensuite : ${what}${aim ? ` · ${aim}` : ''}`) : aim || l.title,
+      startMs: l.startedAt, endMs: resting ? l.restEnd! : 0,
+      endTitle: timer ? 'Temps écoulé' : 'Repos terminé', endBody: `${what}${aim ? ` · ${aim}` : ''}`,
+      canDone: !!set && set.unit !== 's',
+    };
+    const k = JSON.stringify(info);
+    if (k === key) return;
+    key = k;
+    if (!on) { on = true; ensurePermission().then(() => { if (live.get()) updateSession(info); if (key !== k) { key = ''; sync(); } }); } else updateSession(info);
+  };
+  const act: Record<SessionAction, () => void> = {
+    done: doneFromNotif, skip: stopRest, plus: () => adjustRest(30),
+    // hors de l'app, les minuteurs JavaScript sont en pause : c'est le service qui annonce la fin du repos
+    end: () => { if (AppState.currentState !== 'active') live.set((x) => ({ ...x, restEnd: null })); },
+  };
+  onSessionAction((a) => { if (live.get()) act[a]?.(); });
+  live.subscribe(sync);
+  sync();
+}
+
+function watchAway() {
   // Mode focus doux : si on quitte Holmos pendant une séance (hors repos, qui a déjà son alarme),
   // un rappel arrive 20 s plus tard ; il est annulé si on revient avant.
   let away: string | null = null;

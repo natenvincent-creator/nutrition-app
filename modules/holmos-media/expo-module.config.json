@@ -6,7 +6,8 @@
     "modules": [
       "expo.modules.holmosmedia.HolmosMediaModule",
       "expo.modules.holmosmedia.HolmosFocusModule",
-      "expo.modules.holmosmedia.HolmosSleepModule"
+      "expo.modules.holmosmedia.HolmosSleepModule",
+      "expo.modules.holmosmedia.HolmosSessionModule"
     ]
   }
 }

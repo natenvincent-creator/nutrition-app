@@ -89,6 +89,9 @@ export default function Live({ navigation }: any) {
   const [focusEx, setFocusEx] = useState<number | null>(null);
   const [sheet, setSheet] = useState(false);
   const [pinned, setPinned] = useState(false);
+  const [swapIdx, setSwapIdx] = useState<number | null>(null);
+  const [rain, setRain] = useState<number | null>(null);
+  const rained = React.useRef(false);
   // Mode focus (épinglage) : on le quitte toujours en sortant de la séance.
   useEffect(() => () => { if (isPinned()) unpinScreen(); }, []);
   const togglePin = () => {
@@ -105,6 +108,7 @@ export default function Live({ navigation }: any) {
   // État du mode focus (on peut le quitter par le geste système) : même valeur = pas de nouveau rendu.
   useEffect(() => { if (!focusAvailable) return; const t = setInterval(() => setPinned(isPinned()), 1000); return () => clearInterval(t); }, []);
   useEffect(() => { if (!l && navigation.isFocused()) navigation.goBack(); }, [!l]);
+  // Tous les hooks restent au-dessus de cette ligne : un hook placé après ferait planter l'app quand la séance se ferme.
   if (!l) return null;
 
   const allSets = l.items.flatMap((it) => it.sets);
@@ -174,9 +178,6 @@ export default function Live({ navigation }: any) {
     { text: 'Retirer', style: 'destructive', onPress: () => { setMenu(null); setClosed({}); live.set((x) => ({ ...x, items: x.items.filter((_, k) => k !== i), idx: 0 })); } },
   ]);
   const newItem = (id: string, extra?: Partial<LiveItem>): LiveItem => ({ ...makeItem({ exerciseId: id, name: liftName(id), sets: 3, reps: 10, restSec: info(id).rest }, sessions), block: 'main', added: true, ...extra });
-  const [swapIdx, setSwapIdx] = useState<number | null>(null);
-  const [rain, setRain] = useState<number | null>(null);
-  const rained = React.useRef(false);
   /** Machine prise : remplace les séries restantes par un exercice équivalent (les séries déjà faites restent sur l'original). */
   const swapTo = (i: number, e: Equivalent, forever: boolean) => {
     const it = l.items[i]; if (!it) return;

@@ -17,6 +17,7 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { CLOSE, OPEN, fade, fromBottom, fromLeft, fromRect, noAnim, originFor, slide } from './src/nav/transitions';
 import { useFonts, Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from '@expo-google-fonts/geist';
 import { StoreProvider } from './src/store';
+import { CrashGuard } from './src/CrashGuard';
 import { c, font } from './src/ui';
 import { Icon } from './src/icons';
 import { TabBar } from './src/TabBar';
@@ -293,7 +294,7 @@ export default function App() {
         <StatusBar style="light" />
         <StoreProvider>
           <OrbProvider>
-            <Shell />
+            <CrashGuard><Shell /></CrashGuard>
             {splash && <SplashSerre onDone={() => setSplash(false)} />}
           </OrbProvider>
         </StoreProvider>
