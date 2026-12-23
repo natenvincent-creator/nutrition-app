@@ -26,14 +26,16 @@ import { estMinutes, fmt, makeItem, startLive, useLive } from '../sport/live';
 import { Button, PageHeader } from '../kit';
 import { AccountButton } from '../AccountButton';
 import { Mannequin } from '../sport/Mannequin';
+import { CycleCard } from '../program/CycleCard';
 import { PainCard } from '../pain/PainCard';
 import { HubTools } from '../sport/HubTools';
 
 /** Cible de la prochaine fois : +2,5 kg si les répétitions visées ont été faites, sinon +1 répétition. */
 function nextTarget(sessions: any[], e: ProgramExercise) {
   const lp = lastPerf(sessions, e.exerciseId);
-  if (e.lighter) { const kg = makeItem(e, sessions).sets[0].kg; return { main: kg ? `${fnum(kg)} kg` : `${e.reps} rép.`, delta: 'Allégé', up: false }; }
+  if (e.lighter || e.deload) { const kg = makeItem(e, sessions).sets[0].kg; return { main: kg ? `${fnum(kg)} kg` : `${e.reps} rép.`, delta: 'Allégé', up: false }; }
   if (e.instead) return { main: e.weightKg || lp?.kg ? `${fnum(lp?.kg || e.weightKg!)} kg` : `${e.reps} rép.`, delta: 'Remplacé', up: false };
+  if (e.startKg) return { main: `${fnum(e.startKg)} kg`, delta: 'Déblocage', up: true };
   if (!lp) return { main: e.weightKg ? `${fnum(e.weightKg)} kg` : `${e.reps} rép.`, delta: 'Première fois', up: false };
   if (lp.kg > 0 && lp.reps >= e.reps) return { main: `${fnum(lp.kg + 2.5)} kg`, delta: '+2,5 kg', up: true };
   if (lp.kg > 0) return { main: `${fnum(lp.kg)} kg × ${lp.reps + 1}`, delta: '+1 rép.', up: true };
@@ -49,7 +51,7 @@ export default function Training({ navigation }: any) {
   const { sessions, programs: saved, profile, settings } = useStore();
   // séance du jour adaptée par Olos : visible ici aussi, sans changer la séance type
   const edits = useMemo(() => todayEdits(settings, sessions), [settings.dayEdits, settings.pains, sessions]);
-  const programs = useMemo(() => todayPrograms(saved, settings, sessions), [saved, settings.dayEdits, settings.pains, sessions]);
+  const programs = useMemo(() => todayPrograms(saved, settings, sessions), [saved, settings.dayEdits, settings.pains, settings.cycle, sessions]);
   const l = useLive();
   const nav = (r: string, p?: any) => () => navigation.navigate(r, p);
   const goal = profile.about?.sessionsPerWeek ?? 4;
@@ -168,6 +170,7 @@ export default function Training({ navigation }: any) {
           </View>
         </Card>))}
 
+      <CycleCard navigation={navigation} />
       <PainCard navigation={navigation} />
 
       <Card pad={14}>
