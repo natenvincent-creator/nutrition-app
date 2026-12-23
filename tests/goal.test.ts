@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canLose, defaultRate, goalIssue, kindOf, lowestKg, pacesFor, targetFor } from '../src/lib/goal';
 import { bmr, dailyTargets, floored, kcalFloor, tdee } from '../src/lib/nutrition';
 import { goalInfo, trackLook, weekTips } from '../src/lib/suivi';
-import { voyage, weekAdvice } from '../src/lib/voyage';
+import { celebrates, voyage, weekAdvice } from '../src/lib/voyage';
 import { buildReview } from '../src/lib/weeklyReview';
 import { moodFor } from '../src/lib/pace';
 import { behindLine, coachTip } from '../src/services/coach';
@@ -68,6 +68,8 @@ describe('suivi de la semaine', () => {
     const txt = weekTips(w, w, P, goalInfo(P, [])).map((t) => t.text).join(' '); expect(txt).not.toMatch(/beurre de cacahuète|prise de masse/); expect(txt).toMatch(/plus bas/);
   });
 });
+
+it('ne fête pas un objectif quand on choisit de garder son poids', () => { expect(celebrates({ startKg: 86.6, nowKg: 84.9, targetKg: 85 }, 0)).toBe(false); expect(celebrates({ startKg: 86.6, nowKg: 84.9, targetKg: 85 }, -0.5)).toBe(true); });
 
 describe('Olos et les produits', () => {
   it('ne gronde pas quelqu\'un qui mange peu en perte', () => {

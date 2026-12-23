@@ -26,7 +26,7 @@ export const reached = (g: Pick<GoalInfo, 'startKg' | 'nowKg' | 'targetKg'>) =>
 /** Fêter l'objectif : seulement si le poids a bougé vers lui (hausse ou baisse), et pas s'il reste du chemin dans le sens du rythme choisi. */
 export const celebrates = (g: Pick<GoalInfo, 'startKg' | 'nowKg' | 'targetKg'>, gainKgPerWeek: number) => {
   const left = g.targetKg - g.nowKg;
-  return Math.abs(g.targetKg - g.startKg) >= 0.1 && reached(g) && (Math.abs(left) < 0.1 || left * gainKgPerWeek <= 0);
+  return Math.abs(gainKgPerWeek) > 0.01 && Math.abs(g.targetKg - g.startKg) >= 0.1 && reached(g) && (Math.abs(left) < 0.1 || left * gainKgPerWeek <= 0);
 };
 
 export interface Stop { key: string; label: string; when: string; kg: number; sub: string }
