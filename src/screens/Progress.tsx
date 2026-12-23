@@ -3,7 +3,8 @@ import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import { useStore, uid } from '../store';
 import { dailyTargets, today } from '../lib/nutrition';
-import { Card, c, font, s } from '../ui';
+import { Card, PressScale, c, font, s } from '../ui';
+import { Icon } from '../icons';
 import { SerreProgres } from '../serrePages';
 import { BigBtn, Pill, Stepper } from '../sport/kit';
 import { Area } from '../progress/kit';
@@ -16,6 +17,7 @@ import { Bar, Delta, Head, QuickRow, Row, Seg, h } from '../hubKit';
 import { PageHeader } from '../kit';
 import { MachineAVoyager } from '../Gadgets';
 import { forecast } from '../lib/forecast';
+import { monthLabel, retroMonth } from '../lib/retro';
 import { AccountButton } from '../AccountButton';
 
 type Period = '7' | '30' | '90' | 'all';
@@ -49,6 +51,7 @@ export default function Progress({ navigation }: any) {
   const score = weekScore(wk, profile, g), prevScore = weekScore(pw, profile, g), look = scoreLook(score.total), tr = TRACK_TEXT[g.onTrack];
   const scored = wk.days >= 3 || sessions.length > 0 || weighIns.length > 1;
   const tip = weekTips(wk, pw, profile, g).find((t) => !t.good);
+  const rm = useMemo(() => retroMonth(td, { meals, sessions, weighIns, profile }), [meals.length, sessions.length, weighIns.length]);
   const fc = useMemo(() => forecast(profile, weighIns), [profile, weighIns]);
   const b = bmi(g.nowKg, profile.heightCm), bz = bmiZone(b);
   const recs = strengthRecords(sessions).slice(0, 3);
@@ -96,6 +99,7 @@ export default function Progress({ navigation }: any) {
         <View style={{ flexDirection: 'row', marginTop: 8 }}><Pill text={tr.label} color={tr.color} /></View>
       </SerreProgres>
 
+      {rm ? <PressScale onPress={() => navigation.navigate('RetroMois', { month: rm })}><Card pad={14} accent={c.accentSoft}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Icon name="sparkle" size={20} color={c.accentSoft} /><View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Rétro de {monthLabel(rm)}</Text><Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>Ton mois en stories : calories, séances, records, poids.</Text></View><Icon name="chevron" size={18} color={c.mute} /></View></Card></PressScale> : null}
       {fc ? <MachineAVoyager fc={fc} /> : null}
 
       <Card pad={14}>
