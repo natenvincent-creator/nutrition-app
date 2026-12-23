@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
+import { NavigationContext } from '@react-navigation/native';
 import { View } from 'react-native';
 import { BlurMask, Canvas, Circle, Group, LinearGradient, Oval, Path, RadialGradient, Skia, usePathInterpolation, vec } from '@shopify/react-native-skia';
-import { Easing, SharedValue, interpolateColor, useDerivedValue, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { Easing, SharedValue, cancelAnimation, interpolateColor, useDerivedValue, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Mood } from './types';
 
 /**
@@ -65,23 +66,33 @@ export interface OlosArtProps {
   flash?: SharedValue<number>;
   /** Version réduite des écrans de saisie : flamme et lumière atténuées. */
   dim?: boolean;
+  /** Caché : toutes les boucles s'arrêtent (le canevas reste monté, rien n'est redessiné). */
+  paused?: boolean;
 }
 
-export function OlosArt({ size, mood = 'ok', bandana = false, hat = false, flash, dim = false }: OlosArtProps) {
+export function OlosArt({ size, mood = 'ok', bandana = false, hat = false, flash, dim = false, paused = false }: OlosArtProps) {
+  // dans une page cachée (autre onglet, page par-dessus) : figé, plus aucun dessin
+  const nav = useContext(NavigationContext);
+  const [shown, setShown] = useState(() => nav?.isFocused() ?? true);
+  useEffect(() => { if (!nav) return; const f = nav.addListener('focus', () => setShown(true)), b = nav.addListener('blur', () => setShown(false)); return () => { f(); b(); }; }, [nav]);
+  paused = paused || !shown;
   const m = useSharedValue(MOOD_IDX[mood]);
   const tF = useSharedValue(0), tB = useSharedValue(0), breath = useSharedValue(0), d1 = useSharedValue(0), d2 = useSharedValue(0), d3 = useSharedValue(0), blink = useSharedValue(0), flap = useSharedValue(0), wisp = useSharedValue(0);
   const fallback = useSharedValue(0);
   const fl = flash ?? fallback;
   useEffect(() => { m.value = withTiming(MOOD_IDX[mood], { duration: 900 }); }, [mood]);
   useEffect(() => {
+    if (paused) { cancelAnimation(tF); return; }
     const speed = mood === 'angry' ? 1700 : mood === 'late' ? 2500 : bandana ? 2000 : 3400;
     loop(tF, speed);
-  }, [mood, bandana]);
+  }, [mood, bandana, paused]);
   useEffect(() => {
+    const all = [tB, breath, d1, d2, d3, flap, wisp, blink];
+    if (paused) { all.forEach((v) => cancelAnimation(v)); return; }
     loop(tB, 6000); loop(breath, 1600, true); loop(d1, 7000); loop(d2, 9000); loop(d3, 11000); loop(flap, 450, true); loop(wisp, 1300, true);
     // clignement : bref, toutes les ~4,6 s
     blink.value = withRepeat(withTiming(1, { duration: 4600, easing: Easing.linear }), -1, false);
-  }, []);
+  }, [paused]);
 
   const body = usePathInterpolation(tB, [0, 0.33, 0.66, 1], [B[0], B[1], B[2], B[0]]);
   const flameA = usePathInterpolation(tF, [0, 0.33, 0.66, 1], [F[0], F[1], F[2], F[0]]);

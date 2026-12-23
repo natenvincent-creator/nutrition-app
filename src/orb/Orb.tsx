@@ -163,29 +163,30 @@ export function Olos() {
   const bLeft = BUBBLE_ZONE ? zoneLeft : Math.max(10, Math.min(a.W - bw - 10, o.cx - 26));
   const above = o.cy - 40 - bh;
   const bTop = BUBBLE_ZONE ? Math.min(a.cy - bh / 2, a.top + a.size - bh - 4) : above >= a.safeTop + 8 ? above : o.cy + 44;
-  if (perched || ON_STAGE.includes(route)) return null;
+  // dessiné dans la page : Olos du coin reste monté mais caché et figé (le recréer à chaque changement de page coûtait un canevas neuf)
+  const hidden = perched || ON_STAGE.includes(route);
   return (
-    <>
+    <View pointerEvents={hidden ? 'none' : 'box-none'} style={[StyleSheet.absoluteFill, { zIndex: 40, opacity: hidden ? 0 : 1 }]}>
     <Animated.View pointerEvents="none" style={[st0.base, { left: a0.cx - 34, top: a0.top + OLOS_SIZE * 0.76 }, baseLift]}><OlosBase /></Animated.View>
     <Animated.View pointerEvents="box-none" style={[st0.wrap, { left: a0.left, top: a0.top, width: a0.size, height: a0.size }, move]}>
       <Animated.View style={[{ width: a.size, height: a.size, opacity: compact ? 0.8 : 1, transformOrigin: 'left bottom' } as any, st]}>
-        <OlosArt size={a.size} mood={mood} bandana={coach} hat={merchant} flash={flash} dim={compact} />
+        <OlosArt size={a.size} mood={mood} bandana={coach} hat={merchant} flash={flash} dim={compact} paused={hidden} />
       </Animated.View>
       <Pressable onPress={tap} accessibilityLabel="Parler à Olos" style={st0.hit} />
     </Animated.View>
-    {message && !compact && BUBBLE_ZONE && (
+    {!hidden && message && !compact && BUBBLE_ZONE && (
       // Zone réservée : pendant qu'Olos parle, le bas de la page s'estompe derrière lui (rien de lisible n'est recouvert).
       <Animated.View key={`z${msgId}`} entering={FadeIn.duration(200)} exiting={FadeOut.duration(200)} pointerEvents="none"
         style={{ position: 'absolute', left: 0, right: 0, top: a.top - 28, height: a.size + 30, zIndex: 38 }}>
         <LinearGradient colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.9)', 'rgba(9,8,12,0.9)']} locations={[0, 0.35, 1]} style={StyleSheet.absoluteFill} />
       </Animated.View>)}
-    {message && !compact && (
+    {!hidden && message && !compact && (
       <Animated.View key={msgId} entering={FadeIn.duration(220)} exiting={FadeOut.duration(200)} pointerEvents="none"
         onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (Math.abs(h - bh) > 2) setBh(h); }}
         style={[st0.bubble, { left: bLeft, top: bTop, width: bw }]}>
         <Text style={st0.bubbleText}>{message}</Text>
       </Animated.View>)}
-    </>
+    </View>
   );
 }
 const st0 = StyleSheet.create({
