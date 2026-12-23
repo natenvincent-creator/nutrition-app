@@ -20,6 +20,9 @@ type Props = DefaultNavigatorOptions<ParamListBase, string | undefined, TabNavig
   tabBar: (p: { state: TabNavigationState<ParamListBase>; navigation: any; descriptors: any }) => React.ReactNode;
 };
 
+/** Dernière page de la bande affichée : c'est là que ramène la croix de la page Photo. */
+export const lastPager = { name: 'Accueil' };
+
 const SPRING = { damping: 26, stiffness: 260, mass: 0.9, overshootClamping: true } as const;
 
 function PagerTabsNavigator({ id, initialRouteName, backBehavior, children, screenListeners, screenOptions, screenLayout, pages, tabBar }: Props) {
@@ -33,6 +36,7 @@ function PagerTabsNavigator({ id, initialRouteName, backBehavior, children, scre
   const lastPage = useRef(Math.max(0, pageIdx));
   if (pageIdx >= 0) lastPage.current = pageIdx;
   const cur = lastPage.current;
+  lastPager.name = pages[cur];
 
   const x = useSharedValue(-cur * W);
   const start = useSharedValue(0);
@@ -91,12 +95,13 @@ function PagerTabsNavigator({ id, initialRouteName, backBehavior, children, scre
             })}
           </Animated.View>
         </GestureDetector>
-        {overlay && (
-          <Animated.View key={focused.key} entering={FadeIn.duration(180)} exiting={FadeOut.duration(140)} style={[StyleSheet.absoluteFill, { backgroundColor: '#09080C' }]}>
-            {overlay.render()}
-          </Animated.View>)}
       </View>
       {tabBar({ state, navigation, descriptors })}
+      {/* plein écran, par-dessus la barre d'onglets */}
+      {overlay && (
+        <Animated.View key={focused.key} entering={FadeIn.duration(180)} exiting={FadeOut.duration(140)} style={[StyleSheet.absoluteFill, { backgroundColor: '#09080C' }]}>
+          {overlay.render()}
+        </Animated.View>)}
     </NavigationContent>);
 }
 

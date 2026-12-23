@@ -6,6 +6,7 @@ import { getApiKey } from './secrets';
 import { HAS_BACKEND, SUPABASE_URL, SUPABASE_ANON } from '../config';
 import { getClient } from './cloud';
 import { fetchT, isOnline, OfflineError } from './net';
+import { mergeCorrection } from '../lib/photo';
 
 export interface AnalyzedItem extends DetectedItem { confidence: number; box?: [number, number, number, number]; food: Food | null } // box = x,y,w,h normalisés 0..1
 export interface PhotoAnalysis { items: AnalyzedItem[]; confidence: number; autoAdd: boolean }
@@ -77,6 +78,21 @@ export async function resolveFood(name: string): Promise<Food | null> {
   const found = searchFoods(name, 1)[0] ?? matchFood(name, allFoods());
   if (found) return found;
   try { const off = await searchOff(name, 8); rememberFoods(off); return matchFood(name, off) ?? null; } catch { return null; }
+}
+
+/** Correction en une phrase (« c'est de la dinde, avec de l'huile ») : Olos renvoie la liste corrigée, les fiches viennent toujours des bases. */
+export async function correctItems<T extends AnalyzedItem>(items: T[], sentence: string): Promise<(T | AnalyzedItem)[]> {
+  const list = items.map((i, k) => `${k + 1}. ${i.name}, ${i.grams} g`).join('\n');
+  const j = await claudeJson([{ type: 'text', text: `Voici les aliments reconnus sur la photo d'un repas :
+${list}
+La personne corrige en français. Applique sa correction et renvoie TOUTE la liste à jour, y compris ce qui ne change pas.
+Réponds UNIQUEMENT en JSON : {"items":[{"from":numéro de l'aliment d'origine ou null si c'est un ajout,"name":"aliment simple en français (ex. riz blanc cuit, escalope de dinde cuite)","grams":grammes}]}
+Garde exactement le nom et les grammes de ce qui n'est pas concerné. Un aliment remplacé garde son numéro et ses grammes, sauf indication contraire. Retire ce qu'elle dit ne pas avoir mangé. Matière grasse de cuisson sans quantité : 10 g ; sauce sans quantité : 30 g. Aucune valeur nutritionnelle.
+
+Correction : ${sentence}` }]);
+  return Promise.all(mergeCorrection(items, j).map(async (r) =>
+    r.item && !r.changed ? { ...r.item, grams: r.grams }
+      : { ...(r.item ?? {}), name: r.name, grams: r.grams, confidence: 1, foodId: undefined, food: await resolveFood(r.name) }));
 }
 
 export async function analyzePhoto(base64: string): Promise<PhotoAnalysis> {

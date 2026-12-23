@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useCameraPermissions } from 'expo-camera';
+import { LiveCamera } from '../photo/LiveCamera';
 import { fetchByBarcode } from '../services/openFoodFacts';
 import { entryFor, scale, slotForHour, today } from '../lib/nutrition';
 import { useStore } from '../store';
@@ -34,7 +35,7 @@ export default function Scan({ navigation, route }: any) {
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }}>
       {!food && <View style={{ height: 320, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: c.accent }}>
-        <CameraView style={{ flex: 1 }} barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }} onBarcodeScanned={(r) => onCode(r.data)} />
+        <LiveCamera onCode={onCode} />
       </View>}
       {!food && <T mute>{msg || 'Place le code-barres dans le cadre.'}</T>}
       {food && m && (

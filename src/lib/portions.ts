@@ -5,7 +5,7 @@ import { ruleUnits } from '../data/unitRules';
 /** Unité naturelle : « 1 tranche », « 2 œufs »… `grams` = poids moyen d'une unité. `step` = pas du compteur. */
 export interface Unit { label: string; plural: string; grams: number; step?: number; dq?: number }
 /** Question de précision : une option peut changer d'aliment (pain complet/blanc) ou le poids de l'unité (petit/gros œuf). */
-export interface Question { id: string; title: string; options: { label: string; foodId?: string; unitGrams?: number }[]; defaultIndex?: number }
+export interface Question { id: string; title: string; options: { label: string; foodId?: string; unitGrams?: number; unit?: [string, string] }[]; defaultIndex?: number }
 export interface QuickSpec { id: string; name: string; keywords?: string[]; foodId: string; units: Unit[]; questions?: Question[]; defaultQty?: number }
 
 const u = (label: string, plural: string, grams: number, step?: number): Unit => ({ label, plural, grams, step });
@@ -29,7 +29,7 @@ export const QUICK: QuickSpec[] = [
   { id: 'boeuf', name: 'Bœuf / steak', keywords: ['viande', 'steak'], foodId: 'buf-hache-5-cuit', units: [u('steak', 'steaks', 125, 1)], defaultQty: 1,
     questions: [{ id: 'type', title: 'Quelle viande ?', options: [{ label: 'Haché 5 %', foodId: 'buf-hache-5-cuit', unitGrams: 125 }, { label: 'Haché 15 %', foodId: 'buf-hache-15-cuit', unitGrams: 125 }, { label: 'Steak', foodId: 'steak-de-buf-cuit', unitGrams: 150 }] }] },
   { id: 'poisson', name: 'Poisson', foodId: 'saumon-cuit', units: [u('pavé', 'pavés', 130, 1)], defaultQty: 1,
-    questions: [{ id: 'type', title: 'Quel poisson ?', options: [{ label: 'Saumon', foodId: 'saumon-cuit' }, { label: 'Cabillaud', foodId: 'cabillaud-cuit' }, { label: 'Thon (boîte)', foodId: 'thon-au-naturel', unitGrams: 110 }] }] },
+    questions: [{ id: 'type', title: 'Quel poisson ?', options: [{ label: 'Saumon', foodId: 'saumon-cuit' }, { label: 'Cabillaud', foodId: 'cabillaud-cuit' }, { label: 'Thon (boîte)', foodId: 'thon-au-naturel', unitGrams: 110, unit: ['boîte', 'boîtes'] }] }] },
   { id: 'jambon', name: 'Jambon', foodId: 'jambon-blanc', units: [u('tranche', 'tranches', 30, 1)], defaultQty: 2 },
   { id: 'yaourt', name: 'Yaourt / laitage', keywords: ['skyr', 'fromage blanc'], foodId: 'yaourt-nature', units: [u('pot', 'pots', 125, 1)], defaultQty: 1,
     questions: [{ id: 'type', title: 'Lequel ?', options: [{ label: 'Nature', foodId: 'yaourt-nature', unitGrams: 125 }, { label: 'Grec', foodId: 'yaourt-grec', unitGrams: 150 }, { label: 'Skyr', foodId: 'skyr', unitGrams: 150 }, { label: 'Fromage blanc 0 %', foodId: 'fromage-blanc-0', unitGrams: 100 }] }] },
@@ -67,7 +67,7 @@ export function unitsFor(food: Pick<Food, 'id' | 'portions'> & { name?: string }
   const spec = specFor(food.id);
   if (spec) {
     const opt = spec.questions?.flatMap((q) => q.options).find((o) => o.foodId === food.id);
-    const base = spec.units.map((x, i) => (i === 0 && opt?.unitGrams ? { ...x, grams: opt.unitGrams } : x));
+    const base = spec.units.map((x, i) => (i === 0 && opt?.unitGrams ? { ...x, grams: opt.unitGrams, ...(opt.unit ? { label: opt.unit[0], plural: opt.unit[1] } : {}) } : x));
     return base;
   }
   const ps: Portion[] = food.portions ?? [];

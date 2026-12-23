@@ -61,6 +61,7 @@ import ProteinPrices from './src/screens/ProteinPrices';
 import RetroMois from './src/screens/RetroMois';
 import { talk } from './src/orb/talk';
 import Analyse from './src/screens/Analyse';
+import Journee from './src/screens/Journee';
 import QuickPortion from './src/screens/QuickPortion';
 import Dictee from './src/screens/Dictee';
 import Seance from './src/screens/Seance';
@@ -95,7 +96,9 @@ startKeyboard();
 const Tab = createPagerTabs();
 const PAGES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
 /** Pages qui gèrent elles-mêmes le bas de l'écran (séance en direct : barre de musique avec la place d'Olos). */
-const NO_DOCK = ['SportLive', 'RaccourciSeance'];
+const NO_DOCK = ['SportLive', 'RaccourciSeance', 'Analyse'];
+/** Pages plein écran : elles passent sous la barre d'état et placent elles-mêmes leur contenu. */
+const FULL = ['Tabs', 'SportLive', 'Analyse'];
 const Stack = createStackNavigator();
 const nav = createNavigationContainerRef<any>();
 /** Liens profonds (widgets d'écran d'accueil) : holmos://photo, ajouter, scan, dictee, seance, progres, accueil. */
@@ -131,7 +134,7 @@ function Tabs() {
         <Tab.Navigator pages={PAGES} tabBar={(p: any) => <TabBar {...p} />} screenLayout={({ children, route }: any) => (
           <View style={{ flex: 1 }}>
             {PAGES.includes(route.name) && <Decor route={route.name} />}
-            <View style={{ flex: 1, paddingTop: headerH }}><KeyboardLift>{children}</KeyboardLift></View>
+            <View style={{ flex: 1, paddingTop: route.name === 'Photo' ? 0 : headerH }}><KeyboardLift>{children}</KeyboardLift></View>
           </View>)}>
           <Tab.Screen name="Accueil" component={Dashboard} />
           <Tab.Screen name="Journal" component={Journal} options={{ lazy: warm < 1 }} />
@@ -177,7 +180,7 @@ function StackFrame({ children, route, dockH, headerH }: any) {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Backdrop />
-      <View style={{ flex: 1, paddingTop: route.name === 'Tabs' || route.name === 'SportLive' ? 0 : headerH, paddingBottom: dock ? dockH : 0 }}>{route.name === 'Tabs' ? children : <KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift>}</View>
+      <View style={{ flex: 1, paddingTop: FULL.includes(route.name) ? 0 : headerH, paddingBottom: dock ? dockH : 0 }}>{route.name === 'Tabs' ? children : <KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift>}</View>
       {dock && <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.94)']} locations={[0, 0.4]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: dockH + 18 }} />}
     </View>);
 }
@@ -221,7 +224,8 @@ function Shell() {
         <Stack.Screen name="CompteDev" component={CompteDev} options={{ title: 'Outils développeur' }} />
         <Stack.Screen name="MotDePasse" component={MotDePasse} options={{ title: 'Mot de passe oublié' }} />
         <Stack.Screen name="Ajouter" component={AddFood} options={{ title: 'Ajouter un aliment' }} />
-        <Stack.Screen name="Analyse" component={Analyse} options={{ title: 'Analyse' }} />
+        <Stack.Screen name="Analyse" component={Analyse} options={{ headerShown: false, cardStyleInterpolator: noAnim, gestureEnabled: false }} />
+        <Stack.Screen name="Journee" component={Journee} options={{ title: 'Toute ma journée' }} />
         <Stack.Screen name="Portion" component={QuickPortion} options={{ title: 'Portion' }} />
         <Stack.Screen name="Produit" component={Produit} options={{ title: 'Analyse du produit' }} />
         <Stack.Screen name="Scan" component={Scan} options={{ title: 'Scanner' }} />

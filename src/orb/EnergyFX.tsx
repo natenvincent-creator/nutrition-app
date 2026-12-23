@@ -4,6 +4,7 @@ import { Blur, BlurMask, Canvas, Circle, ColorMatrix, Group, Paint, vec } from '
 import { Easing, SharedValue, interpolate, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useEnergy, useFluidColor } from './OrbContext';
 import { perf } from '../perf';
+import { getPerch } from './perch';
 import { FLUID, FluidTarget, currentTargets, useOlosAnchor } from './fluid';
 
 /**
@@ -40,6 +41,7 @@ export function EnergyFX() {
   const energy = useEnergy();
   const fluidColor = useFluidColor();
   const a = useOlosAnchor();
+  const [src, setSrc] = useState({ cx: a.cx, cy: a.cy }); // là où se tient Olos au moment de l'effet
   const clock = useSharedValue(TOTAL);
   const [streams, setStreams] = useState<Stream[]>([]);
   // Le canevas plein écran n'existe que pendant l'effet (2,7 s) : avant, il restait posé au-dessus de toute l'appli
@@ -51,7 +53,8 @@ export function EnergyFX() {
     const off = setTimeout(() => { setActive(false); setStreams([]); }, TOTAL + 200);
     // Les éléments de l'écran s'inscrivent ~40 ms après l'énergie : on attend qu'ils soient mesurés.
     const t = setTimeout(() => {
-      const sx = a.cx + 4, sy = a.cy - 20;
+      const from = getPerch() ?? { cx: a.cx, cy: a.cy }; setSrc(from);
+      const sx = from.cx + 4, sy = from.cy - 20;
       const list = currentTargets().filter((x: FluidTarget) => x.py > 0 && x.py < a.H)
         .sort((p, q) => p.delay - q.delay).slice(0, 5);
       setStreams(list.map((x) => ({ sx, sy, cx: sx + (x.px - sx) * 0.12, cy: x.py + (sy - x.py) * 0.12, ex: x.px, ey: x.py, t0: FLUID.launch - 60, t1: x.delay })));
@@ -71,7 +74,7 @@ export function EnergyFX() {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Canvas style={StyleSheet.absoluteFill}>
-        <Circle cx={a.cx} cy={a.cy} r={shockR} opacity={shockO} style="stroke" strokeWidth={1.5} color="#C4B5FD"><BlurMask blur={8} style="normal" /></Circle>
+        <Circle cx={src.cx} cy={src.cy} r={shockR} opacity={shockO} style="stroke" strokeWidth={1.5} color="#C4B5FD"><BlurMask blur={8} style="normal" /></Circle>
         {/* halo diffus sous le fluide */}
         <Group opacity={0.3} color={fluidColor}>
           <BlurMask blur={12} style="normal" />
@@ -79,7 +82,7 @@ export function EnergyFX() {
         </Group>
         {/* corps liquide : les gouttes fusionnent */}
         <Group layer={layer} color={fluidColor}>
-          <Circle cx={a.cx + 4} cy={a.cy - 20} r={srcR} />
+          <Circle cx={src.cx + 4} cy={src.cy - 20} r={srcR} />
           {streams.map((s, j) => DROPS.map((_, i) => <Drop key={`d${j}-${i}`} s={s} i={i} clock={clock} />))}
         </Group>
         {/* cœur clair de la tête de chaque filet */}

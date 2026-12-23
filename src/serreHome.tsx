@@ -14,6 +14,8 @@ const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
 const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
 
 // Repère du dessin : 390 de large, on affiche la bande y = 80 → 464 (cloche + socle).
+/** Hauteur au-dessus de la cloche couverte par la lumière (en-tête et barre d'état). */
+const HEAD = 120;
 const VB_Y = 80, VB_H = 384, VB_FULL = 764, FLOOR = 406, TOP = 256;
 const DOME = 'M60 406 L60 264 C60 162 122 98 195 98 C268 98 330 162 330 264 L330 406Z';
 
@@ -27,7 +29,7 @@ const Scene = memo(({ w, h }: { w: number; h: number }) => <SvgImage xml={SERRE_
 /** Position de la cloche à l'écran (pour que l'intro se termine exactement sur l'accueil). */
 export const homeAnchor: { y?: number } = {};
 
-export function SerreHome({ left, eaten, target, burned, planned = 0 }: { left: number; eaten: number; target: number; burned: number; planned?: number }) {
+export function SerreHome({ left, eaten, target, burned, planned = 0, sky }: { sky?: React.ReactNode; left: number; eaten: number; target: number; burned: number; planned?: number }) {
   const { width: W } = useWindowDimensions();
   const k = W / 390, H = VB_H * k;
   const r = useReveal({ color: c.accent, dur: 1900, point: (x, y, ww, hh) => ({ x: x + 60 * k, y: y + hh - 40 * k }) });
@@ -48,7 +50,11 @@ export function SerreHome({ left, eaten, target, burned, planned = 0 }: { left: 
       {/* le décor complet (serre + paillasse) passe derrière les fioles et les repas */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: VB_FULL * k }}><Scene w={W} h={VB_FULL * k} /></View>
       <Sway items={SERRE_HOME_SWAY} k={k} W={W} H={VB_FULL * k} y0={VB_Y} v={r.v} at={0.25} />
-      <DaylightWash height={H * 0.85} />
+      {/* la lumière part du haut de la page (sous l'en-tête), sinon on voit une bande à la jonction */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -HEAD, height: H * 0.85 + HEAD }}>
+        <DaylightWash height={H * 0.85 + HEAD} />
+        {sky}
+      </View>
       <DayGlow cx={W / 2} cy={Y(234)} pct={pct} v={r.v} />
       {/* la sève d'Olos (= calories consommées) */}
       <Svg width={W} height={H} viewBox={`0 ${VB_Y} 390 ${VB_H}`} style={{ position: 'absolute' }} pointerEvents="none">

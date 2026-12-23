@@ -9,6 +9,7 @@ import Svg, { Defs, Ellipse, LinearGradient as SvgLG, Path, RadialGradient as Sv
 import { OLOS_SIZE, FluidTarget, currentTargets, measureTarget, useOlosAnchor } from './fluid';
 import { tapLine } from '../services/coach';
 import { talk } from './talk';
+import { getPerch, usePerched } from './perch';
 import { hTap, hWarn } from '../haptics';
 import { c, font } from '../ui';
 import { kb } from '../keyboard';
@@ -17,6 +18,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 export { OLOS_SIZE, useOlosAnchor };
 const COACH_ROUTES = ['Sport', 'Séance', 'Cardio', 'SportProgramme', 'SportEditeur', 'SportBiblio', 'SportExercice', 'SportLive', 'SportBilan', 'SportNouvelExo', 'SportRecup', 'SportMuscle', 'SportRoutine', 'Carnet', 'SeanceIA'];
 const WANDER_ROUTES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
+/** Pages où Olos est déjà dans la scène (il éclaire l'assiette) : pas de second Olos dans le coin. */
+const ON_STAGE = ['Photo', 'Analyse'];
 const TAB_ROUTES = ['Accueil', 'Journal', 'Photo', 'Sport', 'Progrès'];
 /** Hauteur de la barre d'onglets (au-dessus de laquelle Olos se tient sur les onglets). */
 export const DOCK_DROP = 58;
@@ -51,7 +54,8 @@ export function Olos() {
   const [spot, setSpot] = useState<{ cx: number; cy: number } | null>(null);
   const [bh, setBh] = useState(60);
 
-  useEffect(() => { px.value = a.cx; py.value = a.cy; }, [a.cx, a.cy]);
+  const perched = usePerched() && route === 'Accueil'; // dessiné dans la page, à côté de sa phrase
+  useEffect(() => { const p = perched ? getPerch() : null; px.value = p?.cx ?? a.cx; py.value = p?.cy ?? a.cy; }, [a.cx, a.cy, perched]);
   useEffect(() => { bob.value = withRepeat(withTiming(1, { duration: 3200, easing: Easing.inOut(Easing.sin) }), -1, true); }, []);
 
   // Déplacement vivant : départ un peu tassé, trajet en arc, léger penché dans le sens du mouvement.
@@ -158,6 +162,7 @@ export function Olos() {
   const bLeft = BUBBLE_ZONE ? zoneLeft : Math.max(10, Math.min(a.W - bw - 10, o.cx - 26));
   const above = o.cy - 40 - bh;
   const bTop = BUBBLE_ZONE ? Math.min(a.cy - bh / 2, a.top + a.size - bh - 4) : above >= a.safeTop + 8 ? above : o.cy + 44;
+  if (perched || ON_STAGE.includes(route)) return null;
   return (
     <>
     <Animated.View pointerEvents="none" style={[st0.base, { left: a0.cx - 34, top: a0.top + OLOS_SIZE * 0.76 }, baseLift]}><OlosBase /></Animated.View>
