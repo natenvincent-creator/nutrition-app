@@ -34,11 +34,13 @@ import { SourcePool } from './src/orb/SourcePool';
 import { Backdrop, Decor } from './src/Backdrop';
 import { Gamification } from './src/Gamification';
 import { useSmartNotifications } from './src/services/smart';
+import { useReminders } from './src/services/reminders';
+import { CompteNotifs } from './src/screens/account/Rappels';
 import Onboarding from './src/screens/Onboarding';
 import Auth from './src/screens/Auth';
 import { HAS_BACKEND } from './src/config';
 import OlosPresentation from './src/screens/OlosPresentation';
-import { ComptePlan, ComptePrefs, CompteNotifs, CompteSante, CompteSync, CompteExport, CompteSuppr, CompteAide, CompteDoc, CompteDev } from './src/screens/account/Pages';
+import { ComptePlan, ComptePrefs, CompteSante, CompteSync, CompteExport, CompteSuppr, CompteAide, CompteDoc, CompteDev } from './src/screens/account/Pages';
 import MotDePasse from './src/screens/MotDePasse';
 import { useStore } from './src/store';
 import { startAutoBackup } from './src/services/cloud';
@@ -175,6 +177,7 @@ function Services() {
   const hooks = React.useRef({ addMeal, say }); hooks.current = { addMeal, say };
   React.useEffect(() => (ready ? watchQueue({ addMeal: (m) => hooks.current.addMeal(m), say: (t, k) => hooks.current.say(t, k) }) : undefined), [ready]);
   useSmartNotifications();
+  useReminders(nav);
   useAutoUpdate();
   const live = React.useRef(settings.cloudBackup); live.current = settings.cloudBackup;
   React.useEffect(() => { startAutoBackup(() => live.current); }, []);
@@ -234,7 +237,7 @@ function Shell() {
         <Stack.Screen name="Profil" component={ProfileScreen} options={{ title: 'Mon compte' }} />
         <Stack.Screen name="ComptePlan" component={ComptePlan} options={{ title: 'Mon plan' }} />
         <Stack.Screen name="ComptePrefs" component={ComptePrefs} options={{ title: 'Préférences' }} />
-        <Stack.Screen name="CompteNotifs" component={CompteNotifs} options={{ title: 'Notifications' }} />
+        <Stack.Screen name="CompteNotifs" component={CompteNotifs} options={{ title: 'Rappels' }} />
         <Stack.Screen name="CompteSante" component={CompteSante} options={{ title: 'Santé Connect' }} />
         <Stack.Screen name="CompteSync" component={CompteSync} options={{ title: 'Sauvegarde' }} />
         <Stack.Screen name="CompteExport" component={CompteExport} options={{ title: 'Exporter mes données' }} />
