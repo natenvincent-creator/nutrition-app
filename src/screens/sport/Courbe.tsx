@@ -29,7 +29,7 @@ export default function Courbe({ navigation, route }: any) {
     const next = [1, 2, 3, 4, 5].map((n) => ({ w: n, kg: forecast(l, cy, n) })), easy = next.find((n) => WEEKS[((at?.week ?? 0) + n.w) % 6].easy)?.w ?? null;
     return { past: [...wk].map(([w, kg]) => ({ w, kg })).sort((a, b) => a.w - b.w), next, easy };
   }, [l, cy]);
-  if (!l || !data) return <View style={[s.screen, { justifyContent: 'center' }]}><EmptyState icon="dumbbell" title="Pas encore de charge notée" body="Note ta première séance : la courbe de chaque exercice commencera ici." action="Aller au Sport" onAction={() => navigation.navigate('Tabs', { screen: 'Sport' })} /></View>;
+  if (!l || !data) return <View style={[s.screen, { justifyContent: 'center' }]}><EmptyState icon="dumbbell" title="Pas encore de charge notée" body="Note ta première séance : la courbe de chaque exercice commencera ici." action="Aller au Sport" onAction={() => navigation.popTo('Tabs', { screen: 'Sport' })} /></View>;
   const on = !!boosted(cy, l.id), [txt, col] = state(l, on);
   const best = data.next.reduce((a, p) => (p.kg >= a.kg ? p : a), data.next[0]);
   const say = l.state === 'up' ? `À ce rythme, tu vises ${fnum(best.kg)} kg dans ${best.w} semaine${best.w > 1 ? 's' : ''}.${data.easy ? ` La semaine légère, dans ${data.easy} semaine${data.easy > 1 ? 's' : ''}, t'évite de plafonner.` : ''}`

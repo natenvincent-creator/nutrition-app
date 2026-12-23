@@ -97,6 +97,10 @@ import RoutineScreen from './src/screens/sport/Routine';
 import Avant from './src/screens/sport/Avant';
 import Finishers from './src/screens/sport/Finishers';
 import { LiveTicker } from './src/sport/kit';
+import { CookTicker } from './src/cuisine/parts';
+import Recette from './src/screens/Recette';
+import Cuisiner from './src/screens/Cuisiner';
+import Frigo from './src/screens/Frigo';
 import { KeyboardLift, startKeyboard, useKeyboardOpen } from './src/keyboard';
 import { PerfHud, usePerfSettings } from './src/perf';
 import { SheetHost } from './src/kit';
@@ -111,9 +115,9 @@ startKeyboard();
 const Tab = createPagerTabs();
 const PAGES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
 /** Pages qui gèrent elles-mêmes le bas de l'écran (séance en direct : barre de musique avec la place d'Olos). */
-const NO_DOCK = ['Olos', 'Produit', 'SportLive', 'RaccourciSeance', 'Analyse'];
+const NO_DOCK = ['Olos', 'Produit', 'SportLive', 'RaccourciSeance', 'Analyse', 'Recette', 'Cuisiner', 'Frigo'];
 /** Pages plein écran : elles passent sous la barre d'état et placent elles-mêmes leur contenu. */
-const FULL = ['Tabs', 'SportLive', 'Analyse'];
+const FULL = ['Tabs', 'SportLive', 'Analyse', 'Cuisiner'];
 const Stack = createStackNavigator();
 const nav = createNavigationContainerRef<any>();
 /** Liens profonds (widgets d'écran d'accueil) : holmos://photo, ajouter, scan (page Scan), dictee, seance, progres, accueil. */
@@ -246,6 +250,9 @@ function Shell() {
         <Stack.Screen name="Produit" component={Produit} options={{ title: 'Note du produit' }} />
         <Stack.Screen name="Scan" component={Scan} options={{ title: 'Ajouter en scannant' }} />
         <Stack.Screen name="Recettes" component={Recettes} options={{ title: 'Recettes' }} />
+        <Stack.Screen name="Recette" component={Recette} options={{ title: '' }} />
+        <Stack.Screen name="Frigo" component={Frigo} options={{ title: 'Mon frigo' }} />
+        <Stack.Screen name="Cuisiner" component={Cuisiner} options={{ headerShown: false, cardStyleInterpolator: fromBottom, gestureEnabled: false }} />
         <Stack.Screen name="Dictée" component={Dictee} options={{ title: 'Dictée' }} />
         <Stack.Screen name="RaccourciSeance" component={RaccourciSeance} options={{ headerShown: false, cardStyleInterpolator: noAnim, gestureEnabled: false }} />
         <Stack.Screen name="Séance" component={Seance} options={{ title: '' }} />
@@ -292,6 +299,7 @@ function Shell() {
       </View>
       <NetStatus onReview={() => nav.navigate('Analyse', { review: true })} />
       <LiveTicker />
+      <CookTicker />
       <EnergyFX />
       <AbsorbFX />
       <Gamification />

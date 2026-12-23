@@ -1,4 +1,5 @@
 import { kindOf } from '../lib/goal';
+import { CookIdea } from '../cuisine/CookIdea';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -139,6 +140,7 @@ export default function Dashboard({ navigation }: any) {
       {added && <AddedBar text={added.text} onUndo={undo} />}
       {live ? <Button title="Reprendre la séance" onPress={() => navigation.navigate('SportLive')} style={{ marginBottom: 12 }} />
         : <FocusCard focus={focus} title={mainTitle} onMain={addFocus} second={second} onSecond={onSecond} />}
+      {!live && focus.kind === 'meal' ? <CookIdea navigation={navigation} slotId={focus.slotId} /> : null}
 
       <Vials items={[
         { label: 'Protéines', value: eaten.protein, target: target.protein, unit: 'g', color: '#B9A3FF', onPress: macro('protein'), hint: 'Voir le détail' },
