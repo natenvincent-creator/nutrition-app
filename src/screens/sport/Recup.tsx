@@ -77,7 +77,7 @@ export default function Recup({ navigation }: any) {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <View style={{ flex: 1 }}>
             <Text style={h.muted}>Charge d'entraînement, 7 jours</Text>
-            <Text style={st.loadT}>{r.load.label}{r.load.ratio != null ? <Text style={h.muted}>{`  ·  ratio ${r.load.ratio.toFixed(1).replace('.', ',')}`}</Text> : null}</Text>
+            <Text style={st.loadT}>{r.load.label}{r.load.ratio != null ? <Text style={h.muted}>{`, ratio ${r.load.ratio.toFixed(1).replace('.', ',')}`}</Text> : null}</Text>
           </View>
           <View style={st.loadBars}>
             {r.load.days.map((d, i) => <View key={i} style={[st.loadBar, { height: 4 + (d / maxLoad) * 30, backgroundColor: d ? c.accentSoft : 'rgba(255,255,255,0.1)' }]} />)}
@@ -93,7 +93,7 @@ export default function Recup({ navigation }: any) {
         <View style={st.chips}>
           {soreList.map((k) => {
             const v = sore[k] ?? 0, col = v === 3 ? c.coral : v ? c.amber : c.accentSoft;
-            return <Chip key={k} label={v ? `${MUSCLE_SHORT[k]} · ${SORE[v]}` : MUSCLE_SHORT[k]} on={!!v} color={col} onPress={() => cycle(k)} />;
+            return <Chip key={k} label={v ? `${MUSCLE_SHORT[k]}, ${SORE[v]}` : MUSCLE_SHORT[k]} on={!!v} color={col} onPress={() => cycle(k)} />;
           })}
           <Chip label="Aucune" on={!Object.keys(sore).length && settings.soreness?.date === today()} color={c.mint} onPress={() => { hTick(); setSore({}); }} />
         </View>
@@ -108,7 +108,7 @@ export default function Recup({ navigation }: any) {
             <View style={[st.thumb, { borderColor: `${x.color}40`, backgroundColor: `${x.color}12` }]}><Mannequin pose={x.pose} size={54} bare /></View>
             <View style={{ flex: 1 }}>
               <Text style={h.rowT}>{x.title}</Text>
-              <Text style={h.rowS}>{Math.round(routineSecs(x) / 60)} min · {x.moves.length} mouvements{i === 0 && r.trained ? ' · conseillée' : ''}</Text>
+              <Text style={h.rowS}>{Math.round(routineSecs(x) / 60)} min, {x.moves.length} mouvements{i === 0 && r.trained ? ', conseillée' : ''}</Text>
             </View>
             {doneToday(x.id) ? <Icon name="check" size={20} color={c.mint} stroke={2.2} /> : <View style={st.play}><Icon name="play" size={16} color={c.ink} /></View>}
           </Pressable>))}

@@ -36,7 +36,7 @@ export default function Programme({ route, navigation }: any) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>{groups.map((g) => <Pill key={g} text={g} color={GROUP_LOOK[g].color} />)}</View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
           {p.warmup !== 'off' && <Pill text="Échauffement auto" color={BLOCK_COLOR.warmup} />}
-          {p.finisher && <Pill text={`Finisher · ${finisher(p.finisher.id).name}`} color={BLOCK_COLOR.finisher} />}
+          {p.finisher && <Pill text={`Finisher, ${finisher(p.finisher.id).name}`} color={BLOCK_COLOR.finisher} />}
           {p.cooldown && <Pill text="Retour au calme" color={BLOCK_COLOR.cooldown} />}
         </View>
 
@@ -49,8 +49,8 @@ export default function Programme({ route, navigation }: any) {
               <Thumb id={e.exerciseId} size={60} />
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={st.name}>{e.name}</Text>
-                <Text style={st.meta}>{e.sets} × {e.reps}{e.weightKg ? ` · ${e.weightKg} kg` : ''} · repos {fmt(e.restSec ?? inf.rest)}</Text>
-                <View style={st.tipLine}><Icon name="bulb" size={13} color={c.amber} /><Text style={st.tip} numberOfLines={1}>{inf.tips[0]}</Text></View>
+                <Text style={st.meta}>{e.sets} × {e.reps}{e.weightKg ? `, ${e.weightKg} kg` : ''}, repos {fmt(e.restSec ?? inf.rest)}</Text>
+                <View style={st.tipLine}><Text style={st.tip} numberOfLines={1}>{inf.tips[0]}</Text></View>
               </View>
               <Icon name="chevron" size={18} color={c.mute} />
             </Pressable>);
@@ -64,11 +64,11 @@ export default function Programme({ route, navigation }: any) {
 
 const st = StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)' },
-  statV: { color: c.text, fontFamily: font.bold, fontSize: 20 },
-  statL: { color: c.mute, fontFamily: font.regular, fontSize: 11 },
+  stat: { flex: 1, paddingVertical: 4 },
+  statV: { color: c.text, fontFamily: font.num, fontSize: 28 },
+  statL: { color: c.mute, fontFamily: font.regular, fontSize: 12.5 },
   section: { color: c.text, fontFamily: font.bold, fontSize: 17, marginTop: 14, marginBottom: 10 },
-  row: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)', marginBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(21,19,27,0.94)', marginBottom: 8 },
   num: { color: c.mute, fontFamily: font.bold, fontSize: 13, width: 20, textAlign: 'center' },
   name: { color: c.text, fontFamily: font.semi, fontSize: 15 },
   meta: { color: c.accentSoft, fontFamily: font.medium, fontSize: 12.5, marginTop: 2 },

@@ -102,8 +102,8 @@ export default function Training({ navigation }: any) {
           <View style={st.liveBanner}>
             <View style={st.liveDot} />
             <View style={{ flex: 1 }}>
-              <Text style={st.liveTitle}>Séance en cours · {l.title}</Text>
-              <Text style={st.liveSub}>{l.items[l.idx]?.name ?? 'Ajoute un exercice'}{l.restEnd ? ` · repos ${fmt((l.restEnd - Date.now()) / 1000)}` : ''}</Text>
+              <Text style={st.liveTitle}>Séance en cours, {l.title}</Text>
+              <Text style={st.liveSub}>{l.items[l.idx]?.name ?? 'Ajoute un exercice'}{l.restEnd ? `, repos ${fmt((l.restEnd - Date.now()) / 1000)}` : ''}</Text>
             </View>
             <Icon name="chevron" size={20} color={c.text} />
           </View>
@@ -220,7 +220,7 @@ export default function Training({ navigation }: any) {
           const tr = programTrend(sessions, p);
           return (
             <Row key={p.id} first={i === 0} color={groupColor(p.exercises[0]?.exerciseId ?? '')} title={p.name} onPress={nav('SportProgramme', { id: p.id })}
-              sub={<>{tr.last ? `${daysAgo(tr.last.date)} · ${tr.minutes} min` : `${p.exercises.length} exercices · ~${estMinutes(p.exercises)} min`}{tr.pct != null ? <Text>{' · volume '}<Delta v={tr.pct} unit=" %" digits={0} /></Text> : null}</>}
+              sub={<>{tr.last ? `${daysAgo(tr.last.date)}, ${tr.minutes} min` : `${p.exercises.length} exercices, ~${estMinutes(p.exercises)} min`}{tr.pct != null ? <Text>{', volume '}<Delta v={tr.pct} unit=" %" digits={0} /></Text> : null}</>}
               accessory={<IconBtn name="play" tint={c.amber} size={36} onPress={() => launch(p)} label={`Lancer ${p.name}`} />} />);
         }) : <Row first title="Enregistre tes séances types" sub="Push, Pull, Jambes… pour les lancer en un geste" onPress={nav('SportEditeur')} />}
         <Row color={c.mint} title="Séances prêtes" sub={`${READY.length} séances pour débuter, à la salle ou à la maison`} onPress={nav('SportPretes')} />
@@ -230,7 +230,7 @@ export default function Training({ navigation }: any) {
         <Head title="Records récents" action="Historique" onAction={nav('SportHistorique')} />
         <Card pad={14}>
           {records.map((r, i) => (
-            <Row key={r.id} first={i === 0} color={c.amber} title={r.name} sub={`${r.reps} rép. · ${frDate(r.date)}`} onPress={nav('SportExercice', { id: r.id })}
+            <Row key={r.id} first={i === 0} color={c.amber} title={r.name} sub={`${r.reps} rép., ${frDate(r.date)}`} onPress={nav('SportExercice', { id: r.id })}
               right={`${fnum(r.kg)} kg`} rightSub={<Delta v={r.gain} unit=" kg" />} />))}
         </Card></>) : null}
 

@@ -96,7 +96,7 @@ export function SerreDome({ left, eaten, target, burned }: { left: number; eaten
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: (h || 260) * 0.36, alignItems: 'center' }, text]}>
         <Text style={{ color: '#CFC9DE', fontFamily: font.regular, fontSize: 13.5 }}>Calories restantes</Text>
         <Counted value={left} v={r.v} from={0.45} to={1}>{(shown) => (<SeamNumber value={n(shown)} size={Math.round(84 * Math.min(1.1, (k || 1)))} v={r.v} />)}</Counted>
-        <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 4 }}>{n(eaten)} consommées · objectif {n(target)}</Text>
+        <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 4 }}>{n(eaten)} consommées, objectif {n(target)}</Text>
         {burned > 0 && <Text style={{ color: c.amber, fontFamily: font.medium, fontSize: 12.5, marginTop: 3 }}>+{n(burned)} kcal grâce au sport</Text>}
       </Animated.View>
     </View>);

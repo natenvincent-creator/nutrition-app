@@ -90,7 +90,7 @@ export default function Muscle({ route, navigation }: any) {
 
       <Pressable onPress={() => { hTap(); navigation.navigate('SportRoutine', { id: routine.id }); }} style={st.routine}>
         <Icon name="stretch" size={20} color={c.accentSoft} />
-        <View style={{ flex: 1 }}><Text style={h.rowT}>{routine.title}</Text><Text style={h.rowS}>{Math.round(routineSecs(routine) / 60)} min · récupération active</Text></View>
+        <View style={{ flex: 1 }}><Text style={h.rowT}>{routine.title}</Text><Text style={h.rowS}>{Math.round(routineSecs(routine) / 60)} min, récupération active</Text></View>
         <Text style={st.go}>Lancer</Text>
       </Pressable>
     </ScrollView>);

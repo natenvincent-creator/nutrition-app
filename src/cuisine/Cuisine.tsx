@@ -118,7 +118,7 @@ export default function Cuisine({ navigation, tabs, frigo }: { navigation: any; 
 }
 const Stat = ({ v, l, col = c.text }: { v: string; l: string; col?: string }) => <View><Text allowFontScaling={false} style={{ color: col, fontFamily: font.num, fontSize: 23, lineHeight: 28 }}>{v}</Text><Text style={st.sub}>{l}</Text></View>;
 const Tile = ({ icon, col, l, s: sub, onPress }: { icon: IconName; col: string; l: string; s: string; onPress: () => void }) => (
-  <PressScale scale={0.97} onPress={onPress} outer={{ flex: 1 }} style={{ borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', backgroundColor: 'rgba(12,14,14,0.88)', padding: 14 }}>
+  <PressScale scale={0.97} onPress={onPress} outer={{ flex: 1 }} style={{ borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', backgroundColor: 'rgba(21,19,27,0.94)', padding: 14 }}>
     <Icon name={icon} size={21} color={col} /><Text style={[st.rowT, { marginTop: 9 }]}>{l}</Text><Text numberOfLines={1} style={st.sub}>{sub}</Text>
   </PressScale>);
 const st = StyleSheet.create({

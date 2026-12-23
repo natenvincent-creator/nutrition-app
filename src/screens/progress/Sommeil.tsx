@@ -68,7 +68,7 @@ export default function SommeilPage() {
 
       <View onLayout={(e) => { say.current = e.nativeEvent.layout.y; olos.spot(16 + OLOS / 2, 60 + say.current + OLOS / 2); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14 }}>
         <View style={{ marginLeft: -6 }}><StageOlos route="ProgSommeil" size={OLOS} /></View>
-        <View style={{ flex: 1, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(201,184,255,0.28)', backgroundColor: 'rgba(12,14,14,0.86)', paddingHorizontal: 14, paddingVertical: 11 }}>
+        <View style={{ flex: 1, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(201,184,255,0.28)', backgroundColor: 'rgba(21,19,27,0.94)', paddingHorizontal: 14, paddingVertical: 11 }}>
           <Text style={{ color: c.text, fontFamily: font.regular, fontSize: 14.5, lineHeight: 20 }}>{noted == null ? (found ? `J'ai repéré une nuit de ${hhmm(found.bed)} à ${hhmm(found.wake)}. C'est bien ça ?` : 'Dis-moi quand tu as dormi : j\'adapte mes conseils du jour.') : isToday ? nightAdvice(noted, GOAL, training) : noted >= GOAL - 0.25 ? 'Une nuit complète : ton corps a eu le temps de récupérer.' : `Il te manquait ${dur(GOAL - noted)} cette nuit-là.`}</Text>
         </View>
       </View>

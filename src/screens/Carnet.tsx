@@ -1,99 +1,86 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
-import { GROUPS, LIFTS } from '../data/exercises';
-import { parseSets, today, workoutKcal } from '../lib/nutrition';
-import { uid, useStore } from '../store';
-import { hSuccess } from '../haptics';
+import { LIFTS } from '../data/exercises';
+import { today, workoutKcal } from '../lib/nutrition';
+import { lastPerf } from '../lib/training';
+import { useStore } from '../store';
+import { hSuccess, hTap } from '../haptics';
 import { useOrbActions } from '../orb/OrbContext';
-import { Btn, Card, Chip, H, Input, T, c, s } from '../ui';
-import { ExerciseLog, ProgramExercise } from '../types';
-import { alert } from '../kit';
-import { FluxRail } from '../flux';
+import { ExerciseLog } from '../types';
+import { Button, ListGroup, ListRow } from '../kit';
+import { Still } from '../still';
+import { IconBtn, SectionHead, Stepper, Thumb } from '../sport/kit';
+import { Input, c, font, s } from '../ui';
 
-type Tab = 'prog' | 'quick';
+interface Line { exerciseId: string; name: string; sets: number; reps: number; kg: number }
+const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const kgf = (v: number) => (v ? `${String(v).replace('.', ',')} kg` : 'Au poids du corps');
 
-/** Hub Sport : programmes de l'utilisateur, saisie rapide post-séance (l'historique a sa page : SportHistorique). Olos y porte son bandana. */
-export default function Carnet({ navigation, route }: any) {
-  const { profile, sessions, addSession, programs, setPrograms } = useStore();
+/** Saisie rapide d'une séance déjà faite : on part d'une séance enregistrée ou on cherche ses exercices, puis on ajuste au doigt. */
+export default function Carnet({ navigation }: any) {
+  const { profile, sessions, addSession, programs } = useStore();
   const { say } = useOrbActions();
-  const [tab, setTab] = useState<Tab>(route?.params?.tab ?? 'prog');
-  React.useEffect(() => { if (route?.params?.tab) setTab(route.params.tab); }, [route?.params?.tab]);
-  // Programme en création
-  const [pname, setPname] = useState(''), [pq, setPq] = useState('');
-  const [pex, setPex] = useState<ProgramExercise[]>([]);
-  // Saisie rapide
-  const [title, setTitle] = useState('Séance'), [minutes, setMinutes] = useState('60');
-  const [logs, setLogs] = useState<ExerciseLog[]>([]);
-  const [qq, setQq] = useState(''), [sel, setSel] = useState(''), [txt, setTxt] = useState('');
-  const matches = (q: string) => (q.length > 1 ? LIFTS.filter((l) => l.name.toLowerCase().includes(q.toLowerCase())).slice(0, 5) : []);
-  const savedProg = () => { if (!pname.trim() || !pex.length) return; setPrograms((p) => [...p, { id: uid(), name: pname.trim(), exercises: pex }]); setPname(''); setPex([]); };
-  const addLog = () => {
-    const l = LIFTS.find((x) => x.id === sel); const sets = parseSets(txt);
-    if (!l || !sets.length) return;
-    setLogs((p) => p.some((x) => x.exerciseId === l.id) ? p.map((x) => (x.exerciseId === l.id ? { ...x, sets: [...x.sets, ...sets] } : x)) : [...p, { exerciseId: l.id, name: l.name, sets }]);
-    setTxt(''); setSel(''); setQq('');
+  const [title, setTitle] = useState(''), [min, setMin] = useState(60), [q, setQ] = useState('');
+  const [lines, setLines] = useState<Line[]>([]), [open, setOpen] = useState<number | null>(null);
+  const line = (id: string, name: string, d?: { sets?: number; reps?: number; kg?: number }): Line => {
+    const p = lastPerf(sessions, id);
+    return { exerciseId: id, name, sets: p?.sets ?? d?.sets ?? 3, reps: p?.reps ?? d?.reps ?? 10, kg: p?.kg ?? d?.kg ?? 0 };
   };
+  const hits = useMemo(() => (q.trim().length > 1 ? LIFTS.filter((l) => norm(l.name).includes(norm(q.trim()))).slice(0, 6) : []), [q]);
+  const from = (id: string) => {
+    const p = programs.find((x) => x.id === id); if (!p) return;
+    setTitle(p.name); setLines(p.exercises.map((e) => line(e.exerciseId, e.name, { sets: e.sets, reps: e.reps, kg: e.weightKg }))); setOpen(null);
+  };
+  const set = (i: number, d: Partial<Line>) => setLines((p) => p.map((x, j) => (j === i ? { ...x, ...d } : x)));
   const save = () => {
-    if (!logs.length) return;
-    const min = +minutes || 60;
-    addSession({ date: today(), title, minutes: min, kcal: workoutKcal(5, profile.weightKg, min), exercises: logs });
-    setLogs([]); hSuccess(); say('Séance enregistrée.', 'ok');
+    if (!lines.length) return;
+    const exercises: ExerciseLog[] = lines.map((l) => ({ exerciseId: l.exerciseId, name: l.name, sets: Array.from({ length: l.sets }, () => ({ reps: l.reps, weightKg: l.kg })) }));
+    addSession({ date: today(), title: title.trim() || 'Séance', minutes: min, kcal: workoutKcal(5, profile.weightKg, min), exercises });
+    hSuccess(); say('Séance enregistrée.', 'ok'); navigation.goBack();
   };
-  // Suggestion IA très discrète : un groupe musculaire délaissé, une seule ligne, non insistante.
-  const hint = useMemo(() => {
-    const last: Record<string, number> = {};
-    sessions.forEach((x) => x.exercises.forEach((e) => { const g = LIFTS.find((l) => l.id === e.exerciseId)?.group; if (g) last[g] = Math.max(last[g] ?? 0, new Date(x.date).getTime()); }));
-    if (!sessions.length) return null;
-    const stale = GROUPS.map((g) => ({ g, d: Math.floor((Date.now() - (last[g] ?? 0)) / 864e5) })).filter((x) => x.d >= 8 && last[x.g]).sort((a, b) => b.d - a.d)[0];
-    return stale ? `Pas de ${stale.g.toLowerCase()} depuis ${stale.d} jours.` : null;
-  }, [sessions]);
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        <Chip label="Programmes" on={tab === 'prog'} onPress={() => setTab('prog')} />
-        <Chip label="Saisie rapide" on={tab === 'quick'} onPress={() => setTab('quick')} />
-        <Chip label="Historique" onPress={() => navigation.navigate('SportHistorique')} />
-        <Chip label="Dicter" onPress={() => navigation.navigate('Dictée', { mode: 'seance' })} />
-        <Chip label="Cardio / sport" onPress={() => navigation.navigate('Cardio')} />
-      </View>
-      {tab === 'prog' && (<>
-        <FluxRail>
-        <Card glow hint="Lance une séance libre : je te guide et je gère les temps de repos."><H>Séance libre</H><T mute>Ajoute les exercices au fil de la séance.</T><Btn title="Démarrer une séance" onPress={() => navigation.navigate('Séance', {})} /></Card>
-        {programs.map((p) => (
-          <Card key={p.id}>
-            <H>{p.name}</H><T mute>{p.exercises.map((e) => `${e.name} ${e.sets}×${e.reps}`).join(' · ')}</T>
-            <Btn title="Démarrer" onPress={() => navigation.navigate('Séance', { programId: p.id })} />
-            <Btn ghost small title="Supprimer" onPress={() => alert(`Supprimer « ${p.name} » ?`, 'Ton historique reste intact.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => setPrograms((x) => x.filter((y) => y.id !== p.id)) }])} />
-          </Card>))}
-        </FluxRail>
-        <Card>
-          <H>Nouveau programme</H>
-          <Input placeholder="Nom (ex. Push, Haut du corps)" value={pname} onChangeText={setPname} />
-          <Input placeholder="Chercher un exercice" value={pq} onChangeText={setPq} />
-          {matches(pq).map((l) => <Pressable key={l.id} style={s.row} onPress={() => { setPex((p) => [...p, { exerciseId: l.id, name: l.name, sets: 3, reps: 8 }]); setPq(''); }}><T>{l.name}</T><T mute>{l.group}</T></Pressable>)}
-          {pex.map((e, i) => (
-            <View key={i} style={s.row}><T>{e.name}</T>
-              <View style={{ flexDirection: 'row' }}>
-                <Chip label={`${e.sets} séries`} onPress={() => setPex((p) => p.map((x, j) => (j === i ? { ...x, sets: x.sets >= 6 ? 1 : x.sets + 1 } : x)))} />
-                <Chip label={`${e.reps} reps`} onPress={() => setPex((p) => p.map((x, j) => (j === i ? { ...x, reps: x.reps >= 15 ? 3 : x.reps + 1 } : x)))} />
-              </View></View>))}
-          <Btn title="Enregistrer le programme" onPress={savedProg} />
-        </Card>
-        {hint && <T mute size={12}>{hint}</T>}
-      </>)}
-      {tab === 'quick' && (
-        <Card>
-          <H>Saisie rapide</H>
-          <Input value={title} onChangeText={setTitle} placeholder="Titre (ex. Push)" />
-          <Input value={minutes} onChangeText={setMinutes} keyboardType="numeric" placeholder="Durée (min)" />
-          <Input placeholder="Exercice" value={qq} onChangeText={(v) => { setQq(v); setSel(''); }} />
-          {matches(qq).map((l) => <Pressable key={l.id} style={s.row} onPress={() => { setSel(l.id); setQq(l.name); }}><T color={sel === l.id ? c.accentSoft : c.text}>{l.name}</T></Pressable>)}
-          <Input placeholder="Séries : 3x8@60 ou 60x8 62.5x6" autoCapitalize="none" value={txt} onChangeText={setTxt} />
-          <Btn ghost title="Ajouter l'exercice" onPress={addLog} />
-          {logs.map((l) => <T key={l.exerciseId}>{l.name} : {l.sets.map((t) => `${t.reps}×${t.weightKg}kg`).join(', ')}</T>)}
-          <Btn title="Enregistrer la séance" onPress={save} />
-        </Card>)}
-    </ScrollView>
-  );
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled">
+      {!lines.length && <>
+        <View style={{ marginHorizontal: -16, marginBottom: 18 }}><Still kind="bar" /></View>
+        {programs.length ? <>
+          <SectionHead title="Quelle séance as-tu faite ?" />
+          <ListGroup>{programs.map((p) => <ListRow key={p.id} label={p.name} sub={`${p.exercises.length} exercice${p.exercises.length > 1 ? 's' : ''}, avec tes dernières charges`} onPress={() => from(p.id)} />)}</ListGroup>
+        </> : null}
+      </>}
+      <SectionHead title={lines.length ? 'Tes exercices' : programs.length ? 'Ou exercice par exercice' : 'Qu\'as-tu fait ?'} />
+      {lines.map((l, i) => (
+        <View key={`${l.exerciseId}${i}`} style={{ borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)', paddingVertical: 10 }}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === i }} onPress={() => { hTap(); setOpen(open === i ? null : i); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}>
+            <Thumb id={l.exerciseId} size={48} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>{l.name}</Text>
+              <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13.5, marginTop: 2 }}>{l.sets} × {l.reps}, {kgf(l.kg).toLowerCase()}</Text>
+            </View>
+            <Text style={{ color: c.accentSoft, fontFamily: font.medium, fontSize: 14 }}>{open === i ? 'Fermer' : 'Ajuster'}</Text>
+          </Pressable>
+          {open === i && (
+            <View style={{ gap: 12, marginTop: 10 }}>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Stepper label="Séries" value={l.sets} min={1} max={12} onChange={(v) => set(i, { sets: v })} />
+                <Stepper label="Répétitions" value={l.reps} min={1} max={50} onChange={(v) => set(i, { reps: v })} />
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+                <Stepper label="Charge" value={l.kg} step={2.5} max={500} format={kgf} onChange={(v) => set(i, { kg: v })} />
+                <IconBtn name="trash" size={42} label={`Retirer ${l.name}`} onPress={() => { setLines((p) => p.filter((_, j) => j !== i)); setOpen(null); }} />
+              </View>
+            </View>)}
+        </View>))}
+      <Input placeholder={lines.length ? 'Ajouter un exercice' : 'Chercher un exercice'} value={q} onChangeText={setQ} />
+      {hits.map((l) => (
+        <Pressable key={l.id} accessibilityRole="button" onPress={() => { hTap(); setLines((p) => [...p, line(l.id, l.name)]); setOpen(lines.length); setQ(''); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 }}>
+          <Thumb id={l.id} size={42} /><Text style={{ flex: 1, color: c.text, fontFamily: font.regular, fontSize: 15 }}>{l.name}</Text><Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13 }}>{l.group}</Text>
+        </Pressable>))}
+      {lines.length ? <>
+        <SectionHead title="La séance" />
+        <Input placeholder="Nom (facultatif)" value={title} onChangeText={setTitle} />
+        <View style={{ flexDirection: 'row', marginTop: 12 }}><Stepper label="Durée" value={min} step={5} min={5} max={300} format={(v) => `${v} min`} onChange={setMin} /></View>
+        <Button title="Enregistrer la séance" onPress={save} style={{ marginTop: 18 }} />
+      </> : null}
+    </ScrollView>);
 }

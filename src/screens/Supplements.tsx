@@ -119,7 +119,7 @@ export default function Supplements({ navigation }: any) {
               <Flacon name={x.name} height={78} />
               <View style={{ flex: 1, marginLeft: 8, marginRight: 8 }}>
                 <Text numberOfLines={1} style={{ color: c.text, fontFamily: font.semi, fontSize: 15.5 }}>{x.name}</Text>
-                <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5 }}>{[x.dose, x.reminderTime, max > 1 && `${n}/${max} prises`].filter(Boolean).join(' · ') || 'Dose libre'}</Text>
+                <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5 }}>{[x.dose, x.reminderTime, max > 1 && `${n}/${max} prises`].filter(Boolean).join(', ') || 'Dose libre'}</Text>
                 {pot ? <Text style={{ color: pot.days <= 7 ? c.amber : c.mute, fontFamily: font.regular, fontSize: 12, marginTop: 2 }}>Pot : {potText(pot)}</Text> : null}
                 {due ? <View style={{ flexDirection: 'row', marginTop: 5 }}><Pill text="À prendre maintenant" color={AMBER} /></View> : n > 0 ? <Pressable onPress={() => undo(x)} hitSlop={8}><Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11.5, marginTop: 4, textDecorationLine: 'underline' }}>Annuler la dernière prise</Text></Pressable> : null}
               </View>
@@ -167,10 +167,10 @@ export default function Supplements({ navigation }: any) {
             {sorted.map((x) => (
               <View key={x.id}>
               <View style={sh2.row}>
-                <Text style={{ flex: 1, color: c.text, fontFamily: font.regular, fontSize: 13.5 }}>{x.name} · {dosesOf(x)}×/jour{x.reminderTime ? ` · rappel ${x.reminderTime}` : ''}</Text>
+                <Text style={{ flex: 1, color: c.text, fontFamily: font.regular, fontSize: 13.5 }}>{x.name}, {dosesOf(x)}×/jour{x.reminderTime ? `, rappel ${x.reminderTime}` : ''}</Text>
                 <IconBtn name="trash" size={32} label={`Supprimer ${x.name}`} onPress={() => { cancel(x.id); setSupplements((p) => p.filter((y) => y.id !== x.id)); }} />
               </View>
-                <Pressable hitSlop={6} onPress={() => { hTap(); setPotFor(potFor === x.id ? null : x.id); }}><Text style={sh2.pot}>{x.pot ? `Pot : ${potText(potLeft(x, suppLogs)!)} · nouveau pot` : 'Suivre mon pot pour savoir quand racheter'}</Text></Pressable>
+                <Pressable hitSlop={6} onPress={() => { hTap(); setPotFor(potFor === x.id ? null : x.id); }}><Text style={sh2.pot}>{x.pot ? `Pot : ${potText(potLeft(x, suppLogs)!)}, nouveau pot` : 'Suivre mon pot pour savoir quand racheter'}</Text></Pressable>
                 {potFor === x.id ? (
                   <View style={{ marginBottom: 8 }}>
                     <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12, marginBottom: 6 }}>Combien de doses contient le pot que tu ouvres ?</Text>
@@ -192,7 +192,7 @@ export default function Supplements({ navigation }: any) {
           <Pressable key={o.id} onPress={() => { hTap(); Linking.openURL(o.url).catch(() => {}); }} style={({ pressed }) => [sh2.item, keys.has(o.supplement) && { borderColor: 'rgba(52,211,153,0.4)' }, pressed && { opacity: 0.7 }]}>
             <View style={{ flex: 1 }}>
               <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>{o.product}</Text>
-              <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5 }}>{o.brand}{o.checkedAt ? ` · relevé le ${fdate(o.checkedAt)}` : ''}</Text>
+              <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5 }}>{o.brand}{o.checkedAt ? `, relevé le ${fdate(o.checkedAt)}` : ''}</Text>
               {o.promo ? <View style={{ flexDirection: 'row', marginTop: 6 }}><Pill text={o.promo} color={AMBER} /></View> : null}
             </View>
             {o.price != null ? <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 17 }}>{o.price.toFixed(2).replace('.', ',')} €</Text> : <Icon name="chevron" size={18} color={c.accentSoft} />}

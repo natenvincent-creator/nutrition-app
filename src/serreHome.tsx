@@ -76,7 +76,7 @@ export function SerreHome({ left, eaten, target, burned, planned = 0, sky }: { s
       </Animated.View>
       {/* plaque gravée du socle */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 88 * k, width: 214 * k, top: Y(418), height: 26 * k, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#E3DAFF', fontFamily: font.regular, fontSize: 11 }}>{n(eaten)} consommées · objectif {n(target)}</Text>
+        <Text style={{ color: '#E3DAFF', fontFamily: font.regular, fontSize: 11 }}>{n(eaten)} consommées, objectif {n(target)}</Text>
       </View>
       {burned <= 0 && planned > 0 && <Text style={{ position: 'absolute', alignSelf: 'center', top: Y(452), color: c.amber, fontFamily: font.medium, fontSize: 12 }}>+{n(planned)} kcal prévus pour ta séance</Text>}
       {burned > 0 && <Text style={{ position: 'absolute', alignSelf: 'center', top: Y(452), color: c.amber, fontFamily: font.medium, fontSize: 12 }}>+{n(burned)} kcal grâce au sport</Text>}

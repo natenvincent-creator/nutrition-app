@@ -50,7 +50,7 @@ export default function QuickPortion({ route, navigation }: any) {
   const add = () => { addMeal(entryFor(food, grams, meal, p.date ?? today())); hSuccess(); navigation.navigate('Journal'); };
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }}>
-      <SerreSpecimen label={spec?.name ?? food.name} sub={`${food.source === 'off' ? 'Produit' : 'Aliment de base'} · valeurs pour 100 g : ${food.kcal} kcal`}>
+      <SerreSpecimen label={spec?.name ?? food.name} sub={`${food.source === 'off' ? 'Produit' : 'Aliment de base'}, valeurs pour 100 g : ${food.kcal} kcal`}>
         <FoodThumb food={food} size={104} />
       </SerreSpecimen>
       {food.nutri && <View style={{ alignItems: 'center', marginBottom: 8 }}><View style={{ flexDirection: 'row', alignItems: 'center' }}><T mute size={12}>Nutri-Score</T><NutriDot grade={food.nutri} /></View></View>}
@@ -71,7 +71,7 @@ export default function QuickPortion({ route, navigation }: any) {
       {swap && <EchangeMalin key={swap.food.id} swap={swap} onReplace={() => { setOver(swap.food); setGrams(swap.grams); }} />}
       {m && (<>
         <View style={{ alignItems: 'center', marginVertical: 6 }}>
-          <T bold size={26}>{Math.round(m.kcal)} kcal</T><T mute size={12}>{grams} g · part de ta journée : {Math.round((m.kcal / Math.max(1, target.kcal)) * 100)} %</T>
+          <T bold size={26}>{Math.round(m.kcal)} kcal</T><T mute size={12}>{grams} g, part de ta journée : {Math.round((m.kcal / Math.max(1, target.kcal)) * 100)} %</T>
         </View>
         <VialRack items={[
           { label: 'Protéines', value: m.protein, target: target.protein, unit: 'g', color: '#B9A3FF' },

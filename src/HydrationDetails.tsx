@@ -67,6 +67,6 @@ export function HydrationDetails({ logs, drunk, food, goal, weightKg, sessionAt,
 const body = { color: '#D8D4E8', fontFamily: font.regular, fontSize: 13, lineHeight: 18 };
 const Line = ({ label, v, note }: { label: string; v: number; note?: string }) => (
   <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
-    <Text style={{ color: c.text, fontFamily: font.regular, fontSize: 13, flex: 1 }}>{label}{note ? <Text style={{ color: c.mute }}> · {note}</Text> : null}</Text>
+    <Text style={{ color: c.text, fontFamily: font.regular, fontSize: 13, flex: 1 }}>{label}{note ? <Text style={{ color: c.mute }}>, {note}</Text> : null}</Text>
     <Text style={{ color: c.text, fontFamily: font.medium, fontSize: 13 }}>{v.toLocaleString('fr-FR')} mL</Text>
   </View>);

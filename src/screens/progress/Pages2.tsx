@@ -66,7 +66,7 @@ export function ForcePage({ navigation }: any) {
         <Card key={r.id} pad={12}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Thumb id={r.id} size={54} />
-            <View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }} numberOfLines={1}>{r.name}</Text><Text style={k.mute}>Plus lourd : {fnum(r.heaviest)} kg · {frDate(r.lastDate)}</Text></View>
+            <View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }} numberOfLines={1}>{r.name}</Text><Text style={k.mute}>Plus lourd : {fnum(r.heaviest)} kg, {frDate(r.lastDate)}</Text></View>
             <View style={{ alignItems: 'flex-end' }}><Text style={{ color: c.text, fontFamily: font.bold, fontSize: 18 }}>{Math.round(r.best1rm)} kg</Text><Text style={{ color: r.best1rm > r.first1rm + 0.5 ? c.accentSoft : c.mute, fontFamily: font.medium, fontSize: 11 }}>{r.best1rm > r.first1rm + 0.5 ? `+${Math.round(r.best1rm - r.first1rm)} kg` : '1RM estimé'}</Text></View>
           </View>
         </Card>))}

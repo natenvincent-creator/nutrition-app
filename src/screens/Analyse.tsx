@@ -232,7 +232,7 @@ export default function Analyse({ route, navigation }: any) {
                 <FoodBadge name={cur.name} size={40} />
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={type.headline}>{cur.name}</Text>
-                  <Text numberOfLines={1} style={type.footnote}>{cur.food ? `${cur.food.name} · ${Math.round(kcalOf(cur))} kcal` : 'Introuvable dans la base'}</Text>
+                  <Text numberOfLines={1} style={type.footnote}>{cur.food ? `${cur.food.name}, ${Math.round(kcalOf(cur))} kcal` : 'Introuvable dans la base'}</Text>
                 </View>
               </View>
               {cur.food ? <PortionStepper key={cur.key} food={cur.food} grams={cur.grams} onChange={(grams) => patch(cur.key, { grams, confidence: 1 })} />
@@ -263,7 +263,7 @@ export default function Analyse({ route, navigation }: any) {
                     </View>
                   </Animated.View>)}
                 {rest.length > 0 && <ListGroup>{rest.map((i) => (
-                  <ListRow key={i.key} label={i.name} sub={i.food ? undefined : 'Introuvable : touche pour préciser'} value={i.food ? `${i.grams} g · ${Math.round(kcalOf(i))} kcal` : undefined} onPress={() => setEdit(i.key)} />))}</ListGroup>}
+                  <ListRow key={i.key} label={i.name} sub={i.food ? undefined : 'Introuvable : touche pour préciser'} value={i.food ? `${i.grams} g, ${Math.round(kcalOf(i))} kcal` : undefined} onPress={() => setEdit(i.key)} />))}</ListGroup>}
               </ScrollView>)}
             {!!fixErr && <Text style={[type.footnote, { color: c.amber }]}>{fixErr}</Text>}
             <View style={st.field}>

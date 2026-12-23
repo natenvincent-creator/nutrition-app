@@ -48,7 +48,7 @@ export function EnergyCapsule({ left, eaten, target, burned }: { left: number; e
       <View style={{ padding: 20 }}>
         <Text style={st.label}>Calories restantes</Text>
         <SeamNumber value={n(left)} size={64} v={r.v} style={{ marginTop: 2 }} />
-        <Text style={st.sub}>{n(eaten)} consommées · objectif {n(target)}</Text>
+        <Text style={st.sub}>{n(eaten)} consommées, objectif {n(target)}</Text>
         {burned > 0 && <Text style={[st.sub, { color: '#F3D7AE', marginTop: 3 }]}>+{n(burned)} kcal grâce au sport</Text>}
       </View>
     </View>);

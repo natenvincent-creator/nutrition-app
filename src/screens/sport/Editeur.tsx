@@ -87,16 +87,16 @@ export default function Editeur({ route, navigation }: any) {
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Text style={st.label}>Nom de la séance</Text>
         <Input placeholder="Push, Pull, Jambes, Haut du corps…" value={name} onChangeText={setName} style={{ fontSize: 17, fontFamily: font.semi }} />
-        {ex.length > 0 && <Text style={st.summary}>{ex.length} exercices · {ex.reduce((t, e) => t + e.sets, 0)} séries · environ {mins.warmup + mins.main + mins.finisher + mins.cooldown} min</Text>}
+        {ex.length > 0 && <Text style={st.summary}>{ex.length} exercices, {ex.reduce((t, e) => t + e.sets, 0)} séries, environ {mins.warmup + mins.main + mins.finisher + mins.cooldown} min</Text>}
         {ex.length > 0 && <View style={{ marginTop: 10 }}><Timeline parts={[{ key: 'warmup', min: mins.warmup }, { key: 'main', min: mins.main }, { key: 'finisher', min: mins.finisher }, { key: 'cooldown', min: mins.cooldown }]} /></View>}
 
         <Card pad={14} style={{ marginTop: 14 }}>
-          <BlockHead n={1} kind="warmup" sub={ex.length ? `Généré pour ${musclesText(wp.muscles)}` : 'Généré dès que tu ajoutes des exercices'}
+          <BlockHead n={1} kind="warmup" sub={ex.length ? `Préparé pour ${musclesText(wp.muscles)}` : 'Préparé dès que tu ajoutes des exercices'}
             right={<Pressable hitSlop={8} onPress={() => { hTap(); setWarm((w) => (w === 'auto' ? 'off' : 'auto')); }} style={[st.auto, warm === 'auto' && { borderColor: BLOCK_COLOR.warmup, backgroundColor: `${BLOCK_COLOR.warmup}1F` }]}><Text style={[st.autoT, warm === 'auto' && { color: BLOCK_COLOR.warmup }]}>{warm === 'auto' ? 'Auto' : 'Aucun'}</Text></Pressable>} />
           {warm === 'auto' && ex.length > 0 && (
             <View style={{ marginTop: 8 }}>
               {wp.lines.map((x, k) => <DrillRow key={k} name={x.name} detail={x.detail} pose={x.pose} color={BLOCK_COLOR.warmup} />)}
-              {wp.heavy ? <DrillRow id={wp.heavy.exerciseId} name={`Série légère · ${wp.heavy.name}`} sub={`${String(wp.heavy.light.kg).replace('.', ',')} kg × ${wp.heavy.light.reps}, la moitié de ta charge`} color={BLOCK_COLOR.warmup} />
+              {wp.heavy ? <DrillRow id={wp.heavy.exerciseId} name={`Série légère : ${wp.heavy.name}`} sub={`${String(wp.heavy.light.kg).replace('.', ',')} kg × ${wp.heavy.light.reps}, la moitié de ta charge`} color={BLOCK_COLOR.warmup} />
                 : <Text style={st.hint}>Une série légère s'ajoute au premier exercice lourd dès qu'il a une charge.</Text>}
             </View>)}
         </Card>
@@ -114,7 +114,7 @@ export default function Editeur({ route, navigation }: any) {
                     {ssLetter(i) && <Text style={st.ssTag}>{ssLetter(i)}</Text>}
                     <Text style={[st.name, { flexShrink: 1 }]} numberOfLines={1}>{e.name}</Text>
                   </View>
-                  <Text style={st.meta}>{ssLetter(i) && ex[i + 1]?.superset === e.superset ? 'Superset · ' : ''}{e.sets} × {e.reps}{e.weightKg ? ` · ${e.weightKg} kg` : ''} · repos {fmt(e.restSec ?? info(e.exerciseId).rest)}</Text>
+                  <Text style={st.meta}>{ssLetter(i) && ex[i + 1]?.superset === e.superset ? 'Superset, ' : ''}{e.sets} × {e.reps}{e.weightKg ? `, ${e.weightKg} kg` : ''}, repos {fmt(e.restSec ?? info(e.exerciseId).rest)}</Text>
                 </View>
                 <Icon name={on ? 'up' : 'down'} size={18} color={c.mute} />
               </Pressable>
@@ -148,7 +148,7 @@ export default function Editeur({ route, navigation }: any) {
         {ex.length > 1 && <Text style={[st.hint, { textAlign: 'center' }]}>Pour un superset, ouvre un exercice et touche le maillon : il s'enchaîne avec le suivant, sans repos.</Text>}
 
         <Card pad={14} style={{ marginTop: 16 }}>
-          <BlockHead n={3} kind="finisher" sub={f && fin ? `${f.name} · ${liftName(fin.exerciseId)}` : 'Un dernier effort court et intense, en option'} right={f ? <Flames n={f.flames} /> : undefined} />
+          <BlockHead n={3} kind="finisher" sub={f && fin ? `${f.name}, ${liftName(fin.exerciseId)}` : 'Un dernier effort court et intense, en option'} right={f ? <Flames n={f.flames} /> : undefined} />
           {f && <Text style={[st.hint, { marginTop: 8 }]}>{f.short}</Text>}
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
             <LinkBtn icon={f ? 'swap' : 'flame'} title={f ? 'Changer de finisher' : 'Ajouter un finisher'} onPress={pickFin} color={BLOCK_COLOR.finisher} />
@@ -158,7 +158,7 @@ export default function Editeur({ route, navigation }: any) {
 
         <Pressable onPress={() => { hTap(); setCool((v) => !v); }}>
           <Card pad={14} style={{ marginTop: 12 }}>
-            <BlockHead n={4} kind="cooldown" sub={ex.length ? `${cp.lines.length} étirements · ${cp.minutes} min, proposés à la fin` : 'Étirements des muscles travaillés'} right={<Check on={cool} color={BLOCK_COLOR.cooldown} />} />
+            <BlockHead n={4} kind="cooldown" sub={ex.length ? `${cp.lines.length} étirements, ${cp.minutes} min, proposés à la fin` : 'Étirements des muscles travaillés'} right={<Check on={cool} color={BLOCK_COLOR.cooldown} />} />
             {cool && ex.length > 0 && <View style={{ marginTop: 8 }}>{cp.lines.map((x, k) => <DrillRow key={k} name={x.name} detail={x.detail} pose={x.pose} color={BLOCK_COLOR.cooldown} />)}</View>}
           </Card>
         </Pressable>
@@ -171,7 +171,7 @@ export default function Editeur({ route, navigation }: any) {
 const st = StyleSheet.create({
   label: { color: c.mute, fontFamily: font.medium, fontSize: 12.5, marginBottom: 4 },
   summary: { color: c.accentSoft, fontFamily: font.medium, fontSize: 13, marginTop: 6, marginBottom: 4 },
-  card: { borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(12,14,14,0.88)', padding: 10, marginTop: 10 },
+  card: { borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(21,19,27,0.94)', padding: 10, marginTop: 10 },
   head: { flexDirection: 'row', alignItems: 'center' },
   name: { color: c.text, fontFamily: font.semi, fontSize: 15 },
   meta: { color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 },

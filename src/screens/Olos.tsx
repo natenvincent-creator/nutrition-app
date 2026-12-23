@@ -46,7 +46,7 @@ function SupplChat({ navigation }: any) {
           <View key={i} style={{ alignItems: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
             <Card glow={m.role === 'olos'} style={{ maxWidth: '88%' }}><T color={m.role === 'user' ? c.accentSoft : c.text}>{m.text}</T></Card>
           </View>))}
-        {busy && <View style={{ alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 14, marginBottom: 12, borderRadius: 16, backgroundColor: 'rgba(12,14,14,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}><Dots /></View>}
+        {busy && <View style={{ alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 14, marginBottom: 12, borderRadius: 16, backgroundColor: 'rgba(21,19,27,0.94)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}><Dots /></View>}
         {fail && !busy && <ErrorState error={fail} actions={humanError(fail).kind === 'auth' ? [{ title: 'Se connecter', onPress: () => navigation.navigate('Connexion') }] : humanError(fail).kind === 'quota' ? [] : [{ title: 'Réessayer', onPress: () => { const last = msgs[msgs.length - 1]; if (last?.role === 'user') { setMsgs(msgs.slice(0, -1)); send(last.text); } } }]} />}
         {msgs.length === 1 && <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{SUPPL_IDEAS.map((x) => <Chip key={x} label={x} onPress={() => send(x)} />)}</View>}
       </ScrollView>

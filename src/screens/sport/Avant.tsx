@@ -62,20 +62,20 @@ export default function Avant({ route, navigation }: any) {
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150, gap: 12 }} showsVerticalScrollIndicator={false}>
         <View>
           <Text style={st.title}>{p.name}</Text>
-          <Text style={st.sub}>{p.exercises.length} exercices · environ {total} min</Text>
+          <Text style={st.sub}>{p.exercises.length} exercices, environ {total} min</Text>
           {cyc ? <Text style={[st.sub, { color: c.mint }]}>Semaine {cyc.week + 1} sur 6 : {WEEKS[cyc.week].title.toLowerCase()}</Text> : null}
         </View>
         <Timeline parts={[{ key: 'warmup', min: mins.warmup }, { key: 'main', min: mins.main }, { key: 'finisher', min: mins.finisher }, { key: 'cooldown', min: mins.cooldown }]} />
 
         <Card pad={14}>
-          <BlockHead n={1} kind="warmup" sub={`Généré pour ${musclesText(wp.muscles)}`} right={lowRec ? <Text style={st.adv}>Conseillé</Text> : undefined} />
+          <BlockHead n={1} kind="warmup" sub={`Préparé pour ${musclesText(wp.muscles)}`} right={lowRec ? <Text style={st.adv}>Conseillé</Text> : undefined} />
           <View style={{ marginTop: 12 }}>
-            <Seg value={warm} color={BLOCK_COLOR.warmup} onChange={setWarm} options={[{ id: 'full', label: `Inclure · ${warmupPreview(p.exercises, 'full', sessions).minutes} min` }, { id: 'short', label: `Court · ${warmupPreview(p.exercises, 'short', sessions).minutes} min` }, { id: 'off', label: 'Passer' }]} />
+            <Seg value={warm} color={BLOCK_COLOR.warmup} onChange={setWarm} options={[{ id: 'full', label: `Inclure, ${warmupPreview(p.exercises, 'full', sessions).minutes} min` }, { id: 'short', label: `Court, ${warmupPreview(p.exercises, 'short', sessions).minutes} min` }, { id: 'off', label: 'Passer' }]} />
           </View>
           {warm !== 'off' && (
             <View style={{ marginTop: 10 }}>
               {wp.lines.map((x, k) => <DrillRow key={k} name={x.name} detail={x.detail} pose={x.pose} color={BLOCK_COLOR.warmup} />)}
-              {wp.heavy && <DrillRow id={wp.heavy.exerciseId} name={`Série légère · ${wp.heavy.name}`} sub={`${String(wp.heavy.light.kg).replace('.', ',')} kg × ${wp.heavy.light.reps}, la moitié de ta charge`} color={BLOCK_COLOR.warmup} />}
+              {wp.heavy && <DrillRow id={wp.heavy.exerciseId} name={`Série légère : ${wp.heavy.name}`} sub={`${String(wp.heavy.light.kg).replace('.', ',')} kg × ${wp.heavy.light.reps}, la moitié de ta charge`} color={BLOCK_COLOR.warmup} />}
             </View>)}
           <Pressable onPress={() => { hTap(); setWhy((v) => !v); }} style={st.whyBtn}>
             <Icon name="info" size={15} color={c.accentSoft} /><Text style={st.whyBtnT}>Pourquoi ?</Text><Icon name={why ? 'up' : 'down'} size={14} color={c.accentSoft} />
@@ -84,14 +84,14 @@ export default function Avant({ route, navigation }: any) {
         </Card>
 
         <Card pad={14}>
-          <BlockHead n={2} kind="main" sub={`${p.exercises.reduce((t, e) => t + e.sets, 0)} séries · charges proposées selon ta dernière séance`} />
+          <BlockHead n={2} kind="main" sub={`${p.exercises.reduce((t, e) => t + e.sets, 0)} séries, charges proposées selon ta dernière séance`} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
             {p.exercises.slice(0, 8).map((e, k) => <Thumb key={k} id={e.exerciseId} size={42} />)}
           </View>
         </Card>
 
         <Card pad={14}>
-          <BlockHead n={3} kind="finisher" sub={f && fin ? `${f.name} · ${liftName(fin.exerciseId)}` : 'Aucun finisher prévu'} right={f ? <Flames n={f.flames} /> : undefined} />
+          <BlockHead n={3} kind="finisher" sub={f && fin ? `${f.name}, ${liftName(fin.exerciseId)}` : 'Aucun finisher prévu'} right={f ? <Flames n={f.flames} /> : undefined} />
           <View style={{ marginTop: 12 }}>
             <Seg value={finMode} color={BLOCK_COLOR.finisher} onChange={(v) => (v === 'end' && !fin ? otherFin() : setFinMode(v))} options={[{ id: 'end', label: 'À la fin' }, { id: 'none', label: 'Pas aujourd\'hui' }]} />
           </View>
@@ -108,13 +108,13 @@ export default function Avant({ route, navigation }: any) {
 
         <Pressable onPress={() => { hTap(); setCool((v) => !v); }}>
           <Card pad={14}>
-            <BlockHead n={4} kind="cooldown" sub={`${cp.lines.length} étirements des muscles travaillés · ${cp.minutes} min`} right={<Check on={cool} color={BLOCK_COLOR.cooldown} />} />
+            <BlockHead n={4} kind="cooldown" sub={`${cp.lines.length} étirements des muscles travaillés, ${cp.minutes} min`} right={<Check on={cool} color={BLOCK_COLOR.cooldown} />} />
             {cool && <View style={{ marginTop: 8 }}>{cp.lines.map((x, k) => <DrillRow key={k} name={x.name} detail={x.detail} pose={x.pose} color={BLOCK_COLOR.cooldown} />)}</View>}
           </Card>
         </Pressable>
         <Text style={st.foot}>Ces choix valent pour aujourd'hui. Pour changer la séance type, utilise « Modifier ».</Text>
       </ScrollView>
-      <Footer><BigBtn icon="play" title={`Lancer la séance · ${total} min`} onPress={go} /></Footer>
+      <Footer><BigBtn icon="play" title={`Lancer la séance, ${total} min`} onPress={go} /></Footer>
     </View>);
 }
 

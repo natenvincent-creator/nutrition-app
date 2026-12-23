@@ -3,6 +3,7 @@
  * Règle : une page n'écrit plus de taille de texte, d'arrondi ou de couleur à la main ; elle prend ce qui est ici.
  * Animations : transformations et opacité seulement (règles de fluidité).
  */
+import { Still, StillKind } from './still';
 import React, { useEffect, useState } from 'react';
 import {Pressable, StyleSheet, Text, TextStyle, View, ViewStyle} from 'react-native';
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
@@ -144,20 +145,21 @@ export function SkeletonRows({ n = 3 }: { n?: number }) {
     </ListGroup>);
 }
 
-/** État vide : un pictogramme, une phrase, une action. Jamais une page blanche ni une phrase grise seule. */
-export function EmptyState({ icon = 'sparkle', title, body, action, onAction, secondary, onSecondary, children, style }: {
-  icon?: IconName; title: string; body?: string; action?: string; onAction?: () => void; secondary?: string; onSecondary?: () => void; children?: React.ReactNode; style?: ViewStyle;
+const STILL: Partial<Record<IconName, StillKind>> = { dumbbell: 'bar', camera: 'frame', scale: 'column', run: 'path', book2: 'book' };
+/** État vide : l'objet qui attend d'être rempli, une phrase, une action. Jamais une page blanche ni une phrase grise seule. */
+export function EmptyState({ icon = 'sparkle', still, title, body, action, onAction, secondary, onSecondary, children, style }: {
+  icon?: IconName; still?: StillKind; title: string; body?: string; action?: string; onAction?: () => void; secondary?: string; onSecondary?: () => void; children?: React.ReactNode; style?: ViewStyle;
 }) {
   return (
-    <Animated.View entering={FadeIn.duration(260)} style={[surface.panel, { alignItems: 'center', paddingHorizontal: space.xl, paddingVertical: space.xl, gap: space.sm, marginBottom: space.md }, style]}>
-      <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(155,123,255,0.10)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.28)', marginBottom: space.xs }}>
-        <Icon name={icon} size={24} color={c.accentSoft} />
+    <Animated.View entering={FadeIn.duration(260)} style={[surface.panel, { overflow: 'hidden', paddingTop: space.lg, marginBottom: space.md }, style]}>
+      <Still kind={still ?? STILL[icon] ?? 'jar'} />
+      <View style={{ padding: space.lg, gap: 6 }}>
+        <Text style={type.title}>{title}</Text>
+        {!!body && <Text style={[type.footnote, { fontSize: 14, lineHeight: 20 }]}>{body}</Text>}
+        {!!action && onAction && <View style={{ marginTop: space.sm }}><Button title={action} onPress={onAction} /></View>}
+        {!!secondary && onSecondary && <Button variant="plain" title={secondary} onPress={onSecondary} />}
+        {children}
       </View>
-      <Text style={[type.title, { textAlign: 'center' }]}>{title}</Text>
-      {!!body && <Text style={[type.footnote, { fontSize: 14, lineHeight: 20, textAlign: 'center' }]}>{body}</Text>}
-      {!!action && onAction && <View style={{ alignSelf: 'stretch', marginTop: space.sm }}><Button title={action} onPress={onAction} /></View>}
-      {!!secondary && onSecondary && <View style={{ alignSelf: 'stretch' }}><Button variant="plain" title={secondary} onPress={onSecondary} /></View>}
-      {children}
     </Animated.View>);
 }
 

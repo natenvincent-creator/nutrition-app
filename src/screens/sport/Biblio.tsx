@@ -93,7 +93,7 @@ export default function Biblio({ route, navigation }: any) {
                 <BodyMap side="face" state={state} width={76} sel={m} onPress={pickMuscle} />
                 <BodyMap side="dos" state={state} width={76} sel={m} onPress={pickMuscle} />
               </View>
-              <Text style={st.hintT}>{m ? `${MUSCLE_LABEL[m]} · ${byMuscle.length} exercices` : 'Face à gauche, dos à droite'}</Text>
+              <Text style={st.hintT}>{m ? `${MUSCLE_LABEL[m]}, ${byMuscle.length} exercices` : 'Face à gauche, dos à droite'}</Text>
             </View>
             <View style={[st.between, { marginTop: 16, marginBottom: 8 }]}>
               <Text style={st.sectT}>{m ? MUSCLE_LABEL[m] : 'Tous les exercices'}</Text>

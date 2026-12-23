@@ -43,7 +43,7 @@ const short = (name: string) => name.split(',')[0];
 const Food = ({ m, ghost }: { m: MealEntry; ghost?: boolean }) => (
   <View style={[st.food, ghost && { opacity: 0.86 }]}>
     {dishIdOf(m.name) ? <DishImage id={dishIdOf(m.name)!} size={40} /> : <FoodBadge name={m.name} size={36} />}
-    <View style={{ flex: 1 }}><Text numberOfLines={1} style={st.foodT}>{short(m.name)}</Text><T mute size={12.5}>{qtyLabel(m)} · P {Math.round(m.protein)} · G {Math.round(m.carbs)} · L {Math.round(m.fat)}</T></View>
+    <View style={{ flex: 1 }}><Text numberOfLines={1} style={st.foodT}>{short(m.name)}</Text><T mute size={12.5}>{qtyLabel(m)}, P {Math.round(m.protein)}, G {Math.round(m.carbs)}, L {Math.round(m.fat)}</T></View>
     <Text style={st.kcal}>{n0(m.kcal)}<Text style={st.unit}> kcal</Text></Text>
   </View>);
 

@@ -21,7 +21,7 @@ function Item({ x, i }: { x: Cand; i: number }) {
       <FoodBadge name={x.name} size={34} />
       <View>
         <Text style={st.itemT}>{candText(x)}</Text>
-        <Text style={st.itemS}>{n(x.macros.kcal)} kcal · {n(x.macros.protein)} g de protéines</Text>
+        <Text style={st.itemS}>{n(x.macros.kcal)} kcal, {n(x.macros.protein)} g de protéines</Text>
       </View>
     </Animated.View>);
 }
@@ -37,9 +37,9 @@ export function RestantEnAliments({ left, cands, onAdd }: { left: { kcal: number
   const key = cur.map((x) => x.key).join('|');
   return (
     <Card accent={c.accentSoft} pad={14}>
-      <Text style={st.lab}>IL TE RESTE ≈</Text>
+      <Text style={st.lab}>Il te reste environ</Text>
       <View key={key} style={{ gap: 7, marginTop: 8 }}>{cur.map((x, i) => <Item key={x.key} x={x} i={i} />)}</View>
-      <Text style={st.sum}>{n(t.kcal)} kcal · {n(t.protein)} g de protéines sur {n(left.kcal)} kcal et {n(left.protein)} g restants</Text>
+      <Text style={st.sum}>{n(t.kcal)} kcal, {n(t.protein)} g de protéines sur {n(left.kcal)} kcal et {n(left.protein)} g restants</Text>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
         {ideas.length > 1 && <Pressable onPress={() => { hTap(); setK(k + 1); setDone(null); }} style={st.ghost}><Icon name="swap" size={14} color={c.accentSoft} /><Text style={st.ghostT}>Autre idée</Text></Pressable>}
         <Pressable onPress={() => { if (done === key) return; hSuccess(); onAdd(cur); setDone(key); }} style={st.solid}>
@@ -82,7 +82,7 @@ export function SauveMaJournee({ open, onClose, left, pTarget, pEaten, cands, on
       <Pressable style={st.scrim} onPress={close} />
       <View style={st.sheet}>
         <View style={st.grab} />
-        <Text style={st.lab}>SAUVE MA JOURNÉE</Text>
+        <Text style={st.lab}>Sauve ma journée</Text>
         <Text style={st.sheetT}>Il te manque {n(left.protein)} g de protéines</Text>
         <View style={{ marginTop: 10 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -99,7 +99,7 @@ export function SauveMaJournee({ open, onClose, left, pTarget, pEaten, cands, on
               <FoodBadge name={s[0].name} size={38} />
               <View style={{ flex: 1 }}>
                 <Text style={st.itemT} numberOfLines={2}>{snackTitle(s)}</Text>
-                <Text style={st.itemS}>{s[0].kind === 'sale' ? 'Salé' : s[0].kind === 'sucre' ? 'Sucré' : 'Boisson'} · {n(tt.kcal)} kcal</Text>
+                <Text style={st.itemS}>{s[0].kind === 'sale' ? 'Salé' : s[0].kind === 'sucre' ? 'Sucré' : 'Boisson'}, {n(tt.kcal)} kcal</Text>
               </View>
               <Text style={{ color: c.mint, fontFamily: font.semi, fontSize: 15 }}>+{n(tt.protein)} g</Text>
               <View style={[st.check, on && { backgroundColor: c.accent, borderColor: c.accent }]}>{on && <Icon name="check" size={13} color="#150F22" stroke={2.6} />}</View>
@@ -113,7 +113,7 @@ export function SauveMaJournee({ open, onClose, left, pTarget, pEaten, cands, on
 }
 
 const st = StyleSheet.create({
-  lab: { color: c.accentSoft, fontFamily: font.semi, fontSize: 11.5, letterSpacing: 0.5 },
+  lab: { color: c.accentSoft, fontFamily: font.semi, fontSize: 13 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 14, backgroundColor: 'rgba(155,123,255,0.10)', borderWidth: 1, borderColor: 'rgba(185,163,255,0.28)' },
   itemT: { color: c.text, fontFamily: font.semi, fontSize: 14.5 }, itemS: { color: c.mute, fontFamily: font.regular, fontSize: 12 },
   sum: { color: c.mute, fontFamily: font.regular, fontSize: 12, marginTop: 8 },
@@ -144,7 +144,7 @@ export function MachinePrise({ name, eq, onPick, onClose, bottom }: { name: stri
       <Pressable onPress={onClose} style={st.scrim} />
       <View style={[st.sheet, { paddingBottom: Math.max(bottom, 12) + 24 }]}>
         <View style={st.grab} />
-        <Text style={st.lab}>MACHINE PRISE</Text>
+        <Text style={st.lab}>Machine prise</Text>
         <Text style={st.sheetT}>Équivalents à {name.toLowerCase()}</Text>
         <Text style={st.itemS}>Même muscle, même mouvement. Classés par ressemblance.</Text>
         {eq.length === 0 && <Text style={[st.itemS, { marginVertical: 16 }]}>Aucun équivalent trouvé pour cet exercice.</Text>}
@@ -154,7 +154,7 @@ export function MachinePrise({ name, eq, onPick, onClose, bottom }: { name: stri
               <Thumb id={e.id} size={50} animate={sel === i} />
               <View style={{ flex: 1 }}>
                 <Text style={st.itemT} numberOfLines={2}>{e.name}</Text>
-                <Text style={st.itemS}>{e.gear} · {e.kg > 0 ? `conseillé ${String(e.kg).replace('.', ',')} kg × ${e.reps}` : `${e.reps} répétitions`}{e.fromHistory ? ' (ton dernier poids)' : ''}</Text>
+                <Text style={st.itemS}>{e.gear}, {e.kg > 0 ? `conseillé ${String(e.kg).replace('.', ',')} kg × ${e.reps}` : `${e.reps} répétitions`}{e.fromHistory ? ' (ton dernier poids)' : ''}</Text>
               </View>
               <Text style={{ color: c.mint, fontFamily: font.semi, fontSize: 15 }}>{e.score} %</Text>
             </Pressable>
@@ -174,7 +174,7 @@ export function LeSavaisTu({ items }: { items: Discovery[] }) {
   if (!items.length) return null;
   return (
     <Card accent={c.accentSoft} pad={14}>
-      <Text style={st.lab}>LE SAVAIS-TU ?</Text>
+      <Text style={st.lab}>Le savais-tu ?</Text>
       <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginTop: 8 }}>
         {w > 0 && <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / w))}>
           {items.map((d) => {
@@ -213,7 +213,7 @@ export function TonContreToi({ v, tr, title }: { v: Versus | null; tr: Trajector
   const col = (x: Round['verdict']) => (x === 'win' ? c.mint : x === 'loss' ? c.amber : c.mute);
   return (
     <Card accent={c.accentSoft} pad={14} style={{ marginTop: 14 }}>
-      <Text style={st.lab}>TOI CONTRE TOI · {title.toUpperCase()}</Text>
+      <Text style={st.lab}>Toi contre toi, {title.charAt(0).toLowerCase() + title.slice(1)}</Text>
       {v && <>
         <View style={{ alignItems: 'center', marginTop: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
@@ -227,7 +227,7 @@ export function TonContreToi({ v, tr, title }: { v: Versus | null; tr: Trajector
         <View style={{ marginTop: 6 }}>
           {v.rounds.map((r, i) => (
             <Animated.View key={r.id} entering={FadeInDown.delay(i * 120).duration(300)} style={st.round}>
-              <View style={{ flex: 1 }}><Text style={st.itemT}>{r.name}</Text><Text style={st.itemS}>avant {r.before} · maintenant {r.after}</Text></View>
+              <View style={{ flex: 1 }}><Text style={st.itemT}>{r.name}</Text><Text style={st.itemS}>avant {r.before}, maintenant {r.after}</Text></View>
               <Text style={{ color: col(r.verdict), fontFamily: font.semi, fontSize: 14 }}>{r.delta}</Text>
             </Animated.View>))}
         </View>
@@ -251,12 +251,12 @@ export function EchangeMalin({ swap, onReplace }: { swap: Swap; onReplace: () =>
   return (
     <Animated.View entering={FadeInDown.duration(320)}>
       <Card accent={c.accentSoft} pad={14}>
-        <Text style={st.lab}>ÉCHANGE MALIN</Text>
+        <Text style={st.lab}>Échange malin</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
           <FoodBadge name={swap.food.name} size={42} />
           <View style={{ flex: 1 }}>
             <Text style={st.itemT} numberOfLines={2}>{swap.food.name}</Text>
-            <Text style={st.itemS}>{swap.label} · {n(swap.kcal)} kcal · {n(swap.protein)} g de protéines</Text>
+            <Text style={st.itemS}>{swap.label}, {n(swap.kcal)} kcal, {n(swap.protein)} g de protéines</Text>
           </View>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>

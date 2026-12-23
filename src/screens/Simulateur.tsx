@@ -116,5 +116,5 @@ const st = StyleSheet.create({
   mark: { position: 'absolute', left: TW + 20, borderTopWidth: 2, borderStyle: 'dashed', paddingTop: 4, paddingRight: 8 },
   round: { width: 58, height: 58, borderRadius: 29, borderWidth: 1, borderColor: 'rgba(185,163,255,0.5)', backgroundColor: 'rgba(155,123,255,0.16)', alignItems: 'center', justifyContent: 'center' },
   total: { textAlign: 'center', marginTop: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.12)' },
-  say: { flex: 1, borderWidth: 1, borderColor: 'rgba(201,184,255,0.28)', borderRadius: 17, backgroundColor: 'rgba(12,14,14,0.82)', paddingVertical: 11, paddingHorizontal: 14 },
+  say: { flex: 1, borderWidth: 1, borderColor: 'rgba(201,184,255,0.28)', borderRadius: 17, backgroundColor: 'rgba(21,19,27,0.94)', paddingVertical: 11, paddingHorizontal: 14 },
 });

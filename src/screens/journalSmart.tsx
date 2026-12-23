@@ -28,7 +28,7 @@ export function HabitRow({ habits, onAdd, onMore }: { habits: Habit[]; onAdd: (h
         <Pressable key={h.key} accessibilityLabel={`Ajouter ${h.label} de ${h.name}`} accessibilityHint="Appui long : choisir une autre quantité" onPress={() => onAdd(h)} onLongPress={() => onMore(h)}
           style={({ pressed }) => ({ paddingVertical: 8, paddingHorizontal: 11, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(185,163,255,0.35)', backgroundColor: pressed ? 'rgba(155,123,255,0.4)' : 'rgba(155,123,255,0.1)' })}>
           <Text numberOfLines={1} style={{ color: c.text, fontFamily: font.semi, fontSize: 13.5, maxWidth: 150 }}>{h.name.split(',')[0]}</Text>
-          <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11.5 }}>{h.label} · {h.kcal} kcal</Text>
+          <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11.5 }}>{h.label}, {h.kcal} kcal</Text>
         </Pressable>))}
     </RNScroll>);
 }

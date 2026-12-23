@@ -112,7 +112,7 @@ const Fact = ({ icon, t }: { icon: IconName; t: string }) => <View style={st.fac
 const Round = ({ icon, l, onPress }: { icon: IconName; l: string; onPress: () => void }) => <Pressable accessibilityRole="button" accessibilityLabel={l} onPress={onPress} style={({ pressed }) => [st.round, pressed && { opacity: 0.6 }]}><Icon name={icon} size={19} color={c.text} /></Pressable>;
 const st = StyleSheet.create({
   fav: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(12,14,14,0.8)', paddingVertical: 7, paddingHorizontal: 11 },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(21,19,27,0.94)', paddingVertical: 7, paddingHorizontal: 11 },
   h: { color: c.text, fontFamily: font.display, fontSize: 20, lineHeight: 25 }, sub: { color: '#A7A1B8', fontFamily: font.regular, fontSize: 12.5, lineHeight: 17 }, act: { color: c.accentSoft, fontFamily: font.semi, fontSize: 13.5, paddingLeft: 12 },
   round: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center', justifyContent: 'center' },
   ing: { flexDirection: 'row', alignItems: 'center', gap: 11, minHeight: 52, paddingVertical: 6, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' }, ingT: { color: c.text, fontFamily: font.medium, fontSize: 14.5 },

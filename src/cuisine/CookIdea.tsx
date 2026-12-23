@@ -13,7 +13,7 @@ export function CookIdea({ navigation, slotId }: { navigation: any; slotId?: str
   const top = useMemo(() => picks(q.ctx(q.kind), q.kind)[0], [q]);
   const d = cd ?? top?.d; if (!d) return null;
   return (
-    <PressScale scale={0.98} onPress={() => (cd ? navigation.navigate('Cuisiner') : navigation.navigate('Recette', { id: d.id, meal: q.slot }))} style={{ flexDirection: 'row', alignItems: 'center', gap: 13, borderRadius: 20, borderWidth: 1, borderColor: cd ? 'rgba(233,184,114,0.45)' : 'rgba(255,255,255,0.09)', backgroundColor: 'rgba(12,14,14,0.88)', paddingVertical: 10, paddingLeft: 10, paddingRight: 14, marginBottom: 14 }}>
+    <PressScale scale={0.98} onPress={() => (cd ? navigation.navigate('Cuisiner') : navigation.navigate('Recette', { id: d.id, meal: q.slot }))} style={{ flexDirection: 'row', alignItems: 'center', gap: 13, borderRadius: 20, borderWidth: 1, borderColor: cd ? 'rgba(233,184,114,0.45)' : 'rgba(255,255,255,0.09)', backgroundColor: 'rgba(21,19,27,0.94)', paddingVertical: 10, paddingLeft: 10, paddingRight: 14, marginBottom: 14 }}>
       <DishImage id={d.id} size={66} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: cd ? c.amber : c.accentSoft, fontFamily: font.semi, fontSize: 12.5 }}>{cd ? 'Recette en cours' : 'À cuisiner maintenant'}</Text>

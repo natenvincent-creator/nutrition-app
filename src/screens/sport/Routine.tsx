@@ -52,7 +52,7 @@ export default function RoutineScreen({ route, navigation }: any) {
     <View style={[s.screen, { alignItems: 'center', justifyContent: 'center', paddingBottom: 120 }]}>
       <ScoreRing value={1} size={150} stroke={8} color={c.mint}><Icon name="check" size={44} color={c.mint} stroke={2.2} /></ScoreRing>
       <Text style={[st.title, { marginTop: 20 }]}>Routine terminée</Text>
-      <Text style={[h.muted, { marginTop: 6, textAlign: 'center' }]}>{rt.moves.length} mouvements · la récupération en tient compte.</Text>
+      <Text style={[h.muted, { marginTop: 6, textAlign: 'center' }]}>{rt.moves.length} mouvements, la récupération en tient compte.</Text>
       <BigBtn title="Retour" onPress={() => navigation.goBack()} style={{ marginTop: 24, alignSelf: 'stretch' }} />
     </View>);
 
@@ -67,7 +67,7 @@ export default function RoutineScreen({ route, navigation }: any) {
       </View>
       <Text style={st.title}>{cur.m.name}</Text>
       <Text style={st.cue}>{cur.m.cue}</Text>
-      {slow ? <Text style={[st.title, { color: rt.color }]}>{br.inhale ? 'Inspire' : 'Souffle'} · {br.count}</Text> : null}
+      {slow ? <Text style={[st.title, { color: rt.color }]}>{br.inhale ? 'Inspire' : 'Souffle'}, {br.count}</Text> : null}
       <View style={{ alignItems: 'center', marginTop: 18 }}>
         <ScoreRing value={left / cur.m.secs} size={140} stroke={8} color={rt.color}>
           <Text style={st.time}>{mmss(left)}</Text>
