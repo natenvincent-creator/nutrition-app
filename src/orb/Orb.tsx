@@ -18,9 +18,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 export { OLOS_SIZE, useOlosAnchor };
 const COACH_ROUTES = ['Sport', 'Séance', 'Cardio', 'SportProgramme', 'SportEditeur', 'SportBiblio', 'SportExercice', 'SportLive', 'SportBilan', 'SportNouvelExo', 'SportRecup', 'SportMuscle', 'SportRoutine', 'Carnet', 'SeanceIA'];
 const WANDER_ROUTES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
-/** Pages où Olos est déjà dans la scène (il éclaire l'assiette) : pas de second Olos dans le coin. */
-const ON_STAGE = ['Photo', 'Analyse'];
-const TAB_ROUTES = ['Accueil', 'Journal', 'Photo', 'Sport', 'Progrès'];
+/** Pages où Olos est déjà dans la scène (il éclaire l'assiette ou le produit) : pas de second Olos dans le coin. */
+const ON_STAGE = ['Photo', 'Analyse', 'Produit'];
+const TAB_ROUTES = ['Accueil', 'Journal', 'Produits', 'Photo', 'Sport', 'Progrès'];
 /** Hauteur de la barre d'onglets (au-dessus de laquelle Olos se tient sur les onglets). */
 export const DOCK_DROP = 58;
 const BUBBLE_W = 230;

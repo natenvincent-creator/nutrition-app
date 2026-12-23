@@ -66,6 +66,7 @@ import QuickPortion from './src/screens/QuickPortion';
 import Dictee from './src/screens/Dictee';
 import Seance from './src/screens/Seance';
 import Scan from './src/screens/Scan';
+import ScanHome from './src/screens/ScanHome';
 import Produit from './src/screens/Produit';
 import Recettes from './src/screens/Recettes';
 import Capture from './src/screens/Capture';
@@ -96,13 +97,13 @@ startKeyboard();
 const Tab = createPagerTabs();
 const PAGES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
 /** Pages qui gèrent elles-mêmes le bas de l'écran (séance en direct : barre de musique avec la place d'Olos). */
-const NO_DOCK = ['SportLive', 'RaccourciSeance', 'Analyse'];
+const NO_DOCK = ['Produit', 'SportLive', 'RaccourciSeance', 'Analyse'];
 /** Pages plein écran : elles passent sous la barre d'état et placent elles-mêmes leur contenu. */
 const FULL = ['Tabs', 'SportLive', 'Analyse'];
 const Stack = createStackNavigator();
 const nav = createNavigationContainerRef<any>();
-/** Liens profonds (widgets d'écran d'accueil) : holmos://photo, ajouter, scan, dictee, seance, progres, accueil. */
-const LINKING = { prefixes: ['holmos://'], config: { screens: { Tabs: { screens: { Accueil: 'accueil', Photo: 'photo', 'Progrès': 'progres' } }, Ajouter: 'ajouter', Profil: 'profil', Scan: 'scan', 'Dictée': 'dictee', RaccourciSeance: 'seance', SportLive: 'live' } } };
+/** Liens profonds (widgets d'écran d'accueil) : holmos://photo, ajouter, scan (page Scan), dictee, seance, progres, accueil. */
+const LINKING = { prefixes: ['holmos://'], config: { screens: { Tabs: { screens: { Accueil: 'accueil', Produits: 'scan', Photo: 'photo', 'Progrès': 'progres' } }, Ajouter: 'ajouter', Profil: 'profil', 'Dictée': 'dictee', RaccourciSeance: 'seance', SportLive: 'live' } } };
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: 'transparent', card: 'transparent', primary: c.accent, text: c.text, border: 'transparent' } };
 
 // Les 5 onglets. Toutes les autres pages s'ouvrent PAR-DESSUS (pile), le retour ramène exactement où on était.
@@ -131,13 +132,14 @@ function Tabs() {
       <View style={{ flex: 1 }}>
         {/* Un seul bassin de lumière pour les 4 onglets (avant : un canevas plein écran par onglet) */}
         <SourcePool top={headerH + (Platform.OS === 'ios' ? 40 : 60)} />
-        <Tab.Navigator pages={PAGES} tabBar={(p: any) => <TabBar {...p} />} screenLayout={({ children, route }: any) => (
+        <Tab.Navigator pages={PAGES} inset={['Produits']} tabBar={(p: any) => <TabBar {...p} />} screenLayout={({ children, route }: any) => (
           <View style={{ flex: 1 }}>
-            {PAGES.includes(route.name) && <Decor route={route.name} />}
+            {PAGES.includes(route.name) ? <Decor route={route.name} /> : route.name === 'Produits' ? <Decor route="Journal" /> : null}
             <View style={{ flex: 1, paddingTop: route.name === 'Photo' ? 0 : headerH }}><KeyboardLift>{children}</KeyboardLift></View>
           </View>)}>
           <Tab.Screen name="Accueil" component={Dashboard} />
           <Tab.Screen name="Journal" component={Journal} options={{ lazy: warm < 1 }} />
+          <Tab.Screen name="Produits" component={ScanHome} />
           <Tab.Screen name="Photo" component={Capture} />
           <Tab.Screen name="Sport" component={Training} options={{ lazy: warm < 2 }} />
           <Tab.Screen name="Progrès" component={Progress} options={{ lazy: warm < 3 }} />
@@ -227,8 +229,8 @@ function Shell() {
         <Stack.Screen name="Analyse" component={Analyse} options={{ headerShown: false, cardStyleInterpolator: noAnim, gestureEnabled: false }} />
         <Stack.Screen name="Journee" component={Journee} options={{ title: 'Toute ma journée' }} />
         <Stack.Screen name="Portion" component={QuickPortion} options={{ title: 'Portion' }} />
-        <Stack.Screen name="Produit" component={Produit} options={{ title: 'Analyse du produit' }} />
-        <Stack.Screen name="Scan" component={Scan} options={{ title: 'Scanner' }} />
+        <Stack.Screen name="Produit" component={Produit} options={{ title: 'Note du produit' }} />
+        <Stack.Screen name="Scan" component={Scan} options={{ title: 'Ajouter en scannant' }} />
         <Stack.Screen name="Recettes" component={Recettes} options={{ title: 'Recettes' }} />
         <Stack.Screen name="Dictée" component={Dictee} options={{ title: 'Dictée' }} />
         <Stack.Screen name="RaccourciSeance" component={RaccourciSeance} options={{ headerShown: false, cardStyleInterpolator: noAnim, gestureEnabled: false }} />

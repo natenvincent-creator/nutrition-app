@@ -12,11 +12,13 @@ import { hTick } from '../haptics';
  * Onglets « pellicule » : les 4 pages (Accueil, Journal, Sport, Progrès) sont posées côte à côte et la bande
  * suit le doigt en direct, comme une caméra qui passe d'une pièce de la serre à l'autre. Relâché, la page se cale
  * (selon la distance et la vitesse du geste). Tout le mouvement se fait sur le thread d'interface.
- * Les onglets hors de la bande (Photo) s'ouvrent par-dessus, en fondu.
+ * Les onglets hors de la bande (Photo, Scan) s'ouvrent par-dessus, en fondu.
  */
 type Options = { title?: string; lazy?: boolean };
 type Props = DefaultNavigatorOptions<ParamListBase, string | undefined, TabNavigationState<ParamListBase>, Options, {}, any> & TabRouterOptions & {
   pages: string[];
+  /** Onglets hors de la bande qui laissent la barre d'onglets visible (Scan). */
+  inset?: string[];
   tabBar: (p: { state: TabNavigationState<ParamListBase>; navigation: any; descriptors: any }) => React.ReactNode;
 };
 
@@ -25,7 +27,7 @@ export const lastPager = { name: 'Accueil' };
 
 const SPRING = { damping: 26, stiffness: 260, mass: 0.9, overshootClamping: true } as const;
 
-function PagerTabsNavigator({ id, initialRouteName, backBehavior, children, screenListeners, screenOptions, screenLayout, pages, tabBar }: Props) {
+function PagerTabsNavigator({ id, initialRouteName, backBehavior, children, screenListeners, screenOptions, screenLayout, pages, inset = [], tabBar }: Props) {
   const { state, navigation, descriptors, NavigationContent } = useNavigationBuilder<TabNavigationState<ParamListBase>, TabRouterOptions, TabActionHelpers<ParamListBase>, Options, any>(TabRouter, {
     id, initialRouteName, backBehavior, children, screenListeners: screenListeners as any, screenOptions, screenLayout,
   } as any);
@@ -76,7 +78,11 @@ function PagerTabsNavigator({ id, initialRouteName, backBehavior, children, scre
     }), [W, n]);
 
   const row = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
-  const overlay = pageIdx < 0 ? descriptors[focused.key] : null;
+  const overlay = pageIdx < 0 ? descriptors[focused.key] : null, inside = inset.includes(focused.name);
+  const over = overlay && (
+    <Animated.View key={focused.key} entering={FadeIn.duration(180)} exiting={FadeOut.duration(140)} style={[StyleSheet.absoluteFill, { backgroundColor: '#09080C' }]}>
+      {overlay.render()}
+    </Animated.View>);
 
   return (
     <NavigationContent>
@@ -95,13 +101,11 @@ function PagerTabsNavigator({ id, initialRouteName, backBehavior, children, scre
             })}
           </Animated.View>
         </GestureDetector>
+        {inside && over}
       </View>
       {tabBar({ state, navigation, descriptors })}
       {/* plein écran, par-dessus la barre d'onglets */}
-      {overlay && (
-        <Animated.View key={focused.key} entering={FadeIn.duration(180)} exiting={FadeOut.duration(140)} style={[StyleSheet.absoluteFill, { backgroundColor: '#09080C' }]}>
-          {overlay.render()}
-        </Animated.View>)}
+      {!inside && over}
     </NavigationContent>);
 }
 

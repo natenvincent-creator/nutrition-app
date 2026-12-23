@@ -14,7 +14,7 @@ import { isOnline, onBackOnline } from './net';
  */
 const CFG = 'supabase_cfg';
 const TS = '__sync_ts';
-export const SYNC_KEYS = ['profile', 'meals', 'slots', 'workouts', 'sessions', 'recipes', 'favorites', 'programs', 'weighIns', 'measures', 'water', 'supplements', 'suppLogs', 'adjustments', 'badges', 'settings'];
+export const SYNC_KEYS = ['profile', 'meals', 'slots', 'workouts', 'sessions', 'recipes', 'favorites', 'programs', 'weighIns', 'measures', 'water', 'supplements', 'suppLogs', 'adjustments', 'badges', 'scans', 'settings'];
 let client: SupabaseClient | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 const dirty = new Set<string>();
