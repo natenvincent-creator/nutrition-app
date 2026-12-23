@@ -28,10 +28,26 @@ jobs:
       - name: Libérer de la place
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL; df -h / | tail -1
       - run: npm ci
+      # Un numéro plus grand à chaque APK : sans lui, le téléphone et nous ne pouvons pas distinguer deux versions.
+      # Commit local, jamais poussé : EAS construit à partir de l'état du dépôt.
+      - name: Numéroter l'APK
+        run: |
+          NUMERO=$((1000 + GITHUB_RUN_NUMBER))
+          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('app.json','utf8'));j.expo.android.versionCode=$NUMERO;fs.writeFileSync('app.json',JSON.stringify(j,null,2)+'\n')"
+          git -c user.name=holmos -c user.email=holmos@users.noreply.github.com commit -qam "APK $NUMERO"
+          echo "NUMERO=$NUMERO" >> "$GITHUB_ENV"
       - name: Construire l'APK
         run: eas build --local --profile preview --platform android --non-interactive --output "$RUNNER_TEMP/holmos.apk"
+      - name: Contrôler le numéro et l'icône dans l'APK fini
+        run: |
+          pip install --quiet --break-system-packages pillow
+          python3 scripts/verif-apk.py "$RUNNER_TEMP/holmos.apk" --aapt2 "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2" --numero "$NUMERO" --sortie "$RUNNER_TEMP/icone.png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: icone-apk
+          path: ${{ runner.temp }}/icone.png
       - name: Déposer sur Expo
         run: |
           eas upload --platform android --build-path "$RUNNER_TEMP/holmos.apk" --non-interactive | tee upload.txt
-          echo "### Nouvelle app Android" >> $GITHUB_STEP_SUMMARY
+          echo "### Nouvelle app Android $NUMERO" >> $GITHUB_STEP_SUMMARY
           grep -oE 'https://expo\.dev[^ ]+' upload.txt >> $GITHUB_STEP_SUMMARY

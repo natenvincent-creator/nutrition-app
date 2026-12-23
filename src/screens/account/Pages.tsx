@@ -19,8 +19,8 @@ import { hTap } from '../../haptics';
 import { Chip, Input, Label, c, font } from '../../ui';
 import { WeightRule, StatLine } from '../../dome';
 import { EmptyState, Button, ListGroup, ListRow, SectionTitle, alert, space, surface, type } from '../../kit';
+import { APP_VERSION } from '../../version';
 
-const VERSION: string = (() => { try { return require('../../../app.json').expo.version; } catch { return ''; } })();
 const ACTIVITY: [number, string][] = [[1.2, 'Sédentaire'], [1.375, 'Léger'], [1.5, 'Actif'], [1.65, 'Très actif']];
 const num = (v: string) => parseFloat(v.replace(',', '.'));
 const fr = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
@@ -314,7 +314,7 @@ export function CompteAide() {
     </Page>);
 }
 export const mailSupport = (subject: string, body = '') => {
-  const info = `\n\n---\nHolmos ${VERSION}, ${Updates.updateId ? `mise à jour ${String(Updates.updateId).slice(0, 8)}` : 'version intégrée'}`;
+  const info = `\n\n---\nHolmos ${APP_VERSION}, ${Updates.updateId ? `mise à jour ${String(Updates.updateId).slice(0, 8)}` : 'version intégrée'}`;
   Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body + info)}`).catch(() => alert('Aucune app de messagerie', `Écris-nous à ${SUPPORT_EMAIL}.`));
 };
 
