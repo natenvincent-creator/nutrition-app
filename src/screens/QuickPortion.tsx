@@ -1,3 +1,4 @@
+import { PAGE_END } from '../lib/pageEnd';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
@@ -49,7 +50,7 @@ export default function QuickPortion({ route, navigation }: any) {
   };
   const add = () => { addMeal(entryFor(food, grams, meal, p.date ?? today())); hSuccess(); navigation.navigate('Journal'); };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}>
       <SerreSpecimen label={spec?.name ?? food.name} sub={`${food.source === 'off' ? 'Produit' : 'Aliment de base'}, valeurs pour 100 g : ${food.kcal} kcal`}>
         <FoodThumb food={food} size={104} />
       </SerreSpecimen>

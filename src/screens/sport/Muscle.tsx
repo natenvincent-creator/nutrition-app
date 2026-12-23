@@ -1,3 +1,4 @@
+import { PAGE_END } from '../../lib/pageEnd';
 import React, { useLayoutEffect, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
@@ -43,7 +44,7 @@ export default function Muscle({ route, navigation }: any) {
   const nowY = Hh - 8 - x.pct * (Hh - 20);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
       <Card pad={16}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <BodyMap side={side} state={{ [m]: col }} sel={m} width={70} />

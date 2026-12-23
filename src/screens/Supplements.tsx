@@ -1,3 +1,4 @@
+import { PAGE_END } from '../lib/pageEnd';
 import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
@@ -99,7 +100,7 @@ export default function Supplements({ navigation }: any) {
   return (
     <View style={{ flex: 1 }}>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.9 }]}><SvgImage xml={SHOP_SVG} width={W} height={H} slice /></View>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingTop: 12, paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={s.screen} contentContainerStyle={{ paddingTop: 12, paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
         {/* Étagère du jour : toutes les doses d'un coup d'œil, un seul geste pour prendre */}
         <Card pad={14}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>

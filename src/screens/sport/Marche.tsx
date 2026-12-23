@@ -1,3 +1,4 @@
+import { PAGE_END } from '../../lib/pageEnd';
 import { EmptyState } from '../../kit';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -47,7 +48,7 @@ export default function Marche() {
   const base = baselineSteps(profile.activity);
   const max = Math.max(base * 1.3, ...days.map((d) => d.steps));
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}>
       <Card pad={16}>
         <Text style={st.t}>Pas sur 7 jours</Text>
         <View style={st.chart}>

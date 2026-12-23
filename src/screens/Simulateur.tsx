@@ -1,3 +1,4 @@
+import { PAGE_END } from '../lib/pageEnd';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -62,7 +63,7 @@ export default function Simulateur({ navigation }: any) {
   const gap = stops.slice(1).map((y, i) => ({ from: stops[i] + 26, h: y - stops[i] - 26 })).sort((a, z) => z.h - a.h)[0], boxTop = 8 + gap.from + Math.max(-4, (gap.h - BLOCK) / 2);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 60 }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
       <View style={{ height: TUBE + 26 }}>
         <Image source={FERN} fadeDuration={0} style={{ position: 'absolute', right: -40, bottom: 0, width: 130, height: 226, opacity: 0.28 }} />
         <View style={st.tube}>

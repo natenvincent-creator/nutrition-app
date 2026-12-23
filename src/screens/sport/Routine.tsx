@@ -1,3 +1,4 @@
+import { PAGE_END } from '../../lib/pageEnd';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, Vibration, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
@@ -49,7 +50,7 @@ export default function RoutineScreen({ route, navigation }: any) {
   const slow = /souffle 6 s/.test(cur.m.cue), br = breathAt(cur.m.secs - left);
   useEffect(() => { if (slow && !paused && !done) Vibration.vibrate(br.inhale ? 60 : 240); }, [slow, br.inhale, paused, done]);
   if (done) return (
-    <View style={[s.screen, { alignItems: 'center', justifyContent: 'center', paddingBottom: 120 }]}>
+    <View style={[s.screen, { alignItems: 'center', justifyContent: 'center', paddingBottom: PAGE_END }]}>
       <ScoreRing value={1} size={150} stroke={8} color={c.mint}><Icon name="check" size={44} color={c.mint} stroke={2.2} /></ScoreRing>
       <Text style={[st.title, { marginTop: 20 }]}>Routine terminée</Text>
       <Text style={[h.muted, { marginTop: 6, textAlign: 'center' }]}>{rt.moves.length} mouvements, la récupération en tient compte.</Text>
@@ -57,7 +58,7 @@ export default function RoutineScreen({ route, navigation }: any) {
     </View>);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
       <Text style={[h.muted, { textAlign: 'center' }]}>Mouvement {cur.i + 1} sur {rt.moves.length}</Text>
       <View style={st.bars}>
         {rt.moves.map((_, i) => <View key={i} style={st.bar}><View style={[st.fill, { backgroundColor: rt.color, width: i < cur.i ? '100%' : i === cur.i ? `${Math.round((1 - left / cur.m.secs) * 100)}%` : '0%' }]} /></View>)}

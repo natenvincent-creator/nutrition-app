@@ -507,6 +507,7 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
   const inBlock = l.items.map((x, k) => ({ x, k })).filter((y) => blockOf(y.x) === bk);
   const posInBlock = inBlock.findIndex((y) => y.k === exIdx);
   const blockText = bk === 'main' ? `Exercice ${posInBlock + 1} sur ${inBlock.length}` : bk === 'finisher' ? 'Finisher' : `${BLOCK_NAME[bk]} · ${posInBlock + 1} sur ${inBlock.length}`;
+  const swapOn = !it.drill && !it.fin && !exDone; // « Machine prise » prend la place : la position s'écrit en court
   const fin = it.fin ? finisher(it.fin.id) : null;
   const finBest = it.fin ? bestScore(sessions, it.fin.id, it.exerciseId) : null;
   const chrono = fin?.score === 'time';
@@ -531,10 +532,10 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
               </Pressable>);
           })}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: BLOCK_COLOR[bk] }} />
-          <Text style={[st.fMeta, { flex: 1 }]} numberOfLines={1}>{blockText}</Text>
-          {!it.drill && !it.fin && !exDone && <Pressable onPress={() => { hTap(); onSwap(exIdx); }} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="swap" size={16} color={c.accentSoft} /><Text style={st.fLink}>Machine prise</Text></Pressable>}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          {!swapOn && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: BLOCK_COLOR[bk] }} />}
+          <Text accessibilityLabel={blockText} style={[st.fMeta, { flex: 1 }]} numberOfLines={1}>{swapOn ? `${posInBlock + 1} sur ${inBlock.length}` : blockText}</Text>
+          {swapOn && <Pressable onPress={() => { hTap(); onSwap(exIdx); }} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="swap" size={16} color={c.accentSoft} /><Text style={st.fLink}>Machine prise</Text></Pressable>}
           <Pressable onPress={onAdd} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="plus" size={16} color={c.accentSoft} /><Text style={st.fLink}>Ajouter</Text></Pressable>
           <Pressable onPress={onList} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="list" size={16} color={c.accentSoft} /><Text style={st.fLink}>Séance</Text></Pressable>
         </View>
@@ -656,7 +657,7 @@ const patchSetAdd = (it: LiveItem, i: number) => live.set((x) => ({ ...x, items:
 function BigStepper({ label, unit, value, step, decimals, onChange }: { label: string; unit?: string; value: number; step: number; decimals?: boolean; onChange: (v: number) => void }) {
   const bump = (d: number) => { hTap(); onChange(Math.max(0, Math.round((value + d) * 100) / 100)); };
   return (
-    <View style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+    <View style={{ flex: decimals ? 1.4 : 1, alignItems: 'center', gap: 8 }}>
       <Text style={st.fMeta}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch' }}>
         <Pressable onPress={() => bump(-step)} onLongPress={() => bump(-step * 4)} accessibilityLabel={`Moins ${label}`} style={st.stepBtn}><Icon name="minus" size={20} color={c.text} /></Pressable>
@@ -675,7 +676,7 @@ function BigNum({ value, decimals, onChange }: { value: number; decimals?: boole
   return <TextInput value={txt} keyboardType={decimals ? 'decimal-pad' : 'number-pad'} selectTextOnFocus maxLength={5}
     onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
     onChangeText={(t) => { setTxt(t); const n = num(t); if (n != null) onChange(Math.max(0, n)); }}
-    style={st.bigNum} />;
+    style={[st.bigNum, { fontSize: decimals ? (txt.length > 4 ? 28 : 34) : txt.length > 2 ? 24 : 34 }]} />; // le nombre ne touche jamais les boutons, même « 102,5 » sur un petit écran
 }
 
 /** Minuteur de repos plein écran : anneau ambre qui se vide. */
@@ -841,8 +842,8 @@ const st = StyleSheet.create({
   fCardT: { color: c.text, fontFamily: font.semi, fontSize: 16 },
   recChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: 'rgba(233,184,114,0.12)' },
   recT: { color: '#E9B872', fontFamily: font.medium, fontSize: 12.5 },
-  stepBtn: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  bigNum: { color: c.text, fontFamily: font.num, fontSize: 38, textAlign: 'center', padding: 0, minWidth: 64, fontVariant: ['tabular-nums'] },
+  stepBtn: { width: 40, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  bigNum: { color: c.text, fontFamily: font.num, fontSize: 34, textAlign: 'center', padding: 0, alignSelf: 'stretch', fontVariant: ['tabular-nums'] },
   fUnit: { color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: -2 },
   plates: { color: c.amber, fontFamily: font.medium, fontSize: 13, textAlign: 'center', fontVariant: ['tabular-nums'] },
   fLast: { color: c.mute, fontFamily: font.regular, fontSize: 13, textAlign: 'center' },

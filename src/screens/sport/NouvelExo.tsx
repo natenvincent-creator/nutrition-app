@@ -1,3 +1,4 @@
+import { PAGE_END } from '../../lib/pageEnd';
 import React, { useLayoutEffect, useState } from 'react';
 import { Dots } from '../../kit';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -13,10 +14,11 @@ import { BigBtn, Pill } from '../../sport/kit';
 import { fmt } from '../../sport/live';
 import { pickBus } from '../../sport/pick';
 import { useOrbActions } from '../../orb/OrbContext';
-import { Footer } from '../../nav/footer';
+import { Footer, useFooterEnd } from '../../nav/footer';
 
 /** Créer son exercice : un nom, quelques mots, Olos imagine l'illustration, les muscles et les astuces. */
 export default function NouvelExo({ route, navigation }: any) {
+  const footerEnd = useFooterEnd();
   const pick = !!route.params?.pick;
   const { say } = useOrbActions();
   const [name, setName] = useState('');
@@ -42,7 +44,7 @@ export default function NouvelExo({ route, navigation }: any) {
   const col = draft ? GROUP_LOOK[draft.group].color : GROUP_LOOK[group].color;
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: draft ? footerEnd : PAGE_END }} keyboardShouldPersistTaps="handled">
         <Text style={st.label}>Nom</Text>
         <Input placeholder="Ex. Développé couché Smith, Pompes archer…" value={name} onChangeText={(v) => { setName(v); setDraft(null); }} />
         <Text style={st.label}>En quelques mots (facultatif)</Text>

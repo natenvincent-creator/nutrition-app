@@ -1,3 +1,4 @@
+import { PAGE_END } from '../lib/pageEnd';
 import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
@@ -23,7 +24,7 @@ export default function Plante({ navigation }: any) {
   const dw = W - 32, dh = Math.min(420, dw * 1.02), pw = Math.min(dw * 0.84, (dh * DOME_BASE - 70) * PLANT_RATIO), next = nextText(p);
   const ahead = AHEAD.filter((d) => d > p.days).slice(0, 3);
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 60 }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
       <Dome w={dw} h={dh} col={LIGHT.mint}>
         <View accessible accessibilityLabel={`Ta plante : ${shown.name}`} style={{ position: 'absolute', left: (dw - pw) / 2, bottom: dh * (1 - DOME_BASE) }}><PlantArt p={shown} w={pw} live /></View>
       </Dome>

@@ -11,10 +11,11 @@ import { BigBtn, Pill, Thumb } from '../../sport/kit';
 import { estMinutes, fmt, useLive } from '../../sport/live';
 import { BLOCK_COLOR } from '../../sport/blockKit';
 import { finisher } from '../../data/finishers';
-import { Footer } from '../../nav/footer';
+import { Footer, useFooterEnd } from '../../nav/footer';
 
 /** Page d'une séance enregistrée : aperçu complet, accès aux fiches d'exercice, lancement. */
 export default function Programme({ route, navigation }: any) {
+  const footerEnd = useFooterEnd();
   const { programs, sessions } = useStore();
   const l = useLive();
   const p = programs.find((x) => x.id === route.params?.id);
@@ -28,7 +29,7 @@ export default function Programme({ route, navigation }: any) {
   const launch = () => { if (l) navigation.navigate('SportLive'); else navigation.navigate('SportAvant', { id: p.id }); };
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd }} showsVerticalScrollIndicator={false}>
         <View style={st.statsRow}>
           {[{ v: p.exercises.length, l: 'exercices' }, { v: sets, l: 'séries' }, { v: `~${estMinutes(p.exercises)}`, l: 'minutes' }, { v: done.length, l: 'fois faite' }].map((x) => (
             <View key={x.l} style={st.stat}><Text style={st.statV}>{x.v}</Text><Text style={st.statL}>{x.l}</Text></View>))}

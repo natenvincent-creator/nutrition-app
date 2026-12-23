@@ -16,7 +16,7 @@ import { CapsuleStage, LIGHT, Near, StageTitle, SwipeStrip, tint, useSwipePages 
 import { BigBtn, IconBtn, Pill, Thumb } from '../../sport/kit';
 import { finisherBus, pickBus } from '../../sport/pick';
 import { Program, ProgramExercise } from '../../types';
-import { Footer } from '../../nav/footer';
+import { Footer, useFooterEnd } from '../../nav/footer';
 
 const FLAME = require('../../../assets/shop/flamme-teinte.png');
 const HALO = require('../../../assets/shop/flamme-teinte-halo.png');
@@ -62,6 +62,7 @@ function Profile({ f, col }: { f: Finisher; col: string }) {
  * En mode choix (éditeur, lancement, séance), on choisit aussi l'exercice ; sinon on l'ajoute à une séance type.
  */
 export default function Finishers({ route, navigation }: any) {
+  const footerEnd = useFooterEnd();
   const { sessions, programs, setPrograms } = useStore();
   const focused = useIsFocused();
   const pick: boolean = !!route.params?.pick;
@@ -148,7 +149,7 @@ export default function Finishers({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd }} showsVerticalScrollIndicator={false}>
         <GestureDetector gesture={pan}>
           <View collapsable={false} style={{ marginHorizontal: -16, paddingHorizontal: 16 }}>
             <CapsuleStage colors={COL} p={p}>

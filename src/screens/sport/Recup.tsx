@@ -1,3 +1,4 @@
+import { PAGE_END } from '../../lib/pageEnd';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
@@ -44,7 +45,7 @@ export default function Recup({ navigation }: any) {
   const bw = Math.min(132, (width - 90) / 2);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
       <Card pad={18}>
         <View style={{ alignItems: 'center' }}>
           <ScoreRing value={r.score / 100} size={168} stroke={10} color={scoreColor(r.score)}>

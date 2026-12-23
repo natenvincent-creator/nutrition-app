@@ -121,7 +121,7 @@ function Notes({ navigation, tabs }: { navigation: any; tabs: React.ReactNode })
   const barH = 52, barB = 8;
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: barB + barH + 40 }}>
+      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: barB + barH + 20 }}>
         <PageHeader title="Journal" sub={date.charAt(0).toUpperCase() + date.slice(1)} right={<AccountButton />} />
         {tabs}
         <WeekStrip days={strip} sel={day} today={td} onSel={goDay} onShift={moveWeek} />

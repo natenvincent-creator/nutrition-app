@@ -25,13 +25,14 @@ import { useDay } from '../../lib/day';
 import { TonContreToi } from '../../Gadgets';
 import { trajectories, versus } from '../../lib/versus';
 import { today } from '../../lib/nutrition';
-import { Footer } from '../../nav/footer';
+import { Footer, useFooterEnd } from '../../nav/footer';
 
 /**
  * Fin de séance : le bilan, les records, le score du finisher, puis ce qui a changé par rapport à la séance type
  * (cases à cocher) : mettre à jour la séance type, en faire une nouvelle, ou la garder telle quelle.
  */
 export default function Bilan({ route, navigation }: any) {
+  const footerEnd = useFooterEnd();
   const { title, minutes, kcal, exercises, records, programId, saved, items = [], fin, finPrev, warm, cool } = route.params as { title: string; minutes: number; kcal: number; exercises: ExerciseLog[]; records: string[]; programId?: string; saved: boolean; items?: LiveItem[]; fin?: FinisherResult; finPrev?: number | null; warm?: boolean; cool?: boolean };
   useEffect(() => { play('goal'); }, []);
   const { setPrograms, programs, sessions: past, settings } = useStore();
@@ -63,7 +64,7 @@ export default function Bilan({ route, navigation }: any) {
   };
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }}>
+      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd }}>
         <View style={{ alignItems: 'center', marginTop: 6 }}>
           <View style={st.badge}><Icon name={saved ? 'check' : 'close'} size={34} color={saved ? c.mint : c.mute} stroke={2.2} /></View>
           <Text style={st.title}>{saved ? 'Séance terminée' : 'Rien à enregistrer'}</Text>

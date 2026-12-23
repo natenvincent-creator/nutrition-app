@@ -1,3 +1,4 @@
+import { PAGE_END } from '../lib/pageEnd';
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -62,7 +63,7 @@ export default function NiveauForce({ navigation, route }: any) {
   const dw = W - 32, dh = Math.min(400, dw * 0.98), body = (dh * DOME_BASE - 62) * (120 / 272);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 60 }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
       <Dome w={dw} h={dh} col={col}>
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: dh * (1 - DOME_BASE) + 8, flexDirection: 'row', justifyContent: 'center', gap: dw * 0.05 }}>
           <BodyMap side="face" state={lit} width={body} onPress={tap} /><BodyMap side="dos" state={lit} width={body} onPress={tap} />

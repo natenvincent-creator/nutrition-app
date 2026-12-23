@@ -14,4 +14,4 @@ export const KITCHEN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="360" 
 <g opacity=".7"><path d="M20 232H340" stroke="${S}" stroke-width="2"/>${pot(34, 200, 40)}${pot(92, 208, 30)}${pot(250, 204, 36)}${pot(300, 212, 26)}</g>
 <g opacity=".8"><path d="M300 0V150" stroke="${S}"/><path d="M290 150h20l-4 14h-12z" fill="#0B0816" stroke="${L}" stroke-opacity=".6"/><circle cx="300" cy="170" r="3" fill="${L}"/><path d="M270 164L330 740H270z" fill="url(#kc)" opacity=".35"/></g>
 <ellipse cx="180" cy="735" rx="230" ry="44" fill="url(#kp)"/>
-<g font-family="monospace" font-size="7" letter-spacing="2" fill="${L}" opacity=".4"><text x="30" y="286">CUISINE · JOURNAL DE BORD</text></g></svg>`;
+<g font-family="monospace" font-size="7" letter-spacing="2" fill="${L}" opacity=".4"></g></svg>`;

@@ -19,13 +19,14 @@ import { cooldownPreview, musclesText, warmupPreview } from '../../sport/blocks'
 import { finisherBus, reviewBus } from '../../sport/pick';
 import { reviewSession } from '../../lib/sessionReview';
 import { FinisherPlan } from '../../types';
-import { Footer } from '../../nav/footer';
+import { Footer, useFooterEnd } from '../../nav/footer';
 
 /**
  * Création / modification d'une séance type en 4 blocs : échauffement généré pour les muscles du jour, corps de séance
  * (séries, reps, charge, repos, supersets), finisher du catalogue, retour au calme.
  */
 export default function Editeur({ route, navigation }: any) {
+  const footerEnd = useFooterEnd();
   const { programs, setPrograms } = useStore();
   const { say } = useOrbActions();
   const existing = programs.find((x) => x.id === route.params?.id);
@@ -84,7 +85,7 @@ export default function Editeur({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Text style={st.label}>Nom de la séance</Text>
         <Input placeholder="Push, Pull, Jambes, Haut du corps…" value={name} onChangeText={setName} style={{ fontSize: 17, fontFamily: font.semi }} />
         {ex.length > 0 && <Text style={st.summary}>{ex.length} exercices, {ex.reduce((t, e) => t + e.sets, 0)} séries, environ {mins.warmup + mins.main + mins.finisher + mins.cooldown} min</Text>}

@@ -1,3 +1,4 @@
+import { PAGE_END } from '../../lib/pageEnd';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView as RNScroll, StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
@@ -35,7 +36,7 @@ export default function Courbe({ navigation, route }: any) {
   const say = l.state === 'up' ? `À ce rythme, tu vises ${fnum(best.kg)} kg dans ${best.w} semaine${best.w > 1 ? 's' : ''}.${data.easy ? ` La semaine légère, dans ${data.easy} semaine${data.easy > 1 ? 's' : ''}, t'évite de plafonner.` : ''}`
     : l.state === 'flat' ? 'Ta charge ne bouge pas encore, mais ce n\'est pas un blocage. Gagne une répétition avant d\'ajouter du poids.' : `Encore ${Math.max(1, 3 - l.pts.length)} séance${3 - l.pts.length > 1 ? 's' : ''} et la prévision suivra ton vrai rythme. Pour l'instant, elle part d'une progression moyenne.`;
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 60 }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
       <RNScroll horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
         {all.map((x) => { const sel = x.id === l.id; return (
           <Pressable key={x.id} accessibilityRole="tab" accessibilityState={{ selected: sel }} onPress={() => { hTick(); setId(x.id); }} style={[st.tab, sel && { backgroundColor: '#EFE8FF', borderColor: '#EFE8FF' }]}>

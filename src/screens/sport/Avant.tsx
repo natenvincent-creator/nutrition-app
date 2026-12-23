@@ -16,7 +16,7 @@ import { useRecovery } from '../../sport/recoveryKit';
 import { defaultOpts, estMinutes, startLive } from '../../sport/live';
 import { finisherBus } from '../../sport/pick';
 import { FinisherPlan } from '../../types';
-import { Footer } from '../../nav/footer';
+import { Footer, useFooterEnd } from '../../nav/footer';
 
 type FinMode = 'end' | 'none';
 
@@ -25,6 +25,7 @@ type FinMode = 'end' | 'none';
  * pour aujourd'hui, avec la raison de chaque conseil. La séance type n'est pas modifiée.
  */
 export default function Avant({ route, navigation }: any) {
+  const footerEnd = useFooterEnd();
   const { programs, sessions, settings } = useStore();
   const rec = useRecovery();
   const p = todayPrograms(programs, settings, sessions).find((x) => x.id === route.params?.id) ?? programs.find((x) => x.id === route.params?.id);
@@ -59,7 +60,7 @@ export default function Avant({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150, gap: 12 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd, gap: 12 }} showsVerticalScrollIndicator={false}>
         <View>
           <Text style={st.title}>{p.name}</Text>
           <Text style={st.sub}>{p.exercises.length} exercices, environ {total} min</Text>

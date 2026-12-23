@@ -8,6 +8,9 @@ export const FooterSlot = createContext<(taken: boolean) => void>(() => {});
 /** Hauteur de la bande du bas où Olos se pose. */
 export const dockHeight = (insetBottom: number) => Math.max(insetBottom, 8) + 74;
 
+/** Marge sous le dernier élément d'une page qui a un <Footer> : juste la hauteur du bouton (sans lui, prendre PAGE_END). */
+export const useFooterEnd = () => dockHeight(useSafeAreaInsets().bottom) + 12;
+
 /**
  * Bouton principal d'une page, posé dans la bande du bas à côté d'Olos (qui reste à gauche).
  * Tant qu'il est affiché, la page défile jusque sous la bande et s'y fond : il ne recouvre plus le contenu.
