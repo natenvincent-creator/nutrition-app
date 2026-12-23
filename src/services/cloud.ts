@@ -32,7 +32,7 @@ export async function getClient(): Promise<SupabaseClient | null> {
   if (client) return client;
   const raw = HAS_BACKEND ? JSON.stringify({ url: SUPABASE_URL, anonKey: SUPABASE_ANON }) : await vaultGet(CFG); if (!raw) return null;
   const { url, anonKey } = JSON.parse(raw);
-  client = createClient(url, anonKey, { auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } });
+  client = createClient(url, anonKey, { auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, flowType: 'pkce' } });
   return client;
 }
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
@@ -75,6 +75,28 @@ export async function signIn(login: string, password: string, create = false, us
   }
   const r = await c.auth.signInWithPassword({ email, password });
   if (r.error) throw new Error(friendly(r.error.message));
+}
+/** Connexion Google : présente seulement dans les APK qui embarquent le navigateur sécurisé (expo-web-browser). */
+export const GOOGLE_REDIRECT = 'holmos://auth-callback';
+export const hasGoogle = (): boolean => { try { return !!require('expo').requireOptionalNativeModule('ExpoWebBrowser'); } catch { return false; } };
+/** Ouvre la page Google dans un onglet sécurisé, puis échange le code reçu contre une session Holmos. false = annulé. */
+export async function signInWithGoogle(): Promise<boolean> {
+  const c = await getClient(); if (!c) throw new Error('Service indisponible.');
+  if (!hasGoogle()) throw new Error('Installe la dernière version de Holmos pour te connecter avec Google.');
+  const WebBrowser = require('expo-web-browser');
+  const { data, error } = await c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: GOOGLE_REDIRECT, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } } });
+  if (error || !data?.url) throw new Error(friendly(error?.message ?? 'Connexion Google indisponible.'));
+  const res = await WebBrowser.openAuthSessionAsync(data.url, GOOGLE_REDIRECT);
+  if (res.type !== 'success' || !res.url) return false;
+  const q = new URLSearchParams(res.url.split('?')[1]?.split('#')[0] ?? '');
+  const h = new URLSearchParams(res.url.split('#')[1] ?? '');
+  const err = q.get('error_description') ?? h.get('error_description');
+  if (err) throw new Error(friendly(err));
+  const code = q.get('code');
+  if (code) { const r = await c.auth.exchangeCodeForSession(code); if (r.error) throw new Error(friendly(r.error.message)); return true; }
+  const at = h.get('access_token'), rt = h.get('refresh_token');
+  if (at && rt) { const r = await c.auth.setSession({ access_token: at, refresh_token: rt }); if (r.error) throw new Error(friendly(r.error.message)); return true; }
+  throw new Error('Réponse de Google incomplète, réessaie.');
 }
 /** Mot de passe oublié, étape 1 : envoie un code à 6 chiffres par e-mail. */
 export async function sendResetCode(email: string) {
