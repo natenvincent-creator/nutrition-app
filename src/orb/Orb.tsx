@@ -16,7 +16,7 @@ import { kb } from '../keyboard';
 import { LinearGradient } from 'expo-linear-gradient';
 
 export { OLOS_SIZE, useOlosAnchor };
-const COACH_ROUTES = ['Sport', 'Séance', 'Cardio', 'SportProgramme', 'SportEditeur', 'SportBiblio', 'SportExercice', 'SportLive', 'SportBilan', 'SportNouvelExo', 'SportRecup', 'SportMuscle', 'SportRoutine', 'SportHistorique', 'Carnet', 'SeanceIA'];
+const COACH_ROUTES = ['Sport', 'Séance', 'Cardio', 'SportProgramme', 'SportEditeur', 'SportRelecture', 'SportPretes', 'SportPrete', 'SportBiblio', 'SportExercice', 'SportLive', 'SportBilan', 'SportNouvelExo', 'SportRecup', 'SportMuscle', 'SportRoutine', 'SportHistorique', 'Carnet', 'SeanceIA'];
 const WANDER_ROUTES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
 /** Pages où Olos est déjà dans la scène (il éclaire l'assiette ou le produit) : pas de second Olos dans le coin. */
 const ON_STAGE = ['Photo', 'Analyse', 'Produit'];

@@ -17,7 +17,8 @@ import { Card } from '../../ui';
 import { finisher, suggestFinisher } from '../../data/finishers';
 import { BLOCK_COLOR, BlockHead, Check, DrillRow, Flames, LinkBtn, Timeline } from '../../sport/blockKit';
 import { cooldownPreview, musclesText, warmupPreview } from '../../sport/blocks';
-import { finisherBus } from '../../sport/pick';
+import { finisherBus, reviewBus } from '../../sport/pick';
+import { reviewSession } from '../../lib/sessionReview';
 import { FinisherPlan } from '../../types';
 
 /**
@@ -65,13 +66,20 @@ export default function Editeur({ route, navigation }: any) {
   const mins = { warmup: warm === 'auto' && ex.length ? wp.minutes : 0, main: estMinutes(ex), finisher: f ? f.minutes : 0, cooldown: cool && ex.length ? cp.minutes : 0 };
   const ssLetter = (i: number) => { const g = ex[i].superset; if (!g) return null; const grp = ex.map((x, k) => ({ x, k })).filter((y) => y.x.superset === g); if (grp.length < 2) return null; const gi = Array.from(new Set(ex.filter((y) => y.superset).map((y) => y.superset))).indexOf(g); return `${String.fromCharCode(65 + gi)}${grp.findIndex((y) => y.k === i) + 1}`; };
 
-  const save = () => {
-    if (!ex.length) { say('Ajoute au moins un exercice.', 'warn'); return; }
+  const store = (list: ProgramExercise[], back: number) => {
     const nm = name.trim() || `Séance ${programs.length + 1}`;
     const blocks = { warmup: warm, finisher: fin, cooldown: cool };
-    if (existing) setPrograms((p) => p.map((x) => (x.id === existing.id ? { ...x, name: nm, exercises: ex, ...blocks } : x)));
-    else setPrograms((p) => [...p, { id: uid(), name: nm, exercises: ex, ...blocks }]);
-    hSuccess(); say(`« ${nm} » enregistrée.`, 'ok'); navigation.goBack();
+    if (existing) setPrograms((p) => p.map((x) => (x.id === existing.id ? { ...x, name: nm, exercises: list, ...blocks } : x)));
+    else setPrograms((p) => [...p, { id: uid(), name: nm, exercises: list, ...blocks }]);
+    hSuccess(); say(`« ${nm} » enregistrée.`, 'ok'); navigation.pop(back);
+  };
+  /** Olos relit une séance nouvelle ou dont les exercices ont changé. Sans rien à dire, il l'enregistre directement. */
+  const save = () => {
+    if (!ex.length) { say('Ajoute au moins un exercice.', 'warn'); return; }
+    const same = existing && JSON.stringify(existing.exercises.map((e) => [e.exerciseId, e.sets, e.superset])) === JSON.stringify(ex.map((e) => [e.exerciseId, e.sets, e.superset]));
+    if (same || !reviewSession(ex).length) { store(ex, 1); return; }
+    reviewBus.onDone = (list) => store(list, 2);
+    navigation.navigate('SportRelecture', { ex, name: name.trim() });
   };
   const remove = () => alert('Supprimer cette séance ?', 'Ton historique reste intact.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => { setPrograms((p) => p.filter((x) => x.id !== existing!.id)); navigation.navigate('Tabs', { screen: 'Sport' }); } }]);
 
