@@ -44,6 +44,8 @@ export async function claudeText(content: any[], maxTokens = 800, system?: strin
     if (r.status === 401) {
       const e = await r.clone().json().catch(() => null);
       if (/invalid jwt|legacy_jwt/i.test(`${e?.code ?? ''} ${e?.message ?? ''}`)) throw Object.assign(new Error('Erreur IA (401) : jeton refusé par le serveur.'), { status: 503, detail: 'gateway_jwt' });
+      // 401 renvoyé par Anthropic (clé Claude du serveur invalide), relayé tel quel : ce n'est pas la connexion de l'utilisateur.
+      if (e?.type === 'error' && e?.error?.type === 'authentication_error') throw Object.assign(new Error('Erreur IA (502) : clé Claude du serveur refusée.'), { status: 502, detail: 'ai_key' });
       if (/invalid_token/i.test(String(e?.why ?? ''))) throw Object.assign(new Error(`Erreur IA (401) : ${String(e.why).slice(0, 100)}`), { status: 503, detail: 'gateway_jwt', why: e.why });
     }
     if (!r.ok) { const e = await r.json().catch(() => null); const detail = typeof e?.error === 'string' ? e.error : (e?.error?.message ?? e?.message ?? e?.msg); const fr = typeof e?.error === 'string'; throw Object.assign(new Error(fr ? detail : `Erreur IA (${r.status})${detail ? ` : ${String(detail).slice(0, 120)}` : '.'}`), { status: r.status, detail }); }

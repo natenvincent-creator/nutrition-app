@@ -50,5 +50,7 @@ Deno.serve(async (req) => {
     headers: { 'content-type': 'application/json', 'x-api-key': Deno.env.get('ANTHROPIC_API_KEY')!, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({ model: hasImage ? VISION : FAST, max_tokens: Math.min(+body.max_tokens || 800, MAX_TOKENS), ...(system ? { system } : {}), messages: body.messages }),
   });
+  // Clé Claude refusée par Anthropic : 502 (problème serveur), jamais 401, que l'app prendrait pour « connecte-toi ».
+  if (r.status === 401 || r.status === 403) return json({ error: 'Olos est momentanément indisponible (clé du serveur refusée).', why: 'ai_key' }, 502);
   return new Response(await r.text(), { status: r.status, headers: { ...cors, 'content-type': 'application/json' } });
 });
