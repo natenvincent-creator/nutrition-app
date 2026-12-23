@@ -25,13 +25,25 @@ export async function claudeText(content: any[], maxTokens = 800, system?: strin
   let r: Response;
   if (HAS_BACKEND) {
     // Production : proxy Supabase (clé Claude côté serveur, quota par utilisateur).
-    const session = (await (await getClient())?.auth.getSession())?.data.session;
-    if (!session) throw Object.assign(new Error('Connecte-toi pour utiliser Olos.'), { status: 401 });
-    r = await fetchT(`${SUPABASE_URL}/functions/v1/ia`, {
+    const cl = await getClient();
+    let session = (await cl?.auth.getSession())?.data.session;
+    if (!session || (session.user as any)?.is_anonymous) throw Object.assign(new Error('Connecte-toi pour utiliser Olos.'), { status: 401 });
+    const call = (token: string) => fetchT(`${SUPABASE_URL}/functions/v1/ia`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON },
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, apikey: SUPABASE_ANON },
       body: JSON.stringify({ max_tokens: maxTokens, ...(system ? { system } : {}), messages }),
     }, 60000);
+    r = await call(session.access_token);
+    // Jeton expiré ou refusé : on rafraîchit la session une fois et on réessaie avant de conclure.
+    if (r.status === 401) {
+      const ref = await cl?.auth.refreshSession().catch(() => null);
+      if (ref?.data.session) { session = ref.data.session; r = await call(session.access_token); }
+    }
+    // Connecté mais refusé par la passerelle Supabase (« Invalid JWT ») : réglage serveur, pas un problème de compte.
+    if (r.status === 401) {
+      const e = await r.clone().json().catch(() => null);
+      if (/invalid jwt|legacy_jwt/i.test(`${e?.code ?? ''} ${e?.message ?? ''}`)) throw Object.assign(new Error('Erreur IA (401) : jeton refusé par le serveur.'), { status: 503, detail: 'gateway_jwt' });
+    }
     if (!r.ok) { const e = await r.json().catch(() => null); const detail = typeof e?.error === 'string' ? e.error : (e?.error?.message ?? e?.message ?? e?.msg); const fr = typeof e?.error === 'string'; throw Object.assign(new Error(fr ? detail : `Erreur IA (${r.status})${detail ? ` : ${String(detail).slice(0, 120)}` : '.'}`), { status: r.status, detail }); }
   } else {
     // Secours : clé personnelle de l'utilisateur, stockée dans le trousseau.
