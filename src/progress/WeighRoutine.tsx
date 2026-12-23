@@ -18,15 +18,15 @@ export function WeighRoutineCard() {
   return (
     <>
       <SectionHead title="Rendez-vous de pesée" />
-      <Card glow={on} accent={c.mint}>
+      <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(143,217,182,0.14)', borderWidth: 1, borderColor: 'rgba(143,217,182,0.4)' }}>
-            <Icon name="scale" size={24} color={c.mint} stroke={1.6} />
+          <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }}>
+            <Icon name="scale" size={24} color={c.text} stroke={1.5} />
           </View>
           <View style={{ flex: 1 }}>
             {on ? (<>
               <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 22 }}>{DAYS_FR[settings.weighDay!]} · {routineHour(settings)} h</Text>
-              <Text style={{ color: c.mint, fontFamily: font.medium, fontSize: 13.5, marginTop: 2 }}>{cond.label}</Text>
+              <Text style={{ color: c.mute, fontFamily: font.medium, fontSize: 13.5, marginTop: 2 }}>{cond.label}</Text>
             </>) : (<>
               <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 18 }}>Pas de rendez-vous fixé</Text>
               <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 2 }}>Même jour, même heure, mêmes conditions.</Text>
@@ -53,8 +53,8 @@ export function WeighRoutineCard() {
             <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 14.5 }}>Rendez-vous tenus</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {weeks.map((ok, i) => (
-                <View key={i} accessibilityLabel={ok ? 'Pesée tenue' : 'Pas de pesée'} style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? 'rgba(143,217,182,0.2)' : 'transparent', borderWidth: 1.2, borderColor: ok ? c.mint : 'rgba(255,255,255,0.18)' }}>
-                  {ok ? <Icon name="check" size={13} color={c.mint} stroke={2.2} /> : null}
+                <View key={i} accessibilityLabel={ok ? 'Pesée tenue' : 'Pas de pesée'} style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? c.text : 'transparent', borderWidth: 1.2, borderColor: ok ? c.text : 'rgba(255,255,255,0.22)' }}>
+                  {ok ? <Icon name="check" size={13} color={c.ink} stroke={2.4} /> : null}
                 </View>))}
             </View>
           </View>
