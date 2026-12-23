@@ -1,9 +1,12 @@
 name: Nouvelle app Android (APK autonome)
+# L'APK est construit sur la machine GitHub (gratuit, sans le quota mensuel de builds d'Expo), signé avec la même clé
+# (gardée par Expo), puis déposé sur Expo : le lien obtenu est une page avec un bouton « Install ».
 on:
   workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
@@ -14,20 +17,21 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
+      - name: Libérer de la place
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL; df -h / | tail -1
       - run: npm ci
-      - run: eas build --profile preview --platform android --non-interactive --wait --json > build.json || (cat build.json; exit 1)
-      - name: Journal d'erreur Gradle (si échec)
-        if: failure()
+      - name: Construire l'APK
+        run: eas build --local --profile preview --platform android --non-interactive --output "$RUNNER_TEMP/holmos.apk"
+      - name: Déposer sur Expo
         run: |
-          ID=$(node -e "const b=require('./build.json');console.log((Array.isArray(b)?b[0]:b).id)")
-          eas build:view "$ID" --json > view.json || true
-          for u in $(node -e "const v=require('./view.json');(v.logFiles||[]).forEach(x=>console.log(x))"); do curl -s "$u" | grep -E '"msg"|"phase"' | tail -400 | grep -iE "error|e: |FAILED|What went wrong|Could not|not found|unresolved|duplicate" | head -60; done
-      - name: Lien de la nouvelle app
-        run: |
-          URL=$(node -e "const b=require('./build.json');console.log((Array.isArray(b)?b[0]:b).artifacts.buildUrl)")
-          echo "APK: $URL"
-          echo "### Nouvelle app Android : $URL" >> $GITHUB_STEP_SUMMARY
+          eas upload --platform android --build-path "$RUNNER_TEMP/holmos.apk" --non-interactive | tee upload.txt
+          echo "### Nouvelle app Android" >> $GITHUB_STEP_SUMMARY
+          grep -oE 'https://expo\.dev[^ ]+' upload.txt >> $GITHUB_STEP_SUMMARY
