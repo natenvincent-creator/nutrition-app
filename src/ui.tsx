@@ -13,7 +13,7 @@ import { FLUID, arrivalMs, fluidPoint, fluidTargets, newFluidId, useOlosAnchor }
 export const c = {
   // Palette « serre » : nuit de serre, verre, lueur d'Olos, ambre solaire, sève, rosée, braise. Plus aucune couleur de kit.
   bg: '#09080C', card: 'rgba(12,14,14,0.88)', border: 'rgba(255,255,255,0.08)', text: '#F2F0F7', mute: '#948FA6',
-  accent: '#9B7BFF', accentSoft: '#C9B8FF', p: '#C9B8FF', g: '#E9B872', l: '#8FD9B6', ok: '#8FD9B6', warn: '#E9B872', bad: '#F08A6C',
+  accent: '#9B7BFF', accentSoft: '#C9B8FF', p: '#C9B8FF', g: '#E9B872', l: '#F08A6C', ok: '#8FD9B6', warn: '#E9B872', bad: '#F08A6C',
   cyan: '#BCD9F5', mint: '#8FD9B6', amber: '#E9B872', coral: '#F08A6C', orange: '#E9A35E', indigo: '#B9A3FF',
   /** Texte sur fond clair (bouton principal). */
   ink: '#150F22', light: '#EFE8FF',

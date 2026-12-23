@@ -7,7 +7,8 @@ import { askOlos, ChatMsg } from '../services/olos';
 import { dictationAvailable, startDictation, stopDictation } from '../services/voice';
 import { hTap } from '../haptics';
 import { useKeyboardOpen } from '../keyboard';
-import { Btn, Card, Chip, Input, T, c, s } from '../ui';
+import { Icon, IconName } from '../icons';
+import { Card, Chip, Input, T, c, s } from '../ui';
 import { Dots, ErrorState, humanError } from '../kit';
 
 const SUPPL_IDEAS = ['La créatine, vraiment utile ?', 'Quand prendre ma whey ?', 'Quels compléments sont inutiles ?', 'Comment repérer un produit de qualité ?'];
@@ -45,14 +46,19 @@ export default function OlosChat({ route, navigation }: any) {
         {fail && !busy && <ErrorState error={fail} actions={humanError(fail).kind === 'auth' ? [{ title: 'Se connecter', onPress: () => navigation.navigate('Connexion') }] : humanError(fail).kind === 'quota' ? [] : [{ title: 'Réessayer', onPress: () => { const last = msgs[msgs.length - 1]; if (last?.role === 'user') { setMsgs(msgs.slice(0, -1)); send(last.text); } } }]} />}
         {msgs.length === 1 && <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{(suppl ? SUPPL_IDEAS : IDEAS).map((x) => <Chip key={x} label={x} onPress={() => send(x)} />)}</View>}
       </ScrollView>
-      <View style={{ padding: 12, paddingBottom: typing ? 12 : 96 }}>
-        <Input value={q} onChangeText={setQ} placeholder="Ta question à Olos" returnKeyType="send" onSubmitEditing={() => send()} />
-        <View style={{ flexDirection: 'row' }}>
-          <View style={{ flex: 1 }}><Btn title={busy ? '...' : 'Envoyer'} onPress={() => send()} /></View>
-          {dictationAvailable() && <Pressable style={{ marginLeft: 8, justifyContent: 'center' }}><Btn ghost title={rec ? 'Stop' : 'Dicter'} onPress={mic} /></Pressable>}
+      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1 }}><Input value={q} onChangeText={setQ} placeholder={rec ? "Je t'écoute…" : 'Ta question à Olos'} returnKeyType="send" onSubmitEditing={() => send()} /></View>
+          {q.trim() && !rec ? <Round icon="up" label="Envoyer" on onPress={() => send()} off={busy} />
+            : dictationAvailable() ? <Round icon={rec ? 'check' : 'mic'} label={rec ? 'Terminer la dictée' : 'Dicter'} on={rec} onPress={mic} /> : <Round icon="up" label="Envoyer" off onPress={() => {}} />}
         </View>
-        <T mute size={11}>Conseils généraux : Olos n'est pas un professionnel de santé.</T>
+        {!typing && <T mute size={11}>Conseils généraux : Olos n'est pas un professionnel de santé.</T>}
       </View>
     </View>
   );
 }
+
+const Round = ({ icon, label, on, off, onPress }: { icon: IconName; label: string; on?: boolean; off?: boolean; onPress: () => void }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={off} onPress={() => { hTap(); onPress(); }} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.light : 'rgba(255,255,255,0.08)', opacity: off ? 0.45 : 1 }}>
+    <Icon name={icon} size={21} color={on ? c.ink : c.text} stroke={1.9} />
+  </Pressable>);

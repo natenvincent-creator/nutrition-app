@@ -197,7 +197,7 @@ export default function AddFood({ route, navigation }: any) {
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: basket.length ? 260 : 120 }} keyboardShouldPersistTaps="handled">
         <SerreBench band={236}><Dish basket={basket} total={total} drop={drop} /></SerreBench>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-          <View style={{ flex: 1 }}><Input placeholder="Un aliment, une marque, un code-barres…" value={q} onChangeText={setQ} returnKeyType="search" /></View>
+          <View style={{ flex: 1 }}><Input placeholder="Aliment ou marque" value={q} onChangeText={setQ} returnKeyType="search" /></View>
           <Pressable onPress={() => navigation.navigate('Scan', { meal, date: route?.params?.date })} accessibilityLabel="Scanner un code-barres" style={{ width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(201,184,255,0.55)', backgroundColor: 'rgba(255,255,255,0.04)' }}><Icon name="barcode" size={24} color={c.accentSoft} /></Pressable>
           {dictationAvailable() && <Pressable onPress={mic} accessibilityLabel="Dicter" style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: rec ? c.bad : c.accent }}><Icon name={rec ? 'close' : 'mic'} size={24} color={c.ink} /></Pressable>}
         </View>

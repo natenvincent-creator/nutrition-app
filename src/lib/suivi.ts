@@ -97,7 +97,7 @@ export const weekLook = (sc: { total: number; parts: { label: string; got: numbe
 export const nightLook = (n: number) => ({ ...scoreLook(n), label: n >= 80 ? 'Très bonne nuit' : n >= 60 ? 'Bonne nuit' : n >= 40 ? 'Nuit moyenne' : 'Mauvaise nuit' });
 /** Conseil réaliste : au-delà de 400 kcal d'écart, une seule collation ne suffit pas, on répartit et on monte par étapes. */
 export function gapTip(kcal: number, target: number) {
-  const gap = Math.round((target - kcal) / 50) * 50, head = `Tu es à ${kcal} kcal/j pour ${target} visées.`;
+  const gap = Math.round((target - kcal) / 50) * 50, head = `Tu es à ${kcal} kcal par jour pour ${target} visées.`;
   if (gap <= 400) return `${head} Ajoute une collation de ${gap} kcal (shaker, beurre de cacahuète, banane).`;
   if (gap <= 900) return `${head} Ajoute une collation de 300 kcal et environ ${Math.round((gap - 300) / 3 / 10) * 10} kcal à chacun de tes 3 repas (plus de féculents, un filet d'huile d'olive).`;
   return `${head} L'écart est grand : vérifie d'abord que tu notes tout, puis monte par étapes, avec 300 à 400 kcal de plus par jour cette semaine.`;
@@ -112,10 +112,10 @@ export function weekTips(w: WeekStats, p: WeekStats, profile: Profile, g: GoalIn
   else out.push({ good: true, text: `${w.days} jours saisis sur 7 : ton suivi est fiable.` });
   if (w.days >= 3) {
     if (w.kcal < t.kcal * 0.9) out.push({ good: false, text: gapTip(w.kcal, t.kcal) });
-    else if (w.kcal > t.kcal * 1.12) out.push({ good: false, text: `Tu dépasses ton objectif (${w.kcal} pour ${t.kcal} kcal/j). Resserre un peu pour limiter le gras.` });
+    else if (w.kcal > t.kcal * 1.12) out.push({ good: false, text: `Tu dépasses ton objectif (${w.kcal} pour ${t.kcal} kcal par jour). Resserre un peu pour limiter le gras.` });
     else out.push({ good: true, text: 'Calories au bon niveau toute la semaine.' });
-    if (w.protein < t.protein * 0.9) out.push({ good: false, text: `Protéines : ${w.protein} g/j pour ${t.protein} visés. Ajoute une source à chaque repas (œufs, skyr, poulet, whey).` });
-    else out.push({ good: true, text: `Protéines à ${w.protein} g/j : objectif atteint.` });
+    if (w.protein < t.protein * 0.9) out.push({ good: false, text: `Protéines : ${w.protein} g par jour pour ${t.protein} visés. Ajoute une source à chaque repas (œufs, skyr, poulet, whey).` });
+    else out.push({ good: true, text: `Protéines à ${w.protein} g par jour : objectif atteint.` });
   }
   if (w.sessions < 3) out.push({ good: false, text: `${w.sessions ? `${w.sessions} séance${w.sessions > 1 ? 's' : ''}` : 'Aucune séance'} cette semaine. Vise 3 à 4 pour avancer en prise de masse.` });
   else out.push({ good: true, text: `${w.sessions} séances : belle régularité.` });

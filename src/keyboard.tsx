@@ -1,3 +1,4 @@
+import { onTabTop } from './lib/tabTop';
 import React, { forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { AppState, Dimensions, Keyboard, Platform, ScrollView, ScrollViewProps, TextInput } from 'react-native';
 import Animated, { Easing, makeMutable, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -93,7 +94,8 @@ export const KScroll = forwardRef<any, ScrollViewProps>(function KScroll(p, ref)
       });
     };
     const sub = Keyboard.addListener('keyboardDidShow', () => setTimeout(reveal, 60));
-    return () => sub.remove();
+    const off = onTabTop(() => { if (nav?.isFocused()) inner.current?.scrollTo({ y: 0, animated: true }); });
+    return () => { sub.remove(); off(); };
   }, [p.horizontal, nav]);
   return (
     <ScrollView ref={inner} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
