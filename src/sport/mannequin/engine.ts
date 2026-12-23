@@ -72,7 +72,14 @@ function band(a: P, b: P, r: R5, side: number, t0: number, t1: number, w: number
   const inner = ts.map((t, i) => add(lerp(a, b, t), mul(nr, rad(t) * (0.92 - 2 * w * Math.sin(Math.PI * (0.15 + 0.7 * i / 4))))));
   return spline([...outer, ...inner.reverse()], true);
 }
-const circ = (c: P, r: number) => `M${f(c[0] - r)} ${f(c[1])}A${f(r)} ${f(r)} 0 1 0 ${f(c[0] + r)} ${f(c[1])}A${f(r)} ${f(r)} 0 1 0 ${f(c[0] - r)} ${f(c[1])}Z`;
+/**
+ * Cercle en quatre courbes. Pas d'arc SVG : selon l'arrondi, Skia découpe un arc en un nombre variable de morceaux, les images clés
+ * ne se correspondent plus et la forme reste figée (le disque se séparait de la barre).
+ */
+const circ = (c: P, r: number) => {
+  const h = r * 0.5523, [x, y] = c, q = (...v: number[]) => v.map(f).join(' ');
+  return `M${q(x - r, y)}C${q(x - r, y + h, x - h, y + r, x, y + r)}C${q(x + h, y + r, x + r, y + h, x + r, y)}C${q(x + r, y - h, x + h, y - r, x, y - r)}C${q(x - h, y - r, x - r, y - h, x - r, y)}Z`;
+};
 function headShape(c: P, n: P, fv: P | null, hr: [number, number]) {
   const ax = norm(sub(c, n)), ps: P[] = [];
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; ps.push(add(c, [Math.cos(a) * hr[0], Math.sin(a) * hr[1]])); }
@@ -178,7 +185,7 @@ function gearOf(eq: EqF[]): Gear[] {
       case 'plate': { const r = q.r ?? 9; return { kind: 'plate', front: !q.back, d: circ(q.p, r), d2: circ(q.p, r * 0.7), d3: circ(q.p, r * 0.2) }; }
       case 'wheel': return { kind: 'plate', d: circ(q.p, 4.2), d2: circ(q.p, 3), d3: circ(q.p, 1.1) };
       case 'ez': { const r = q.r ?? 6, p = q.p; return { kind: 'ez', front: true, d: circ(p, r), d2: circ(p, r * 0.7), d3: `M${f(p[0] - r * 0.55)} ${f(p[1] + 0.6)}L${f(p[0] - r * 0.2)} ${f(p[1] - 0.9)}L${f(p[0] + r * 0.2)} ${f(p[1] + 0.9)}L${f(p[0] + r * 0.55)} ${f(p[1] - 0.6)}` }; }
-      case 'kb': { const p = q.p; return { kind: 'db', front: true, d: `M${f(p[0] - 1.8)} ${f(p[1])}A2.2 2.2 0 1 1 ${f(p[0] + 1.8)} ${f(p[1])}L${f(p[0] + 1.8)} ${f(p[1])}A4.2 4.2 0 1 1 ${f(p[0] - 1.8)} ${f(p[1])}Z` }; }
+      case 'kb': { const p = q.p; return { kind: 'db', front: true, d: circ([p[0], p[1] - 1.26], 2.2) + circ([p[0], p[1] + 3.8], 4.2) }; }
       default: {
         const p = q.p, a = ((q as EqF).r0 || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
         const R = (x: number, y: number) => `${f(p[0] + x * ca - y * sa)} ${f(p[1] + x * sa + y * ca)}`;

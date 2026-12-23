@@ -1,11 +1,13 @@
-import React, { useEffect, useMemo } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import React, { useCallback, useEffect, useMemo } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { BackHandler, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import Animated, { Easing, SharedValue, runOnJS, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { SERRE_SPORT_SVG, SERRE_SPORT_SWAY } from '../scenes/serreSport';
 import { Stage } from '../serrePages';
 import { hTick } from '../haptics';
+import { touchedLeftEdge } from '../nav/transitions';
 import { c, font, useReveal } from '../ui';
 
 /** Couleurs de lumière des pages Sport (une par onglet, par finisher ou par muscle). */
@@ -28,6 +30,12 @@ export function useSwipePages(n: number, index: number, onChange: (i: number) =>
   const show = (i: number) => { hTick(); onChange(i); };
   // Un balayage qui part d'un bouton ne doit pas aussi l'actionner (deux pages d'un coup).
   const go = (i: number) => { if (Date.now() - dragged.value < 250) return; x.value = withTiming(-i * width, { duration: 280, easing: Easing.bezier(0.22, 1, 0.36, 1) }); onChange(i); };
+  // Android garde pour lui le balayage qui part du bord gauche (retour). Ici, il montre la page précédente ;
+  // sur la première, ou avec le bouton retour, on quitte normalement.
+  useFocusEffect(useCallback(() => {
+    const s = BackHandler.addEventListener('hardwareBackPress', () => { if (index < 1 || !touchedLeftEdge()) return false; hTick(); go(index - 1); return true; });
+    return () => s.remove();
+  }, [index, width]));
   const pan = useMemo(() => Gesture.Pan().activeOffsetX([-14, 14]).failOffsetY([-12, 12])
     .onBegin(() => { start.value = x.value; })
     .onUpdate((e) => {

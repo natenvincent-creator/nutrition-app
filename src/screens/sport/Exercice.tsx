@@ -206,7 +206,7 @@ export default function Exercice({ route, navigation }: any) {
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
       <GestureDetector gesture={pan}>
-        <View collapsable={false}>
+        <View collapsable={false} style={{ marginHorizontal: -16, paddingHorizontal: 16 }}>
           <CapsuleStage colors={COL} p={p}>
             {(k, Y, SW) => (<>
               <View pointerEvents="none" style={{ position: 'absolute', left: (SW - 258 * k) / 2, top: Y(146) }}><Mannequin id={id} size={258 * k} animate paused={paused} speed={slow ? 0.5 : 1} /></View>

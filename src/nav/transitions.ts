@@ -19,6 +19,9 @@ export function noteOrigin(r: Rect) { pending = { r, t: Date.now() }; }
 /** Dernier point touché (repli quand l'élément ne déclare pas son cadre). */
 export function noteTouchPoint(x: number, y: number) { touch.x = x; touch.y = y; touch.t = Date.now(); }
 
+/** Le dernier toucher est-il parti du bord gauche, à l'instant ? (geste de retour d'Android, qui prévient l'appli du toucher avant de le reprendre) */
+export const touchedLeftEdge = () => touch.x < 48 && Date.now() - touch.t < 1500;
+
 /** Origine attribuée à une page, fixée à sa première apparition. */
 export function originFor(key: string): Rect | null {
   if (origins.has(key)) return origins.get(key)!;

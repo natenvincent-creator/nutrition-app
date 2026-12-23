@@ -35,18 +35,18 @@ export const Mannequin = React.memo(function Mannequin({ id, pose, size, animate
     </>);
   if ((animate && prefs.anim) || bare) {
     const a0 = id ? animOf(id) : animOfPose(pose ?? 'bench'), anim = bare ? bareOf(a0) : a0;
-    // l'image fixe reste affichée le temps que le dessin animé se prépare : plus de case vide en défilant
-    return <Live size={size} still={bare ? null : still}><MannequinView anim={anim} sex={sex} size={size} accent={prefs.color} speed={speed} paused={paused || !(animate && prefs.anim)} /></Live>;
+    // l'image fixe reste affichée le temps que le dessin animé se prépare, et il ne bouge qu'ensuite : ni case vide, ni double image
+    return <Live size={size} still={bare ? null : still}>{(ready) => <MannequinView anim={anim} sex={sex} size={size} accent={prefs.color} speed={speed} paused={paused || !ready || !(animate && prefs.anim)} />}</Live>;
   }
   return <View style={{ width: size, height: size }}>{still}</View>;
 });
 
-function Live({ size, still, children }: { size: number; still: React.ReactNode; children: React.ReactNode }) {
+function Live({ size, still, children }: { size: number; still: React.ReactNode; children: (ready: boolean) => React.ReactNode }) {
   const [ready, setReady] = useState(false);
-  useEffect(() => { let b = 0; const a = requestAnimationFrame(() => { b = requestAnimationFrame(() => setReady(true)); }); return () => { cancelAnimationFrame(a); cancelAnimationFrame(b); }; }, []);
+  useEffect(() => { const a = setTimeout(() => setReady(true), 450); return () => clearTimeout(a); }, []);
   return (
     <View style={{ width: size, height: size }}>
       {!ready && still}
-      {children}
+      {children(ready)}
     </View>);
 }
