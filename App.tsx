@@ -57,6 +57,7 @@ import OlosChat from './src/screens/Olos';
 import WeeklyReview from './src/screens/WeeklyReview';
 import MenuResto from './src/screens/MenuResto';
 import ProteinPrices from './src/screens/ProteinPrices';
+import RetroMois from './src/screens/RetroMois';
 import { talk } from './src/orb/talk';
 import Analyse from './src/screens/Analyse';
 import QuickPortion from './src/screens/QuickPortion';
@@ -231,6 +232,7 @@ function Shell() {
         <Stack.Screen name="SeanceIA" component={SeanceIA} options={{ title: 'Séance Olos' }} />
         <Stack.Screen name="Olos" component={OlosChat} options={{ title: 'Olos' }} />
         <Stack.Screen name="Menu" component={MenuResto} options={{ title: 'Menu du restaurant' }} />
+        <Stack.Screen name="RetroMois" component={RetroMois} options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="ProteinPrices" component={ProteinPrices} options={{ title: 'Protéines pas chères' }} />
         <Stack.Screen name="Cardio" component={Workouts} options={{ title: 'Cardio et sport' }} />
         <Stack.Screen name="ProgPoids" component={PoidsPage} options={{ title: 'Poids' }} />

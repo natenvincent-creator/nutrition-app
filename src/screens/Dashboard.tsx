@@ -26,6 +26,7 @@ import { BilanNutritionnel, MacroTabs, MicroGroups, DayCtx } from '../NutrientCa
 import { NutrientKey } from '../lib/nutrientInfo';
 import { LeSavaisTu, RestantEnAliments, SauveMaJournee, SauveMaJourneeButton } from '../Gadgets';
 import { discoveries } from '../lib/discoveries';
+import { monthLabel, retroMonth } from '../lib/retro';
 import { candidates, Cand } from '../lib/gadgets';
 import { HydrationDetails, PaceLine } from '../HydrationDetails';
 import { paceMl } from '../lib/hydration';
@@ -57,6 +58,7 @@ export default function Dashboard({ navigation }: any) {
   const rec = useRecovery();
   const { checkins } = useStore();
   const facts = useMemo(() => discoveries(meals, sessions, checkins), [meals.length, sessions.length, checkins.length]);
+  const rm = useMemo(() => (Number(today().slice(8, 10)) <= 7 ? retroMonth(today(), { meals, sessions, weighIns, profile }) : null), [meals.length, sessions.length, weighIns.length]);
   const [rescue, setRescue] = React.useState(false);
   const gSlot = slotForHour(slots, now.getHours());
   const cands = useMemo(() => candidates(meals, gSlot), [meals.length, gSlot]);
@@ -91,6 +93,20 @@ export default function Dashboard({ navigation }: any) {
               <View style={{ flex: 1 }}>
                 <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Ton bilan de la semaine est prêt</Text>
                 <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>Score, tendance de poids et nouveaux objectifs proposés par Olos.</Text>
+              </View>
+              <Icon name="chevron" size={18} color={c.mute} />
+            </View>
+          </Card>
+        </PressScale>) : null}
+
+      {rm ? (
+        <PressScale onPress={() => navigation.navigate('RetroMois', { month: rm })}>
+          <Card glow pad={14}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Icon name="sparkle" size={22} color={c.accentSoft} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Ta rétro de {monthLabel(rm)} est prête</Text>
+                <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>Calories, séances, records et poids du mois en quelques écrans.</Text>
               </View>
               <Icon name="chevron" size={18} color={c.mute} />
             </View>
