@@ -20,6 +20,7 @@ import { Cand } from '../lib/gadgets';
 import { HydrationDetails, PaceLine } from '../HydrationDetails';
 import { paceMl } from '../lib/hydration';
 import { useHome } from '../home/useHome';
+import { PlantCard } from './Plante';
 
 const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
 
@@ -48,6 +49,7 @@ export function DayDetails({ navigation, h, macro }: { navigation: any; h: Retur
       {macro ? macros : null}
       <PlanDuJour plan={plan} onStep={onStep} onAdapt={() => navigation.navigate('Olos')} adapted={settings.dayEdits?.date === today()} />
       <WeekStrip days={wk} streak={st} />
+      <PlantCard onPress={() => navigation.navigate('Plante')} />
       {left >= 80 && eaten.kcal > 0 && left < target.kcal * 0.9 ? <RestantEnAliments left={{ kcal: left, protein: pLeft }} cands={cands} onAdd={addCands} /> : null}
       {now.getHours() >= 18 && pLeft >= 20 && left >= 60 ? <SauveMaJourneeButton pLeft={pLeft} onPress={() => setRescue(true)} /> : null}
       <SauveMaJournee open={rescue} onClose={() => setRescue(false)} left={{ kcal: left, protein: pLeft }} pTarget={target.protein} pEaten={eaten.protein} cands={cands} onAdd={addCands} />

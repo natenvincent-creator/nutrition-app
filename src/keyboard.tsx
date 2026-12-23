@@ -12,6 +12,9 @@ import { NavigationContext } from '@react-navigation/native';
  * - Olos et la barre d'onglets lisent aussi `kb` pour se replacer (voir Orb.tsx et TabBar.tsx).
  */
 export const kb = makeMutable(0);
+/** Haut réel du clavier à l'écran (barre d'outils Samsung/Gboard comprise) et sa hauteur annoncée : sert à corriger un écart éventuel. */
+let lastTop = 0, lastH = 0;
+const topListeners = new Set<() => void>();
 let open = false;
 const openListeners = new Set<(o: boolean) => void>();
 
@@ -24,7 +27,8 @@ export function startKeyboard() {
     const o = h > 0;
     if (o !== open) { open = o; openListeners.forEach((f) => f(o)); }
   };
-  const show = (e: any) => set(Math.round(e?.endCoordinates?.height ?? 0), Platform.OS === 'ios' ? Math.min(400, e?.duration || 250) : 230);
+  const show = (e: any) => { lastTop = e?.endCoordinates?.screenY ?? 0; lastH = Math.round(e?.endCoordinates?.height ?? 0); topListeners.forEach((f) => f()); showH(e); };
+  const showH = (e: any) => set(Math.round(e?.endCoordinates?.height ?? 0), Platform.OS === 'ios' ? Math.min(400, e?.duration || 250) : 230);
   const hide = (e: any) => set(0, Platform.OS === 'ios' ? Math.min(400, e?.duration || 250) : 180);
   // Filet de sécurité : si le clavier est fermé mais que la hauteur est restée bloquée (événement de fermeture perdu),
   // la page garde un grand vide en bas. On remet la hauteur à zéro.
@@ -66,8 +70,24 @@ export function KeyboardLift({ children, bottom = 0 }: { children: React.ReactNo
   const focused = useFocused();
   const on = useSharedValue(focused ? 1 : 0);
   useEffect(() => { on.value = focused ? 1 : 0; }, [focused]);
-  const st = useAnimatedStyle(() => ({ paddingBottom: on.value ? Math.max(0, kb.value - bottom) : 0 }));
-  return <Animated.View style={[{ flex: 1 }, st]}>{children}</Animated.View>;
+  const box = useRef<any>(null);
+  // Écart entre le bas de cet écran et le haut réel du clavier : Android annonce parfois une hauteur trop courte
+  // (barre d'outils du clavier, zone de navigation), et la barre de saisie restait alors cachée derrière.
+  const extra = useSharedValue(0);
+  useEffect(() => {
+    const measure = () => {
+      if (!lastTop || !lastH) return;
+      setTimeout(() => box.current?.measureInWindow?.((_x: number, y: number, _w: number, h: number) => {
+        if (!h) return;
+        const gap = y + h - lastTop - Math.max(0, lastH - bottom);
+        extra.value = Math.max(0, Math.min(120, Math.round(gap)));
+      }), 80);
+    };
+    topListeners.add(measure);
+    return () => { topListeners.delete(measure); };
+  }, [bottom]);
+  const st = useAnimatedStyle(() => ({ paddingBottom: on.value && kb.value > 0 ? Math.max(0, kb.value - bottom + extra.value * Math.min(1, kb.value / 80)) : 0 }));
+  return <Animated.View ref={box} collapsable={false} style={[{ flex: 1 }, st]}>{children}</Animated.View>;
 }
 
 /** ScrollView qui garde le champ en cours de saisie visible au-dessus du clavier. */

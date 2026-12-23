@@ -105,6 +105,9 @@ import { KeyboardLift, startKeyboard, useKeyboardOpen } from './src/keyboard';
 import { PerfHud, usePerfSettings } from './src/perf';
 import { SheetHost } from './src/kit';
 import { ShortcutsHost } from './src/Shortcuts';
+import NiveauForce from './src/screens/NiveauForce';
+import Simulateur from './src/screens/Simulateur';
+import Plante from './src/screens/Plante';
 
 startKeyboard();
 
@@ -258,6 +261,9 @@ function Shell() {
         <Stack.Screen name="Olos" component={OlosChat} options={{ title: 'Olos' }} />
         <Stack.Screen name="Menu" component={MenuResto} options={{ title: 'Menu du restaurant' }} />
         <Stack.Screen name="RetroMois" component={RetroMois} options={{ headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen name="NiveauForce" component={NiveauForce} options={{ title: 'Niveau de force' }} />
+        <Stack.Screen name="Simulateur" component={Simulateur} options={{ title: 'Simulateur' }} />
+        <Stack.Screen name="Plante" component={Plante} options={{ title: 'Ta plante' }} />
         <Stack.Screen name="ProteinPrices" component={ProteinPrices} options={{ title: 'Protéines pas chères' }} />
         <Stack.Screen name="Cardio" component={Workouts} options={{ title: 'Cardio et sport' }} />
         <Stack.Screen name="ProgPoids" component={PoidsPage} options={{ title: 'Poids' }} />

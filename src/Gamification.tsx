@@ -3,6 +3,8 @@ import { Modal, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { useStore } from './store';
 import { useOrbActions } from './orb/OrbContext';
+import { goalInfo } from './lib/suivi';
+import { celebrates } from './lib/voyage';
 import { foodWaterOn, newBadges, streak, waterOn, weightTrend } from './lib/progress';
 import { hSuccess } from './haptics';
 import { setSoundsOn, play } from './orb/sounds';
@@ -19,10 +21,10 @@ export function Gamification() {
     const nb = newBadges(badges, meals, sessions, weighIns, water, settings.waterGoalMl, streak(meals, profile), foodWaterOn(meals));
     if (nb.length) { setBadges((p) => [...p, ...nb.map((b) => ({ ...b, date: new Date().toISOString().slice(0, 10) }))]); say(`Badge débloqué : ${nb[0].label}.`, 'tap'); play('badge'); }
   }, [ready, meals.length, sessions.length, weighIns.length, water.length]);
-  const latest = weightTrend(weighIns).latest;
+  const latest = weightTrend(weighIns).latest, g = goalInfo(profile, weighIns), hit = latest != null && celebrates(g, profile.gainKgPerWeek), dir = g.targetKg < g.startKg ? -1 : 1, more = dir < 0 ? 'de moins' : 'de plus';
   useEffect(() => {
-    if (ready && latest != null && latest >= profile.targetKg && settings.goalCelebrated !== profile.targetKg) { setCelebrate(true); hSuccess(); play('proud'); }
-  }, [ready, latest, profile.targetKg]);
+    if (ready && hit && settings.goalCelebrated !== profile.targetKg) { setCelebrate(true); hSuccess(); play('proud'); }
+  }, [ready, hit, profile.targetKg]);
   const next = (kg: number) => { setProfile({ ...profile, targetKg: profile.targetKg + kg }); setSettings({ ...settings, goalCelebrated: profile.targetKg }); setCelebrate(false); say(kg ? `Nouvel objectif : ${profile.targetKg + kg} kg. On y va.` : 'Objectif reconduit.', 'ok'); };
   return (
     <Modal visible={celebrate} transparent animationType="fade">
@@ -31,8 +33,8 @@ export function Gamification() {
         <H>Objectif atteint : {profile.targetKg} kg</H>
         <T mute>Tu l'as fait. Voici la suite ?</T>
         <View style={{ width: '100%', marginTop: 16 }}>
-          <Btn title="Viser +5 kg de plus" onPress={() => next(5)} />
-          <Btn ghost title="Viser +3 kg de plus" onPress={() => next(3)} />
+          <Btn title={`Viser 5 kg ${more}`} onPress={() => next(5 * dir)} />
+          <Btn ghost title={`Viser 3 kg ${more}`} onPress={() => next(3 * dir)} />
           <Btn ghost title="Reconduire l'objectif (maintien)" onPress={() => next(0)} />
         </View>
       </Animated.View>

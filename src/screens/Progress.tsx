@@ -158,6 +158,12 @@ export default function Progress({ navigation }: any) {
         <Text style={[h.muted, { marginTop: 4, lineHeight: 18 }]}>Note tes repas pendant 3 jours, ou fais une séance : Holmos calculera ton score sur 100 (calories, protéines, séances, sommeil et poids) et te donnera tes conseils de la semaine.</Text>
       </Card>)}
 
+      <Card pad={14}>
+        <Row first title="Simulateur de poids" sub="Ton poids dans 1, 3 et 6 mois selon tes calories" color={c.accentSoft} onPress={go('Simulateur')} />
+        <Row title="Niveau de force" sub="Du départ à l'élite, à ton poids" color={c.mint} onPress={go('NiveauForce')} />
+        <Row title="Ta plante" sub="Elle pousse à chaque jour noté" color={c.mint} onPress={go('Plante')} />
+      </Card>
+
       {recs.length ? (<>
         <Head title="Force" action="Tout voir" onAction={go('ProgForce')} />
         <Card pad={14}>
