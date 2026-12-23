@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { KScroll as ScrollView } from '../keyboard';
 import { OlosArt } from '../orb/OlosArt';
-import { hasGoogle, signIn, signInWithGoogle } from '../services/cloud';
+import { googleEnabled, hasGoogle, signIn, signInWithGoogle } from '../services/cloud';
 import Svg, { Path } from 'react-native-svg';
 import { hTap } from '../haptics';
 import { Card, Input, T, c, font } from '../ui';
@@ -27,6 +27,9 @@ export default function Auth() {
       setTimeout(() => nav.goBack(), 700);
     } catch (e: any) { setMsg({ t: String(e?.message ?? e), bad: true }); } finally { setBusy(false); }
   };
+  // Bouton Google seulement si l'APK l'embarque ET si Google est activé dans Supabase : jamais de bouton qui échoue.
+  const [gOn, setGOn] = useState(false);
+  useEffect(() => { if (hasGoogle()) googleEnabled().then(setGOn); }, []);
   const google = async () => {
     hTap(); setBusy(true); setMsg(null);
     try { if (await signInWithGoogle()) { setMsg({ t: 'Connecté !' }); setTimeout(() => nav.goBack(), 700); } }
@@ -44,7 +47,7 @@ export default function Auth() {
         <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13.5, textAlign: 'center', marginTop: 4 }}>Un compte pour retrouver Olos et tes données partout.</Text>
       </Animated.View>
       <View style={{ flexDirection: 'row', gap: 6, padding: 4, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)' }}>{tab('Se connecter', !create, false)}{tab('Créer un compte', create, true)}</View>
-      {hasGoogle() && (<>
+      {gOn && (<>
         <Pressable onPress={google} disabled={busy} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 50, borderRadius: 14, backgroundColor: '#fff', opacity: busy ? 0.6 : pressed ? 0.85 : 1 })}>
           <GoogleG />
           <Text style={{ color: '#1f1f1f', fontFamily: font.semi, fontSize: 15 }}>Continuer avec Google</Text>

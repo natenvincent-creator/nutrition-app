@@ -78,6 +78,13 @@ export async function signIn(login: string, password: string, create = false, us
 }
 /** Connexion Google : présente seulement dans les APK qui embarquent le navigateur sécurisé (expo-web-browser). */
 export const GOOGLE_REDIRECT = 'holmos://auth-callback';
+/** Google activé côté Supabase ? (lu une fois dans les réglages publics d'authentification) */
+let googleOn: Promise<boolean> | null = null;
+export const googleEnabled = (): Promise<boolean> => googleOn ??= (async () => {
+  if (!HAS_BACKEND) return false;
+  try { const r = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON } }); const j = await r.json(); return !!j?.external?.google; }
+  catch { googleOn = null; return false; }
+})();
 export const hasGoogle = (): boolean => { try { return !!require('expo').requireOptionalNativeModule('ExpoWebBrowser'); } catch { return false; } };
 /** Ouvre la page Google dans un onglet sécurisé, puis échange le code reçu contre une session Holmos. false = annulé. */
 export async function signInWithGoogle(): Promise<boolean> {
