@@ -1,11 +1,10 @@
 import React, { memo } from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { Image, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, LinearGradient as SvgLinear, Path, Rect, Stop } from 'react-native-svg';
 import { c, font, Counted, useCountUp, useReveal, PressScale } from './ui';
 import { SeamNumber } from './serre';
-import { SvgImage } from './SvgImage';
-import { SERRE_HOME_SVG, SERRE_HOME_SWAY } from './scenes/serreHome';
+import { HOME_PLANTS } from './orb/intro/art';
 import { DayGlow, DaylightWash, Sway } from './serrePages';
 
 const ARect = Animated.createAnimatedComponent(Rect);
@@ -16,11 +15,11 @@ const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
 // Repère du dessin : 390 de large, on affiche la bande y = 80 → 464 (cloche + socle).
 /** Hauteur au-dessus de la cloche couverte par la lumière (en-tête et barre d'état). */
 const HEAD = 120;
-const VB_Y = 80, VB_H = 384, VB_FULL = 764, FLOOR = 406, TOP = 256;
+const VB_Y = 80, VB_H = 384, VB_FULL = 684, FLOOR = 406, TOP = 256;
 const DOME = 'M60 406 L60 264 C60 162 122 98 195 98 C268 98 330 162 330 264 L330 406Z';
 
-/** Le dessin fixe (lourd) n'est analysé qu'une fois par taille. */
-const Scene = memo(({ w, h }: { w: number; h: number }) => <SvgImage xml={SERRE_HOME_SVG} width={w} height={h} />);
+/** Le dessin fixe (scripts/intro/art.js), partagé avec l'intro qui se termine dessus. */
+const Scene = memo(({ w, h }: { w: number; h: number }) => <Image source={require('../assets/intro/scene-accueil.webp')} fadeDuration={0} resizeMode="stretch" style={{ width: w, height: h }} />);
 
 /**
  * Accueil « Serre vivante » : l'éclat solaire flotte dans la cloche de verre. Olos y envoie sa sève, qui monte
@@ -49,7 +48,7 @@ export function SerreHome({ left, eaten, target, burned, planned = 0, sky }: { s
     <View ref={r.ref} collapsable={false} onLayout={() => r.ref.current?.measureInWindow?.((_x: number, y: number) => { if (y > 0) homeAnchor.y = y; })} style={{ width: W, height: H, marginHorizontal: -16, marginBottom: 4 }}>
       {/* le décor complet (serre + paillasse) passe derrière les fioles et les repas */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: VB_FULL * k }}><Scene w={W} h={VB_FULL * k} /></View>
-      <Sway items={SERRE_HOME_SWAY} k={k} W={W} H={VB_FULL * k} y0={VB_Y} v={r.v} at={0.25} />
+      <Sway items={HOME_PLANTS} k={k} W={W} H={VB_FULL * k} y0={VB_Y} v={r.v} at={0.25} />
       {/* la lumière part du haut de la page (sous l'en-tête), sinon on voit une bande à la jonction */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -HEAD, height: H * 0.85 + HEAD }}>
         <DaylightWash height={H * 0.85 + HEAD} />
