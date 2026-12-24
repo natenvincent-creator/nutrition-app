@@ -15,14 +15,13 @@ const load = (file, name) => {
   vm.runInNewContext(src, { module: mod, exports: mod.exports, require: () => ({}) });
   return mod.exports[name];
 };
+// La serre de l'accueil et sa jungle sont dessinées à part, avec l'intro : scripts/intro/render.mjs
 const JOBS = [
-  ['src/decor.ts', 'DECOR_SVG', 'decor-serre'],
   ['src/kitchenDecor.ts', 'KITCHEN_SVG', 'decor-cuisine'],
   ['src/labDecor.ts', 'LAB_SVG', 'decor-labo'],
   ['src/sport/gymDecor.ts', 'GYM_SVG', 'decor-gym'],
   ['src/shopDecor.ts', 'SHOP_SVG', 'decor-boutique'],
   // 4e valeur : hauteur du fondu en bas du décor (sinon son bord coupe net sur le fond de page) ; 5e : fondu en haut
-  ['src/scenes/serreHome.ts', 'SERRE_HOME_SVG', 'scene-accueil', 260],
   ['src/scenes/serreJournal.ts', 'SERRE_JOURNAL_SVG', 'scene-journal', 90, 46],
   ['src/scenes/serreSport.ts', 'SERRE_SPORT_SVG', 'scene-sport', 90, 46],
   ['src/scenes/serreProgres.ts', 'SERRE_PROGRES_SVG', 'scene-progres', 90, 46],
