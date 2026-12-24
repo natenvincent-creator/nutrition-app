@@ -28,7 +28,7 @@
 - **Olos** (`src/orb/OlosArt.tsx`) : dessin validé par Nathan (matière organique qui ondule, flamme en 3 couches, lumière plasma intérieure, yeux blancs sans bouche, bandana en mode coach). Maquettes : canvas « Olos, 5 propositions de design » (version « épuré et lumineux »).
 - **Position** : fixé en bas à gauche (`useOlosAnchor`), non déplaçable ; toucher = il parle.
 - **Énergie** : `energy` dans `OrbContext`, incrémenté à chaque changement d'écran. `EnergyFX` (vague de lumière), `useReveal` (cartes, tuiles, jauges) et `Ring` (anneaux redessinés) réagissent, en < 1 s.
-- **Intro** : `Splash.tsx` (HOLMOS, rubans d'aurore, H et M s'effacent, OLOS devient Olos qui rejoint son coin et allume l'accueil).
+- **Intro** : remplacée le 2026-12-24, voir « La descente dans la jungle » en bas de page.
 - **Onboarding** : 9 étapes ; réponses dans `profile.about` (prénom, corpulence, sports, niveau, habitudes). `sportNudge` : une relance par jour sur un sport déclaré si aucune activité n'est enregistrée.
 - **Aperçu web** : les canvases Skia doivent être enveloppés dans une `View pointerEvents="none"` (sinon ils bloquent les touches sur le web).
 
@@ -38,3 +38,7 @@
 - Racines : une sève monte d'Olos et pousse une branche vers chaque carte (FluxRail dans src/flux.tsx) sur l'accueil, le journal et le sport ; discrète après l'envoi.
 - Calme : une fois la lumière envoyée, plus aucune animation continue (demande de Nathan). Seul Olos reste vivant.
 - Olos se déplace pour expliquer un élément (hint/fkey des cartes) ou de lui-même de temps en temps, puis revient en bas à gauche. Jamais déplaçable par l'utilisateur.
+
+## Intro « La descente dans la jungle » (2026-12-24)
+- Dessin : `src/orb/intro/film.ts` (un seul canevas Skia, chaque image ne dépend que du temps). Images : `node scripts/intro/render.mjs`, à relancer quand `scripts/intro/art.js` change ; il dessine aussi la serre et la jungle de l'accueil, pour que l'intro se termine exactement dessus.
+- Fluidité : l'intro attend que l'accueil soit construit, l'accueil reste caché derrière elle, et la préparation des autres onglets attend sa fin (`src/orb/intro/gate.ts`). Ne rien lancer de lourd avant `afterIntro`.

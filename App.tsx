@@ -29,6 +29,7 @@ import { OrbProvider, useOrbActions } from './src/orb/OrbContext';
 import { MorphLayer, noteTouch, onNavDepth } from './src/morph';
 import { Olos } from './src/orb/Orb';
 import { SplashSerre } from './src/orb/SplashSerre';
+import { useIntroDone } from './src/orb/intro/gate';
 import { AbsorbFX } from './src/orb/AbsorbFX';
 import { EnergyFX } from './src/orb/EnergyFX';
 import { SourcePool } from './src/orb/SourcePool';
@@ -145,11 +146,12 @@ function Tabs() {
   // Préchauffage : une fois l'appli au repos, les onglets sont montés l'un après l'autre en arrière-plan,
   // pour que le premier passage sur chacun soit instantané (au lieu de construire la page au moment du toucher).
   const [warm, setWarm] = useState(0);
+  const introDone = useIntroDone(); // jamais pendant l'intro : construire une page la ferait saccader
   React.useEffect(() => {
-    if (warm >= 3) return;
-    const t = setTimeout(() => setWarm((w) => w + 1), warm === 0 ? 3500 : 900);
+    if (warm >= 3 || !introDone) return;
+    const t = setTimeout(() => setWarm((w) => w + 1), warm === 0 ? 1500 : 900);
     return () => clearTimeout(t);
-  }, [warm]);
+  }, [warm, introDone]);
   return (
       <View style={{ flex: 1 }}>
         {/* Un seul bassin de lumière pour les 4 onglets (avant : un canevas plein écran par onglet) */}
@@ -212,7 +214,7 @@ function StackFrame({ children, route, dockH, headerH }: any) {
     </View>);
 }
 
-function Shell() {
+const Shell = React.memo(function Shell() {
   const { setRoute } = useOrbActions();
   // En-tête transparent : le décor passe dessous, le contenu commence sous l'en-tête.
   const headerH = useSafeAreaInsets().top + (Platform.OS === 'ios' ? 44 : 64);
@@ -321,7 +323,7 @@ function Shell() {
       <SheetHost />
     </NavigationContainer>
   );
-}
+});
 
 export default function App() {
   const [fontsOk] = useFonts({
@@ -333,6 +335,7 @@ export default function App() {
     'HolmosLumen-Medium': require('./assets/fonts/HolmosLumen-Medium.ttf'),
   });
   const [splash, setSplash] = useState(true);
+  const [shown, setShown] = useState(false); // l'appli se construit derrière l'intro, sans être dessinée
   if (!fontsOk) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.bg }}>
@@ -340,8 +343,8 @@ export default function App() {
         <StatusBar style="light" />
         <StoreProvider>
           <OrbProvider>
-            <CrashGuard><Shell /></CrashGuard>
-            {splash && <SplashSerre onDone={() => setSplash(false)} />}
+            <CrashGuard><View style={{ flex: 1, opacity: shown ? 1 : 0 }}><Shell /></View></CrashGuard>
+            {splash && <SplashSerre onReveal={() => setShown(true)} onDone={() => setSplash(false)} />}
           </OrbProvider>
         </StoreProvider>
       </SafeAreaProvider>

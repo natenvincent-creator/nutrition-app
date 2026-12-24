@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInRight, FadeOutLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Constellation } from '../Constellation';
 import { OlosArt } from '../orb/OlosArt';
+import { welcomeOlos } from '../orb/intro/gate';
 import { Icon } from '../icons';
 import { hTap } from '../haptics';
 import { LEGAL_WEB, SUPPORT_EMAIL } from '../legal';
@@ -29,6 +30,8 @@ const SOURCES: [string, string][] = [
 export default function OlosPresentation({ onDone }: { onDone: () => void }) {
   const ins = useSafeAreaInsets();
   const [i, setI] = useState(0);
+  const olos = useRef<any>(null);
+  useEffect(() => { welcomeOlos.measure = (cb) => olos.current?.measureInWindow((x: number, y: number, w: number) => { if (w > 0) cb(x, y, w); }); return () => { welcomeOlos.measure = undefined; }; }, []);
   const last = i === 3;
   const next = () => { hTap(); last ? onDone() : setI(i + 1); };
   const legal = () => { if (LEGAL_WEB) Linking.openURL(LEGAL_WEB).catch(() => {}); };
@@ -38,7 +41,7 @@ export default function OlosPresentation({ onDone }: { onDone: () => void }) {
       <View style={st.dots}>{[0, 1, 2, 3].map((k) => <View key={k} style={[st.dot, k <= i && st.dotOn]} />)}</View>
       <Animated.View key={i} entering={FadeInRight.duration(340).easing(Easing.out(Easing.cubic))} exiting={FadeOutLeft.duration(160)} style={{ flex: 1 }}>
         {i === 0 && <View style={{ flex: 1, justifyContent: 'center' }}>
-          <View style={{ alignItems: 'center', marginBottom: 40 }}><OlosArt size={120} /></View>
+          <View style={{ alignItems: 'center', marginBottom: 40 }}><View ref={olos} collapsable={false}><OlosArt size={120} /></View></View>
           <Text style={st.title}>Bienvenue dans Holmos</Text>
           <Text style={st.sub}>Une application pour suivre ton alimentation, tes séances et ton poids, que tu veuilles prendre, perdre ou garder du poids.</Text>
         </View>}
