@@ -1,5 +1,5 @@
 import { PAGE_END } from '../../lib/pageEnd';
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { Dots } from '../../kit';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
@@ -9,6 +9,9 @@ import { Input, c, font, s } from '../../ui';
 import { GROUPS, Group } from '../../data/exercises';
 import { CustomLift, GROUP_LOOK, addCustomLift, sanitizeCustom } from '../../data/liftInfo';
 import { imagineExercise } from '../../services/olos';
+import { BodyMap } from '../../sport/BodyMap';
+import { Shelf } from '../../still';
+import { GROUP_MUSCLES, MuscleKey } from '../../sport/muscles';
 import { Mannequin } from '../../sport/Mannequin';
 import { BigBtn, Pill } from '../../sport/kit';
 import { fmt } from '../../sport/live';
@@ -41,18 +44,27 @@ export default function NouvelExo({ route, navigation }: any) {
     if (pick) { pickBus.onPick?.([id]); pickBus.onPick = null; navigation.pop(2); }
     else navigation.replace('SportExercice', { id });
   };
+  // le corps s'allume sur le muscle choisi ; toucher un muscle le choisit aussi
+  const now = draft?.group ?? group;
+  const state = useMemo(() => Object.fromEntries(GROUP_MUSCLES[now].map((m) => [m, c.accentSoft])) as Partial<Record<MuscleKey, string>>, [now]);
+  const choose = (g: Group) => { hTap(); setGroup(g); setDraft((d) => (d ? { ...d, group: g } : d)); };
+  const touch = (m: MuscleKey) => { const g = GROUPS.find((x) => GROUP_MUSCLES[x].includes(m)); if (g) choose(g); };
   const col = draft ? GROUP_LOOK[draft.group].color : GROUP_LOOK[group].color;
   return (
     <View style={{ flex: 1 }}>
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: draft ? footerEnd : PAGE_END }} keyboardShouldPersistTaps="handled">
+        {!draft && <View style={{ marginHorizontal: -16, marginBottom: 16 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 44 }}><BodyMap side="face" state={state} width={92} onPress={touch} /><BodyMap side="dos" state={state} width={92} onPress={touch} /></View>
+          <Shelf />
+        </View>}
+        <Text style={[st.label, { marginTop: 0, marginBottom: 8 }]}>Muscle principal</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          {GROUPS.map((g) => <Pressable key={g} onPress={() => choose(g)} style={[st.chip, (draft?.group ?? group) === g && { backgroundColor: 'rgba(201,184,255,0.16)', borderColor: c.accentSoft }]}><Text style={[st.chipT, (draft?.group ?? group) === g && { color: '#fff' }]}>{g}</Text></Pressable>)}
+        </View>
         <Text style={st.label}>Nom</Text>
         <Input placeholder="Ex. Développé couché Smith, Pompes archer…" value={name} onChangeText={(v) => { setName(v); setDraft(null); }} />
         <Text style={st.label}>En quelques mots (facultatif)</Text>
         <Input placeholder="Ex. à la machine Smith, banc plat, prise large" value={desc} onChangeText={(v) => { setDesc(v); setDraft(null); }} multiline style={{ minHeight: 70, textAlignVertical: 'top' }} />
-        <Text style={st.label}>Muscle principal</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          {GROUPS.map((g) => <Pressable key={g} onPress={() => { hTap(); setGroup(g); setDraft((d) => (d ? { ...d, group: g } : d)); }} style={[st.chip, (draft?.group ?? group) === g && { backgroundColor: `${GROUP_LOOK[g].color}26`, borderColor: GROUP_LOOK[g].color }]}><Text style={[st.chipT, (draft?.group ?? group) === g && { color: '#fff' }]}>{g}</Text></Pressable>)}
-        </View>
         {!draft && (busy ? <View style={st.busy}><Dots /><Text style={st.busyT}>Olos imagine ton exercice…</Text></View> :
           <BigBtn icon="sparkle" title="Olos prépare la fiche" onPress={imagine} style={{ marginTop: 18 }} />)}
         {draft && (
