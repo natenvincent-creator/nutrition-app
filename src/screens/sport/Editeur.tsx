@@ -86,7 +86,7 @@ export default function Editeur({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: footerEnd }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Text style={st.label}>Nom de la séance</Text>
         <Input placeholder="Push, Pull, Jambes, Haut du corps…" value={name} onChangeText={setName} style={{ fontSize: 17, fontFamily: font.semi }} />
         <BenchScene bays={ex.slice(0, 8).map((e) => ({ name: e.name, sub: `${e.sets} × ${e.reps}` }))} sets={ex.reduce((t, e) => t + e.sets, 0)} minutes={mins.warmup + mins.main + mins.finisher + mins.cooldown} onAdd={add} />

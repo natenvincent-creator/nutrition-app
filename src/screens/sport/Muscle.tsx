@@ -45,7 +45,7 @@ export default function Muscle({ route, navigation }: any) {
   const nowY = Hh - 8 - x.pct * (Hh - 20);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
       <PupitreScene label={`${MUSCLE_LABEL[m]}, récupéré à ${pctText(x.pct)}`} stats={[{ v: Math.round(x.pct * 100), l: '% récupéré' }, { v: Math.ceil(x.hoursLeft), l: 'h avant prêt' }, ...(x.last ? [{ v: Math.max(0, Math.round((Date.now() - x.last) / 864e5)), l: 'j depuis' }] : [])]} />
       <Text style={[st.sub, { color: col, marginTop: 12 }]}>{x.last || x.sore ? `Récupéré à ${pctText(x.pct)}` : 'Reposé'}</Text>
       <Text style={h.muted}>{x.hoursLeft ? etaText(x.hoursLeft) : 'Prêt à être entraîné'}</Text>

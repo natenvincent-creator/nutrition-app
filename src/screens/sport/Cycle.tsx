@@ -34,7 +34,7 @@ export default function Cycle({ navigation }: any) {
   };
   if (!programs.length) return <View style={[s.screen, { justifyContent: 'center' }]}><EmptyState icon="dumbbell" title="Il te faut une séance" body="Crée ta première séance type, et Olos la fait progresser sur six semaines." action="Choisir une séance prête" onAction={() => navigation.navigate('SportPretes')} /></View>;
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={80} onScroll={(e) => olos.scroll(e.nativeEvent.contentOffset.y)}>
+    <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={80} onScroll={(e) => olos.scroll(e.nativeEvent.contentOffset.y)}>
       <Stem now={now} sel={sel} onSel={setSel} onOlos={olos.spot} />
       {longBreak(sessions, cy) ? (
         <Card pad={16} accent={c.cyan}>

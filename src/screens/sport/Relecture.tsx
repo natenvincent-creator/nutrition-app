@@ -86,7 +86,7 @@ export default function Relecture({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
+      <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: footerEnd }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
         <View onLayout={(e) => { top.current = e.nativeEvent.layout.y; perch(); }}>
           <CapsuleStage colors={[LIGHT.violet]} p={p}>
             {(k, Y) => (<>

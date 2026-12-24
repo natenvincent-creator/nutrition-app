@@ -100,6 +100,7 @@ export const KScroll = forwardRef<any, ScrollViewProps>(function KScroll(p, ref)
   const y = useRef(0);
   const nav = useContext(NavigationContext);
   const dock = useDockEnd(!p.horizontal);
+  const typing = useKeyboardOpen();
   const content = StyleSheet.flatten(p.contentContainerStyle);
   useImperativeHandle(ref, () => inner.current);
   useEffect(() => {
@@ -112,7 +113,7 @@ export const KScroll = forwardRef<any, ScrollViewProps>(function KScroll(p, ref)
       f.measureInWindow((_x: number, fy: number, _w: number, fh: number) => {
         sv.measureInWindow((_sx: number, sy: number, _sw: number, sh: number) => {
           if (!sh || fy + fh < sy || fy > sy + sh + 600) return;      // champ qui n'est pas dans cette liste
-          const limit = sy + sh - 20;                                  // bas visible (la liste est déjà remontée)
+          const limit = sy + sh - 72;                                  // bas visible, en laissant la place d'Olos posé au-dessus du clavier
           const over = fy + fh - limit;
           if (over > 0) inner.current?.scrollTo({ y: y.current + over, animated: true });
           else if (fy < sy + 8) inner.current?.scrollTo({ y: Math.max(0, y.current - (sy + 8 - fy)), animated: true });
@@ -125,7 +126,7 @@ export const KScroll = forwardRef<any, ScrollViewProps>(function KScroll(p, ref)
   }, [p.horizontal, nav]);
   return (
     <DockSlot.Provider value={NO_SLOT}><ScrollView ref={inner} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-      scrollEventThrottle={64} {...p} contentContainerStyle={dock ? [content, { paddingBottom: (Number(content?.paddingBottom) || 0) + dock }] : p.contentContainerStyle}
+      scrollEventThrottle={64} {...p} contentContainerStyle={dock || typing ? [content, { paddingBottom: (Number(content?.paddingBottom) || 0) + dock + (typing && !p.horizontal ? 72 : 0) }] : p.contentContainerStyle}
       onScroll={(e) => { y.current = e.nativeEvent.contentOffset.y; p.onScroll?.(e); }} /></DockSlot.Provider>
   );
 });

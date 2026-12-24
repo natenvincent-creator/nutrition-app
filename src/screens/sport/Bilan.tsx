@@ -64,7 +64,7 @@ export default function Bilan({ route, navigation }: any) {
   };
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd }}>
+      <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: footerEnd }}>
         <View style={{ alignItems: 'center', marginTop: 6 }}>
           <View style={st.badge}><Icon name={saved ? 'check' : 'close'} size={34} color={saved ? c.mint : c.mute} stroke={2.2} /></View>
           <Text style={st.title}>{saved ? 'Séance terminée' : 'Rien à enregistrer'}</Text>

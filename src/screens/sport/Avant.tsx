@@ -60,7 +60,7 @@ export default function Avant({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd, gap: 12 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: footerEnd, gap: 12 }} showsVerticalScrollIndicator={false}>
         <View>
           <Text style={st.title}>{p.name}</Text>
           <Text style={st.sub}>{p.exercises.length} exercices, environ {total} min</Text>

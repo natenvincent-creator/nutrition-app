@@ -74,7 +74,7 @@ export default function Biblio({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1 }}>
-      <FlatList
+      <FlatList fadingEdgeLength={28}
         style={s.screen} data={list} keyExtractor={(l) => l.id}
         contentContainerStyle={{ paddingBottom: pick && sel.length > 0 ? footerEnd : PAGE_END + dock }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
         initialNumToRender={6} maxToRenderPerBatch={6} windowSize={7} removeClippedSubviews extraData={[sel, live, records]}

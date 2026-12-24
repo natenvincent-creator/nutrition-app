@@ -75,10 +75,10 @@ export default function Historique({ navigation }: any) {
   const remove = (x: Session) => alert('Supprimer cette séance ?', `${x.title}, ${frDate(x.date)}. Elle ne comptera plus dans tes progrès.`, [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => removeSession(x.id) }]);
 
   if (!sessions.length) return (
-    <ScrollView style={s.screen}><EmptyState icon="dumbbell" title="Aucune séance pour l’instant" body="Chaque séance terminée remplira un bocal, avec tes exercices et tes records." action="Lancer une séance" onAction={() => navigation.popTo('Tabs', { screen: 'Sport' })} /></ScrollView>);
+    <ScrollView style={s.screen} fadingEdgeLength={28}><EmptyState icon="dumbbell" title="Aucune séance pour l’instant" body="Chaque séance terminée remplira un bocal, avec tes exercices et tes records." action="Lancer une séance" onAction={() => navigation.popTo('Tabs', { screen: 'Sport' })} /></ScrollView>);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
+    <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
       <View style={{ marginHorizontal: -16, paddingHorizontal: 14 }}>
         <LinearGradient pointerEvents="none" colors={['rgba(155,123,255,0)', 'rgba(155,123,255,0.16)', 'rgba(155,123,255,0.03)']} style={StyleSheet.absoluteFill} />
         <View style={st.monthRow}>
