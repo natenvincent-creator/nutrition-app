@@ -11,26 +11,45 @@ import { useIntroDone } from './intro/gate';
  * Fichier : assets/sounds/ambiance-nuit.mp3 (généré par synthèse, voir docs/AMBIANCE.md).
  */
 let player: ReturnType<typeof createAudioPlayer> | null = null;
-/** Le curseur (0 à 1) règle jusqu'à la moitié du volume du fichier ; départ à 0,25, soit 12 dB sous la première version, jugée trop forte. */
-export const DEFAULT_AMBIANCE = 0.25;
-const level = (v?: number) => 0.5 * (v ?? DEFAULT_AMBIANCE);
+/** Le curseur (0 à 1) suit une courbe carrée : le bas de course est presque imperceptible (0,05 = environ -58 dB), le départ 0,5 vaut l'ancien 0,25. */
+export const DEFAULT_AMBIANCE = 0.5;
+const level = (v?: number) => 0.5 * (v ?? DEFAULT_AMBIANCE) ** 2;
 let vol = level();
+let ramp: ReturnType<typeof setInterval> | undefined;
+let cur = 0;
+/** Fondu du volume vers `to` en `ms`, puis `done`. */
+function fadeTo(to: number, ms: number, done?: () => void) {
+  if (ramp) clearInterval(ramp);
+  const from = cur, t0 = Date.now();
+  ramp = setInterval(() => {
+    const k = Math.min(1, (Date.now() - t0) / ms);
+    cur = from + (to - from) * k;
+    try { if (player) player.volume = cur; } catch {}
+    if (k >= 1) { clearInterval(ramp); ramp = undefined; done?.(); }
+  }, 50);
+}
 function start() {
   try {
     if (!player) { player = createAudioPlayer(require('../../assets/sounds/ambiance-nuit.mp3')); player.loop = true; }
-    player.volume = vol;
+    cur = 0; player.volume = 0;
     player.play();
+    fadeTo(vol, 4000);
   } catch {}
 }
 const launchedAt = Date.now();
-function stop() { try { player?.pause(); } catch {} }
+function stop() {
+  if (!player) return;
+  fadeTo(0, 700, () => { try { player?.pause(); } catch {} });
+  // si l'app est gelée en arrière-plan avant la fin du fondu, on coupe quand même
+  setTimeout(() => { try { if (cur === 0 || !ramp) player?.pause(); } catch {} }, 900);
+}
 
 export function Ambiance() {
   const { settings } = useStore();
   const introDone = useIntroDone();
   const on = !!settings.ambiance && introDone;
   vol = level(settings.ambianceVolume);
-  useEffect(() => { try { if (player) player.volume = vol; } catch {} }, [settings.ambianceVolume]);
+  useEffect(() => { if (!ramp && player) { cur = vol; try { player.volume = vol; } catch {} } else if (ramp) fadeTo(vol, 400); }, [settings.ambianceVolume]);
   useEffect(() => {
     if (!on) { stop(); return; }
     // le son de lancement finit de résonner après l'intro : l'ambiance entre 3 s plus tard (tout de suite si on l'allume depuis Profil)

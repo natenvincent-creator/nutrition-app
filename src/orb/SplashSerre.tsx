@@ -4,7 +4,7 @@ import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useFrameCallb
 import { useStore } from '../store';
 import { hSuccess } from '../haptics';
 import { homeAnchor } from '../serreHome';
-import { play } from './sounds';
+import { fadeOut, play } from './sounds';
 import { useOlosAnchor } from './fluid';
 import { useOrbActions } from './OrbContext';
 import { getPerch } from './perch';
@@ -31,7 +31,7 @@ const PERCH_SIZE = 100;
 export function SplashSerre({ onStart, onReveal, onDone }: { onStart: () => void; onReveal: () => void; onDone: () => void }) {
   const { ready, settings } = useStore();
   const over = useRef(false);
-  const finish = () => { if (over.current) return; over.current = true; onReveal(); endIntro(); onDone(); };
+  const finish = () => { if (over.current) return; over.current = true; fadeOut('splash'); fadeOut('logo'); onReveal(); endIntro(); onDone(); };
   useEffect(() => { const id = setTimeout(finish, GIVE_UP); return () => clearTimeout(id); }, []);
   return (
     <View style={[StyleSheet.absoluteFill, { zIndex: 100 }]}>
