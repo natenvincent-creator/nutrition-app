@@ -11,7 +11,7 @@ import { fnum } from '../lib/suivi';
 import { hTick } from '../haptics';
 import { Card, c, font, useReveal } from '../ui';
 
-const FERN = require('../../assets/raster/fougere.png');
+const FERN = require('../../assets/plants/fougere.webp');
 // Repères du décor (unités du dessin, largeur 390) : la colonne graduée et le bocal de la fougère.
 const Y0 = 90, CX = 102, CY = 122, CW = 36, CH = 298, BASE = 420;
 const FW = 100, FH = (FW * 359) / 206;

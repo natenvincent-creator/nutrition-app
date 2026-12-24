@@ -98,7 +98,7 @@ export function BilanPage({ navigation }: any) {
       <ScoreScene score={sc.total} color={look.color} label={w.days || w.sessions ? look.label : 'À remplir'} sub={w.days || w.sessions ? 'Tes 7 derniers jours, points détaillés ci-dessous.' : 'Note tes repas et tes séances : ta note se construit ici.'} />
       <Sheet>
       <Card>
-        <View>{sc.parts.map((x) => <Bar key={x.label} label={x.label} value={x.got} target={x.max} color={look.color} />)}</View>
+        <View>{sc.parts.map((x) => <Bar key={x.label} label={x.label} value={x.got} target={x.max} color={c.accentSoft} />)}</View>
       </Card>
 
       <SectionHead title="Par rapport aux 7 jours d'avant" />

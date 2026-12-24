@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Tuft } from './plants';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 
 /**
@@ -10,12 +11,7 @@ import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 export type StillKind = 'jar' | 'bar' | 'frame' | 'column' | 'path' | 'card' | 'phones' | 'book';
 const G1 = '#8F8B9E', IN = '#14121B', LO = '#3E3A49', HI = '#F0ECFA', LEAF = '#2F5C4B';
 
-const Leaf = ({ x, s = 1, flip }: { x: number; s?: number; flip?: boolean }) => (
-  <G x={x} y={112} scaleX={flip ? -s : s} scaleY={s}>
-    <Path d="M0 0C3 -22 10 -40 24 -54" stroke={LEAF} strokeWidth={1.6} fill="none" />
-    {[[3, -14], [6, -24], [10, -33], [15, -42]].map(([a, b], i) => <Path key={i} d={`M${a} ${b}q${12 - i} ${-7} ${20 - i * 3} ${-1}q${-10} ${6} ${-20 + i * 3} ${1}M${a} ${b}q${-9} ${-9} ${-16 + i * 2} ${-7}q${5} ${8} ${16 - i * 2} ${7}`} fill={LEAF} />)}
-  </G>);
-
+const ALT: Partial<Record<StillKind, 'a' | 'c'>> = { bar: 'c', book: 'c', phones: 'c', path: 'c' };
 function Obj({ kind, loaded }: { kind: StillKind; loaded?: boolean }) {
   if (kind === 'bar') return (<G>
     <Rect x={122} y={52} width={7} height={60} fill={LO} /><Rect x={191} y={52} width={7} height={60} fill={LO} />
@@ -60,7 +56,8 @@ export const Shelf = () => <LinearGradient colors={['#55515F', '#D9D5E6', '#5551
 export const Still = React.memo(function Still({ kind, loaded }: { kind: StillKind; loaded?: boolean }) {
   return (
     <View accessible={false} style={{ alignSelf: 'stretch', alignItems: 'center' }}>
-      <Svg width={320} height={112} viewBox="0 0 320 112"><Leaf x={34} s={0.9} /><Leaf x={288} s={0.7} flip /><Obj kind={kind} loaded={loaded} /></Svg>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 4, height: 1, alignItems: 'center' }}><View style={{ width: 320 }}><Tuft kind={ALT[kind] ?? 'a'} cx={34} h={84} /><Tuft kind="b" cx={292} h={66} /></View></View>
+      <Svg width={320} height={112} viewBox="0 0 320 112"><Obj kind={kind} loaded={loaded} /></Svg>
       <Shelf />
     </View>);
 });
