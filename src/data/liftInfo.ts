@@ -361,9 +361,9 @@ export const GROUP_LOOK: Record<Group, { pose: Pose; color: string }> = {
 };
 
 // ───── Exercices créés par l'utilisateur (complétés par Olos), gardés sur le téléphone ─────
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { GROUPS } from './exercises';
+import { localRepo, reloadListeners } from '../db';
 export const POSES: Pose[] = ['bench', 'incline', 'dips', 'fly', 'pushup', 'deadlift', 'pullup', 'row', 'latpull', 'cablerow', 'ohp', 'lateral', 'facepull', 'shrug', 'curl', 'triext', 'skull', 'overhead', 'squat', 'legpress', 'lunge', 'legext', 'legcurl', 'calf', 'hipthrust', 'crunch', 'plank', 'legraise', 'abwheel'];
 export interface CustomLift { id: string; name: string; group: Group; info: LiftInfo }
 let custom: CustomLift[] = [];
@@ -373,13 +373,14 @@ const apply = (c: CustomLift) => {
   if (!LIFTS.some((l) => l.id === c.id)) LIFTS.push({ id: c.id, name: c.name, group: c.group });
   LIFT_INFO[c.id] = c.info;
 };
-AsyncStorage.getItem('custom-lifts').then((s) => { if (s) { custom = JSON.parse(s); custom.forEach(apply); ver++; subs.forEach((f) => f()); } }).catch(() => {});
+const loadCustom = () => { localRepo.load<CustomLift[]>('custom-lifts', []).then((l) => { if (l.length) { custom = l; custom.forEach(apply); ver++; subs.forEach((f) => f()); } }).catch(() => {}); };
+loadCustom(); reloadListeners.push(loadCustom);
 export const useCustomLifts = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => ver);
 export const isCustom = (id: string) => id.startsWith('perso-');
 export function addCustomLift(c: Omit<CustomLift, 'id'>): string {
   const id = 'perso-' + Date.now().toString(36);
   const x = { ...c, id }; custom = [...custom, x]; apply(x); ver++;
-  AsyncStorage.setItem('custom-lifts', JSON.stringify(custom)).catch(() => {});
+  localRepo.save('custom-lifts', custom).catch(() => {});
   subs.forEach((f) => f());
   return id;
 }

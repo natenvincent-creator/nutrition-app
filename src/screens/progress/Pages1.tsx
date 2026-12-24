@@ -1,6 +1,6 @@
 import { kindOf, lowestKg, signedRate } from '../../lib/goal';
 import { EmptyState } from '../../kit';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {Image, PanResponder, Pressable, Text, View, useWindowDimensions} from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
 import Svg, { Circle, G, Line, Path, Text as SText } from 'react-native-svg';
@@ -179,7 +179,10 @@ export function PhotosPage() {
     onPanResponderGrant: (e) => { startX.current = Math.max(0, Math.min(W, e.nativeEvent.locationX)); setPos(startX.current); },
     onPanResponderMove: (_e, gs) => setPos(Math.max(0, Math.min(W, startX.current + gs.dx))),
   }), [W]);
-  const photos = measures.filter((m) => m.photoUri).sort((a, b) => a.date.localeCompare(b.date));
+  // Une photo d'un ancien téléphone n'est pas sauvegardée : son fichier n'existe plus, on ne l'affiche pas.
+  const [gone, setGone] = useState<string[]>([]);
+  useEffect(() => { Promise.all(measures.filter((m) => m.photoUri).map((m) => FS.getInfoAsync(m.photoUri!).then((i) => (i.exists ? '' : m.id)).catch(() => ''))).then((l) => setGone(l.filter(Boolean))); }, [measures]);
+  const photos = measures.filter((m) => m.photoUri && !gone.includes(m.id)).sort((a, b) => a.date.localeCompare(b.date));
   const unlock = async () => {
     const hw = await LocalAuth.hasHardwareAsync(), en = await LocalAuth.isEnrolledAsync();
     if (!hw || !en) return alert('Verrouillage', 'Active Face ID / empreinte sur ton téléphone pour protéger tes photos.');
