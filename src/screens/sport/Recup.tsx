@@ -16,7 +16,7 @@ import { PainCard } from '../../pain/PainCard';
 import { CycleCard } from '../../program/CycleCard';
 import { Mannequin } from '../../sport/Mannequin';
 import { Sheet } from '../../progress/scenes';
-import { SablierScene } from '../../sport/decors';
+import { FioleScene } from '../../sport/decors';
 
 const FACTOR_ICON = { sleep: 'moon', protein: 'leaf', kcal: 'flame', water: 'drop' } as const;
 const FACTOR_COL = { sleep: c.cyan, protein: c.accentSoft, kcal: c.amber, water: c.cyan };
@@ -49,7 +49,7 @@ export default function Recup({ navigation }: any) {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-      <SablierScene score={r.score} headline={r.headline} sub={r.sub} />
+      <FioleScene score={r.score} headline={r.headline} sub={r.sub} />
       <Sheet>
       <Text style={[h.muted, { fontSize: 11.5, marginTop: 12, marginBottom: 4 }]}>Calculé avec tes séances, ton sommeil et ta nutrition</Text>
       <Head title="Muscles" action="Touche un muscle" />

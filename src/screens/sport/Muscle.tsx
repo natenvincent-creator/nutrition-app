@@ -1,3 +1,4 @@
+import { PupitreScene } from '../../sport/decors';
 import { PAGE_END } from '../../lib/pageEnd';
 import React, { useLayoutEffect, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -45,17 +46,9 @@ export default function Muscle({ route, navigation }: any) {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
-      <Card pad={16}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <BodyMap side={side} state={{ [m]: col }} sel={m} width={70} />
-          <View style={{ flex: 1 }}>
-            <Text style={st.title}>{MUSCLE_LABEL[m]}</Text>
-            <Text style={[st.sub, { color: col }]}>{x.last || x.sore ? `Récupéré à ${pctText(x.pct)}` : 'Reposé'}</Text>
-            <Text style={h.muted}>{x.hoursLeft ? etaText(x.hoursLeft) : 'Prêt à être entraîné'}</Text>
-          </View>
-          <ScoreRing value={x.pct} size={64} stroke={6} color={col}><Text style={st.ringT}>{Math.round(x.pct * 100)}</Text></ScoreRing>
-        </View>
-      </Card>
+      <PupitreScene label={`${MUSCLE_LABEL[m]}, récupéré à ${pctText(x.pct)}`} stats={[{ v: Math.round(x.pct * 100), l: '% récupéré' }, { v: Math.ceil(x.hoursLeft), l: 'h avant prêt' }, ...(x.last ? [{ v: Math.max(0, Math.round((Date.now() - x.last) / 864e5)), l: 'j depuis' }] : [])]} />
+      <Text style={[st.sub, { color: col, marginTop: 12 }]}>{x.last || x.sore ? `Récupéré à ${pctText(x.pct)}` : 'Reposé'}</Text>
+      <Text style={h.muted}>{x.hoursLeft ? etaText(x.hoursLeft) : 'Prêt à être entraîné'}</Text>
 
       {x.last ? (<>
         <Head title="Depuis la dernière séance" />

@@ -5,7 +5,7 @@ import { KScroll as ScrollView } from '../../keyboard';
 import { useStore } from '../../store';
 import { Card, c, font, s } from '../../ui';
 import { READY } from '../../data/readySessions';
-import { GROUP_LOOK } from '../../data/liftInfo';
+import { GROUP_LOOK, liftGroup } from '../../data/liftInfo';
 import { today } from '../../lib/nutrition';
 import { monday } from '../../lib/cycle';
 import { dayShift } from '../../lib/progress';
@@ -60,7 +60,7 @@ export function MesSeances({ navigation }: any) {
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <RailScene onOpen={(id) => navigation.navigate('SportProgramme', { id })} onNew={nav('SportEditeur')}
-        tags={saved.slice(0, 4).map((p) => ({ id: p.id, name: p.name, sub: `${p.exercises.length} exos, ~${estMinutes(p.exercises)} min`, color: groupColor(p.exercises[0]?.exerciseId ?? '') }))} />
+        tags={saved.slice(0, 4).map((p) => ({ id: p.id, name: p.name, sub: Array.from(new Set(p.exercises.map((e) => liftGroup(e.exerciseId)).filter(Boolean))).slice(0, 2).join(", "), min: `${estMinutes(p.exercises)} min`, color: groupColor(p.exercises[0]?.exerciseId ?? '') }))} />
       <Sheet>
       <Head title={saved.length > 4 ? `Mes séances, ${saved.length} en tout` : 'Mes séances'} action="Créer" onAction={nav('SportEditeur')} />
       <Card pad={14}>

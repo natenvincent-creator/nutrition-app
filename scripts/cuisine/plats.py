@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dessine chaque plat de la Cuisine (vu de dessus, dans la vaisselle sombre de Holmos) et l'enregistre en WebP dans assets/plats.
+"""Dessine chaque plat de la Cuisine (vu de dessus, dans la vaisselle sombre de Holmos) et l'enregistre en WebP dans scripts/cuisine/src, puis planche.py les range en trois planches dans assets/plats (EAS Update refuse plus de 1000 fichiers).
 Tout est dessiné par ce script : aucune photo, aucune image extérieure. Le hasard est fixé par le nom du plat, donc le résultat est stable.
 Usage : python3 scripts/cuisine/plats.py [id ...]   (sans argument : tous les plats, et la table src/cuisine/plats.ts)"""
 import io, math, os, random, subprocess, sys
@@ -344,12 +344,12 @@ def svg(k):
     R = random.Random(k); D = Defs(); b = P[k]()
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{S}" height="{S}" viewBox="0 0 {S} {S}">{D.out()}{b}</svg>'
 if __name__ == '__main__':
-    ids = sys.argv[1:] or list(P); out = os.path.join(ROOT, 'assets/plats'); os.makedirs(out, exist_ok=True)
+    ids = sys.argv[1:] or list(P); out = os.path.join(ROOT, 'scripts/cuisine/src'); os.makedirs(out, exist_ok=True)
     js = "const{Resvg}=require('@resvg/resvg-js');const fs=require('fs');for(const x of JSON.parse(fs.readFileSync(0)))fs.writeFileSync(x[1],new Resvg(x[0],{font:{loadSystemFonts:false}}).render().asPng())"
     import json, tempfile
     tmp = tempfile.mkdtemp(); subprocess.run(['node', '-e', js], input=json.dumps([[svg(k), f'{tmp}/{k}.png'] for k in ids]), text=True, check=True, cwd=ROOT)
     tot = 0
     for k in ids:
         p = f'{out}/{k}.webp'; Image.open(f'{tmp}/{k}.png').save(p, quality=82, method=4); tot += os.path.getsize(p)
-    if not sys.argv[1:]: open(os.path.join(ROOT, 'src/cuisine/plats.ts'), 'w').write('// Fichier généré par scripts/cuisine/plats.py : ne pas modifier à la main.\nexport const PLATS: Record<string, number> = {\n' + '\n'.join(f"  '{k}': require('../../assets/plats/{k}.webp')," for k in P) + '\n};\n')
+    if not sys.argv[1:] or True: subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'planche.py')], check=True)
     print(len(ids), 'plats,', tot // 1024, 'Ko')

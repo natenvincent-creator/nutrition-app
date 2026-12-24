@@ -14,26 +14,27 @@ import { SAP, SOFT } from '../progress/scenes';
  */
 const VIO = ['#CDBCFF', '#8E6BFF', '#4C2FB4'] as const;
 
-/** Récupération : un sablier, la forme du jour monte dans le cylindre du bas et se vide du haut. */
-export function SablierScene({ score, headline, sub }: { score: number; headline: string; sub: string }) {
+/** Récupération : une éprouvette graduée de 0 à 100. Un seul niveau : la forme du jour, lue sur l'échelle. */
+export function FioleScene({ score, headline, sub }: { score: number; headline: string; sub: string }) {
   const p = Math.max(0, Math.min(100, score)) / 100;
   return (
-    <Stand img="sablier" label={`Forme du jour : ${score} sur 100. ${headline}`}
-      plants={(v, k) => <><Tuft v={v} kind="a" cx={30 * k} h={100 * k} /><Tuft v={v} kind="c" cx={364 * k} h={108 * k} flip /></>}
+    <Stand img="eprouvette" label={`Forme du jour : ${score} sur 100. ${headline}`}
+      plants={(v, k) => <><Tuft v={v} kind="a" cx={14 * k} h={86 * k} /><Tuft v={v} kind="c" cx={372 * k} h={100 * k} flip /></>}
       under={(v, k) => (<>
-        {[[30, 128], [158, 256]].map(([y0, y1]) => <View key={y0} pointerEvents="none" style={{ position: 'absolute', left: 132 * k, top: y0 * k, width: 126 * k, height: (y1 - y0) * k, backgroundColor: 'rgba(12,10,20,0.78)' }} />)}
-        <Liquid v={v} k={k} x={195} w={126} bottom={128} max={98} lvl={98 * (1 - p)} r={0} colors={VIO} />
-        <Liquid v={v} k={k} x={195} w={126} bottom={256} max={98} lvl={98 * p} r={0} colors={VIO} delay={0.1} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: 42 * k, top: 30 * k, width: 56 * k, height: 228 * k, backgroundColor: 'rgba(12,10,20,0.78)' }} />
+        <Liquid v={v} k={k} x={70} w={56} bottom={258} max={228} lvl={228 * p} r={0} colors={VIO} />
       </>)}
       over={(v, k) => (
         <Fade v={v} from={0.2} style={StyleSheet.absoluteFill}>
-          <View style={{ position: 'absolute', left: 8 * k, width: 100 * k, top: 84 * k, alignItems: 'flex-end' }}>
-            <Counted value={score} v={v} from={0.2}>{(n) => <Text allowFontScaling={false} style={[st.lit, { fontSize: 58 * k, lineHeight: 64 * k }]}>{n}</Text>}</Counted>
-            <Text allowFontScaling={false} style={[st.soft, { fontSize: 12.5 * k }]}>forme du jour</Text>
-          </View>
-          <View style={{ position: 'absolute', left: 284 * k, width: 98 * k, top: 72 * k }}>
-            <Text style={[st.strong, { fontSize: 14 * k, marginTop: 0 }]}>{headline}</Text>
-            <Text style={[st.soft, { fontSize: 12 * k, lineHeight: 16 * k, marginTop: 6 }]} numberOfLines={5}>{sub}</Text>
+          {[[0, 258], [50, 144], [100, 30]].map(([n, y]) => <Text key={n} allowFontScaling={false} style={{ position: 'absolute', left: 126 * k, top: (y - 8) * k, color: SOFT, fontFamily: font.regular, fontSize: 12 * k }}>{n}</Text>)}
+          <View style={{ position: 'absolute', left: 168 * k, width: 206 * k, top: 40 * k }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+              <Counted value={score} v={v} from={0.2}>{(n) => <Text allowFontScaling={false} style={[st.lit, { fontSize: 84 * k, lineHeight: 92 * k }]}>{n}</Text>}</Counted>
+              <Text allowFontScaling={false} style={[st.soft, { fontSize: 15 * k, marginLeft: 8 }]}>sur 100</Text>
+            </View>
+            <Text allowFontScaling={false} style={[st.soft, { fontSize: 13 * k, marginTop: 2 }]}>forme du jour</Text>
+            <Text style={[st.strong, { fontSize: 16 * k, marginTop: 22 * k }]}>{headline}</Text>
+            <Text style={[st.soft, { fontSize: 13 * k, lineHeight: 18 * k, marginTop: 6 }]} numberOfLines={4}>{sub}</Text>
           </View>
         </Fade>)} />);
 }
@@ -77,15 +78,15 @@ export function ConsoleScene({ running, onPress }: { running: boolean; onPress: 
       over={(v, k) => (
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <Pressable accessibilityRole="button" accessibilityLabel={running ? 'Reprendre la séance en cours' : 'Démarrer une séance libre'} onPress={() => { hTap(); onPress(); }}
-            style={({ pressed }) => ({ position: 'absolute', left: 141 * k, top: 54 * k, width: 108 * k, height: 108 * k, borderRadius: 54 * k, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-            <Icon name={running ? 'play' : 'plus'} size={40 * k} color="#fff" stroke={2} />
+            style={({ pressed }) => ({ position: 'absolute', left: 143 * k, top: 66 * k, width: 104 * k, height: 70 * k, borderRadius: 35 * k, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+            <Icon name={running ? 'play' : 'plus'} size={34 * k} color="#fff" stroke={2} />
           </Pressable>
           <Fade v={v} from={0.15} style={StyleSheet.absoluteFill}>
-            <Text allowFontScaling={false} style={{ position: 'absolute', left: 0, right: 0, top: 172 * k, textAlign: 'center', color: c.text, fontFamily: font.semi, fontSize: 14 * k }}>{running ? 'Reprendre la séance en cours' : 'Séance libre'}</Text>
+            <Text allowFontScaling={false} style={{ position: 'absolute', left: 0, right: 0, top: 152 * k, textAlign: 'center', color: c.text, fontFamily: font.semi, fontSize: 13 * k }}>{running ? 'Reprendre la séance en cours' : 'Séance libre'}</Text>
           </Fade>
         </View>)} />);
 }
-export type Tag = { id: string; name: string; sub: string; color: string };
+export type Tag = { id: string; name: string; sub: string; min: string; color: string };
 /** Mes séances : un rail d'acier, une étiquette de verre par séance type. Les places libres invitent à en créer une. */
 export function RailScene({ tags, onOpen, onNew }: { tags: Tag[]; onOpen: (id: string) => void; onNew: () => void }) {
   return (
@@ -97,11 +98,11 @@ export function RailScene({ tags, onOpen, onNew }: { tags: Tag[]; onOpen: (id: s
             const t = tags[i], left = (16 + 92 * i) * k;
             return (
               <Pressable key={i} accessibilityRole="button" accessibilityLabel={t ? t.name : 'Créer une séance type'} onPress={() => { hTap(); t ? onOpen(t.id) : onNew(); }}
-                style={({ pressed }) => ({ position: 'absolute', left: left + 3 * k, top: 73 * k, width: 76 * k, height: 110 * k, paddingHorizontal: 8 * k, paddingTop: 14 * k, opacity: pressed ? 0.7 : 1 })}>
+                style={({ pressed }) => ({ position: 'absolute', left: left + 3 * k, top: 73 * k, width: 76 * k, height: 110 * k, paddingHorizontal: 7 * k, paddingTop: 12 * k, opacity: pressed ? 0.7 : 1 })}>
                 {t ? (<>
-                  <View style={{ width: 22 * k, height: 3, borderRadius: 2, backgroundColor: t.color }} />
-                  <Text allowFontScaling={false} numberOfLines={3} style={{ color: c.text, fontFamily: font.semi, fontSize: 12.5 * k, lineHeight: 16 * k, marginTop: 8 * k }}>{t.name}</Text>
-                  <Text allowFontScaling={false} numberOfLines={2} style={{ position: 'absolute', left: 8 * k, right: 4 * k, bottom: 8 * k, color: SOFT, fontFamily: font.regular, fontSize: 11 * k, lineHeight: 14 * k }}>{t.sub}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><View style={{ width: 18 * k, height: 3, borderRadius: 2, backgroundColor: t.color }} /><Text allowFontScaling={false} numberOfLines={1} style={{ color: c.accentSoft, fontFamily: font.medium, fontSize: 11.5 * k }}>{t.min}</Text></View>
+                  <Text allowFontScaling={false} numberOfLines={2} style={{ color: c.text, fontFamily: font.semi, fontSize: 13 * k, lineHeight: 16 * k, marginTop: 8 * k }}>{t.name}</Text>
+                  <Text allowFontScaling={false} numberOfLines={2} style={{ color: SOFT, fontFamily: font.regular, fontSize: 11.5 * k, lineHeight: 15 * k, marginTop: 5 * k }}>{t.sub}</Text>
                 </>) : (
                   <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', opacity: 0.55 }}>
                     <Icon name="plus" size={22} color={c.mute} />

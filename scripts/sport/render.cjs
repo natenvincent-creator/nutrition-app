@@ -26,29 +26,30 @@ const arc = (cx, cy, r, a, b) => { const p = pt(cx, cy, r, a), q = pt(cx, cy, r,
 /** Tablette d'acier vue de face, avec son arête éclairée. */
 const board = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#face)"/><rect x="${x}" y="${y}" width="${w}" height="3" fill="url(#shelf)"/><rect x="${x}" y="${y + h - 1}" width="${w}" height="1" fill="#000" opacity=".6"/>`;
 
+const glow = (cx, cy, rx, ry, o = 0.26) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#8E6BFF" opacity="${o}" filter="url(#b12)"/>`;
 const S = {};
 
-/* Récupération : un sablier de laboratoire, deux cylindres de verre sur une base d'acier. Haut 30 → 128, bas 158 → 256, intérieur 132 → 258. */
-S.sablier = [300, () => {
-  const cyl = (y0, y1) => `<rect x="132" y="${y0}" width="126" height="${y1 - y0}" fill="url(#gv)"/><rect x="141" y="${y0 + 4}" width="5" height="${y1 - y0 - 8}" rx="2.500" fill="url(#hl)" opacity=".55"/><rect x="246" y="${y0 + 6}" width="2" height="${y1 - y0 - 12}" fill="#fff" opacity=".18"/><rect x="132" y="${y0}" width="126" height="${y1 - y0}" fill="none" stroke="url(#rim)" stroke-width="1.200" opacity=".7"/>`;
-  const rod = (x) => `<rect x="${x}" y="22" width="8" height="240" fill="url(#tube)"/><rect x="${x}" y="22" width="8" height="240" fill="#0b0b11" opacity=".35"/>`;
+/* Récupération : une éprouvette graduée de 0 à 100. Tube x 42 → 98, y 30 → 258 ; le niveau monte avec la forme du jour. */
+S.eprouvette = [300, () => {
+  const tick = (i) => { const y = 258 - (228 * i) / 20, big = i % 5 === 0; return `<path d="M104 ${y} h${big ? 16 : 9}" stroke="#fff" stroke-opacity="${big ? 0.75 : 0.35}" stroke-width="${big ? 1.8 : 1}"/>`; };
   return `
-  ${shadow(195, 292, 160, 9)}
-  <rect x="100" y="270" width="190" height="20" rx="5" fill="#000" opacity=".5" filter="url(#b2)"/>
-  <rect x="100" y="268" width="190" height="20" rx="5" fill="url(#shelf)"/><rect x="100" y="278" width="190" height="10" rx="3" fill="#0d0e13" opacity=".55"/>
-  <rect x="116" y="256" width="158" height="14" rx="3" fill="url(#st)"/>
-  ${rod(114)}${rod(268)}
-  <rect x="108" y="12" width="174" height="20" rx="6" fill="url(#st)"/><rect x="108" y="24" width="174" height="8" rx="3" fill="#0d0e13" opacity=".5"/>
-  <rect x="118" y="128" width="154" height="30" rx="6" fill="url(#bar)"/><rect x="118" y="128" width="154" height="30" rx="6" fill="#0b0b11" opacity=".35"/>
-  <path d="M150 143 H240" stroke="#050508" stroke-width="3"/><path d="M150 141.500 H240" stroke="#fff" stroke-opacity=".25"/>
-  ${cyl(30, 128)}${cyl(158, 256)}
-  ${[[122, 20], [268, 20], [124, 143], [266, 143]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.400" fill="#0a0a0f"/><circle cx="${x + 0.4}" cy="${y - 0.5}" r="1.300" fill="#c9cddc"/>`).join('')}`;
+  ${glow(110, 150, 70, 100, 0.26)}
+  ${shadow(70, 292, 100, 9)}
+  <rect x="18" y="266" width="104" height="22" rx="6" fill="#000" opacity=".5" filter="url(#b2)"/>
+  <rect x="18" y="264" width="104" height="22" rx="6" fill="url(#shelf)"/><rect x="18" y="276" width="104" height="10" rx="3" fill="#0d0e13" opacity=".55"/>
+  <rect x="32" y="256" width="76" height="10" rx="3" fill="url(#st)"/>
+  <rect x="36" y="10" width="68" height="20" rx="6" fill="url(#st)"/><rect x="36" y="22" width="68" height="8" rx="3" fill="#0d0e13" opacity=".5"/>
+  <rect x="42" y="30" width="56" height="228" fill="url(#gv)"/><rect x="48" y="36" width="5" height="214" rx="2.500" fill="url(#hl)" opacity=".6"/><rect x="88" y="40" width="2" height="204" fill="#fff" opacity=".2"/>
+  <rect x="42" y="30" width="56" height="228" fill="none" stroke="url(#rim)" stroke-width="1.300" opacity=".75"/>
+  ${Array.from({ length: 21 }, (_, i) => tick(i)).join('')}
+  <circle cx="44" cy="20" r="2.200" fill="#0a0a0f"/><circle cx="96" cy="20" r="2.200" fill="#0a0a0f"/>`;
 }];
 
 /* Ma semaine : un tableau d'acier à sept alvéoles. Centres x = 45 + 50 i, y = 82, rayon 21. */
 S.tableau = [190, () => {
   const sock = Array.from({ length: 7 }, (_, i) => { const x = 45 + 50 * i; return `<circle cx="${x}" cy="84" r="27" fill="#000" opacity=".45" filter="url(#b2)"/><circle cx="${x}" cy="82" r="26" fill="url(#st)"/><circle cx="${x}" cy="82" r="22.500" fill="#0a0813"/><circle cx="${x}" cy="82" r="22.500" fill="url(#glass)" opacity=".9"/><path d="M${x - 17} 70 A19 19 0 0 1 ${x + 8} 63" stroke="#fff" stroke-opacity=".5" stroke-width="1.600" fill="none" stroke-linecap="round"/>`; }).join('');
   return `
+  ${glow(195, 100, 150, 60, 0.26)}
   ${shadow(195, 182, 180, 8)}
   <rect x="12" y="26" width="366" height="148" rx="14" fill="#000" opacity=".5" filter="url(#b5)"/>
   <rect x="10" y="22" width="370" height="150" rx="14" fill="url(#st)"/><rect x="14" y="26" width="362" height="142" rx="11" fill="url(#face)"/>
@@ -59,20 +60,26 @@ S.tableau = [190, () => {
   <g clip-path="inset(0)"><path d="M230 26 H330 L300 168 H200Z" fill="#fff" opacity=".035"/></g>`;
 }];
 
-/* Créer : une console d'atelier, un gros bouton de verre dans sa collerette d'acier. Centre du bouton 195,108 ; rayon du verre 50. */
+/* Créer : une console d'atelier vue d'un peu haut, un gros bouton de verre dans sa collerette d'acier. Verre : centre 195,96, rx 50, ry 33. */
 S.console = [214, () => `
-  <defs><radialGradient id="btn" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#B7A2FF"/><stop offset=".35" stop-color="#6F4DE0"/><stop offset="1" stop-color="#241466"/></radialGradient></defs>
-  ${shadow(195, 206, 176, 9)}
-  <rect x="18" y="30" width="354" height="170" rx="16" fill="#000" opacity=".5" filter="url(#b5)"/>
-  <rect x="16" y="26" width="358" height="172" rx="16" fill="url(#st)"/><rect x="20" y="30" width="350" height="164" rx="13" fill="url(#face)"/>
-  <rect x="20" y="30" width="350" height="3" rx="1.500" fill="url(#shelf)" opacity=".8"/>
-  ${[[34, 46], [356, 46], [34, 180], [356, 180]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.800" fill="#15171d"/><circle cx="${x + 0.5}" cy="${y - 0.6}" r="1.600" fill="#c9cddc"/>`).join('')}
-  ${[0, 1, 2].map((i) => `<rect x="${44 + i * 22}" y="104" width="14" height="8" rx="2" fill="#0a0813"/><rect x="${44 + i * 22}" y="104" width="14" height="2" fill="#000" opacity=".6"/><rect x="${302 + i * 22}" y="104" width="14" height="8" rx="2" fill="#0a0813"/><rect x="${302 + i * 22}" y="104" width="14" height="2" fill="#000" opacity=".6"/>`).join('')}
-  <circle cx="195" cy="112" r="66" fill="#000" opacity=".55" filter="url(#b5)"/>
-  <circle cx="195" cy="108" r="64" fill="url(#st)"/><circle cx="195" cy="108" r="64" fill="none" stroke="#fff" stroke-opacity=".3"/>
-  <circle cx="195" cy="108" r="57" fill="#0d0c14"/><circle cx="195" cy="108" r="57" fill="none" stroke="url(#st)" stroke-width="2.500" transform="rotate(180 195 108)"/>
-  <circle cx="195" cy="108" r="50" fill="url(#btn)"/><circle cx="195" cy="108" r="50" fill="none" stroke="#fff" stroke-opacity=".35"/>
-  <ellipse cx="177" cy="82" rx="26" ry="12" fill="#fff" opacity=".28" transform="rotate(-24 177 82)" filter="url(#b2)"/>`, 390];
+  <defs><radialGradient id="btn" cx=".4" cy=".28" r=".85"><stop offset="0" stop-color="#CBB9FF"/><stop offset=".35" stop-color="#7552E8"/><stop offset="1" stop-color="#241466"/></radialGradient></defs>
+  ${glow(195, 100, 170, 90, 0.3)}
+  ${shadow(195, 204, 176, 11)}
+  <path d="M84 40 H306 Q316 40 320 52 L368 170 Q374 188 356 188 H34 Q16 188 22 170 L70 52 Q74 40 84 40Z" fill="url(#tube)"/><path d="M84 40 H306 Q316 40 320 52 L368 170 Q374 188 356 188 H34 Q16 188 22 170 L70 52 Q74 40 84 40Z" fill="#0b0b11" opacity=".5"/>
+  <path d="M84 30 H306 Q316 30 320 42 L368 160 Q374 178 356 178 H34 Q16 178 22 160 L70 42 Q74 30 84 30Z" fill="url(#st)"/>
+  <path d="M90 36 H300 Q307 36 310 45 L355 163 Q357 170 350 170 H40 Q33 170 35 163 L80 45 Q83 36 90 36Z" fill="url(#face)"/>
+  <path d="M96 36 H294" stroke="#fff" stroke-opacity=".7" stroke-width="1.200"/>
+  <path d="M214 30 H322 L368 160 H292Z" fill="#fff" opacity=".05"/>
+  ${[0, 1, 2].map((i) => `<rect x="${72 + i * 22 - i * 2}" y="112" width="14" height="7" rx="2" fill="#0a0813"/><rect x="${304 + i * 22 - 20}" y="112" width="14" height="7" rx="2" fill="#0a0813"/>`).join('')}
+  <ellipse cx="195" cy="112" rx="72" ry="44" fill="#000" opacity=".55" filter="url(#b5)"/>
+  <ellipse cx="195" cy="108" rx="70" ry="44" fill="url(#st)"/><ellipse cx="195" cy="108" rx="70" ry="44" fill="none" stroke="#fff" stroke-opacity=".3"/>
+  <ellipse cx="195" cy="108" rx="63" ry="39" fill="#0d0c14"/>
+  <path d="M60 0" fill="none"/>
+  <path d="M146 114 Q146 148 195 148 Q244 148 244 114 V104 H146Z" fill="url(#btn)" opacity=".85"/>
+  <path d="M146 114 Q146 148 195 148 Q244 148 244 114" fill="none" stroke="#fff" stroke-opacity=".25"/>
+  <ellipse cx="195" cy="104" rx="50" ry="33" fill="url(#btn)"/><ellipse cx="195" cy="104" rx="50" ry="33" fill="none" stroke="#fff" stroke-opacity=".4"/>
+  <ellipse cx="178" cy="90" rx="26" ry="9" fill="#fff" opacity=".3" transform="rotate(-12 178 90)" filter="url(#b2)"/>
+  ${[[60, 48], [330, 48], [30, 166], [360, 166]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.800" fill="#15171d"/><circle cx="${x + 0.5}" cy="${y - 0.6}" r="1.600" fill="#c9cddc"/>`).join('')}`, 390];
 
 /* Mes séances : un rail d'acier et quatre étiquettes de verre accrochées. Étiquette i : x = 16 + 92 i, y 70 → 186, largeur 82. */
 S.rail = [214, () => {
@@ -83,6 +90,7 @@ S.rail = [214, () => {
     <rect x="${x + 3}" y="73" width="76" height="110" rx="9.500" fill="url(#gv)"/><rect x="${x + 8}" y="82" width="4" height="86" rx="2" fill="url(#hl)" opacity=".5"/>
     <circle cx="${x + 16}" cy="70" r="3.500" fill="#0a0a0f"/><circle cx="${x + 66}" cy="70" r="3.500" fill="#0a0a0f"/>`; };
   return `
+  ${glow(195, 120, 150, 80, 0.24)}
   ${shadow(195, 206, 170, 8, 0.6)}
   <rect x="6" y="14" width="378" height="18" rx="5" fill="url(#bar)"/><rect x="6" y="14" width="378" height="18" rx="5" fill="#0b0b11" opacity=".38"/>
   <rect x="2" y="8" width="14" height="30" rx="4" fill="url(#st)"/><rect x="374" y="8" width="14" height="30" rx="4" fill="url(#st)"/>
@@ -91,6 +99,7 @@ S.rail = [214, () => {
 
 /* Séance : un pupitre d'acier à quatre fenêtres de verre. Fenêtre i : x = 18 + 90.5 i, largeur 82, y 30 → 106. */
 S.pupitre = [150, () => `
+  ${glow(195, 76, 150, 50, 0.26)}
   ${shadow(195, 142, 176, 8)}
   <rect x="12" y="20" width="366" height="116" rx="14" fill="#000" opacity=".5" filter="url(#b5)"/>
   <rect x="10" y="16" width="370" height="118" rx="14" fill="url(#st)"/><rect x="14" y="20" width="362" height="110" rx="11" fill="url(#face)"/>
@@ -107,6 +116,7 @@ S.halteres = [210, () => {
     <rect x="${x - 8}" y="${y0 + h / 2 - 3.500}" width="16" height="7" rx="2" fill="url(#bar)"/>
     <path d="M${x - 19} ${y0 + 5} V${y0 + h - 5}" stroke="#fff" stroke-opacity=".45" stroke-width="1.200"/><path d="M${x + 11} ${y0 + 5} V${y0 + h - 5}" stroke="#fff" stroke-opacity=".45" stroke-width="1.200"/>`; };
   return `
+  ${glow(195, 110, 150, 80, 0.2)}
   ${shadow(195, 202, 186, 9)}
   <rect x="10" y="176" width="370" height="14" rx="4" fill="url(#shelf)"/><rect x="10" y="184" width="370" height="6" fill="#0d0e13" opacity=".55"/>
   <rect x="26" y="190" width="10" height="14" fill="url(#st)"/><rect x="354" y="190" width="10" height="14" fill="url(#st)"/>
@@ -114,7 +124,7 @@ S.halteres = [210, () => {
   <rect x="10" y="40" width="6" height="140" fill="url(#tube)"/><rect x="374" y="40" width="6" height="140" fill="url(#tube)"/>`;
 }];
 
-const SHEETS = { 'planche-a': ['sablier', 'tableau', 'pupitre'], 'planche-b': ['console', 'rail', 'halteres'] };
+const SHEETS = { 'planche-a': ['eprouvette', 'tableau', 'pupitre'], 'planche-b': ['console', 'rail', 'halteres'] };
 (async () => {
   const b = await chromium.launch(), pg = await b.newPage({ deviceScaleFactor: 1 }), map = {};
   for (const [name, list] of Object.entries(SHEETS)) {

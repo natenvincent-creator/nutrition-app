@@ -25,6 +25,7 @@ const PAGES: Record<string, [Back, ('flip' | '')?, 'foot'?]> = {
   Simulateur: ['canopy', 'flip'], NiveauForce: ['vines'], Plante: ['ferns', 'flip'],
   SportProgramme: ['palms'], SportEditeur: ['vines', 'flip'], SportPretes: ['canopy'], SportBiblio: ['ferns'], SportCycle: ['palms', 'flip'], SportCourbe: ['canopy', '', 'foot'], SportMal: ['vines', '', 'foot'], SportComplet: ['ferns', 'flip'], Matin: ['palms'],
   Amis: ['canopy', 'flip', 'foot'], AmisInviter: ['ferns', 'flip'],
+  SportCreer: ['palms'], SportMesSeances: ['ferns', 'flip'], SportSemaine: ['canopy'], SportRecup: ['vines', 'flip'], SportRoutine: ['ferns'],
   SportAvant: ['palms'], SportMarche: ['ferns', 'flip'], SportNouvelExo: ['canopy', 'flip', 'foot'], SportMuscle: ['vines', 'flip'],
 };
 /** Posé derrière la page, il ne défile pas : le contenu passe devant et la serre reste au fond. */
