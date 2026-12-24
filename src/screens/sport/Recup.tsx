@@ -13,6 +13,7 @@ import { MUSCLE_KEYS, MUSCLE_LABEL, MUSCLE_SHORT, MuscleKey } from '../../sport/
 import { BodyPair, Chip, RecLegend, ScoreRing, rankRoutines, recState, scoreColor, useRecovery } from '../../sport/recoveryKit';
 import { routineSecs } from '../../data/routines';
 import { PainCard } from '../../pain/PainCard';
+import { CycleCard } from '../../program/CycleCard';
 import { Mannequin } from '../../sport/Mannequin';
 
 const FACTOR_ICON = { sleep: 'moon', protein: 'leaf', kcal: 'flame', water: 'drop' } as const;
@@ -101,6 +102,8 @@ export default function Recup({ navigation }: any) {
       </Card>
 
       <PainCard navigation={navigation} />
+
+      <CycleCard navigation={navigation} />
 
       <Head title="Récupération active" />
       <Card pad={10}>

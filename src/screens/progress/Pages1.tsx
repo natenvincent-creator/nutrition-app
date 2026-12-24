@@ -17,7 +17,7 @@ import { Card, Chip, c, font, s } from '../../ui';
 import { BigBtn, IconBtn, Pill, SectionHead, Stepper } from '../../sport/kit';
 import { Area, MultiLine, Sub, k } from '../../progress/kit';
 import { BodyScene, PhotosScene, Sheet, WeightScene } from '../../progress/scenes';
-import { Seg } from '../../hubKit';
+import { Row, Seg } from '../../hubKit';
 import { hSuccess } from '../../haptics';
 import { useOrbActions } from '../../orb/OrbContext';
 import { alert } from '../../kit';
@@ -124,7 +124,7 @@ function Silhouette({ last, first }: { last: Partial<Record<MKey, number>>; firs
 }
 
 /** Page Corps : composition (masse grasse / maigre), mensurations avec silhouette et courbes. */
-export function CorpsPage() {
+export function CorpsPage({ navigation }: any) {
   const { profile, weighIns, measures, setMeasures } = useStore();
   const { width } = useWindowDimensions(); const cw = width - 64;
   const list = useMemo(() => measures.filter((m) => !m.photoUri).sort((a, b) => a.date.localeCompare(b.date)), [measures]);
@@ -141,6 +141,7 @@ export function CorpsPage() {
     <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <BodyScene fatPct={lc?.fatPct} leanKg={lc?.leanKg} fatKg={lc?.fatKg} />
       <Sheet>
+      <Card pad={14}><Row first color={c.coral} title="Photos avant / après" sub="Protégées par ton empreinte ou ton visage" onPress={() => navigation.navigate('ProgPhotos')} /></Card>
       <Card>
         {lc ? (<>
           <MultiLine width={cw} series={[{ name: 'Poids', color: c.accentSoft, v: comp.map((x) => x.weightKg) }, { name: 'Maigre', color: c.cyan, v: comp.map((x) => x.leanKg) }, { name: 'Gras', color: c.coral, v: comp.map((x) => x.fatKg) }]} />

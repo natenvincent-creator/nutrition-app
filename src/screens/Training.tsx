@@ -34,6 +34,8 @@ import { Mannequin } from '../sport/Mannequin';
 import { CycleCard } from '../program/CycleCard';
 import { PainCard } from '../pain/PainCard';
 import { HubTools } from '../sport/HubTools';
+import * as HubArt from '../sport/HubArt';
+import { BigTile, TileGrid } from '../sport/HubArt';
 
 /** Cible de la prochaine fois : +2,5 kg si les répétitions visées ont été faites, sinon +1 répétition. */
 function nextTarget(sessions: any[], e: ProgramExercise) {
@@ -169,81 +171,20 @@ export default function Training({ navigation }: any) {
         <Card glow accent={c.amber} pad={16}>
           <Text style={st.heroLabel}>Commence ici</Text>
           <Text style={st.heroTitle}>Ta première séance</Text>
-          <Text style={h.muted}>Prends un programme pour toute la semaine, crée ta séance ou demande-la à Olos.</Text>
+          <Text style={h.muted}>Prends un programme pour toute la semaine, ou une séance prête. Pour créer la tienne, c'est juste en dessous.</Text>
           <BigBtn style={{ marginTop: 14 }} color="#FFF1DE" title="Choisir un programme" onPress={nav('SportComplet')} />
           <BigBtn style={{ marginTop: 10 }} ghost title="Une seule séance prête" onPress={nav('SportPretes')} />
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-            <BigBtn style={{ flex: 1 }} ghost icon="plus" title="Créer" onPress={nav('SportEditeur')} />
-            <BigBtn style={{ flex: 1 }} ghost title="Avec Olos" onPress={nav('SeanceIA')} />
-          </View>
         </Card>))}
 
-      <CycleCard navigation={navigation} />
-      <PainCard navigation={navigation} />
+      <PainCard navigation={navigation} onlyAsk />
 
-      <Card pad={14}>
-        <View style={st.between}><Text style={st.cardT}>Cette semaine</Text><Text style={h.muted}>{streak > 1 ? `Série : ${streak} semaines` : `${week.n} / ${goal} séances`}</Text></View>
-        <View style={st.days}>
-          {days.map((d, i) => (
-            <View key={i} style={{ alignItems: 'center', flex: 1 }}>
-              <Text style={[h.muted, { fontSize: 11.5 }]}>{d.letter}</Text>
-              <View style={[st.dot, d.sessions.length ? st.dotOn : null, !d.sessions.length && planned.has(i) && !(i < dowOf(td)) ? st.dotPlan : null, d.today && !d.sessions.length ? st.dotToday : null]}>
-                {d.sessions.length ? <Text style={st.dotT}>{d.sessions[0].title.trim().charAt(0).toUpperCase()}</Text> : null}
-              </View>
-            </View>))}
-        </View>
-        <View style={st.statRow}>
-          <View><Text style={h.muted}>Volume</Text><View style={st.inline}><Text style={st.num}>{week.vol >= 1000 ? (week.vol / 1000).toFixed(1).replace('.', ',') : Math.round(week.vol)}</Text><Text style={st.unit}>{week.vol >= 1000 ? ' t' : ' kg'}</Text><Delta v={week.n ? volPct : null} unit=" %" digits={0} style={{ marginLeft: 6 }} /></View></View>
-          <View><Text style={h.muted}>Durée</Text><View style={st.inline}><Text style={st.num}>{week.min}</Text><Text style={st.unit}> min</Text></View></View>
-          <View><Text style={h.muted}>Dépensées</Text><View style={st.inline}><Text style={st.num}>{Math.round(week.kcal).toLocaleString('fr-FR')}</Text><Text style={st.unit}> kcal</Text></View></View>
-        </View>
-      </Card>
-
-      <RaceCard onOpen={nav('Amis')} />
-
-      <Card pad={14}>
-        <QuickRow items={[
-          { label: 'Séance libre', icon: 'plus', onPress: () => { if (!l) startLive('Séance libre', [], sessions); navigation.navigate('SportLive'); } },
-          { label: 'Avec Olos', icon: 'sparkle', onPress: nav('SeanceIA') },
-          { label: 'Saisie rapide', icon: 'edit', onPress: nav('Carnet', { tab: 'quick' }) },
-          { label: 'Dicter', icon: 'mic', onPress: nav('Dictée', { mode: 'seance' }) },
-          { label: 'Cardio', icon: 'run', onPress: nav('Cardio') },
-        ]} />
-      </Card>
-
-      <MarcheCard onOpen={nav('SportMarche')} onSetup={nav('Profil')} />
-
-      <Head title="Séries par muscle" action="Zone utile 10 à 20" />
-      <Card pad={14}>
-        {!byGroup.some((g) => g.sets) ? <Text style={[h.muted, { marginBottom: 6, lineHeight: 18 }]}>Aucune série cette semaine. Chaque séance remplit ces barres : vise 10 à 20 séries par muscle.</Text> : null}
-        {byGroup.map((g) => (
-          <View key={g.group} style={st.setRow}>
-            <Text style={st.setL}>{g.group}</Text>
-            <View style={{ flex: 1 }}><Bar pct={g.sets / 30} zone={[10 / 30, 20 / 30]} color={g.sets >= 10 && g.sets <= 20 ? c.mint : g.sets > 20 ? c.coral : GROUP_LOOK[g.group].color} /></View>
-            <Text style={st.setN}>{g.sets}</Text>
-          </View>))}
-      </Card>
-
-      <Head title="Mes séances" action="Créer" onAction={nav('SportEditeur')} />
-      <Card pad={14}>
-        {saved.length ? saved.map((p, i) => {
-          const tr = programTrend(sessions, p);
-          return (
-            <Row key={p.id} first={i === 0} color={groupColor(p.exercises[0]?.exerciseId ?? '')} title={p.name} onPress={nav('SportProgramme', { id: p.id })}
-              sub={<>{tr.last ? `${daysAgo(tr.last.date)}, ${tr.minutes} min` : `${p.exercises.length} exercices, ~${estMinutes(p.exercises)} min`}{tr.pct != null ? <Text>{', volume '}<Delta v={tr.pct} unit=" %" digits={0} /></Text> : null}</>}
-              accessory={<IconBtn name="play" tint={c.amber} size={36} onPress={() => launch(p)} label={`Lancer ${p.name}`} />} />);
-        }) : <Row first title="Enregistre tes séances types" sub="Push, Pull, Jambes… pour les lancer en un geste" onPress={nav('SportEditeur')} />}
-        <Row color={c.accentSoft} title="Programmes complets" sub={activePlan(saved) ? `${activePlan(saved)!.days} jours par semaine, en place` : 'De 2 à 5 jours par semaine, toute la semaine est prête'} onPress={nav('SportComplet')} />
-        <Row color={c.mint} title="Séances prêtes" sub={`${READY.length} séances pour débuter, à la salle ou à la maison`} onPress={nav('SportPretes')} />
-      </Card>
-
-      {records.length ? (<>
-        <Head title="Records récents" action="Historique" onAction={nav('SportHistorique')} />
-        <Card pad={14}>
-          {records.map((r, i) => (
-            <Row key={r.id} first={i === 0} color={c.amber} title={r.name} sub={`${r.reps} rép., ${frDate(r.date)}`} onPress={nav('SportExercice', { id: r.id })}
-              right={`${fnum(r.kg)} kg`} rightSub={<Delta v={r.gain} unit=" kg" />} />))}
-        </Card></>) : null}
+      <Head title="Tout le sport" />
+      <TileGrid>
+        <BigTile title="Créer une séance" sub="Libre, avec Olos, prête ou dictée" color={c.light} seen={toolsSeen} onPress={nav('SportCreer')}><HubArt.Creer color={c.light} /></BigTile>
+        <BigTile title="Mes séances" value={saved.length ? String(saved.length) : undefined} sub={saved.length > 1 ? 'séances types et programmes' : saved.length ? 'séance type, programmes' : 'Tes séances types, programmes'} color={c.amber} seen={toolsSeen} onPress={nav('SportMesSeances')}><HubArt.MesSeances color={c.amber} /></BigTile>
+        <BigTile title="Récupération" value={`${rec.score}/100`} sub="Forme, courbatures, cycle" color={scoreColor(rec.score)} seen={toolsSeen} onPress={nav('SportRecup')}><HubArt.Recup color={scoreColor(rec.score)} pct={rec.score / 100} /></BigTile>
+        <BigTile title="Ma semaine" value={`${week.n} / ${goal}`} sub="Séries, marche, course entre amis" color={c.mint} seen={toolsSeen} onPress={nav('SportSemaine')}><HubArt.Semaine color="#D9A257" days={days.map((d, i) => ({ done: d.sessions.length > 0, plan: planned.has(i), today: d.today, letter: d.letter }))} /></BigTile>
+      </TileGrid>
 
       <View onLayout={(e) => { toolsY.current = e.nativeEvent.layout.y; }}><HubTools navigation={navigation} seen={toolsSeen} /></View>
     </ScrollView>
