@@ -22,7 +22,7 @@ export function Stem({ now, sel, onSel, onOlos }: { now: number | null; sel: num
   const [ox, oy] = OLOS[at];
   return (
     <View ref={r.ref} collapsable={false} onLayout={(e) => onOlos(ox * k, 60 + e.nativeEvent.layout.y + oy * k)} style={{ height: HT * k, marginHorizontal: -16 }}>
-      <Image source={FERN} fadeDuration={0} resizeMode="contain" style={{ position: 'absolute', right: -46 * k, bottom: -10, width: 150 * k, height: 250 * k, opacity: 0.5 }} />
+      <Image source={FERN} fadeDuration={0} resizeMode="contain" style={{ position: 'absolute', right: -70 * k, bottom: -60 * k, width: 150 * k, height: 250 * k, opacity: 0.4 }} />
       <Svg pointerEvents="none" width={W} height={HT * k} viewBox={`0 0 390 ${HT}`} style={{ position: 'absolute' }}>
         <Defs><LinearGradient id="stm" x1="0" y1="1" x2="1" y2="0"><Stop offset="0" stopColor="#2E8A66" /><Stop offset="1" stopColor="#8FE3BC" /></LinearGradient></Defs>
         <Path d={`M40 306 ${SEG.join(' ')}`} fill="none" stroke="rgba(255,255,255,0.24)" strokeWidth={4} strokeLinecap="round" strokeDasharray="1 11" />
