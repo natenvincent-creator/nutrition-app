@@ -3,7 +3,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import * as Updates from 'expo-updates';
 import { KScroll as ScrollView } from '../keyboard';
-import { checkForUpdate, useUpdateState } from '../updates';
+import { checkForUpdate, updateLine, useUpdateState } from '../updates';
 import { flushPending, signOut, useAccountInfo, useSignedIn, usePendingSync } from '../services/cloud';
 import { useStore } from '../store';
 import { dailyTargets } from '../lib/nutrition';
@@ -117,7 +117,8 @@ export default function ProfileScreen() {
       </>}
 
       <Pressable onPress={versionTap} onLongPress={() => (ready ? Updates.reloadAsync() : checkForUpdate())} style={{ alignItems: 'center', paddingVertical: space.lg, gap: 4 }}>
-        <Text style={type.caption}>Holmos {APP_VERSION}{ready ? ', mise à jour prête' : busyUpd ? ', recherche de mise à jour…' : ''}</Text>
+        <Text style={type.caption}>Holmos {APP_VERSION}</Text>
+        <Text accessibilityLiveRegion="polite" style={[type.caption, { textAlign: 'center' }]}>{updateLine(upd.state)}</Text>
       </Pressable>
       <Button variant="plain" title={ready ? 'Redémarrer pour mettre à jour' : 'Vérifier les mises à jour'} loading={busyUpd} onPress={() => (ready ? Updates.reloadAsync() : checkForUpdate())} />
     </ScrollView>);
