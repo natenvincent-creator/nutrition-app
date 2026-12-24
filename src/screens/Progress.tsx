@@ -36,14 +36,11 @@ export default function Progress({ navigation }: any) {
   const { profile, setProfile, weighIns, setWeighIns, meals, sessions, measures, checkins, supplements, suppLogs, workouts, adjustments, setAdjustments, settings } = useStore();
   const { say } = useOrbActions();
   const { width } = useWindowDimensions();
-  const [period, setPeriod] = useState<Period>('30');
-  const [weighOpen, setWeighOpen] = useState(false);
   const g = useMemo(() => goalInfo(profile, weighIns), [profile, weighIns]);
-  const [kg, setKg] = useState(Math.round(g.nowKg * 10) / 10);
   const go = (r: string) => () => navigation.navigate(r);
   const td = today();
   const firstDate = [...weighIns.map((w) => w.date), ...meals.map((m) => m.date)].sort()[0] ?? td;
-  const from = period === 'all' ? firstDate : dayShift(td, -Number(period));
+  const from = dayShift(td, -30);
 
   // chiffres clés et leur évolution sur la période
   const series = useMemo(() => weightTrend(weighIns).series, [weighIns]);
@@ -89,11 +86,6 @@ export default function Progress({ navigation }: any) {
   const lastM = ms[ms.length - 1], fromM = ms.filter((m) => m.date <= from).pop() ?? ms[0];
   const mRows = lastM ? ([['Bras', 'armCm'], ['Poitrine', 'chestCm'], ['Taille', 'waistCm'], ['Cuisse', 'thighCm']] as const).filter(([, key]) => lastM[key] != null) : [];
 
-  const weigh = () => {
-    setWeighIns((p) => [...p.filter((x) => x.date !== td), makeWeighIn(uid(), td, kg, settings)]);
-    setProfile({ ...profile, weightKg: kg }); hSuccess(); setWeighOpen(false); say(`Pesée enregistrée : ${fnum(kg)} kg.`, 'ok');
-  };
-
   const Metric = ({ l, v, u, d, onPress }: { l: string; v: string; u?: string; d?: React.ReactNode; onPress?: () => void }) => (
     <View style={st.metric}>
       <Text style={h.muted}>{l}</Text>
@@ -109,30 +101,17 @@ export default function Progress({ navigation }: any) {
       {undo ? <AddedBar text={undo.text} onUndo={() => { clearTimeout(timer.current); undo.back(); setUndo(null); }} /> : null}
       {adv.kind === 'change' && kept ? null : (
         <AdviceCard a={adv}
-          main={adv.kind === 'change' ? { title: 'Ajuster mon objectif', go: () => answer(true) } : adv.kind === 'weigh' ? { title: 'Me peser', go: () => setWeighOpen(true) } : adv.kind === 'log' || adv.kind === 'eat' ? { title: 'Noter un repas', go: () => navigation.navigate('Journal') } : adv.kind === 'reached' ? { title: 'Choisir mon prochain objectif', go: go('ProgPoids') } : undefined}
+          main={adv.kind === 'change' ? { title: 'Ajuster mon objectif', go: () => answer(true) } : adv.kind === 'weigh' ? { title: 'Me peser', go: () => navigation.navigate('ProgPoids', { weigh: true }) } : adv.kind === 'log' || adv.kind === 'eat' ? { title: 'Noter un repas', go: () => navigation.navigate('Journal') } : adv.kind === 'reached' ? { title: 'Choisir mon prochain objectif', go: go('ProgPoids') } : undefined}
           second={adv.kind === 'change' ? { title: 'Garder ce rythme', go: () => answer(false) } : undefined} />)}
-
-      <Card pad={16}>
-        <View style={st.between}><Text style={st.cardT}>Ton poids</Text><Text style={h.muted}>{fnum(g.nowKg)} kg aujourd'hui</Text></View>
-        <Area pts={(inP.length >= 2 ? inP : series.slice(-2)).map((p) => ({ label: frDate(p.date), v: p.w }))} width={width - 64} height={150} target={g.targetKg} unit=" kg" />
-        <Seg value={period} options={PERIODS} onChange={setPeriod} style={{ marginTop: 8 }} />
-        {adv.kind === 'weigh' && !weighOpen ? null : <BigBtn style={{ marginTop: 12 }} icon="scale" title={weighOpen ? 'Fermer' : 'Me peser'} onPress={() => setWeighOpen((x) => !x)} />}
-        {weighOpen ? (
-          <View style={st.weigh}>
-            <Stepper value={kg} onChange={setKg} step={0.1} min={30} max={250} format={(v) => `${fnum(v)} kg`} />
-            <BigBtn style={{ flex: 1 }} icon="check" title="Enregistrer" onPress={weigh} />
-          </View>) : null}
-        {weighOpen && weighHint(settings) ? <Text style={[h.muted, { marginTop: 10, color: weighHint(settings)!.ok ? c.ok : c.amber }]}>{weighHint(settings)!.text}</Text> : null}
-      </Card>
 
       <Head title="Tout le suivi" />
       <TileGrid>
         <BigTile title="Mes chiffres" value={scored ? `${score.total}/100` : undefined} sub={scored ? 'Score, régularité, rétro du mois' : 'Score après 3 jours'} color={c.accentSoft} onPress={go('ProgResume')}><HubArt.Chiffres color={c.accentSoft} score={scored ? score.total : null} /></BigTile>
         <BigTile title="Poids" value={`${fnum(g.nowKg)} kg`} sub={`Objectif ${fnum(g.targetKg)} kg, courbe détaillée`} color={c.cyan} onPress={go('ProgPoids')}><HubArt.Poids color={c.cyan} /></BigTile>
         <BigTile title="Corps" value={lastComp ? `${fnum(lastComp.fatPct)} %` : undefined} sub={photos ? `Mesures, ${photos} photo${photos > 1 ? 's' : ''} avant / après` : 'Mesures et photos avant / après'} color={c.coral} onPress={go('ProgCorps')}><HubArt.Corps color={c.coral} /></BigTile>
-        <BigTile title="Nutrition" sub={wk.days ? `Moyenne 7 j : ${wk.kcal} kcal, P${wk.protein} g` : 'Calories et macronutriments'} color={c.orange} onPress={go('ProgNutrition')}><HubArt.Nutrition color={c.orange} /></BigTile>
-        <BigTile title="Sommeil" sub={night ? `Dernière nuit : ${dur(sleepHours(night)!)}` : 'Nuit, humeur, énergie'} color={c.indigo} onPress={go('ProgSommeil')}><HubArt.Sommeil color={c.indigo} /></BigTile>
-        <BigTile title="Force" sub={recs[0] ? `${recs[0].name}, ${fnum(recs[0].best1rm)} kg` : 'Records et niveau de force'} color={c.amber} onPress={go('ProgForce')}><HubArt.Force color={c.amber} /></BigTile>
+        <BigTile title="Nutrition" value={wk.days ? `${wk.kcal.toLocaleString('fr-FR')} kcal` : undefined} sub={wk.days ? `Moyenne sur 7 jours, protéines ${wk.protein} g` : 'Calories et macronutriments'} color={c.orange} onPress={go('ProgNutrition')}><HubArt.Nutrition color={c.orange} /></BigTile>
+        <BigTile title="Sommeil" value={night ? dur(sleepHours(night)!) : undefined} sub={night ? 'Dernière nuit' : 'Nuit, humeur, énergie'} color={c.indigo} onPress={go('ProgSommeil')}><HubArt.Sommeil color={c.indigo} /></BigTile>
+        <BigTile title="Force" value={recs[0] ? `${fnum(recs[0].best1rm)} kg` : undefined} sub={recs[0] ? `${recs[0].name}, maximum estimé` : 'Records et niveau de force'} color={c.amber} onPress={go('ProgForce')}><HubArt.Force color={c.amber} /></BigTile>
       </TileGrid>
     </ScrollView>
   );

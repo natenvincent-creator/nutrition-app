@@ -76,8 +76,8 @@ export function BigTile({ title, value, sub, color, onPress, children, seen = tr
       <Card pad={12} accent={color} style={{ marginBottom: 0 }}>
         <View style={{ height: ART_H, marginHorizontal: -4, justifyContent: 'center' }}>{children}</View>
         <Text style={t.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{title}</Text>
-        <Text style={[t.value, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{value ?? ' '}</Text>
-        <Text style={t.sub} numberOfLines={2}>{sub}</Text>
+        {value ? <Text style={[t.value, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{value}</Text> : null}
+        <Text style={[t.sub, value ? null : { marginTop: 4 }]} numberOfLines={2}>{sub}</Text>
       </Card>
     </PressScale>);
 }

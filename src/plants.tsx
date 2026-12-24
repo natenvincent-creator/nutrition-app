@@ -21,7 +21,7 @@ const PAGES: Record<string, [Back, ('flip' | '')?, 'foot'?]> = {
   CompteSuppr: ['palms', 'flip', 'foot'], CompteAide: ['canopy', 'flip', 'foot'], CompteDoc: ['vines'],
   Journee: ['vines'], Portion: ['palms'], Recettes: ['canopy', '', 'foot'], Recette: ['ferns'], Frigo: ['vines', 'flip'], Menu: ['palms', '', 'foot'], Olos: ['canopy'],
   Carnet: ['ferns', '', 'foot'], SeanceIA: ['vines'], Cardio: ['palms', 'flip'], ProteinPrices: ['canopy'],
-  ProgPoids: ['palms', 'flip'], ProgCorps: ['canopy'], ProgPhotos: ['vines', '', 'foot'], ProgNutrition: ['ferns'], ProgForce: ['vines'], ProgBilan: ['palms'], BilanHebdo: ['ferns', 'flip'],
+  ProgPoids: ['palms', 'flip'], ProgResume: ['ferns', 'flip'], ProgSommeil: ['palms'], ProgCorps: ['canopy'], ProgPhotos: ['vines', '', 'foot'], ProgNutrition: ['ferns'], ProgForce: ['vines'], ProgBilan: ['palms'], BilanHebdo: ['ferns', 'flip'],
   Simulateur: ['canopy', 'flip'], NiveauForce: ['vines'], Plante: ['ferns', 'flip'],
   SportProgramme: ['palms'], SportEditeur: ['vines', 'flip'], SportPretes: ['canopy'], SportBiblio: ['ferns'], SportCycle: ['palms', 'flip'], SportCourbe: ['canopy', '', 'foot'], SportMal: ['vines', '', 'foot'], SportComplet: ['ferns', 'flip'], Matin: ['palms'],
   Amis: ['canopy', 'flip', 'foot'], AmisInviter: ['ferns', 'flip'],

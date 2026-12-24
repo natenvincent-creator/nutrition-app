@@ -3,7 +3,7 @@ import { EmptyState } from '../../kit';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {Image, PanResponder, Pressable, Text, View, useWindowDimensions} from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
-import Svg, { Circle, G, Line, Path, Text as SText } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import * as LocalAuth from 'expo-local-authentication';
 import * as FS from 'expo-file-system/legacy';
@@ -16,20 +16,25 @@ import { trackLook, fnum, frDate, goalInfo } from '../../lib/suivi';
 import { Card, Chip, c, font, s } from '../../ui';
 import { BigBtn, IconBtn, Pill, SectionHead, Stepper } from '../../sport/kit';
 import { Area, MultiLine, Sub, k } from '../../progress/kit';
-import { BodyScene, PhotosScene, Sheet, WeightScene } from '../../progress/scenes';
+import { PhotosScene, Sheet } from '../../progress/scenes';
+import { BodyScene, WeightScene } from '../../progress/decors';
 import { Row, Seg } from '../../hubKit';
 import { hSuccess } from '../../haptics';
 import { useOrbActions } from '../../orb/OrbContext';
 import { alert } from '../../kit';
 import { DAYS_FR } from '../../lib/weeklyReview';
 import { WeighRoutineCard } from '../../progress/WeighRoutine';
+import { WeightCurve } from '../../progress/WeightCurve';
+import { makeWeighIn, weighHint } from '../../lib/weighRoutine';
 
 /** Page Poids : courbe, tendance, objectifs réglables, ajustement calorique proposé, historique. */
-export function PoidsPage() {
+export function PoidsPage({ route }: any) {
   const { profile, setProfile, weighIns, setWeighIns, meals, sessions, workouts, checkins, adjustments, setAdjustments, settings, setSettings } = useStore();
   const { say } = useOrbActions();
-  const { width } = useWindowDimensions(); const cw = width - 64;
-  const [range, setRange] = useState<30 | 90 | 0>(90);
+  const { width } = useWindowDimensions(); const cw = width - 32;
+  const [range, setRange] = useState<7 | 30 | 90 | 0>(30);
+  const [weighOpen, setWeighOpen] = useState(!!route?.params?.weigh);
+  const [kg, setKg] = useState(0);
   const g = useMemo(() => goalInfo(profile, weighIns), [profile, weighIns]);
   const tr = weightTrend(weighIns), target = dailyTargets(profile);
   // le même conseil que sur la page Progrès, jamais un deuxième chiffre
@@ -38,9 +43,15 @@ export function PoidsPage() {
   const pending = prop != null && !kept;
   const lim = range ? new Date(Date.now() - range * 864e5).toISOString().slice(0, 10) : '';
   const series = tr.series.filter((p) => p.date >= lim);
+  const pts = series.length >= 2 ? series : tr.series.slice(-2);
   const kind = kindOf(profile);
   const tk = trackLook(g);
   const first = weighIns.map((x) => x.date).sort()[0];
+  const weigh = () => {
+    const td = today();
+    setWeighIns((p) => [...p.filter((x) => x.date !== td), makeWeighIn(uid(), td, kg, settings)]);
+    setProfile({ ...profile, weightKg: kg }); hSuccess(); setWeighOpen(false); say(`Pesée enregistrée : ${fnum(kg)} kg.`, 'ok');
+  };
   const accept = () => {
     if (prop == null) return;
     setProfile({ ...profile, kcalAdjust: (profile.kcalAdjust ?? 0) + (prop - target.kcal) });
@@ -51,10 +62,22 @@ export function PoidsPage() {
     <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <WeightScene start={g.startKg} now={g.nowKg} target={g.targetKg} since={weighIns.length > 1 ? frDate(first) : undefined} />
       <Sheet>
+      <BigBtn icon="scale" title={weighOpen ? 'Fermer' : 'Me peser'} onPress={() => { if (!weighOpen) setKg(Math.round(g.nowKg * 10) / 10); setWeighOpen((x) => !x); }} />
+      {weighOpen ? (
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Stepper value={kg} onChange={setKg} step={0.1} min={30} max={250} format={(v) => `${fnum(v)} kg`} />
+            <BigBtn style={{ flex: 1 }} icon="check" title="Enregistrer" onPress={weigh} />
+          </View>
+          {weighHint(settings) ? <Text style={{ marginTop: 10, fontFamily: font.regular, fontSize: 12.5, color: weighHint(settings)!.ok ? c.ok : c.amber }}>{weighHint(settings)!.text}</Text> : null}
+        </Card>) : null}
+
+      <SectionHead title="Courbe" />
       <Card>
-        <Seg value={String(range)} options={[{ v: '30', l: '1 mois' }, { v: '90', l: '3 mois' }, { v: '0', l: 'Tout' }]} onChange={(v) => setRange(+v as 30 | 90 | 0)} />
-        <Area pts={series.map((p) => ({ label: frDate(p.date), v: p.t }))} width={cw} height={170} unit=" kg" />
-        <Sub>Tendance lissée : elle gomme les variations d'eau et de repas d'un jour à l'autre.</Sub>
+        <Seg value={String(range)} options={[{ v: '7', l: '7 j' }, { v: '30', l: '1 mois' }, { v: '90', l: '3 mois' }, { v: '0', l: 'Tout' }]} onChange={(v) => setRange(+v as 7 | 30 | 90 | 0)} />
+        <View style={{ height: 8 }} />
+        {pts.length >= 2 ? <WeightCurve pts={pts} width={cw} target={g.targetKg} /> : <Sub>Il faut au moins deux pesées pour tracer la courbe.</Sub>}
+        <Sub>Trait plein : tendance lissée, elle gomme l'eau et les repas d'un jour à l'autre. Points : tes pesées.</Sub>
       </Card>
 
       <Card>
@@ -99,34 +122,15 @@ export function PoidsPage() {
     </ScrollView>);
 }
 
+const ct = { color: c.text, fontFamily: font.display, fontSize: 19 } as const, big = { color: c.text, fontFamily: font.num, fontSize: 26, lineHeight: 32 } as const;
 type MKey = 'waistCm' | 'neckCm' | 'hipCm' | 'chestCm' | 'armCm' | 'thighCm';
 const MLAB: Record<MKey, string> = { waistCm: 'Taille', neckCm: 'Cou', hipCm: 'Hanches', chestCm: 'Poitrine', armCm: 'Bras', thighCm: 'Cuisse' };
 const MDEF: Record<MKey, number> = { waistCm: 80, neckCm: 37, hipCm: 95, chestCm: 98, armCm: 33, thighCm: 55 };
 
-/** Silhouette au trait fin avec les dernières mensurations et leur évolution. */
-function Silhouette({ last, first }: { last: Partial<Record<MKey, number>>; first: Partial<Record<MKey, number>> }) {
-  const tag = (k2: MKey, x: number, y: number, anchor: 'start' | 'end', lx: number) => {
-    const v = last[k2]; if (v == null) return null; const d = first[k2] != null ? v - first[k2]! : 0;
-    return (<G key={k2}><Line x1={x} y1={y} x2={lx} y2={y} stroke={c.cyan} strokeWidth={1} opacity={0.6} /><Circle cx={x} cy={y} r={3.5} fill={c.cyan} />
-      <SText x={anchor === 'end' ? lx - 4 : lx + 4} y={y - 3} fill="#fff" fontFamily={font.semi} fontSize={12.5} textAnchor={anchor}>{fnum(v)} cm</SText>
-      <SText x={anchor === 'end' ? lx - 4 : lx + 4} y={y + 11} fill={Math.abs(d) < 0.05 ? c.mute : d > 0 ? c.ok : c.coral} fontFamily={font.regular} fontSize={11} textAnchor={anchor}>{MLAB[k2]} {Math.abs(d) < 0.05 ? '' : `${d > 0 ? '+' : ''}${fnum(d)}`}</SText></G>);
-  };
-  return (
-    <Svg width={318} height={250} viewBox="0 0 318 250" style={{ alignSelf: 'center' }}>
-      <G stroke={c.accentSoft} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <Circle cx={150} cy={26} r={16} />
-        <Path d="M142 42v8c-14 3-28 6-34 14l-8 44M158 42v8c14 3 28 6 34 14l8 44" />
-        <Path d="M120 66c-3 30-2 55 4 80h52c6-25 7-50 4-80" />
-        <Path d="M124 146l-6 90M176 146l6 90M150 146v10" />
-      </G>
-      {tag('neckCm', 150, 48, 'end', 62)}{tag('chestCm', 150, 82, 'start', 244)}{tag('armCm', 103, 90, 'end', 62)}{tag('waistCm', 126, 132, 'end', 62)}{tag('thighCm', 138, 180, 'start', 244)}
-    </Svg>);
-}
-
 /** Page Corps : composition (masse grasse / maigre), mensurations avec silhouette et courbes. */
 export function CorpsPage({ navigation }: any) {
   const { profile, weighIns, measures, setMeasures } = useStore();
-  const { width } = useWindowDimensions(); const cw = width - 64;
+  const { width } = useWindowDimensions(); const cw = width - 32;
   const list = useMemo(() => measures.filter((m) => !m.photoUri).sort((a, b) => a.date.localeCompare(b.date)), [measures]);
   const lastV = (k2: MKey) => [...list].reverse().find((m) => m[k2] != null)?.[k2];
   const keys: MKey[] = ['waistCm', 'neckCm', ...(profile.sex === 'female' ? (['hipCm'] as MKey[]) : []), 'chestCm', 'armCm', 'thighCm'];
@@ -139,31 +143,41 @@ export function CorpsPage({ navigation }: any) {
   const save = () => { setMeasures((p) => [...p, { id: uid(), date: today(), ...Object.fromEntries(keys.map((x) => [x, vals[x]])) }]); hSuccess(); };
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-      <BodyScene fatPct={lc?.fatPct} leanKg={lc?.leanKg} fatKg={lc?.fatKg} />
+      <BodyScene marks={keys.map((x) => { const v = lastObj[x], d = v != null && firstObj[x] != null ? v - firstObj[x]! : 0; return { key: x, label: MLAB[x], value: v != null ? `${fnum(v)} cm` : undefined, delta: Math.abs(d) < 0.05 ? undefined : `${d > 0 ? '+' : '−'}${fnum(Math.abs(d))}`, color: d > 0 ? c.ok : c.coral }; })} />
       <Sheet>
-      <Card pad={14}><Row first color={c.coral} title="Photos avant / après" sub="Protégées par ton empreinte ou ton visage" onPress={() => navigation.navigate('ProgPhotos')} /></Card>
       <Card>
+        <Text style={ct}>Composition</Text>
         {lc ? (<>
+          <View accessible accessibilityLabel={`Masse grasse ${fnum(lc.fatPct)} pour cent`} style={{ flexDirection: 'row', height: 26, borderRadius: 13, overflow: 'hidden', marginTop: 14, gap: 2 }}>
+            <LinearGradient colors={['#CDBCFF', '#8E6BFF', '#4C2FB4']} locations={[0, 0.35, 1]} style={{ flex: lc.leanKg }} />
+            <LinearGradient colors={['#FFD0C2', c.coral, '#8C4632']} locations={[0, 0.35, 1]} style={{ flex: lc.fatKg }} />
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, marginBottom: 18 }}>
+            <View><Text style={big}>{fnum(lc.leanKg)} kg</Text><Text style={k.sub}>de masse maigre</Text></View>
+            <View style={{ alignItems: 'flex-end' }}><Text style={big}>{fnum(lc.fatPct)} %</Text><Text style={k.sub}>de gras, {fnum(lc.fatKg)} kg</Text></View>
+          </View>
           <MultiLine width={cw} series={[{ name: 'Poids', color: c.accentSoft, v: comp.map((x) => x.weightKg) }, { name: 'Maigre', color: c.cyan, v: comp.map((x) => x.leanKg) }, { name: 'Gras', color: c.coral, v: comp.map((x) => x.fatKg) }]} />
-          <Text style={[k.sub, { color: c.text, marginTop: 8 }]}>{compositionVerdict(comp[0], lc)}</Text>
+          <Text style={[k.sub, { color: c.text, marginTop: 10 }]}>{compositionVerdict(comp[0], lc)}</Text>
         </>) : <Sub>Enregistre ton tour de taille et ton cou plus bas : Holmos estime ta masse grasse (méthode de la Marine américaine, ± 3 à 4 points). Mesure toujours au même moment, détendu.</Sub>}
-      </Card>
-
-      {list.length > 0 && <Card><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Ta silhouette</Text><Silhouette last={lastObj} first={firstObj} /><Sub>Les chiffres colorés montrent l'évolution depuis ta première mesure.</Sub></Card>}
-
-      <SectionHead title="Nouvelle mesure" />
-      <Card>
-        {keys.map((x, i) => <View key={x} style={{ marginTop: i ? 10 : 0 }}><Stepper label={MLAB[x]} value={vals[x]} step={0.5} min={10} max={200} format={(v) => `${fnum(v)} cm`} onChange={(v) => setVals({ ...vals, [x]: v })} /></View>)}
-        <BigBtn style={{ marginTop: 14 }} icon="check" title="Enregistrer les mesures" onPress={save} />
       </Card>
 
       {list.length > 1 && (<>
         <SectionHead title="Évolution" />
         <Card>
+          <Sub>Les chiffres colorés de la vitrine montrent l'évolution depuis ta première mesure.</Sub><View style={{ height: 10 }} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{keys.map((x) => <Chip key={x} label={MLAB[x]} on={sel === x} onPress={() => setSel(x)} color={c.cyan} />)}</View>
           <Area pts={list.filter((m) => m[sel] != null).map((m) => ({ label: frDate(m.date), v: m[sel]! }))} width={cw} unit=" cm" color={c.cyan} />
         </Card>
       </>)}
+
+      <SectionHead title="Nouvelle mesure" />
+      <Card>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14 }}>
+          {keys.map((x) => <View key={x} style={{ width: (cw - 12) / 2 }}><Stepper label={MLAB[x]} value={vals[x]} step={0.5} min={10} max={200} format={(v) => `${fnum(v)} cm`} onChange={(v) => setVals({ ...vals, [x]: v })} /></View>)}
+        </View>
+        <BigBtn style={{ marginTop: 16 }} icon="check" title="Enregistrer les mesures" onPress={save} />
+      </Card>
+      <Card pad={14}><Row first color={c.coral} title="Photos avant / après" sub="Protégées par ton empreinte ou ton visage" onPress={() => navigation.navigate('ProgPhotos')} /></Card>
       </Sheet>
     </ScrollView>);
 }
