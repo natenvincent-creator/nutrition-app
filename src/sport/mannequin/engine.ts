@@ -162,7 +162,7 @@ const PALM = 1.3;
 export const palmOf = (e: P, w: P): P => add(w, mul(norm(sub(w, e)), PALM));
 const segDist = (p: P, a: P, b: P) => { const ab = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / (dot(ab, ab) || 1e-6))); return len(sub(p, add(a, mul(ab, t)))); };
 type Hand = 'w' | 'w2';
-const HOLD_CACHE = new WeakMap<Anim, { snap: Record<number, Hand>; fist: Hand[] }>();
+const HOLD_CACHE = new WeakMap<Anim, { snap: Record<number, Hand>; fist: Hand[]; endOn: Hand[] }>();
 /** Quelle main tient quel matériel (d'après la position de départ) : le matériel est ensuite collé à la paume dessinée, à chaque image. */
 export function holders(an: Anim) {
   let r = HOLD_CACHE.get(an);
@@ -170,15 +170,16 @@ export function holders(an: Anim) {
   const A = an.A as any, hands: [Hand, P][] = [];
   if (A.w && A.e) hands.push(['w', palmOf(A.e, A.w)]);
   if (A.w2 && A.e2) hands.push(['w2', palmOf(A.e2, A.w2)]);
-  const snap: Record<number, Hand> = {}, fist = new Set<Hand>();
+  const snap: Record<number, Hand> = {}, fist = new Set<Hand>(), endOn = new Set<Hand>();
   (an.eq || []).forEach((q: any, i) => {
     const dist = (h: P) => ('p' in q ? len(sub(q.p, h)) : q.t === 'bar' ? segDist(h, q.a, q.b) : ['cable', 'cableh', 'rope', 'lever', 'band'].includes(q.t) ? len(sub(q.b, h)) : 99);
     const best = hands.map(([n, h]) => [n, dist(h)] as const).sort((a, b) => a[1] - b[1])[0];
     if (!best || best[1] > 6 || ['bench', 'pad', 'post'].includes(q.t)) return;
     fist.add(best[0]);
+    if (q.t === 'plate' || q.t === 'ez') endOn.add(best[0]);
     if (q.t !== 'bar' || q.hold) snap[i] = best[0];
   });
-  r = { snap, fist: [...fist] };
+  r = { snap, fist: [...fist], endOn: [...endOn] };
   HOLD_CACHE.set(an, r);
   return r;
 }
@@ -223,7 +224,7 @@ export function frameOf(an: Anim, t: number) {
     if (q.t === 'bar') { const dv = sub(pm, lerp(q.a, q.b, 0.5)); return { ...q, a: add(q.a, dv), b: add(q.b, dv) }; }
     return { ...q, b: pm };
   });
-  d.palms = H.fist.map((h) => palmOf(d[h === 'w' ? 'e' : 'e2'], d[h]));
+  d.palms = H.endOn.map((h) => palmOf(d[h === 'w' ? 'e' : 'e2'], d[h]));
   return d as Frame & { eq: EqF[]; face?: boolean; palms: P[] };
 }
 
@@ -271,15 +272,15 @@ function gearOf(eq: EqF[]): Gear[] {
         const dir = norm(sub(q.b, q.a)), nr = perp(dir), m = add(q.b, mul(dir, -1.4));
         return { kind: 'rope', d: `M${pt(q.a)}L${pt(m)}`, d2: circ(q.a, 2.4), d3: `M${pt(m)}L${pt(add(add(q.b, mul(dir, 3.2)), mul(nr, 1.6)))}M${pt(m)}L${pt(add(add(q.b, mul(dir, 3.2)), mul(nr, -1.6)))}` };
       }
-      case 'lever': return { kind: 'lever', front: true, d: `M${pt(q.a)}L${pt(q.b)}`, d2: circ(q.a, 1.8), d3: circ(q.b, 1.4) };
+      case 'lever': return { kind: 'lever', front: false, d: `M${pt(q.a)}L${pt(q.b)}`, d2: circ(q.a, 1.8), d3: circ(q.b, 1.4) };
       case 'plate': { const r = q.r ?? 9; return { kind: 'plate', front: false, d: circ(q.p, r), d2: circ(q.p, r * 0.7), d3: circ(q.p, r * 0.2) }; }
       case 'wheel': return { kind: 'plate', d: circ(q.p, 4.2), d2: circ(q.p, 3), d3: circ(q.p, 1.1) };
       case 'ez': { const r = q.r ?? 6, p = q.p; return { kind: 'ez', front: false, d: circ(p, r), d2: circ(p, r * 0.7), d3: `M${f(p[0] - r * 0.55)} ${f(p[1] + 0.6)}L${f(p[0] - r * 0.2)} ${f(p[1] - 0.9)}L${f(p[0] + r * 0.2)} ${f(p[1] + 0.9)}L${f(p[0] + r * 0.55)} ${f(p[1] - 0.6)}` }; }
-      case 'kb': { const p = q.p; return { kind: 'db', front: true, d: circ([p[0], p[1] - 1.26], 2.2) + circ([p[0], p[1] + 3.8], 4.2) }; }
+      case 'kb': { const p = q.p; return { kind: 'db', front: false, d: circ([p[0], p[1] - 1.26], 2.2) + circ([p[0], p[1] + 3.8], 4.2) }; }
       default: {
         const p = q.p, a = ((q as EqF).r0 || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
         const R = (x: number, y: number) => `${f(p[0] + x * ca - y * sa)} ${f(p[1] + x * sa + y * ca)}`;
-        return { kind: 'db', front: true, d: `M${R(-5.4, -2.8)}L${R(-2, -2.8)}L${R(-2, 2.8)}L${R(-5.4, 2.8)}ZM${R(2, -2.8)}L${R(5.4, -2.8)}L${R(5.4, 2.8)}L${R(2, 2.8)}ZM${R(-2, -0.8)}L${R(2, -0.8)}L${R(2, 0.8)}L${R(-2, 0.8)}Z` };
+        return { kind: 'db', front: false, d: `M${R(-5.4, -2.8)}L${R(-2, -2.8)}L${R(-2, 2.8)}L${R(-5.4, 2.8)}ZM${R(2, -2.8)}L${R(5.4, -2.8)}L${R(5.4, 2.8)}L${R(2, 2.8)}ZM${R(-2, -0.8)}L${R(2, -0.8)}L${R(2, 0.8)}L${R(-2, 0.8)}Z` };
       }
     }
   });
@@ -319,6 +320,14 @@ export function shapes(an: Anim, t: number, sides: Sides): Shapes {
     torso = spline([...half.map(([s, w]) => add(add(d.h, mul(u, s * L)), mul(side, w * k))), ...half.slice().reverse().map(([s, w]) => add(add(d.h, mul(u, s * L)), mul(side, -w * k)))], true);
   } else torso = spline([...FRONT, ...BACK].map(([s, o]) => T(s, o)), true);
   const sh = face ? (d.s as P) : lerp(d.n, d.h, 0.1), sh2 = face ? (d.s2 as P) : lerp(d.n, d.h, 0.12);
+  const HD = holders(an);
+  /** Poing fermé autour de la poignée : dos de la main, quatre doigts enroulés, pouce dessous. Centré sur la paume, même matière que le bras. */
+  const fistAt = (e: P, w: P) => {
+    const u2 = norm(sub(w, e)), n2 = perp(u2), c = add(w, mul(u2, 1.3));
+    const loc: [number, number][] = [[-2.5, -1.7], [-0.6, -2.0], [1.3, -2.1], [2.3, -1.4], [2.7, -0.2], [2.6, 1.0], [1.7, 1.9], [0.5, 2.0], [-0.2, 2.7], [-1.3, 2.4], [-2.5, 1.7]];
+    return spline(loc.map(([x, y]) => add(add(c, mul(u2, x)), mul(n2, y))), true);
+  };
+  const creases = (e: P, w: P) => { const u2 = norm(sub(w, e)), n2 = perp(u2), c = add(w, mul(u2, 1.3)); return [-0.9, 0.2, 1.2].map((y) => spline([[0.9, y], [2.4, y + 0.15]].map(([x, yy]) => add(add(c, mul(u2, x)), mul(n2, yy))), false)).join(''); };
   const hand = (e: P, w: P) => limb(w, add(w, mul(norm(sub(w, e)), 2.6)), [1.6, 1.65, 1.6, 1.45, 1.3]);
   const foot = (kn: P, fo: P, dirx: number) => {
     const sd = norm(sub(fo, kn)); let fv = perp(sd); if (fv[0] * dirx < 0) fv = mul(fv, -1);
@@ -334,9 +343,9 @@ export function shapes(an: Anim, t: number, sides: Sides): Shapes {
     else near.push(limb(p0, p1, [1.9, 1.8, 1.7, 1.6, 1.5]), spline([p1, add(p2, mul(perp(ax), 1.4)), add(p3, mul(perp(ax), 0.5)), p3, add(p2, mul(perp(ax), -1.2)), add(p1, mul(perp(ax), -1.1))], true));
   }
   const far: string[] = [];
-  if (d.e2) far.push(limb(sh2, d.e2, BD.UA), limb(d.e2, d.w2 || d.e2, BD.FA), hand(d.e2, d.w2 || d.e2));
+  if (d.e2) far.push(limb(sh2, d.e2, BD.UA), limb(d.e2, d.w2 || d.e2, BD.FA), HD.fist.includes('w2') && d.w2 ? fistAt(d.e2, d.w2) : hand(d.e2, d.w2 || d.e2));
   if (d.k2) far.push(limb(lerp(d.h, d.n, 0.03), d.k2, BD.TH), limb(d.k2, d.f2 || d.k2, BD.SH), foot(d.k2, d.f2 || d.k2, sides.feet));
-  const arm = [limb(sh, d.e, BD.UA), limb(d.e, d.w, BD.FA), hand(d.e, d.w)];
+  const arm = [limb(sh, d.e, BD.UA), limb(d.e, d.w, BD.FA), HD.fist.includes('w') ? fistAt(d.e, d.w) : hand(d.e, d.w)];
   const lim: Record<string, [P, P, R5, number]> = { ua: [sh, d.e, BD.UA, sides.ua], fa: [d.e, d.w, BD.FA, sides.ua], th: [d.h, d.k, BD.TH, sides.th], sh: [d.k, d.f, BD.SH, sides.th] };
   const musOf = (name: Muscle) => {
     const m = MUSCLES[name];
@@ -368,6 +377,7 @@ export function shapes(an: Anim, t: number, sides: Sides): Shapes {
       ln(sh, d.e, BD.UA, ua, 0.3, 0.85, 0.15), ln(d.h, d.k, BD.TH, th, 0.2, 0.85, 0.25), ln(d.k, d.f, BD.SH, -th, 0.12, 0.5, 0.2),
     ].join('');
   }
+  detail += (HD.fist.includes('w') ? creases(d.e, d.w) : '') + (HD.fist.includes('w2') && d.w2 ? creases(d.e2 as P, d.w2 as P) : '');
   const fibL = (a: P, b: P, r: R5, ks: number[]) => ks.map((kk) => spline(T5.map((tt, i) => add(lerp(a, b, tt), mul(perp(norm(sub(b, a))), kk * r[i] * 0.85))), false)).join('');
   const prof = (list: Prof, x: number) => { for (let i = 0; i < list.length - 1; i++) { const [s0, o0] = list[i], [s1, o1] = list[i + 1]; if ((x - s0) * (x - s1) <= 0) return o0 + (o1 - o0) * ((x - s0) / ((s1 - s0) || 1)); } return list[0][1]; };
   const FR = FRONT.slice().reverse(), BK = BACK;
@@ -375,7 +385,7 @@ export function shapes(an: Anim, t: number, sides: Sides): Shapes {
   const K4 = [-0.6, -0.2, 0.2, 0.6];
   const fib = [tf, fibL(sh, d.e, BD.UA, K4), fibL(d.e, d.w, BD.FA, [-0.4, 0.4]), fibL(d.h, d.k, BD.TH, K4), fibL(d.k, d.f, BD.SH, [-0.4, 0.4])].join('')
     + (d.e2 ? fibL(sh2, d.e2, BD.UA, [-0.4, 0.4]) : '') + (d.k2 ? fibL(lerp(d.h, d.n, 0.03), d.k2, BD.TH, [-0.4, 0.4]) : '');
-  return { near, arm, far, mus: musOf(an.mus[0]), mus2: an.mus.slice(1).map(musOf).join('') || musOf(an.mus[0]), detail, fib, gear: gearOf(d.eq), fist: d.palms.map((c: P) => circ(c, 2.1)).join('') || 'M0 0' };
+  return { near, arm, far, mus: musOf(an.mus[0]), mus2: an.mus.slice(1).map(musOf).join('') || musOf(an.mus[0]), detail, fib, gear: gearOf(d.eq), fist: d.palms.map((c: P) => circ(c, 0.9)).join('') || 'M0 0' };
 }
 
 /** Images clés pour SVG/Skia : 9 images, assez pour que l'interpolation entre deux d'entre elles reste fidèle à une rotation. */

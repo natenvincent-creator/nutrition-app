@@ -86,7 +86,7 @@ export function MannequinView({ anim, sex, size, accent, paused, speed = 1 }: { 
           <IPath p={p} frames={F.mus} color="#FFFFFF" style="stroke" strokeWidth={0.45} />
         </Group>
         {gearEl(true)}
-        <IPath p={p} frames={F.fist} color="#6F59D6" /><IPath p={p} frames={F.fist} color="#EEE8FF" opacity={0.85} style="stroke" strokeWidth={0.7} />
+        <IPath p={p} frames={F.fist} color="#9AA0B4" /><IPath p={p} frames={F.fist} color="#1A1C24" style="stroke" strokeWidth={0.4} />
       </Group>
     </Canvas>
   );
