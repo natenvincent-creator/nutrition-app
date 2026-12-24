@@ -23,7 +23,7 @@ const PAGES: Record<string, [Back, ('flip' | '')?, 'foot'?]> = {
   Carnet: ['ferns', '', 'foot'], SeanceIA: ['vines'], Cardio: ['palms', 'flip'], ProteinPrices: ['canopy'],
   ProgPoids: ['palms', 'flip'], ProgCorps: ['canopy'], ProgPhotos: ['vines', '', 'foot'], ProgNutrition: ['ferns'], ProgForce: ['vines'], ProgBilan: ['palms'], BilanHebdo: ['ferns', 'flip'],
   Simulateur: ['canopy', 'flip'], NiveauForce: ['vines'], Plante: ['ferns', 'flip'],
-  SportProgramme: ['palms'], SportEditeur: ['vines', 'flip'], SportPretes: ['canopy'], SportBiblio: ['ferns'], SportCycle: ['palms', 'flip'], SportCourbe: ['canopy', '', 'foot'], SportMal: ['vines'],
+  SportProgramme: ['palms'], SportEditeur: ['vines', 'flip'], SportPretes: ['canopy'], SportBiblio: ['ferns'], SportCycle: ['palms', 'flip'], SportCourbe: ['canopy', '', 'foot'], SportMal: ['vines', '', 'foot'], SportComplet: ['ferns', 'flip'], Matin: ['palms'],
   SportAvant: ['palms'], SportMarche: ['ferns', 'flip'], SportNouvelExo: ['canopy', 'flip', 'foot'], SportMuscle: ['vines', 'flip'],
 };
 /** Vrai si des plantes occupent le bas de la page (le voile du dock ne doit pas les couper). */
