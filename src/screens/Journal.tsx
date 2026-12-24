@@ -89,7 +89,9 @@ function Notes({ navigation, tabs }: { navigation: any; tabs: React.ReactNode })
     for (const m of [...meals].reverse().sort((a, b) => b.date.localeCompare(a.date))) { const k = m.name.toLowerCase(); if (!names.has(k)) { names.add(k); out.push(m); } if (out.length >= 3) break; }
     return out;
   }, [meals]);
-  const chips = useMemo(() => recent.map((m) => ({ key: m.id, name: m.name, kcal: m.kcal })), [recent]);
+  // les aliments déjà proposés en un geste dans la carte du repas ne reviennent pas dans « Récents » : une seule porte par aliment
+  const habitNames = useMemo(() => new Set(habitsFor(meals, slotId, 5, new Set(list.filter((x) => x.meal === slotId).map((x) => x.name.toLowerCase()))).map((h) => h.name.toLowerCase())), [meals, slotId, list]);
+  const chips = useMemo(() => recent.filter((m) => !habitNames.has(m.name.toLowerCase())).map((m) => ({ key: m.id, name: m.name, kcal: m.kcal })), [recent, habitNames]);
 
   /** Ajoute des aliments au repas et propose d'annuler. */
   const put = (from: MealEntry[], to?: string) => {
@@ -104,6 +106,7 @@ function Notes({ navigation, tabs }: { navigation: any; tabs: React.ReactNode })
   const move = (d: number) => { const n = [...slots], j = idx + d; if (j < 0 || j >= n.length) return; [n[idx], n[j]] = [n[j], n[idx]]; setSlots(n); hTap(); };
   const options = () => { hTap(); setPick(slot.id); alert(slot.name, undefined, [
     { text: 'Renommer', onPress: () => setRename({ id: slot.id, v: slot.name }) },
+    { text: 'Nouveau repas…', onPress: () => setNewSlot(true) },
     ...(idx > 0 ? [{ text: 'Mettre avant', onPress: () => move(-1) }] : []),
     ...(idx < slots.length - 1 ? [{ text: 'Mettre après', onPress: () => move(1) }] : []),
     ...(slots.length > 1 ? [{ text: 'Supprimer ce repas', style: 'destructive' as const, onPress: () => alert(`Supprimer « ${slot.name} » ?`, 'Le créneau disparaît de ta journée. Les aliments déjà notés restent dans ton historique.', [{ text: 'Supprimer', style: 'destructive', onPress: () => { removeSlot(slot.id); setPick(null); } }, { text: 'Annuler', style: 'cancel' }]) }] : []),
@@ -185,8 +188,9 @@ function Notes({ navigation, tabs }: { navigation: any; tabs: React.ReactNode })
             <H>Nouveau repas</H>
             <Input placeholder="Ex. Pré-training, Post-training" value={name} onChangeText={setName} />
             <Btn title="Créer le repas" onPress={() => { if (name.trim()) { addSlot(name.trim()); setName(''); setNewSlot(false); } }} />
+            <Pressable accessibilityRole="button" onPress={() => setNewSlot(false)} style={{ alignSelf: 'center', padding: 10 }}><Text style={st.act}>Annuler</Text></Pressable>
           </Card>
-        ) : <Pressable accessibilityRole="button" onPress={() => setNewSlot(true)} style={{ alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 16 }}><Text style={st.act}>+ Ajouter un repas personnalisé</Text></Pressable>}
+        ) : null}
       </ScrollView>
 
       {/* Toujours sous le pouce ; Olos se tient à gauche, comme s'il posait la question */}
