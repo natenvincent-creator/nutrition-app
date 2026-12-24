@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ANIMS, CONTROLES } from '../src/sport/mannequin/anims';
-import { Anim, P, frameOf } from '../src/sport/mannequin/engine';
+import { Anim, P, frameOf, holders, shapes, sidesOf } from '../src/sport/mannequin/engine';
 
 /**
  * Contrôle automatique des animations du mannequin, sur toute la répétition (boucle comprise) :
@@ -57,6 +57,17 @@ export function problemes(an: Anim): string[] {
   });
   // 5. aucun saut d'une image à l'autre
   for (let i = 1; i < F.length; i++) for (const k of ['hd', 'n', 'h', 'e', 'w', 'k', 'f', 'e2', 'w2', 'k2', 'f2']) if (F[i][k] && d2(F[i][k], F[i - 1][k]) > 9) out.add(`saut de ${k}`);
+  // 6. sur le dessin réellement produit : le centre du matériel tenu est dans la paume dessinée (et non décalé de la main visible)
+  const H = holders(an), sides = sidesOf(an, 'h'), bb = (d: string) => { const n = (d.match(/-?\d+\.?\d*/g) || []).map(Number), xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2 === 1); return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] as P; };
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+    const S = shapes(an, t, sides);
+    for (const [i, hn] of Object.entries(H.snap)) {
+      const q: any = an.eq![+i];
+      if (!['plate', 'ez', 'db', 'bar'].includes(q.t)) continue;
+      const hand = hn === 'w' ? S.arm[2] : S.far[2];
+      if (hand && d2(bb(S.gear[+i].d), bb(hand)) > 1.6) out.add(`le matériel (${q.t}) est décalé de la main dessinée`);
+    }
+  }
   return [...out];
 }
 

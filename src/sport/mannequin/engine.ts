@@ -157,6 +157,31 @@ function ik(r: P, tg: P, l1: number, l2: number, side: number): P {
   return add(add(r, mul(dir, a)), mul(perp(dir), hh * side));
 }
 function bendSide(r: P, m: P, tg: P): number { return dot(sub(m, r), perp(norm(sub(tg, r)))); }
+/** Centre de la paume : un peu au-delà du poignet, dans l'axe de l'avant-bras (c'est là que la main dessinée serre la poignée). */
+const PALM = 1.3;
+export const palmOf = (e: P, w: P): P => add(w, mul(norm(sub(w, e)), PALM));
+const segDist = (p: P, a: P, b: P) => { const ab = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / (dot(ab, ab) || 1e-6))); return len(sub(p, add(a, mul(ab, t)))); };
+type Hand = 'w' | 'w2';
+const HOLD_CACHE = new WeakMap<Anim, { snap: Record<number, Hand>; fist: Hand[] }>();
+/** Quelle main tient quel matériel (d'après la position de départ) : le matériel est ensuite collé à la paume dessinée, à chaque image. */
+export function holders(an: Anim) {
+  let r = HOLD_CACHE.get(an);
+  if (r) return r;
+  const A = an.A as any, hands: [Hand, P][] = [];
+  if (A.w && A.e) hands.push(['w', palmOf(A.e, A.w)]);
+  if (A.w2 && A.e2) hands.push(['w2', palmOf(A.e2, A.w2)]);
+  const snap: Record<number, Hand> = {}, fist = new Set<Hand>();
+  (an.eq || []).forEach((q: any, i) => {
+    const dist = (h: P) => ('p' in q ? len(sub(q.p, h)) : q.t === 'bar' ? segDist(h, q.a, q.b) : ['cable', 'cableh', 'rope', 'lever', 'band'].includes(q.t) ? len(sub(q.b, h)) : 99);
+    const best = hands.map(([n, h]) => [n, dist(h)] as const).sort((a, b) => a[1] - b[1])[0];
+    if (!best || best[1] > 6 || ['bench', 'pad', 'post'].includes(q.t)) return;
+    fist.add(best[0]);
+    if (q.t !== 'bar' || q.hold) snap[i] = best[0];
+  });
+  r = { snap, fist: [...fist] };
+  HOLD_CACHE.set(an, r);
+  return r;
+}
 export function frameOf(an: Anim, t: number) {
   const A = an.A as any, B0 = (an.B || {}) as any, d: any = { ...A }, B: any = { ...A };
   for (const k of KEYS) if (B0[k]) B[k] = B0[k];
@@ -188,7 +213,18 @@ export function frameOf(an: Anim, t: number) {
     if ((q.t === 'bar' || q.t === 'pad' || q.t === 'post' || q.t === 'bench') && B.shift?.[i]) return { ...q, a: add(q.a, mul(B.shift[i], t)), b: add(q.b, mul(B.shift[i], t)) };
     return q;
   });
-  return d as Frame & { eq: EqF[]; face?: boolean };
+  // le matériel tenu est collé à la paume visible (et non au poignet) : il suit exactement la main dessinée
+  const H = holders(an);
+  d.eq = d.eq.map((q: any, i: number) => {
+    const hn = H.snap[i];
+    if (!hn) return q;
+    const pm = palmOf(d[hn === 'w' ? 'e' : 'e2'], d[hn]);
+    if ('p' in q) return { ...q, p: pm };
+    if (q.t === 'bar') { const dv = sub(pm, lerp(q.a, q.b, 0.5)); return { ...q, a: add(q.a, dv), b: add(q.b, dv) }; }
+    return { ...q, b: pm };
+  });
+  d.palms = H.fist.map((h) => palmOf(d[h === 'w' ? 'e' : 'e2'], d[h]));
+  return d as Frame & { eq: EqF[]; face?: boolean; palms: P[] };
 }
 
 export interface Sides { torso: number; ua: number; th: number; feet: number; sex: Sex }
@@ -236,9 +272,9 @@ function gearOf(eq: EqF[]): Gear[] {
         return { kind: 'rope', d: `M${pt(q.a)}L${pt(m)}`, d2: circ(q.a, 2.4), d3: `M${pt(m)}L${pt(add(add(q.b, mul(dir, 3.2)), mul(nr, 1.6)))}M${pt(m)}L${pt(add(add(q.b, mul(dir, 3.2)), mul(nr, -1.6)))}` };
       }
       case 'lever': return { kind: 'lever', front: true, d: `M${pt(q.a)}L${pt(q.b)}`, d2: circ(q.a, 1.8), d3: circ(q.b, 1.4) };
-      case 'plate': { const r = q.r ?? 9; return { kind: 'plate', front: !q.back, d: circ(q.p, r), d2: circ(q.p, r * 0.7), d3: circ(q.p, r * 0.2) }; }
+      case 'plate': { const r = q.r ?? 9; return { kind: 'plate', front: false, d: circ(q.p, r), d2: circ(q.p, r * 0.7), d3: circ(q.p, r * 0.2) }; }
       case 'wheel': return { kind: 'plate', d: circ(q.p, 4.2), d2: circ(q.p, 3), d3: circ(q.p, 1.1) };
-      case 'ez': { const r = q.r ?? 6, p = q.p; return { kind: 'ez', front: true, d: circ(p, r), d2: circ(p, r * 0.7), d3: `M${f(p[0] - r * 0.55)} ${f(p[1] + 0.6)}L${f(p[0] - r * 0.2)} ${f(p[1] - 0.9)}L${f(p[0] + r * 0.2)} ${f(p[1] + 0.9)}L${f(p[0] + r * 0.55)} ${f(p[1] - 0.6)}` }; }
+      case 'ez': { const r = q.r ?? 6, p = q.p; return { kind: 'ez', front: false, d: circ(p, r), d2: circ(p, r * 0.7), d3: `M${f(p[0] - r * 0.55)} ${f(p[1] + 0.6)}L${f(p[0] - r * 0.2)} ${f(p[1] - 0.9)}L${f(p[0] + r * 0.2)} ${f(p[1] + 0.9)}L${f(p[0] + r * 0.55)} ${f(p[1] - 0.6)}` }; }
       case 'kb': { const p = q.p; return { kind: 'db', front: true, d: circ([p[0], p[1] - 1.26], 2.2) + circ([p[0], p[1] + 3.8], 4.2) }; }
       default: {
         const p = q.p, a = ((q as EqF).r0 || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
@@ -265,6 +301,8 @@ export interface Shapes {
   /** fibres (dans le muscle travaillé) */
   fib: string;
   gear: Gear[];
+  /** poings fermés sur la poignée (par-dessus le matériel) */
+  fist: string;
 }
 
 export function shapes(an: Anim, t: number, sides: Sides): Shapes {
@@ -337,7 +375,7 @@ export function shapes(an: Anim, t: number, sides: Sides): Shapes {
   const K4 = [-0.6, -0.2, 0.2, 0.6];
   const fib = [tf, fibL(sh, d.e, BD.UA, K4), fibL(d.e, d.w, BD.FA, [-0.4, 0.4]), fibL(d.h, d.k, BD.TH, K4), fibL(d.k, d.f, BD.SH, [-0.4, 0.4])].join('')
     + (d.e2 ? fibL(sh2, d.e2, BD.UA, [-0.4, 0.4]) : '') + (d.k2 ? fibL(lerp(d.h, d.n, 0.03), d.k2, BD.TH, [-0.4, 0.4]) : '');
-  return { near, arm, far, mus: musOf(an.mus[0]), mus2: an.mus.slice(1).map(musOf).join('') || musOf(an.mus[0]), detail, fib, gear: gearOf(d.eq) };
+  return { near, arm, far, mus: musOf(an.mus[0]), mus2: an.mus.slice(1).map(musOf).join('') || musOf(an.mus[0]), detail, fib, gear: gearOf(d.eq), fist: d.palms.map((c: P) => circ(c, 2.1)).join('') || 'M0 0' };
 }
 
 /** Images clés pour SVG/Skia : 9 images, assez pour que l'interpolation entre deux d'entre elles reste fidèle à une rotation. */

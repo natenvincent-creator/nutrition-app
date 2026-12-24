@@ -68,7 +68,7 @@ export function mannequinSvg(an: Anim, o: SvgOpts = {}) {
       + `<g clip-path="url(#${id}c)"><rect x="-60" y="-60" width="220" height="220" fill="url(#${id}s)"/>${big ? P((fr) => fr.detail, 'fill="none" stroke="#1A1240" stroke-opacity="0.45" stroke-width="0.5" stroke-linecap="round"') : ''}`
       + `<g opacity="${lvl(0.35, 0.8)}">${pulse(0.35, 0.8)}<use href="#${id}m2" fill="${accent}" filter="url(#${id}h)"/></g>`
       + `<g opacity="${lvl(0.5, 1)}">${pulse(0.5, 1)}${MU(`fill="${accent}" opacity="0.7" filter="url(#${id}g)"`)}${MU(`fill="#FFFFFF" filter="url(#${id}j)"`)}<g clip-path="url(#${id}m)"><use href="#${id}fi" fill="none" stroke="#6A4DDB" stroke-width="0.32" stroke-opacity="0.55"/></g>${MU('fill="none" stroke="#FFFFFF" stroke-width="0.45" stroke-opacity="0.95"')}</g></g>`
-      + gear(true);
+      + gear(true) + P((fr) => fr.fist, 'fill="#6F59D6" stroke="#EEE8FF" stroke-opacity="0.85" stroke-width="0.7"');
   }
   if (layer !== 'body') {
     const col = layer === 'halo' ? '#FFFFFF' : accent;

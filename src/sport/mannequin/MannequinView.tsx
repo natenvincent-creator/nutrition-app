@@ -26,7 +26,7 @@ export function MannequinView({ anim, sex, size, accent, paused, speed = 1 }: { 
     const body = col((i) => S[i].near.join('') + S[i].arm.join(''));
     const far = S[0].far.length ? col((i) => S[i].far.join('')) : null;
     const gear = S[0].gear.map((g, gi) => ({ kind: g.kind, front: !!g.front, d: col((i) => S[i].gear[gi].d), d2: g.d2 != null ? col((i) => S[i].gear[gi].d2 ?? '') : null, d3: g.d3 != null ? col((i) => S[i].gear[gi].d3 ?? '') : null }));
-    return { body, far, mus: col((i) => S[i].mus), mus2: col((i) => S[i].mus2), view: viewOf(anim, sides), detail: col((i) => S[i].detail), gear };
+    return { body, far, mus: col((i) => S[i].mus), mus2: col((i) => S[i].mus2), fist: col((i) => S[i].fist), view: viewOf(anim, sides), detail: col((i) => S[i].detail), gear };
   }, [anim, sex]);
 
   // page cachée (une autre page par-dessus, autre onglet) : l'animation s'arrête, elle redessinait le canevas pour rien
@@ -86,6 +86,7 @@ export function MannequinView({ anim, sex, size, accent, paused, speed = 1 }: { 
           <IPath p={p} frames={F.mus} color="#FFFFFF" style="stroke" strokeWidth={0.45} />
         </Group>
         {gearEl(true)}
+        <IPath p={p} frames={F.fist} color="#6F59D6" /><IPath p={p} frames={F.fist} color="#EEE8FF" opacity={0.85} style="stroke" strokeWidth={0.7} />
       </Group>
     </Canvas>
   );
