@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AppState, Image, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
-import { PLATS } from './plats';
+import { PLATS, PLATS_COLS, PLATS_ROWS } from './plats';
 import { CookTimer, addTime, cook, mmss, stopTimer, useCook } from './session';
 import { DISHES } from '../data/recipes';
 import { Pick } from '../lib/cuisine';
@@ -17,7 +17,12 @@ const names = new Map(DISHES.map((d) => [d.name, d.id]));
 /** Le dessin d'un plat noté dans le journal (undefined : ce n'est pas une recette de la Cuisine). */
 export const dishIdOf = (name: string) => names.get(name);
 export const DishImage = React.memo(function DishImage({ id, size }: { id: string; size: number }) {
-  return <Image source={PLATS[id]} fadeDuration={120} resizeMode="contain" style={{ width: size, height: size }} />;
+  const p = PLATS[id];
+  if (!p) return <View style={{ width: size, height: size }} />;
+  return (
+    <View style={{ width: size, height: size, overflow: 'hidden' }}>
+      <Image source={p.src} fadeDuration={120} style={{ position: 'absolute', left: -p.x * size, top: -p.y * size, width: PLATS_COLS * size, height: PLATS_ROWS * size }} />
+    </View>);
 });
 
 /** Halo chaud sous le plat : dessin fixe. */

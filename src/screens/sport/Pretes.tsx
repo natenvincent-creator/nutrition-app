@@ -3,18 +3,18 @@ import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useIsFocused } from '@react-navigation/native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { KScroll as ScrollView } from '../../keyboard';
 import { hTick } from '../../haptics';
 import { useStore } from '../../store';
 import { Card, PressScale, c, font, s } from '../../ui';
 import { READY, READY_GEAR, ReadyGear, ReadySession, readyPlan } from '../../data/readySessions';
 import { BodyMap } from '../../sport/BodyMap';
-import { StageTitle, tint } from '../../sport/capsule';
+import { StageTitle } from '../../sport/capsule';
 import { BigBtn, Thumb } from '../../sport/kit';
 import { bestSide, litMuscles } from '../../sport/lit';
 import { estMinutes } from '../../sport/live';
 import { Mannequin } from '../../sport/Mannequin';
+import { ShelfScene } from '../../sport/decors';
 import { ZONE_LIGHT } from '../../sport/zones';
 
 /** Séance mise en avant : une séance complète, la plus simple pour commencer avec ce matériel. */
@@ -43,12 +43,12 @@ export default function Pretes({ navigation }: any) {
   const tw = (W - 32 - 10) / 2, own = programs.length;
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
+      <ShelfScene total={list.length} cards={list.slice(0, 5).map((r) => ({ id: r.id, zone: r.zone, sub: `${r.ex.length} exos` }))} onOpen={(id) => navigation.navigate('SportPrete', { id })} />
       <View style={st.seg}>
         {READY_GEAR.map((g) => <Pressable key={g.id} accessibilityRole="tab" accessibilityState={{ selected: gear === g.id }} onPress={() => { hTick(); setGear(g.id); }} style={[st.segB, gear === g.id && { backgroundColor: c.light }]}><Text style={[st.segT, gear === g.id && { color: c.ink }]}>{g.label}</Text></Pressable>)}
       </View>
       <Animated.View key={gear} entering={FadeIn.duration(240)}>
         <Card pad={0} accent={col} style={{ marginBottom: 18, overflow: 'hidden' }}>
-          <LinearGradient pointerEvents="none" colors={[tint(col, 0.34), tint(col, 0.05)]} style={StyleSheet.absoluteFill} />
           <View style={{ alignItems: 'center', paddingTop: 10 }}><Mannequin id={hero.ex[0][0]} size={208} animate paused={!focused} /></View>
           <View style={{ padding: 16, paddingTop: 4 }}>
             <Text style={{ color: col, fontFamily: font.semi, fontSize: 13 }}>{own ? 'Séance conseillée' : 'Pour commencer'}</Text>

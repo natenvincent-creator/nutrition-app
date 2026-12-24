@@ -15,6 +15,8 @@ import { routineSecs } from '../../data/routines';
 import { PainCard } from '../../pain/PainCard';
 import { CycleCard } from '../../program/CycleCard';
 import { Mannequin } from '../../sport/Mannequin';
+import { Sheet } from '../../progress/scenes';
+import { FioleScene } from '../../sport/decors';
 
 const FACTOR_ICON = { sleep: 'moon', protein: 'leaf', kcal: 'flame', water: 'drop' } as const;
 const FACTOR_COL = { sleep: c.cyan, protein: c.accentSoft, kcal: c.amber, water: c.cyan };
@@ -46,19 +48,10 @@ export default function Recup({ navigation }: any) {
   const bw = Math.min(132, (width - 90) / 2);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
-      <Card pad={18}>
-        <View style={{ alignItems: 'center' }}>
-          <ScoreRing value={r.score / 100} size={168} stroke={10} color={scoreColor(r.score)}>
-            <Text style={st.bigNum}>{r.score}</Text>
-            <Text style={h.muted}>forme du jour</Text>
-          </ScoreRing>
-          <Text style={st.headline}>{r.headline}</Text>
-          <Text style={[h.muted, { textAlign: 'center', marginTop: 4, lineHeight: 18 }]}>{r.sub}</Text>
-          <View style={st.infoRow}><Icon name="info" size={14} color={c.mute} /><Text style={[h.muted, { fontSize: 11.5 }]}>Calculé avec tes séances, ton sommeil et ta nutrition</Text></View>
-        </View>
-      </Card>
-
+    <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <FioleScene score={r.score} headline={r.headline} sub={r.sub} />
+      <Sheet>
+      <Text style={[h.muted, { fontSize: 11.5, marginTop: 12, marginBottom: 4 }]}>Calculé avec tes séances, ton sommeil et ta nutrition</Text>
       <Head title="Muscles" action="Touche un muscle" />
       <Card pad={14}>
         <BodyPair state={state} width={bw} onPress={openMuscle} gap={24} />
@@ -149,6 +142,7 @@ export default function Recup({ navigation }: any) {
           </View>))}
       </Card>
       <Text style={st.disc}>Estimation à partir de tes données, pas un avis médical. Douleur vive ou articulaire : repos et avis d'un professionnel.</Text>
+      </Sheet>
     </ScrollView>);
 }
 

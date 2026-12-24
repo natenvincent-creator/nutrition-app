@@ -1,3 +1,4 @@
+import { RackScene } from '../../sport/decors';
 import { PAGE_END } from '../../lib/pageEnd';
 import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -80,6 +81,7 @@ export default function Biblio({ route, navigation }: any) {
         onViewableItemsChanged={onView} viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
         ListHeaderComponent={
           <View>
+            <RackScene count={list.length} label="exercices" />
             <Input placeholder="Rechercher un exercice" value={q} onChangeText={setQ} />
             <View style={st.bodyCard}>
               <View style={st.between}>
@@ -99,7 +101,7 @@ export default function Biblio({ route, navigation }: any) {
             </View>
             <View style={[st.between, { marginTop: 16, marginBottom: 8 }]}>
               <Text style={st.sectT}>{m ? MUSCLE_LABEL[m] : 'Tous les exercices'}</Text>
-              {m ? <Pressable hitSlop={8} onPress={() => { hTick(); setM(null); }}><Text style={st.clear}>Tout afficher</Text></Pressable> : <Text style={st.count}>{list.length} exercices</Text>}
+              {m ? <Pressable hitSlop={8} onPress={() => { hTick(); setM(null); }}><Text style={st.clear}>Tout afficher</Text></Pressable> : null}
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }} contentContainerStyle={{ gap: 6 }}>
               {[null, ...GEAR_CATS].map((x) => {

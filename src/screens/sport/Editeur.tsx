@@ -1,3 +1,4 @@
+import { BenchScene } from '../../sport/decors';
 import React, { useLayoutEffect, useState } from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
@@ -88,7 +89,7 @@ export default function Editeur({ route, navigation }: any) {
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Text style={st.label}>Nom de la séance</Text>
         <Input placeholder="Push, Pull, Jambes, Haut du corps…" value={name} onChangeText={setName} style={{ fontSize: 17, fontFamily: font.semi }} />
-        {ex.length > 0 && <Text style={st.summary}>{ex.length} exercices, {ex.reduce((t, e) => t + e.sets, 0)} séries, environ {mins.warmup + mins.main + mins.finisher + mins.cooldown} min</Text>}
+        <BenchScene bays={ex.slice(0, 8).map((e) => ({ name: e.name, sub: `${e.sets} × ${e.reps}` }))} sets={ex.reduce((t, e) => t + e.sets, 0)} minutes={mins.warmup + mins.main + mins.finisher + mins.cooldown} onAdd={add} />
         {ex.length > 0 && <View style={{ marginTop: 10 }}><Timeline parts={[{ key: 'warmup', min: mins.warmup }, { key: 'main', min: mins.main }, { key: 'finisher', min: mins.finisher }, { key: 'cooldown', min: mins.cooldown }]} /></View>}
 
         <Card pad={14} style={{ marginTop: 14 }}>

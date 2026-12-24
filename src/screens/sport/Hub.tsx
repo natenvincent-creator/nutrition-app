@@ -5,7 +5,7 @@ import { KScroll as ScrollView } from '../../keyboard';
 import { useStore } from '../../store';
 import { Card, c, font, s } from '../../ui';
 import { READY } from '../../data/readySessions';
-import { GROUP_LOOK } from '../../data/liftInfo';
+import { GROUP_LOOK, liftGroup } from '../../data/liftInfo';
 import { today } from '../../lib/nutrition';
 import { monday } from '../../lib/cycle';
 import { dayShift } from '../../lib/progress';
@@ -18,6 +18,8 @@ import { estMinutes, startLive, useLive } from '../../sport/live';
 import { RaceCard } from '../../friends/RaceCard';
 import { MarcheCard } from './Marche';
 import { Program } from '../../types';
+import { Sheet } from '../../progress/scenes';
+import { BoardScene, ConsoleScene, Floor, RailScene } from '../../sport/decors';
 
 const daysAgo = (d?: string) => { if (!d) return null; const n = Math.round((Date.now() - new Date(d).getTime()) / 864e5); return n <= 0 ? "aujourd'hui" : n === 1 ? 'hier' : `il y a ${n} j`; };
 
@@ -27,10 +29,11 @@ export function Creer({ navigation }: any) {
   const l = useLive();
   const nav = (r: string, p?: any) => () => navigation.navigate(r, p);
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}>
+    <Floor><ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <ConsoleScene running={!!l} onPress={() => { if (!l) startLive('Séance libre', [], sessions); navigation.navigate('SportLive'); }} />
+      <Sheet>
       <Card pad={14}>
         <QuickRow items={[
-          { label: 'Séance libre', icon: 'plus', onPress: () => { if (!l) startLive('Séance libre', [], sessions); navigation.navigate('SportLive'); } },
           { label: 'Avec Olos', icon: 'sparkle', onPress: nav('SeanceIA') },
           { label: 'Saisie rapide', icon: 'edit', onPress: nav('Carnet', { tab: 'quick' }) },
           { label: 'Dicter', icon: 'mic', onPress: nav('Dictée', { mode: 'seance' }) },
@@ -44,7 +47,8 @@ export function Creer({ navigation }: any) {
         <Row color={c.amber} title="Programmes complets" sub="De 2 à 5 jours par semaine, toute la semaine est prête" onPress={nav('SportComplet')} />
         <Row color={c.cyan} title="Créer un exercice" sub="Donne son nom, Olos remplit la fiche" onPress={nav('SportNouvelExo')} />
       </Card>
-    </ScrollView>);
+      </Sheet>
+    </ScrollView></Floor>);
 }
 
 /** Page Mes séances : les séances types enregistrées, à lancer en un geste, et les programmes. */
@@ -54,8 +58,11 @@ export function MesSeances({ navigation }: any) {
   const nav = (r: string, p?: any) => () => navigation.navigate(r, p);
   const launch = (p: Program) => { if (l) navigation.navigate('SportLive'); else navigation.navigate('SportAvant', { id: p.id }); };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}>
-      <Head title="Mes séances" action="Créer" onAction={nav('SportEditeur')} />
+    <Floor><ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <RailScene onOpen={(id) => navigation.navigate('SportProgramme', { id })} onNew={nav('SportEditeur')}
+        tags={saved.slice(0, 4).map((p) => ({ id: p.id, name: p.name, sub: Array.from(new Set(p.exercises.map((e) => liftGroup(e.exerciseId)).filter(Boolean))).slice(0, 2).join(", "), min: `${estMinutes(p.exercises)} min`, color: groupColor(p.exercises[0]?.exerciseId ?? '') }))} />
+      <Sheet>
+      <Head title={saved.length > 4 ? `Mes séances, ${saved.length} en tout` : 'Mes séances'} action="Créer" onAction={nav('SportEditeur')} />
       <Card pad={14}>
         {saved.length ? saved.map((p, i) => {
           const tr = programTrend(sessions, p);
@@ -70,7 +77,8 @@ export function MesSeances({ navigation }: any) {
         <Row first color={c.accentSoft} title="Programmes complets" sub={activePlan(saved) ? `${activePlan(saved)!.days} jours par semaine, en place` : 'De 2 à 5 jours par semaine, toute la semaine est prête'} onPress={nav('SportComplet')} />
         <Row color={c.mint} title="Séances prêtes" sub={`${READY.length} séances pour débuter, à la salle ou à la maison`} onPress={nav('SportPretes')} />
       </Card>
-    </ScrollView>);
+      </Sheet>
+    </ScrollView></Floor>);
 }
 
 /** Page Ma semaine : séances, volume, séries par muscle, marche, course entre amis et records. */
@@ -88,18 +96,11 @@ export function Semaine({ navigation }: any) {
   const planned = useMemo(() => new Set(planWeek(programs, dayShift(monday(td), 6)).map((p) => p.plan.day)), [programs, td]);
   const volPct = prevWeek.vol ? Math.round(((week.vol - prevWeek.vol) / prevWeek.vol) * 100) : null;
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}>
+    <Floor><ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <BoardScene n={week.n} goal={goal} streak={streak}
+        days={days.map((d, i) => ({ letter: d.letter, title: d.sessions[0]?.title, planned: planned.has(i), today: d.today, past: i < dowOf(td) }))} />
+      <Sheet>
       <Card pad={14}>
-        <View style={st.between}><Text style={st.cardT}>Cette semaine</Text><Text style={h.muted}>{streak > 1 ? `Série : ${streak} semaines` : `${week.n} / ${goal} séances`}</Text></View>
-        <View style={st.days}>
-          {days.map((d, i) => (
-            <View key={i} style={{ alignItems: 'center', flex: 1 }}>
-              <Text style={[h.muted, { fontSize: 11.5 }]}>{d.letter}</Text>
-              <View style={[st.dot, d.sessions.length ? st.dotOn : null, !d.sessions.length && planned.has(i) && !(i < dowOf(td)) ? st.dotPlan : null, d.today && !d.sessions.length ? st.dotToday : null]}>
-                {d.sessions.length ? <Text style={st.dotT}>{d.sessions[0].title.trim().charAt(0).toUpperCase()}</Text> : null}
-              </View>
-            </View>))}
-        </View>
         <View style={st.statRow}>
           <View><Text style={h.muted}>Volume</Text><View style={st.inline}><Text style={st.num}>{week.vol >= 1000 ? (week.vol / 1000).toFixed(1).replace('.', ',') : Math.round(week.vol)}</Text><Text style={st.unit}>{week.vol >= 1000 ? ' t' : ' kg'}</Text><Delta v={week.n ? volPct : null} unit=" %" digits={0} style={{ marginLeft: 6 }} /></View></View>
           <View><Text style={h.muted}>Durée</Text><View style={st.inline}><Text style={st.num}>{week.min}</Text><Text style={st.unit}> min</Text></View></View>
@@ -128,7 +129,8 @@ export function Semaine({ navigation }: any) {
             <Row key={r.id} first={i === 0} color={c.amber} title={r.name} sub={`${r.reps} rép., ${frDate(r.date)}`} onPress={nav('SportExercice', { id: r.id })}
               right={`${fnum(r.kg)} kg`} rightSub={<Delta v={r.gain} unit=" kg" />} />))}
         </Card></>) : null}
-    </ScrollView>);
+      </Sheet>
+    </ScrollView></Floor>);
 }
 
 const st = StyleSheet.create({
