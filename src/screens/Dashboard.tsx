@@ -29,6 +29,8 @@ import { paceMl } from '../lib/hydration';
 import { clockText, focusNow, momentAt, olosLine } from '../lib/moment';
 import { addTitle } from '../lib/photo';
 import { monthLabel, retroMonth } from '../lib/retro';
+import { briefReady } from '../lib/morning';
+import { MorningCard } from '../home/MorningCard';
 import { useHome } from '../home/useHome';
 import { DayDetails } from './Journee';
 import { AddedBar, FocusCard, FoldRow, Folds, HomeSky, OlosLine, Vials } from '../home/parts';
@@ -113,7 +115,8 @@ export default function Dashboard({ navigation }: any) {
       const b = idealBedtime(checkins, day);
       return b ? { key: 'lit', icon: 'moon', label: 'Heure de coucher idéale', value: hhmm(b.bed), color: c.cyan, detail: `Pour ${b.cycles} cycles de sommeil complets et un réveil à ${hhmm(b.wake)}, avec 15 min pour t'endormir.`, action: { title: 'Voir mon sommeil', go: go('ProgSommeil') } } : { ...nuit, label: 'Ton sommeil' };
     };
-    const base = moment === 'matin' ? [nuit, forme, seance ?? demain()] : moment === 'soir' ? [lit(), faite ?? eau, demain()] : [seance ?? faite ?? demain(), eau, forme];
+    const point: FoldRow = { key: 'point', icon: 'sparkle', label: 'Point du matin', value: settings.morning?.date === day ? 'Appliqué' : 'Vu', detail: 'Ta nuit, ta séance, ton assiette et ton coucher, reliés.', action: { title: 'Revoir le point du matin', go: go('Matin') } };
+    const base = moment === 'matin' ? [...(settings.morningSeen === day ? [point] : []), nuit, forme, seance ?? demain()] : moment === 'soir' ? [lit(), faite ?? eau, demain()] : [seance ?? faite ?? demain(), eau, forme];
     const todo = supplements.filter((x) => !suppLogs.some((l) => l.supplementId === x.id && l.date === day));
     if (todo.length) base.push({ key: 'comp', icon: 'pill', label: 'Compléments', value: `${todo.length} à prendre`, color: c.mint, detail: 'Coche-les une fois pris.', extra: <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{todo.map((x) => <Chip key={x.id} color={c.mint} label={x.dose ? `${x.name}, ${x.dose}` : x.name} onPress={() => { hTap(); setSuppLogs((p) => [...p, { id: uid(), date: day, supplementId: x.id }]); }} />)}</View> });
     return base;
@@ -139,6 +142,7 @@ export default function Dashboard({ navigation }: any) {
 
       <OlosLine text={line} onLayout={(y, hh) => { spot.current.y = y; spot.current.h = hh; place(); }} />
       {added && <AddedBar text={added.text} onUndo={undo} />}
+      {!live && moment === 'matin' && settings.morningSeen !== day && briefReady({ meals, checkins, sessions }) ? <MorningCard hours={night ? sleepHours(night) : null} onPress={() => navigation.navigate('Matin')} /> : null}
       {live ? <Button title="Reprendre la séance" onPress={() => navigation.navigate('SportLive')} style={{ marginBottom: 12 }} />
         : <FocusCard focus={focus} title={mainTitle} onMain={addFocus} second={second} onSecond={onSecond} />}
       {!live && focus.kind === 'meal' ? <CookIdea navigation={navigation} slotId={focus.slotId} /> : null}

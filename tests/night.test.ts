@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { nightAdvice, reminderIn } from '../src/lib/night';
 
 it('le conseil suit la nuit et la séance du jour', () => {
-  expect(nightAdvice(5, 8, true)).toContain('baisse les charges'); expect(nightAdvice(5, 8, false)).toContain('repos');
+  expect(nightAdvice(5, 8, true)).toContain('enlève une série'); expect(nightAdvice(5, 8, false)).toContain('repos');
   expect(nightAdvice(7, 8, false)).toContain('1 h 00'); expect(nightAdvice(7.8, 8, true)).toContain('garde les charges');
 });
 it('le rappel tombe 30 min avant le coucher, même après minuit, jamais le lendemain', () => {
