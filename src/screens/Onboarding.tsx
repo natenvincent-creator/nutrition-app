@@ -199,14 +199,13 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   const accountStep = cur.title === 'Ton compte';
   return (
     <View style={[StyleSheet.absoluteFill, { zIndex: 50, backgroundColor: c.bg }]}>
-      <Constellation step={step} total={steps.length} />
       <KeyboardLift><View style={{ flex: 1, paddingTop: ins.top + 10 }}>
         <View style={st.progress}>
           {step > 0 ? <Pressable onPress={() => setStep(step - 1)} hitSlop={12} style={st.back}><Icon name="back" size={18} color={c.text} /></Pressable> : <View style={st.back} />}
           <Segments n={steps.length} at={step} />
           <Text style={st.count}>{step + 1}<Text style={{ color: c.mute }}>/{steps.length}</Text></Text>
         </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingBottom: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <Animated.View key={`o${step}`} entering={FadeIn.duration(320)} style={st.ask}>
             <OlosArt size={44} bandana={step === 4} flash={flash} />
             <Text style={st.olos}>{cur.olos}</Text>
@@ -215,6 +214,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
             <Text style={st.title}>{cur.title}</Text>
             {cur.bare ? cur.body : <View style={st.panel}>{cur.body}</View>}
           </Animated.View>
+          <Constellation step={step} total={steps.length} />
         </ScrollView>
         <View style={{ paddingHorizontal: 20, paddingBottom: ins.bottom + 14, paddingTop: 10 }}>
           <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.96)']} style={{ position: 'absolute', left: 0, right: 0, top: -26, bottom: 0 }} />
