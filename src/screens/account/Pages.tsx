@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
 import * as Updates from 'expo-updates';
+import { introReport } from '../../orb/intro/gate';
 import { useStore } from '../../store';
 import { bmr, dailyTargets, floored, kcalFloor, surplus, tdee } from '../../lib/nutrition';
 import { weightTrend } from '../../lib/progress';
@@ -353,6 +354,7 @@ export function CompteDev({ navigation }: any) {
     <Page>
       <ListGroup>
         <SwitchRow label="Mesure de fluidité" sub="Images par seconde et à-coups en haut de l'écran" value={!!settings.perfHud} onChange={(v) => setSettings({ ...settings, perfHud: v })} />
+        <ListRow label="Fluidité de l'intro" sub={introReport()} />
         <ListRow label="Tester le bilan hebdo" sub="Aperçu sur les 7 derniers jours" onPress={() => navigation.navigate('BilanHebdo', { test: true })} />
         <ListRow label="Refaire le questionnaire de départ" onPress={() => alert('Refaire le questionnaire ?', 'Tes données sont conservées.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Continuer', onPress: () => setSettings({ ...settings, onboarded: false }) }])} />
         <ListRow label="Revoir la présentation d'Olos" onPress={() => setSettings({ ...settings, olosPresented: false })} />
