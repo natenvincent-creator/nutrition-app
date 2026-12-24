@@ -32,7 +32,8 @@ import { monthLabel, retroMonth } from '../lib/retro';
 import { briefReady } from '../lib/morning';
 import { MorningCard } from '../home/MorningCard';
 import { useHome } from '../home/useHome';
-import { DayDetails } from './Journee';
+import { DayDetails, DayPart } from './Journee';
+import { Seg } from '../Seg';
 import { AddedBar, FocusCard, FoldRow, Folds, HomeSky, OlosLine, Vials } from '../home/parts';
 
 /** Lignes déjà présentes, en plus riche, dans le détail de l'accueil complet. */
@@ -61,6 +62,7 @@ export default function Dashboard({ navigation }: any) {
   const line = live ? 'Ta séance est en cours. Je garde le chrono.' : !meals.length ? 'Note ton premier repas, je m\'occupe des calculs.' : olosLine({ clock, moment, plan, rec, night, left: { kcal: left, protein: pLeft }, focus, eaten: eaten.kcal, kind });
   const slotName = (id?: string) => slots.find((x) => x.id === id)?.name ?? 'Repas';
   const [open, setOpen] = useState<string | null>(null);
+  const [part, setPart] = useState<DayPart>('jour');
   const [added, setAdded] = useState<{ ids: string[]; text: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -212,7 +214,11 @@ export default function Dashboard({ navigation }: any) {
       })()}
 
       <Folds rows={full ? rows.filter((x) => !IN_DETAILS.includes(x.key)) : rows} open={open} setOpen={setOpen} />
-      {full ? <DayDetails navigation={navigation} h={h} /> : <Button title="Tout voir : plan du jour, semaine, gadgets" variant="secondary" onPress={() => navigation.navigate('Journee')} />}
+      {full ? <View style={{ marginTop: 4 }}>
+        <Seg compact items={[{ v: 'jour', l: 'Journée' }, { v: 'nutrition', l: 'Nutrition' }, { v: 'forme', l: 'Forme' }, { v: 'conseils', l: 'Conseils' }]} value={part} onChange={(v) => { hTap(); setPart(v as DayPart); }} />
+        <View style={{ height: 14 }} />
+        <DayDetails navigation={navigation} h={h} part={part} />
+      </View> : <Button title="Tout voir : plan du jour, semaine, gadgets" variant="secondary" onPress={() => navigation.navigate('Journee')} />}
       <Pressable accessibilityRole="button" onPress={() => { hTap(); setSettings({ ...settings, homeFull: !full }); }} style={{ alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, marginTop: 6 }}><Text style={{ color: '#A7A1B8', fontFamily: font.medium, fontSize: 13 }}>{full ? 'Passer à l\'accueil simplifié' : 'Passer à l\'accueil complet'}</Text></Pressable>
     </ScrollView>);
 }
