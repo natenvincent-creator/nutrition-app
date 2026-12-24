@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Line, Path } from 'react-native-svg';
-import Animated, { SharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
+import Animated, { SharedValue, useAnimatedStyle, useDerivedValue, withTiming, Easing } from 'react-native-reanimated';
 import { Counted, SheetCtx, c, font, useReveal } from '../ui';
 import { Icon } from '../icons';
 import { hTick } from '../haptics';
@@ -43,7 +43,9 @@ export function Sheet({ children }: { children: React.ReactNode }) {
 const LIQ: Record<string, readonly [string, string, string]> = { [SAP]: ['#C3AEFF', '#8E6BFF', '#5636C4'] };
 /** Liquide qui monte jusqu'à `pct` de la hauteur `h`. */
 function Sap({ v, h, pct, color = SAP, delay = 0 }: { v: SharedValue<number>; h: number; pct: number; color?: string; delay?: number }) {
-  const a = useAnimatedStyle(() => ({ transform: [{ translateY: h * (1 - cl((v.value - delay) / (1 - delay)) * pct) }] }));
+  // le niveau glisse quand la valeur change (activité, durée), au lieu de sauter
+  const lvl = useDerivedValue(() => withTiming(pct, { duration: 380, easing: Easing.out(Easing.cubic) }), [pct]);
+  const a = useAnimatedStyle(() => ({ transform: [{ translateY: h * (1 - cl((v.value - delay) / (1 - delay)) * lvl.value) }] }));
   return <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: h, borderTopWidth: 2, borderTopColor: '#F6F1FF', overflow: 'hidden' }, a]}><LinearGradient colors={LIQ[color] ?? [color, color]} locations={[0, 0.35, 1]} style={{ height: 170 }} /><View style={{ flex: 1, backgroundColor: (LIQ[color] ?? [color, color, color])[2] }} /></Animated.View>;
 }
 
@@ -152,6 +154,32 @@ export function BodyScene({ fatPct, leanKg, fatKg }: { fatPct?: number; leanKg?:
           <View style={{ position: 'absolute', left: 20, bottom: H * full * (1 - f) + fatY / 2 - 26, width: x - 34 }}><Text allowFontScaling={false} style={st.mid}>{fnum(fatPct!)} %</Text><Text style={st.soft}>de gras, {fnum(fatKg!)} kg</Text></View>
           <View style={{ position: 'absolute', left: x + 118, bottom: (H * full * (1 - f)) / 2 - 20, right: 8 }}><Text allowFontScaling={false} style={st.mid}>{fnum(leanKg!)} kg</Text><Text style={st.soft}>de masse maigre</Text></View>
         </>) : <View style={{ position: 'absolute', left: x, width: 104, bottom: 60, alignItems: 'center' }}><Text style={[st.soft, { textAlign: 'center' }]}>À mesurer</Text></View>}
+      </>);
+    }}</Scene>);
+}
+
+/** Activité : un flacon gradué en kilocalories, qui se remplit avec la durée et l'intensité choisies. */
+export function EffortScene({ kcal, name, time }: { kcal: number; name: string; time: string }) {
+  const H = 172, full = 0.92, max = Math.max(1000, Math.ceil(kcal / 500) * 500), marks = [1, 2, 3, 4].map((i) => (max / 4) * i);
+  return (
+    <Scene h={226} label={`${name}, ${time} : environ ${kcal} kilocalories`}>{(v, W) => {
+      const x = W - 168;
+      return (<>
+        <Tuft v={v} kind="c" cx={W - 8} h={86} flip /><Tuft v={v} kind="b" cx={x - 26} h={80} />
+        <View style={{ position: 'absolute', left: 20, top: 34, width: x - 34 }}>
+          <Text numberOfLines={2} style={[st.soft, { color: c.text }]}>{name}</Text>
+          <Text allowFontScaling={false} style={st.big}>{kcal}</Text>
+          <Text style={st.soft}>kcal environ, en {time}</Text>
+        </View>
+        <View style={{ position: 'absolute', left: x + 23, bottom: H - 2, width: 38, height: 26, borderWidth: 1.5, borderBottomWidth: 0, borderColor: GLASS, borderTopLeftRadius: 5, borderTopRightRadius: 5 }} />
+        <View style={{ position: 'absolute', left: x, bottom: 0, width: 84, height: H, borderRadius: 22, borderBottomLeftRadius: 14, borderBottomRightRadius: 14, borderWidth: 1.5, borderColor: GLASS, backgroundColor: '#14121B', overflow: 'hidden' }}>
+          <Sap v={v} h={H} pct={(kcal / max) * full} />
+          <View style={{ position: 'absolute', left: 10, top: 26, height: 84, width: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.16)' }} />
+        </View>
+        {marks.map((m) => (
+          <View key={m} style={{ position: 'absolute', left: x + 90, bottom: H * full * (m / max) - 8, height: 16, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 10, height: 1.5, backgroundColor: GLASS }} /><Text allowFontScaling={false} style={st.tick}>{m}</Text>
+          </View>))}
       </>);
     }}</Scene>);
 }
