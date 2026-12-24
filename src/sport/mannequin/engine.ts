@@ -35,6 +35,10 @@ export interface Anim {
   /** Image de la contraction maximale (muscle le plus serré) : « A » ou « B ». Absent = rythme symétrique. */
   peak?: 'A' | 'B';
   /** Sens de rotation imposé à un os (1 = vers le bas puis vers l'arrière, -1 = l'inverse) quand le chemin le plus court passerait par le corps. */
+  /** Poignets qui suivent une ligne droite de A à B (barre guidée) : coudes et épaules s'adaptent (cinématique inverse). */
+  ik?: ('w' | 'w2')[];
+  /** Le câble doit rester presque vertical. */
+  vertical?: boolean;
   turn?: Partial<Record<'e' | 'w' | 'k' | 'f' | 'e2' | 'w2' | 'k2' | 'f2' | 'n' | 'hd', 1 | -1>>;
 }
 
@@ -194,7 +198,10 @@ export function frameOf(an: Anim, t: number) {
   const chain = (root: (F: any) => P, m: string, e: string) => {
     if (!A[m]) return;
     const rA = root(A), rB = root(B), rD = root(d);
-    if (A[e] && same(A[e], B[e]) && !same(rA, rB)) {
+    if (A[e] && an.ik?.includes(e as any)) {
+      let sg = bendSide(rA, A[m], A[e]); if (Math.abs(sg) < 0.4) sg = 1;
+      d[e] = lerp(A[e], B[e], t); d[m] = ik(rD, d[e], len(sub(A[m], rA)), len(sub(A[e], A[m])), Math.sign(sg));
+    } else if (A[e] && same(A[e], B[e]) && !same(rA, rB)) {
       let sg = bendSide(rA, A[m], A[e]); if (Math.abs(sg) < 0.4) sg = bendSide(rB, B[m], B[e]);
       d[e] = A[e]; d[m] = ik(rD, A[e], len(sub(A[m], rA)), len(sub(A[e], A[m])), Math.abs(sg) < 0.4 ? 1 : Math.sign(sg));
     } else {
@@ -332,7 +339,11 @@ export function shapes(an: Anim, t: number, sides: Sides): Shapes {
   const foot = (kn: P, fo: P, dirx: number) => {
     const sd = norm(sub(fo, kn)); let fv = perp(sd); if (fv[0] * dirx < 0) fv = mul(fv, -1);
     if (face) return limb(add(fo, mul(sd, -0.4)), add(fo, mul(sd, 2.2)), [1.9, 1.8, 1.6, 1.4, 1.2]);
-    return limb(add(add(fo, mul(fv, -1.3)), mul(sd, 0.6)), add(add(fo, mul(fv, 4.6)), mul(sd, 1.5)), [1.9, 1.8, 1.6, 1.3, 1.1]);
+    // pied à plat quand le tibia est à peu près vertical et la cheville près du sol ; sinon (pointes) incliné ; jamais sous la ligne du sol
+    let a0 = add(add(fo, mul(fv, -1.3)), mul(sd, 0.6)), b0 = add(add(fo, mul(fv, 4.6)), mul(sd, 1.5));
+    const steep = Math.abs(sd[0]) / (len(sd) || 1), wFlat = Math.max(0, Math.min(1, (0.85 - steep) / 0.3)) * Math.max(0, Math.min(1, (fo[1] - 82) / 4));
+    if (wFlat > 0) { a0 = lerp(a0, [fo[0] - 1.8 * dirx, 87.5], wFlat); b0 = lerp(b0, [fo[0] + 4.8 * dirx, 87.5], wFlat); }
+    return limb([a0[0], Math.min(a0[1], 87.5)], [b0[0], Math.min(b0[1], 87.5)], [1.9, 1.8, 1.6, 1.3, 1.1]);
   };
   const near = [torso, limb(d.n, lerp(d.n, d.hd, 0.62), [2.3, 2.2, 2.1, 2.05, 2.0]), headShape(d.hd, d.n, face ? null : v, BD.head), limb(d.h, d.k, BD.TH), limb(d.k, d.f, BD.SH), foot(d.k, d.f, sides.feet)];
   if (sides.sex === 'f') {
@@ -420,7 +431,7 @@ export function viewOf(an: Anim, sides: Sides): { cx: number; cy: number; s: num
     for (const k of KEYS) if (d[k]) grow(d[k], k === 'hd' ? 6 : 3.4);
     for (const q of d.eq as EqF[]) { const r = q.t === 'plate' ? q.r ?? 9 : q.t === 'ez' ? q.r ?? 6 : q.t === 'db' || q.t === 'kb' ? 6 : q.t === 'wheel' ? 4 : 1.5; if ('p' in q) grow(q.p, r); else { grow(q.a, 2.5); grow(q.b, 2.5); } }
   }
-  grow([50, 88.6]);
+  grow([50, 89.4]);
   const w = x1 - x0 + 10, h = y1 - y0 + 10, s = Math.min(1.45, Math.max(1, 100 / Math.max(w, h)));
   return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, s };
 }

@@ -68,6 +68,24 @@ export function problemes(an: Anim): string[] {
       if (hand && d2(bb(S.gear[+i].d), bb(hand)) > 1.6) out.add(`le matériel (${q.t}) est décalé de la main dessinée`);
     }
   }
+  // 7. sol : aucune partie du corps ne passe sous la ligne du sol (89,4), pieds et mains plantés compris
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+    const S = shapes(an, t, sides);
+    for (const d of [...S.near, ...S.arm, ...S.far]) {
+      const ys = (d.match(/-?\d+\.?\d*/g) || []).map(Number).filter((_, i) => i % 2 === 1);
+      if (ys.length && Math.max(...ys) > 89.9) out.add('une partie du corps passe sous le sol');
+    }
+  }
+  // 8. amplitude : un mouvement de type squat (pieds plantés, hanches qui montent et descendent) finit jambes presque tendues et descend cuisses proches de l'horizontale
+  const hy = F.map((f: any) => f.h[1]), top = F[hy.indexOf(Math.min(...hy))], low = F[hy.indexOf(Math.max(...hy))];
+  if (A.f && an.B && (an.B as any).f && d2(A.f, (an.B as any).f) < 0.05 && Math.max(...hy) - Math.min(...hy) > 22 && !an.A.face) {
+    const ang = (f: any) => { const a = [f.h[0] - f.k[0], f.h[1] - f.k[1]], b = [f.f[0] - f.k[0], f.f[1] - f.k[1]]; return (Math.acos((a[0] * b[0] + a[1] * b[1]) / (Math.hypot(a[0], a[1]) * Math.hypot(b[0], b[1]) || 1)) * 180) / Math.PI; };
+    if (ang(top) < 150) out.add('en haut du mouvement les jambes restent pliées');
+    const th = Math.abs(Math.atan2(low.k[1] - low.h[1], Math.abs(low.k[0] - low.h[0])) * 180 / Math.PI);
+    if (th > 35) out.add('en bas du mouvement les cuisses ne sont pas parallèles au sol');
+  }
+  // 9. câble guidé : presque vertical (moins de 15° d'écart) pendant tout le mouvement
+  if (an.vertical) an.eq?.forEach((q: any, i: number) => { if (q.t !== 'cable') return; if (F.some((f: any) => { const g = f.eq[i]; return Math.abs(g.a[0] - g.b[0]) / (Math.abs(g.a[1] - g.b[1]) || 1) > Math.tan((15 * Math.PI) / 180); })) out.add('le câble n\'est pas vertical'); });
   return [...out];
 }
 

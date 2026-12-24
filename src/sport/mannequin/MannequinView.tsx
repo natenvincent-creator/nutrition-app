@@ -70,8 +70,8 @@ export function MannequinView({ anim, sex, size, accent, paused, speed = 1 }: { 
   return (
     <Canvas style={{ width: size, height: size }}>
       <Group transform={[{ scale: k }, { scale: F.view.s }, { translate: [50 / F.view.s - F.view.cx, 50 / F.view.s - F.view.cy] }]}>
-        <Oval x={12} y={86.4} width={76} height={4.4} color="#9B7BFF" opacity={0.1} />
-        <Path path={`M${F.view.cx - 50 / F.view.s} 88.6H${F.view.cx + 50 / F.view.s}`} color={GEAR} opacity={0.3} style="stroke" strokeWidth={0.6} />
+        <Oval x={12} y={87.2} width={76} height={4.4} color="#9B7BFF" opacity={0.1} />
+        <Path path={`M${F.view.cx - 50 / F.view.s} 89.4H${F.view.cx + 50 / F.view.s}`} color={GEAR} opacity={0.3} style="stroke" strokeWidth={0.6} />
         {size >= 90 ? [F.body[0], F.body[F.body.length - 1]].map((g, i) => <Path key={i} path={g} color={accent} opacity={0.28} style="stroke" strokeWidth={0.5}><DashPathEffect intervals={[1.2, 1.2]} /></Path>) : null}
         {gearEl(false)}
         <IPath p={p} frames={F.body} color="#7C5CFF" opacity={0.32}><BlurMask blur={1.8} style="normal" /></IPath>

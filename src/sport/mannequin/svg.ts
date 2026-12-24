@@ -58,7 +58,7 @@ export function mannequinSvg(an: Anim, o: SvgOpts = {}) {
   }).join('');
   let out = '';
   if (layer !== 'halo') {
-    const gnd = ground ? `<ellipse cx="50" cy="88.6" rx="38" ry="2.2" fill="#9B7BFF" opacity="0.1"/><path d="M8 88.6H92" stroke="${GEAR}" stroke-opacity="0.3" stroke-width="0.6"/>` : '';
+    const gnd = ground ? `<ellipse cx="50" cy="89.4" rx="38" ry="2.2" fill="#9B7BFF" opacity="0.1"/><path d="M8 89.4H92" stroke="${GEAR}" stroke-opacity="0.3" stroke-width="0.6"/>` : '';
     const gh = ghostOn ? ends.map((E) => `<g fill="none" stroke="${accent}" stroke-opacity="0.24" stroke-width="0.5" stroke-dasharray="1.2 1.2">${[...E.near, ...E.arm].map((d) => `<path d="${d}"/>`).join('')}</g>`).join('') : '';
     out += gnd + gh + gear(false)
       + `<g opacity="0.32" filter="url(#${id}k)">${PS('near', 'fill="#7C5CFF"')}${PS('arm', 'fill="#7C5CFF"')}</g>`
