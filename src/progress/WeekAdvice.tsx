@@ -25,7 +25,7 @@ export function AdviceCard({ a, main, second }: { a: Advice; main?: { title: str
 const LEAF: Record<Leaf, { s: number; fill: string }> = { full: { s: 26, fill: '#5FBF93' }, near: { s: 19, fill: '#3E8F6C' }, far: { s: 12, fill: '#2F6B54' }, none: { s: 0, fill: '' }, future: { s: 0, fill: '' } };
 /** Régularité : une feuille par jour noté, d'autant plus grande que le jour était proche de l'objectif. Un seul dessin fixe. */
 export const Leaves = React.memo(function Leaves({ days, today, full, past, any }: { days: { d: string; k: Leaf }[]; today: string; full: number; past: number; any: boolean }) {
-  const W = useWindowDimensions().width - 64, w = W / 7, H = 36;
+  const W = useWindowDimensions().width - 32, w = W / 7, H = 36;
   return (
     <Card pad={16} accent={c.mint}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>

@@ -11,9 +11,12 @@ import { buildContext } from '../../lib/context';
 import { askOlos } from '../../services/olos';
 import { DAYS_FR, reviewSchedule } from '../../lib/weeklyReview';
 import { dailyAt, cancel } from '../../services/notify';
-import { BarChart } from '../../charts';
 import { Bar, Card, Chip, Input, c, font, s } from '../../ui';
-import { ForceScene, NutritionScene, ScoreScene, Sheet } from '../../progress/scenes';
+import { ScoreScene, Sheet } from '../../progress/scenes';
+import { ForceScene, NutritionScene } from '../../progress/decors';
+import { VolumeBars } from '../../progress/VolumeBars';
+import { LEVELS, STRENGTH_LIFTS, strengthLevel } from '../../lib/strength';
+import { PAGE_END } from '../../lib/pageEnd';
 import { Icon } from '../../icons';
 import { BigBtn, IconBtn, SectionHead, Stepper, Thumb } from '../../sport/kit';
 import { Area, DeltaRow, Sub, k } from '../../progress/kit';
@@ -26,37 +29,34 @@ const Scr = ({ children }: { children: React.ReactNode }) => <ScrollView style={
 /** Page Nutrition : calories, macros et hydratation de la semaine. */
 export function NutritionPage() {
   const { meals, profile, water, settings } = useStore();
-  const { width } = useWindowDimensions(); const cw = width - 64;
   const days = lastDays(7), t = dailyTargets(profile), a = macroAvg(meals, days);
   const kcals = kcalByDay(meals, days);
   const lab = days.map((d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'narrow' }));
+  const now = waterOn(water) + foodWaterOn(meals), L = (ml: number) => `${fnum(ml / 1000, 1)} L`;
   return (
     <Scr>
-      <NutritionScene target={t.kcal} avg={a.kcal} days={days.map((d, i) => ({ key: d, short: lab[i].toUpperCase(), long: frDate(d, { weekday: 'long', day: 'numeric', month: 'long' }), kcal: kcals[i] }))} />
-      <Sheet>
-      <Card><Sub>{a.days} jour{a.days > 1 ? 's' : ''} noté{a.days > 1 ? 's' : ''} sur 7. Le trait marque ton objectif ; touche une fiole pour voir le jour.</Sub></Card>
-      <Card>
-        <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15, marginBottom: 8 }}>Macros moyennes</Text>
-        <Bar label="Protéines" value={a.protein} target={t.protein} color={c.p} /><Bar label="Glucides" value={a.carbs} target={t.carbs} color={c.g} /><Bar label="Lipides" value={a.fat} target={t.fat} color={c.l} />
-      </Card>
-      <Card>
-        <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Hydratation</Text>
-        <BarChart values={days.map((d) => waterOn(water, d) + foodWaterOn(meals, d))} labels={lab} target={settings.waterGoalMl} width={cw} height={140} color={c.cyan} />
-        <Sub>Aujourd'hui : {fnum((waterOn(water) + foodWaterOn(meals)) / 1000, 1)} L sur {fnum(settings.waterGoalMl / 1000, 1)} L, dont {fnum(foodWaterOn(meals) / 1000, 1)} L dans tes aliments.</Sub>
-      </Card>
-      </Sheet>
+      <NutritionScene target={t.kcal} avg={a.kcal} waterGoal={settings.waterGoalMl} waterText={`${L(now)} sur ${L(settings.waterGoalMl)} aujourd'hui`}
+        macros={[{ label: 'Protéines', value: a.protein, target: t.protein, color: c.p }, { label: 'Glucides', value: a.carbs, target: t.carbs, color: c.g }, { label: 'Lipides', value: a.fat, target: t.fat, color: c.l }]}
+        days={days.map((d, i) => ({ key: d, short: lab[i].toUpperCase(), long: frDate(d, { weekday: 'long', day: 'numeric', month: 'long' }), kcal: kcals[i], water: waterOn(water, d) + foodWaterOn(meals, d) }))} />
+      <View style={{ paddingBottom: PAGE_END, gap: 10 }}>
+        <Sub>{a.days} jour{a.days > 1 ? 's' : ''} noté{a.days > 1 ? 's' : ''} sur 7. Les pointillés marquent tes objectifs ; touche un jour pour voir ses calories et son eau.</Sub>
+        <Sub>Eau d'aujourd'hui : {L(now)}, dont {L(foodWaterOn(meals))} dans tes aliments.</Sub>
+      </View>
     </Scr>);
 }
 
 /** Page Force : records estimés (1RM) et volume des séances. */
 export function ForcePage({ navigation }: any) {
-  const { sessions } = useStore();
-  const { width } = useWindowDimensions(); const cw = width - 64;
+  const { sessions, profile, weighIns } = useStore();
+  const { width } = useWindowDimensions(); const cw = width - 32;
   const recs = strengthRecords(sessions);
+  // le niveau n'existe que pour les cinq mouvements comparés ; sinon la plaque annonce juste le record
+  const lift = STRENGTH_LIFTS.find((l) => l.id === recs[0]?.id);
+  const level = lift ? LEVELS[strengthLevel(lift.id, profile.sex, goalInfo(profile, weighIns).nowKg, recs[0].best1rm).level] : undefined;
   const vol = sessions.slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-12).map((x) => ({ label: frDate(x.date), v: Math.round(volume(x)) }));
   return (
     <Scr>
-      <ForceScene name={recs[0]?.name} kg={recs[0]?.best1rm} />
+      <ForceScene name={recs[0]?.name} kg={recs[0]?.best1rm} level={level} />
       <Sheet>
       <Card pad={14}><Row first title="Niveau de force" sub="Débutant ou élite, à ton poids" color={c.mint} onPress={() => navigation.navigate('NiveauForce')} /></Card>
       <SectionHead title="Mes meilleures charges" />
@@ -70,7 +70,7 @@ export function ForcePage({ navigation }: any) {
             <View style={{ alignItems: 'flex-end' }}><Text style={{ color: c.text, fontFamily: font.bold, fontSize: 18 }}>{Math.round(r.best1rm)} kg</Text><Text style={{ color: r.best1rm > r.first1rm + 0.5 ? c.accentSoft : c.mute, fontFamily: font.medium, fontSize: 11 }}>{r.best1rm > r.first1rm + 0.5 ? `+${Math.round(r.best1rm - r.first1rm)} kg` : '1RM estimé'}</Text></View>
           </View>
         </Card>))}
-      {vol.length > 1 && <Card><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Volume par séance (kg)</Text><Area pts={vol} width={cw} color={c.accentSoft} dec={0} /></Card>}
+      {vol.length > 1 && <Card><Text style={{ color: c.text, fontFamily: font.display, fontSize: 19 }}>Volume par séance (kg)</Text><VolumeBars pts={vol} width={cw} /></Card>}
       </Sheet>
     </Scr>);
 }

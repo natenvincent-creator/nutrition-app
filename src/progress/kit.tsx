@@ -20,7 +20,7 @@ export function Area({ pts, width, height = 150, color = c.accent, unit = '', ta
   return (
     <Svg width={width} height={height}>
       {[0, 1, 2].map((i) => <Line key={i} x1={10} x2={width - 10} y1={16 + (i * (height - 40)) / 2} y2={16 + (i * (height - 40)) / 2} stroke="rgba(255,255,255,0.06)" />)}
-      {target != null && <><Line x1={10} x2={width - 10} y1={Y(target)} y2={Y(target)} stroke={c.ok} strokeDasharray="5 5" opacity={0.8} /><SText x={width - 10} y={Y(target) - 4} fill={c.ok} fontFamily={font.regular} fontSize={11} textAnchor="end">objectif {fnum(target, dec)}{unit}</SText></>}
+      {target != null && <><Line x1={10} x2={width - 10} y1={Y(target)} y2={Y(target)} stroke={c.ok} strokeDasharray="5 5" opacity={0.8} /><SText x={10} y={Y(target) - 5} fill={c.ok} fontFamily={font.regular} fontSize={11.5}>Objectif {fnum(target, dec)}{unit}</SText></>}
       <Path d={d} stroke={color} strokeWidth={2.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
       {pts.length <= 24 && pts.map((p, i) => <Circle key={i} cx={X(i)} cy={Y(p.v)} r={i === last ? 5 : 2.5} fill={i === last ? '#fff' : color} />)}
       <SText x={X(last)} y={Math.max(11, Y(pts[last].v) - 12)} fill="#fff" fontFamily={font.semi} fontSize={12} textAnchor={last > 0 ? 'end' : 'start'}>{fnum(pts[last].v, dec)}{unit}</SText>

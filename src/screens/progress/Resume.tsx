@@ -1,4 +1,5 @@
-import { PAGE_END } from '../../lib/pageEnd';
+import { DialScene } from '../../progress/decors';
+import { Sheet } from '../../progress/scenes';
 import { signedRate } from '../../lib/goal';
 import React, { useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -90,37 +91,23 @@ export default function Resume({ navigation }: any) {
     setProfile({ ...profile, weightKg: kg }); hSuccess(); setWeighOpen(false); say(`Pesée enregistrée : ${fnum(kg)} kg.`, 'ok');
   };
 
-  const Metric = ({ l, v, u, d, onPress }: { l: string; v: string; u?: string; d?: React.ReactNode; onPress?: () => void }) => (
-    <View style={st.metric}>
+  const Metric = ({ l, v, u, d, quarter }: { quarter?: boolean; l: string; v: string; u?: string; d?: React.ReactNode }) => (
+    <View style={[st.metric, quarter && { width: '23%' }]}>
       <Text style={h.muted}>{l}</Text>
-      <Text style={st.mv}>{v}{u ? <Text style={st.mu}>{u}</Text> : null}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[st.mv, quarter && { fontSize: 21 }]}>{v}{u ? <Text style={st.mu}>{u}</Text> : null}</Text>
       {d ?? <Text style={[h.muted, { fontSize: 11.5 }]}> </Text>}
     </View>);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}>
-      <Leaves days={reg.days} today={td} full={reg.full} past={reg.past} any={meals.length > 0} />
-
-      {rm ? <PressScale onPress={() => navigation.navigate('RetroMois', { month: rm })}><Card pad={14} accent={c.accentSoft}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Icon name="sparkle" size={20} color={c.accentSoft} /><View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Rétro de {monthLabel(rm)}</Text><Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>Ton mois en stories : calories, séances, records, poids.</Text></View><Icon name="chevron" size={18} color={c.mute} /></View></Card></PressScale> : null}
-
-      <Seg value={period} options={PERIODS} onChange={setPeriod} />
-
-      <View style={st.grid}>
-        <Metric l="Poids" v={fnum(g.nowKg)} u=" kg" d={<Delta v={dWeight} unit=" kg" good={g.targetKg >= g.startKg ? 'up' : 'down'} />} />
-        <Metric l="Par semaine" v={g.rate != null ? `${g.rate >= 0 ? '+' : ''}${fnum(g.rate, 1)}` : '–'} u=" kg" d={<Text style={[h.muted, { fontSize: 11.5, color: tr.color }]}>visé {signedRate(profile.gainKgPerWeek)}</Text>} />
-        <Metric l="Masse maigre" v={lastComp ? fnum(lastComp.leanKg) : '–'} u={lastComp ? ' kg' : ''} d={lastComp && compFrom ? <Delta v={lastComp.leanKg - compFrom.leanKg} unit=" kg" /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Mensurations</Text>} />
-        <Metric l="Masse grasse" v={lastComp ? fnum(lastComp.fatPct) : '–'} u={lastComp ? ' %' : ''} d={lastComp && compFrom ? <Delta v={lastComp.fatPct - compFrom.fatPct} unit=" pt" good="down" /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Mensurations</Text>} />
-        <Metric l="IMC" v={fnum(b)} d={<Text style={[h.muted, { fontSize: 11.5, color: bz.color }]}>{bz.label}</Text>} />
-        <Metric l="Score" v={scored ? String(score.total) : '–'} u={scored ? '/100' : ''} d={scored ? <Delta v={score.total - prevScore.total} digits={0} /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Après 3 jours</Text>} />
-      </View>
-
+    <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <DialScene total={scored ? score.total : null} label={look.label} parts={score.parts} />
+      <Sheet>
       <Head title="Score de la semaine" action="Bilan et conseils" onAction={go('ProgBilan')} />
-      {scored ? <Card pad={14} accent={look.color}>
-        <View style={[st.between, { marginBottom: 8 }]}><Text style={[st.cardT, { color: look.color }]}>{look.label}</Text><Text style={st.big}>{score.total}<Text style={st.mu}>/100</Text></Text></View>
+      {scored ? <Card pad={12}>
         {score.parts.map((p) => (
           <View key={p.label} style={st.setRow}>
             <Text style={st.setL}>{p.label}</Text>
-            <View style={{ flex: 1 }}><Bar pct={p.got / p.max} color={p.got / p.max >= 0.75 ? c.mint : p.got / p.max >= 0.45 ? c.accentSoft : c.amber} /></View>
+            <View style={{ flex: 1 }}><Bar pct={p.got / p.max} color={c.accentSoft} /></View>
             <Text style={st.setN}>{p.got}/{p.max}</Text>
           </View>))}
         {tip ? <Text style={st.tip}>À faire : {tip.text}</Text> : null}
@@ -130,12 +117,20 @@ export default function Resume({ navigation }: any) {
         <Text style={[h.muted, { marginTop: 4, lineHeight: 18 }]}>Note tes repas pendant 3 jours, ou fais une séance : Holmos calculera ton score sur 100 (calories, protéines, séances, sommeil et poids) et te donnera tes conseils de la semaine.</Text>
       </Card>)}
 
-      <Card pad={14}>
-        <Row first title="Poids" sub="Courbe, objectif et pesée" color={c.cyan} onPress={go('ProgPoids')} />
-        <Row title="Simulateur de poids" sub="Ton poids dans 1, 3 et 6 mois selon tes calories" color={c.accentSoft} onPress={go('Simulateur')} />
-        <Row title="Niveau de force" sub="Du départ à l'élite, à ton poids" color={c.mint} onPress={go('NiveauForce')} />
-        <Row title="Ta plante" sub="Elle pousse à chaque jour noté" color={c.mint} onPress={go('Plante')} />
-      </Card>
+      <Head title="En chiffres" />
+      <Seg value={period} options={PERIODS} onChange={setPeriod} />
+      <View style={st.grid}>
+        <Metric l="Poids" v={fnum(g.nowKg)} u=" kg" d={<Delta v={dWeight} unit=" kg" good={g.targetKg >= g.startKg ? 'up' : 'down'} />} />
+        <Metric l="Par semaine" v={g.rate != null ? `${g.rate >= 0 ? '+' : ''}${fnum(g.rate, 1)}` : '–'} u=" kg" d={<Text style={[h.muted, { fontSize: 11.5, color: tr.color }]}>visé {signedRate(profile.gainKgPerWeek)}</Text>} />
+        <Metric l="Masse maigre" v={lastComp ? fnum(lastComp.leanKg) : '–'} u={lastComp ? ' kg' : ''} d={lastComp && compFrom ? <Delta v={lastComp.leanKg - compFrom.leanKg} unit=" kg" /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Mensurations</Text>} />
+        <Metric l="Masse grasse" v={lastComp ? fnum(lastComp.fatPct) : '–'} u={lastComp ? ' %' : ''} d={lastComp && compFrom ? <Delta v={lastComp.fatPct - compFrom.fatPct} unit=" pt" good="down" /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Mensurations</Text>} />
+        <Metric l="IMC" v={fnum(b)} d={<Text style={[h.muted, { fontSize: 11.5, color: bz.color }]}>{bz.label}</Text>} />
+        <Metric l="Score" v={scored ? String(score.total) : '–'} u={scored ? '/100' : ''} d={scored ? <Delta v={score.total - prevScore.total} digits={0} /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Après 3 jours</Text>} />
+      </View>
+
+      <Leaves days={reg.days} today={td} full={reg.full} past={reg.past} any={meals.length > 0} />
+
+      {rm ? <PressScale onPress={() => navigation.navigate('RetroMois', { month: rm })}><Card pad={14} accent={c.accentSoft}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Icon name="sparkle" size={20} color={c.accentSoft} /><View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Rétro de {monthLabel(rm)}</Text><Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>Ton mois en stories : calories, séances, records, poids.</Text></View><Icon name="chevron" size={18} color={c.mute} /></View></Card></PressScale> : null}
 
       {recs.length ? (<>
         <Head title="Force" action="Tout voir" onAction={go('ProgForce')} />
@@ -145,13 +140,19 @@ export default function Resume({ navigation }: any) {
 
       {mRows.length ? (<>
         <Head title="Mensurations" action="Tout voir" onAction={go('ProgCorps')} />
-        <Card pad={14}>
-          {mRows.map(([l, key], i) => <Row key={l} first={i === 0} color={c.cyan} title={l} right={`${fnum(lastM![key]!)} cm`} rightSub={fromM && fromM[key] != null && fromM !== lastM ? <Delta v={lastM![key]! - fromM[key]!} unit=" cm" good={key === 'waistCm' ? 'none' : 'up'} /> : undefined} />)}
+        <Card pad={12}>
+          <View style={st.grid}>{mRows.map(([l, key]) => <Metric key={l} quarter={mRows.length === 4} l={l} v={fnum(lastM![key]!)} u=" cm" d={fromM && fromM[key] != null && fromM !== lastM ? <Delta v={lastM![key]! - fromM[key]!} unit=" cm" good={key === 'waistCm' ? 'none' : 'up'} /> : undefined} />)}</View>
         </Card></>) : null}
 
-      <Card pad={14}>
-        <Row first title="Bilan et réglages du suivi" sub="Conseils, eau, rappels" onPress={go('ProgBilan')} />
+      <Head title="Aller plus loin" />
+      <Card pad={8}>
+        <Row first title="Poids" sub="Courbe, objectif et pesée" color={c.cyan} onPress={go('ProgPoids')} />
+        <Row title="Simulateur de poids" sub="Ton poids dans 1, 3 et 6 mois selon tes calories" color={c.accentSoft} onPress={go('Simulateur')} />
+        <Row title="Niveau de force" sub="Du départ à l'élite, à ton poids" color={c.mint} onPress={go('NiveauForce')} />
+        <Row title="Ta plante" sub="Elle pousse à chaque jour noté" color={c.mint} onPress={go('Plante')} />
+        <Row title="Bilan et réglages du suivi" sub="Conseils, eau, rappels" onPress={go('ProgBilan')} />
       </Card>
+      </Sheet>
     </ScrollView>
   );
 }
@@ -160,9 +161,9 @@ const st = StyleSheet.create({
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cardT: { color: c.text, fontFamily: font.semi, fontSize: 15 },
   weigh: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.09)' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8, marginBottom: 12 },
-  metric: { width: '32%', padding: 11, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.075)', backgroundColor: c.card },
-  mv: { color: c.text, fontFamily: font.num, fontSize: 23, marginVertical: 3 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 0, rowGap: 6, marginTop: 10, marginBottom: 6 },
+  metric: { width: '31%', paddingVertical: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
+  mv: { color: c.text, fontFamily: font.num, fontSize: 26, marginVertical: 3 },
   mu: { color: c.mute, fontFamily: font.regular, fontSize: 11 },
   big: { color: c.text, fontFamily: font.num, fontSize: 26 },
   setRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 },

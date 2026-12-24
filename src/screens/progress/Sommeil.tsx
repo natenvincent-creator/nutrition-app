@@ -1,4 +1,5 @@
-import { PAGE_END } from '../../lib/pageEnd';
+import { Sheet } from '../../progress/scenes';
+import { Seg } from '../../hubKit';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Text, View, useWindowDimensions } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
@@ -23,9 +24,10 @@ import { Card, c, font, s } from '../../ui';
 const GOAL = 8, OLOS = 72;
 
 /** Page Sommeil : la nuit dans le ciel, ce qu'elle change pour la journée, les 7 dernières nuits et l'heure de coucher de ce soir. */
+type Trend = 'sleep' | 'mood' | 'energy';
 export default function SommeilPage() {
   const { checkins, setCheckins, sessions, programs, profile, settings } = useStore();
-  const { width } = useWindowDimensions(), cw = width - 64;
+  const { width } = useWindowDimensions(), cw = width - 32;
   const [date, setDate] = useState(today());
   const cur = checkins.find((x) => x.date === date), noted = cur ? sleepHours(cur) : null;
   const [bed, setBed] = useState(1380), [wake, setWake] = useState(420), [edit, setEdit] = useState(false);
@@ -49,6 +51,9 @@ export default function SommeilPage() {
   const ideal = useMemo(() => idealBedtime(checkins, today()), [checkins]);
   const ph = useMemo(() => (noted == null ? null : sleepPhases(noted)), [noted]);
   const hist = checkins.slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-14), sh = hist.filter((x) => sleepHours(x) != null);
+  const [trend, setTrend] = useState<Trend>('sleep');
+  const lines: { v: Trend; l: string }[] = [{ v: 'sleep', l: 'Sommeil' }, ...(hist.filter((x) => x.mood).length > 1 ? [{ v: 'mood' as Trend, l: 'Humeur' }] : []), ...(hist.filter((x) => x.energy).length > 1 ? [{ v: 'energy' as Trend, l: 'Énergie' }] : [])];
+  const line = lines.find((x) => x.v === trend) ?? lines[0];
   const label = isToday ? 'Cette nuit' : `Nuit du ${frDate(date)}`;
   const yest = checkins.find((x) => x.date === dayShift(date, -1));
 
@@ -64,7 +69,7 @@ export default function SommeilPage() {
   const olos = useStagePerch('ProgSommeil'), say = useRef(0);
   const editor = noted == null || edit;
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
+    <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
       <NightSky key={date} label={label} hours={noted} goal={GOAL} bed={cur?.bed} wake={cur?.wake} />
 
       <View onLayout={(e) => { say.current = e.nativeEvent.layout.y; olos.spot(16 + OLOS / 2, 60 + say.current + OLOS / 2); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14 }}>
@@ -81,6 +86,8 @@ export default function SommeilPage() {
         </View>) : null}
       {found && !edit ? <Text style={[k.mute, { textAlign: 'center', marginBottom: 14 }]}>Estimé d'après ton écran, à 20 minutes près environ.</Text> : null}
 
+      <View style={{ height: 22 }} />
+      <Sheet>
       {editor && !(found && !edit) && (
         <Card glow pad={18}>
           <SleepTimeline bed={bed} wake={wake} yesterday={yest?.bed != null && yest?.wake != null ? { bed: yest.bed, wake: yest.wake } : null} onChange={(b, w) => { setBed(b); setWake(w); }} />
@@ -135,11 +142,12 @@ export default function SommeilPage() {
       {sh.length > 1 && (<>
         <SectionHead title="14 dernières nuits" />
         <Card>
-          <Text style={k.mute}>Durée de sommeil (h)</Text>
-          <Area pts={sh.map((x) => ({ label: frDate(x.date), v: sleepHours(x)! }))} width={cw} color={c.indigo} target={GOAL} unit=" h" />
-          {hist.filter((x) => x.mood).length > 1 && <><Text style={[k.mute, { marginTop: 8 }]}>Humeur</Text><Area pts={hist.filter((x) => x.mood).map((x) => ({ label: frDate(x.date), v: x.mood! }))} width={cw} height={110} color={c.coral} dec={0} /></>}
-          {hist.filter((x) => x.energy).length > 1 && <><Text style={[k.mute, { marginTop: 8 }]}>Énergie</Text><Area pts={hist.filter((x) => x.energy).map((x) => ({ label: frDate(x.date), v: x.energy! }))} width={cw} height={110} color={c.amber} dec={0} /></>}
+          <Seg value={line.v} options={lines} onChange={setTrend} />
+          <View style={{ height: 10 }} />
+          {line.v === 'sleep' ? <Area pts={sh.map((x) => ({ label: frDate(x.date), v: sleepHours(x)! }))} width={cw} color={c.indigo} target={GOAL} unit=" h" />
+            : <Area pts={hist.filter((x) => x[line.v as 'mood' | 'energy']).map((x) => ({ label: frDate(x.date), v: x[line.v as 'mood' | 'energy']! }))} width={cw} color={line.v === 'mood' ? c.coral : c.amber} dec={0} unit=" sur 5" />}
         </Card>
       </>)}
+      </Sheet>
     </ScrollView>);
 }
