@@ -72,9 +72,10 @@ export function dayPlan(o: { now?: Date; slots: MealSlot[]; todays: MealEntry[];
   const aim = (s: MealSlot) => {
     // repas au restaurant : plus de calories pour ce repas, et une partie de ses protéines avancée sur les autres
     const kw = (x: MealSlot) => shareOf(x) * (x.id === edits?.out ? 1.25 : 1), pw = (x: MealSlot) => shareOf(x) * (x.id === edits?.out ? 0.7 : 1);
-    const kPart = kw(s) / (todo.reduce((a, x) => a + kw(x), 0) || 1), pPart = pw(s) / (todo.reduce((a, x) => a + pw(x), 0) || 1);
+    const b = edits?.boost && s.id !== edits.out && todo.some((x) => x.id === edits.boost!.slot) ? edits.boost : undefined;
+    const kPart = kw(s) / (todo.reduce((a, x) => a + kw(x), 0) || 1), pPart = pw(s) / (todo.filter((x) => x.id !== b?.slot).reduce((a, x) => a + pw(x), 0) || 1);
     const max = (shareOf(s) / all) * STRETCH, kMax = max * (s.id === edits?.out ? 1.15 : 1);
-    return { kcal: Math.round(Math.min(kLeft * kPart, target.kcal * kMax) / 10) * 10, protein: Math.round(Math.min(pLeft * pPart, Math.max(20, target.protein * max * (edits?.out && s.id !== edits.out ? 1.5 : 1)))) };
+    return { kcal: Math.round(Math.min(kLeft * kPart, target.kcal * kMax) / 10) * 10, protein: b?.slot === s.id ? Math.round(Math.min(pLeft, b.protein)) : Math.round(Math.min(Math.max(0, pLeft - (b?.protein ?? 0)) * pPart, Math.max(20, target.protein * max * (edits?.out && s.id !== edits.out ? 1.5 : 1)))) };
   };
   const over = todo.length ? Math.round((kLeft - todo.reduce((a, s) => a + aim(s).kcal, 0)) / 50) * 50 : 0;
   const steps: PlanStep[] = slots.map((s, i) => {
