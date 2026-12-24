@@ -38,7 +38,7 @@ export const radius = { sm: 8, md: 14, lg: 20, pill: 999 };
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 /** Surfaces communes. */
 export const surface = {
-  panel: { backgroundColor: 'rgba(19,17,25,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderRadius: radius.lg } as ViewStyle,
+  panel: { backgroundColor: 'rgba(19,17,25,0.97)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderRadius: radius.lg } as ViewStyle,
   hairline: 'rgba(255,255,255,0.06)',
   sheet: '#111016',
 };

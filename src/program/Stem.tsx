@@ -6,7 +6,7 @@ import { StageOlos } from '../orb/StageOlos';
 import { hTick } from '../haptics';
 import { c, font, useReveal } from '../ui';
 
-const FERN = require('../../assets/raster/fougere.png');
+const FERN = require('../../assets/plants/fougere.webp');
 /** Dessin en unités de 390 de large : une tige, six semaines, du bas à gauche vers le haut à droite. */
 const P = [[40, 306], [104, 268], [168, 224], [232, 178], [296, 134], [350, 182]];
 const SEG = ['C70 291 80 281 104 268', 'C128 255 150 238 168 224', 'C186 210 210 192 232 178', 'C254 164 274 138 296 134', 'C318 130 340 146 350 182'];

@@ -23,7 +23,7 @@ export function WeekCloche({ score, color, on }: { score: number; color: string;
   return (
     <View accessible accessibilityLabel={`Note de la semaine : ${score} sur 100`} style={{ width: W + 18 }}>
       <View style={{ width: W, height: H, alignSelf: 'center', borderTopLeftRadius: W / 2, borderTopRightRadius: W / 2, borderBottomLeftRadius: 5, borderBottomRightRadius: 5, borderWidth: 1.5, borderColor: 'rgba(217,207,245,0.75)', backgroundColor: 'rgba(20,18,30,0.42)', overflow: 'hidden' }}>
-        <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: H, borderTopWidth: 2, borderTopColor: '#FFFFFF', backgroundColor: color, opacity: 0.42 }, sap]} />
+        <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: H, borderTopWidth: 2, borderTopColor: '#FFFFFF', opacity: 0.62 }, sap]}><LinearGradient colors={['#C3AEFF', '#8E6BFF', '#4A2FB0']} locations={[0, 0.35, 1]} style={{ flex: 1 }} /></Animated.View>
         <View style={{ position: 'absolute', left: 13, top: 48, bottom: 26, width: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)' }} />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 14 }}>
           <Counted value={score} v={v} from={0} to={1}>{(n) => <Text allowFontScaling={false} style={{ color: c.text, fontFamily: font.num, fontSize: 54, lineHeight: 60 }}>{n}</Text>}</Counted>
@@ -40,7 +40,7 @@ export function PartRow({ label, got, max, on, i }: { label: string; got: number
   return (
     <View style={{ marginTop: i ? 13 : 0 }}>
       <View style={st.between}><Text style={st.row}>{label}</Text><Text style={st.val}>{got}<Text style={{ color: soft, fontFamily: font.regular }}> / {max}</Text></Text></View>
-      <PointsBar pct={on ? k : 0} color={k >= 0.75 ? c.mint : k >= 0.45 ? c.amber : c.coral} delay={300 + i * 110} />
+      <PointsBar pct={on ? k : 0} color={c.accentSoft} delay={300 + i * 110} />
     </View>);
 }
 

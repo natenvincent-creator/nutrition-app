@@ -8,7 +8,7 @@ import { hSuccess, hTick } from '../haptics';
 import { perf } from '../perf';
 import { Counted, c, font } from '../ui';
 
-const FERN = require('../../assets/raster/fougere.png');
+const FERN = require('../../assets/plants/fougere.webp');
 const FR = 1.02, DW = 208, DH = 246, H = 428, OLOS = 92;
 const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
 

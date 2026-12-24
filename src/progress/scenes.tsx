@@ -1,6 +1,6 @@
 import { PAGE_END } from '../lib/pageEnd';
 import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Line, Path } from 'react-native-svg';
 import Animated, { SharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
@@ -9,6 +9,7 @@ import { Icon } from '../icons';
 import { hTick } from '../haptics';
 import { fnum } from '../lib/suivi';
 import { gradScale, onScale, plateLoad } from '../lib/scenes';
+import { Tuft } from '../plants';
 import { WeekCloche } from '../review/parts';
 
 /**
@@ -16,12 +17,9 @@ import { WeekCloche } from '../review/parts';
  * posé sur une tablette d'acier. Pas de halo ni de dégradé de couleur : un fond uni, un trait net, et des
  * animations en transformation seule, lancées une fois par la lumière d'Olos.
  */
-const FERN = require('../../assets/raster/fougere.png');
 const SOFT = '#B9B4C8', GLASS = '#8F8B9E', STEEL = ['#55515F', '#D9D5E6', '#55515F'] as const, SAP = '#8E6BFF';
 const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
 
-const Fern = ({ x, w, o = 0.45, bottom = 0 }: { x: number; w: number; o?: number; bottom?: number }) => (
-  <Image source={FERN} fadeDuration={0} resizeMode="stretch" style={{ position: 'absolute', left: x, bottom, width: w, height: w * 1.77, opacity: o }} />);
 const Shelf = () => <LinearGradient colors={STEEL} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: 5 }} />;
 
 /** Scène pleine largeur, posée sur sa tablette. `h` est la hauteur au-dessus de la tablette. */
@@ -41,10 +39,12 @@ export function Sheet({ children }: { children: React.ReactNode }) {
   return <SheetCtx.Provider value={true}><View style={st.sheet}>{children}</View></SheetCtx.Provider>;
 }
 
+/** La sève s'éclaire en surface et s'assombrit au fond, comme sous la lumière d'Olos. */
+const LIQ: Record<string, readonly [string, string, string]> = { [SAP]: ['#C3AEFF', '#8E6BFF', '#5636C4'] };
 /** Liquide qui monte jusqu'à `pct` de la hauteur `h`. */
 function Sap({ v, h, pct, color = SAP, delay = 0 }: { v: SharedValue<number>; h: number; pct: number; color?: string; delay?: number }) {
   const a = useAnimatedStyle(() => ({ transform: [{ translateY: h * (1 - cl((v.value - delay) / (1 - delay)) * pct) }] }));
-  return <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: h, backgroundColor: color, borderTopWidth: 2, borderTopColor: '#F0ECFA' }, a]} />;
+  return <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: h, borderTopWidth: 2, borderTopColor: '#F6F1FF', overflow: 'hidden' }, a]}><LinearGradient colors={LIQ[color] ?? [color, color]} locations={[0, 0.35, 1]} style={{ height: 170 }} /><View style={{ flex: 1, backgroundColor: (LIQ[color] ?? [color, color, color])[2] }} /></Animated.View>;
 }
 
 /** Poids : une colonne graduée, du départ à l'objectif. */
@@ -56,7 +56,7 @@ export function WeightScene({ start, now, target, since }: { start: number; now:
     <Scene h={248} label={`Poids actuel ${fnum(now)} kilos, objectif ${fnum(target)} kilos`}>{(v, W) => {
       const x = W - 146;
       return (<>
-        <Fern x={W - 42} w={60} o={0.4} /><Fern x={x - 56} w={50} o={0.34} />
+        <Tuft v={v} kind="b" cx={W - 8} h={88} /><Tuft v={v} kind="a" cx={x - 34} h={78} />
         <View style={{ position: 'absolute', left: 20, top: 66 }}>
           <Text style={st.soft}>Aujourd'hui</Text>
           <Counted value={Math.round(now * 10)} v={v} from={0.2}>{(n) => <Text allowFontScaling={false} style={st.big}>{fnum(n / 10)}</Text>}</Counted>
@@ -90,7 +90,7 @@ export function ForceScene({ name, kg }: { name?: string; kg?: number }) {
   const list = kg ? plateLoad(kg) : [];
   return (
     <Scene h={234} label={kg ? `${name} : ${Math.round(kg)} kilos de maximum estimé` : 'Barre vide'}>{(v, W) => (<>
-      <Fern x={4} w={56} o={0.36} /><Fern x={W - 60} w={54} o={0.36} />
+      <Tuft v={v} kind="c" cx={26} h={96} /><Tuft v={v} kind="a" cx={W - 24} h={104} flip />
       <View style={{ alignItems: 'center', paddingTop: 8 }}>
         {kg ? <Counted value={Math.round(kg)} v={v} from={0.3}>{(n) => <Text allowFontScaling={false} style={[st.big, { fontSize: 46, lineHeight: 54 }]}>{n} kg</Text>}</Counted> : <Text style={[st.big, { fontSize: 26, lineHeight: 54 }]}>Barre à charger</Text>}
         <Text numberOfLines={1} style={[st.soft, { maxWidth: W - 60 }]}>{kg ? `${name}, maximum estimé` : 'Ton premier record s\'affichera ici'}</Text>
@@ -142,7 +142,7 @@ export function BodyScene({ fatPct, leanKg, fatKg }: { fatPct?: number; leanKg?:
     <Scene h={222} label={has ? `Masse grasse ${fnum(fatPct!)} pour cent` : 'Composition à mesurer'}>{(v, W) => {
       const x = W / 2 - 52, fatY = H * full * f;
       return (<>
-        <Fern x={-8} w={54} o={0.34} /><Fern x={W - 32} w={50} o={0.3} />
+        <Tuft v={v} kind="a" cx={12} h={92} /><Tuft v={v} kind="c" cx={W - 14} h={84} flip />
         <View style={{ position: 'absolute', left: x + 30, bottom: H - 2, width: 44, height: 26, borderWidth: 1.5, borderBottomWidth: 0, borderColor: GLASS, borderTopLeftRadius: 5, borderTopRightRadius: 5 }} />
         <View style={{ position: 'absolute', left: x, bottom: 0, width: 104, height: H, borderRadius: 22, borderBottomLeftRadius: 14, borderBottomRightRadius: 14, borderWidth: 1.5, borderColor: GLASS, backgroundColor: '#14121B', overflow: 'hidden' }}>
           {has ? <><Sap v={v} h={H} pct={full} color={c.coral} /><Sap v={v} h={H} pct={full * (1 - f)} color={SAP} /></> : null}
@@ -164,8 +164,8 @@ export function PhotosScene({ locked, first, last, count }: { locked: boolean; f
       <Text style={[st.strong, { marginTop: 10 }]}>{title}</Text><Text style={[st.soft, { fontSize: 12 }]}>{date ?? 'À prendre'}</Text>
     </View>);
   return (
-    <Scene h={190} label={`${count} photos`}>{(_v, W) => (<>
-      <Fern x={-6} w={56} o={0.38} /><Fern x={W - 46} w={56} o={0.38} />
+    <Scene h={190} label={`${count} photos`}>{(v, W) => (<>
+      <Tuft v={v} kind="b" cx={22} h={104} /><Tuft v={v} kind="c" cx={W - 22} h={90} />
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', justifyContent: 'center', gap: 22 }}><Frame title="Avant" date={first} /><Frame title="Après" date={last} /></View>
     </>)}</Scene>);
 }
@@ -173,8 +173,8 @@ export function PhotosScene({ locked, first, last, count }: { locked: boolean; f
 /** Bilan : la note de la semaine sous sa cloche, la même que dans le bilan hebdo. */
 export function ScoreScene({ score, color, label, sub }: { score: number; color: string; label: string; sub: string }) {
   return (
-    <Scene h={172} label={`Note de la semaine : ${score} sur 100, ${label}`}>{(_v, W) => (<>
-      <Fern x={W - 40} w={50} o={0.34} />
+    <Scene h={172} label={`Note de la semaine : ${score} sur 100, ${label}`}>{(v, W) => (<>
+      <Tuft v={v} kind="a" cx={W - 18} h={66} />
       <View style={{ position: 'absolute', left: 14, bottom: 0 }}><WeekCloche score={score} color={color} on /></View>
       <View style={{ position: 'absolute', left: 178, right: 20, top: 48 }}><Text style={{ color: c.text, fontFamily: font.display, fontSize: 24 }}>{label}</Text><Text style={[st.soft, { marginTop: 6, lineHeight: 19 }]}>{sub}</Text></View>
     </>)}</Scene>);

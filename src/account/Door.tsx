@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { OlosArt } from '../orb/OlosArt';
 
-const FERN = require('../../assets/raster/fougere.png');
+const FERN = require('../../assets/plants/fougere.webp');
 const STEEL = ['#55515F', '#D9D5E6', '#55515F'] as const;
 /** Repère du dessin : 360 de large ; l'arche fait 136 de large et 202 de haut, sa voûte est un demi-cercle. */
 const R = 68, H = 202, FLOOR = 214, CX = 180, TOP = FLOOR - H;

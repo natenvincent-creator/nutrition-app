@@ -270,7 +270,7 @@ export const Chip = ({ label, on, onPress, color }: { label: string; on?: boolea
   </PressScale>);
 export const Input = (p: TextInputProps) => {
   const [f, setF] = useState(false);
-  return <TextInput placeholderTextColor={c.mute} {...p} onFocus={(e) => { setF(true); p.onFocus?.(e); }} onBlur={(e) => { setF(false); p.onBlur?.(e); }} style={[s.input, f && { borderColor: `${c.accentSoft}88`, backgroundColor: 'rgba(201,184,255,0.06)' }, p.style]} />;
+  return <TextInput placeholderTextColor={c.mute} {...p} onFocus={(e) => { setF(true); p.onFocus?.(e); }} onBlur={(e) => { setF(false); p.onBlur?.(e); }} style={[s.input, f && { borderColor: `${c.accentSoft}88`, backgroundColor: '#1D1A28' }, p.style]} />;
 };
 /** Jauge lumineuse : se remplit quand Olos donne l'énergie. */
 export const Bar = ({ label, value, target, color }: { label: string; value: number; target: number; color: string }) => {
@@ -314,7 +314,7 @@ export const s = StyleSheet.create({
   btnGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.03)', marginRight: 6, marginBottom: 6 },
   chipOn: { backgroundColor: 'rgba(201,184,255,0.15)', borderColor: 'rgba(201,184,255,0.6)' },
-  input: { backgroundColor: 'rgba(255,255,255,0.045)', color: c.text, borderRadius: 14, padding: 13, marginVertical: 4, borderWidth: 1, borderColor: c.border, fontFamily: font.regular },
+  input: { backgroundColor: '#17151E', color: c.text, borderRadius: 14, padding: 13, marginVertical: 4, borderWidth: 1, borderColor: c.border, fontFamily: font.regular },
   comet: { position: 'absolute', left: 0, top: 0, width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFF6E4', shadowColor: '#FFD9A0', shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 }, elevation: 4 },
   track: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.07)', marginTop: 5, overflow: 'hidden' },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },

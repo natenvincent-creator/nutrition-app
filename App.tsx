@@ -1,3 +1,4 @@
+import { JungleBack, hasFoot } from './src/plants';
 import { startLiveNotif } from './src/sport/liveNotif';
 import Marche from './src/screens/sport/Marche';
 import React, { useState } from 'react';
@@ -197,6 +198,9 @@ function FirstRun() {
 }
 
 
+/** Voile léger derrière le titre : lisible sur les feuilles, sans bande qui coupe le décor. */
+const HeaderShade = () => <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0.72)', 'rgba(9,8,12,0)']} style={{ flex: 1 }} />;
+
 /** Cadre d'une page empilée : le dock d'Olos réserve le bas de page, sauf clavier ouvert (sinon le vide s'ajoute à la hauteur du clavier). */
 function StackFrame({ children, route, dockH, headerH }: any) {
   const kbOpen = useKeyboardOpen();
@@ -204,10 +208,10 @@ function StackFrame({ children, route, dockH, headerH }: any) {
   const dock = route.name !== 'Tabs' && !NO_DOCK.includes(route.name) && !kbOpen && !taken;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      {/* Le halo de lumière reste aux onglets ; les sous-pages ont un fond uni et leur propre scène. */}
-      {route.name === 'Tabs' ? <Backdrop /> : null}
+      {/* Le halo de lumière reste aux onglets ; les sous-pages ont leur coin de jungle et leur propre scène. */}
+      {route.name === 'Tabs' ? <Backdrop /> : <JungleBack route={route.name} />}
       <View style={{ flex: 1, paddingTop: FULL.includes(route.name) ? 0 : headerH, paddingBottom: dock ? dockH : 0 }}>{route.name === 'Tabs' ? children : <FooterSlot.Provider value={setTaken}><KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift></FooterSlot.Provider>}</View>
-      {dock && <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.94)']} locations={[0, 0.4]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: dockH + 18 }} />}
+      {dock && !hasFoot(route.name) && <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.94)']} locations={[0, 0.4]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: dockH + 18 }} />}
     </View>);
 }
 
@@ -229,7 +233,7 @@ function Shell() {
         return {
           freezeOnBlur: true, headerMode: 'screen',
           headerTransparent: true, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal',
-          headerStyle: { backgroundColor: 'rgba(9,8,12,0.78)' }, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 18 },
+          headerStyle: { backgroundColor: 'transparent' }, headerBackground: HeaderShade, headerTitleStyle: { color: c.text, fontFamily: font.display, fontSize: 18 },
           cardStyle: { flex: 1, backgroundColor: 'transparent' }, cardOverlayEnabled: true, cardShadowEnabled: false,
           gestureEnabled: !SWIPE_PAGES.includes(route.name), gestureDirection: 'horizontal', gestureResponseDistance: NARROW_BACK.includes(route.name) ? 36 : Math.round(SCREEN_W * 0.4),
           cardStyleInterpolator: route.name === 'SportExercice' ? fromLeft : o ? fromRect(o) : slide, transitionSpec: { open: OPEN, close: CLOSE },
