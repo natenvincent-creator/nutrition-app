@@ -68,14 +68,14 @@ export function TimeTravel({ v, start, target, onOlos }: { v: Voyage; start: num
                 <Path d={`M${tw / 10} 4 H${tw * 0.9} V8 H${tw / 10}Z`} fill="url(#ttl)" />
               </Svg>
               {v.stops.map((x, j) => <View key={x.key} pointerEvents="none" style={[st.dot, { left: (tw / 5) * (j + 0.5) - 6 }]} />)}
-              <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 44 - OLOS / 2 - 2 }, thumb]}>
+              <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 44 - OLOS / 2 - 10 }, thumb]}>
                 <StageOlos route="Progrès" size={OLOS} touch={false} rest={<View style={st.pearl} />} />
               </Animated.View>
             </>}
             <View style={{ flexDirection: 'row', height: 108 }}>
               {v.stops.map((x, j) => (
-                <Pressable key={x.key} accessibilityRole="button" accessibilityState={{ selected: j === i }} accessibilityLabel={x.label} onPress={() => { if (j === i) return; hTick(); setI(j); }} style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 12 }}>
-                  <Text allowFontScaling={false} numberOfLines={1} style={{ color: j === i ? c.text : '#B9B4C8', fontFamily: j === i ? font.semi : font.regular, fontSize: 12 }}>{x.label}</Text>
+                <Pressable key={x.key} accessibilityRole="button" accessibilityState={{ selected: j === i }} accessibilityLabel={x.label} onPress={() => { if (j === i) return; hTick(); setI(j); }} style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 12, paddingHorizontal: 6 }}>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: j === i ? c.text : '#B9B4C8', fontFamily: j === i ? font.semi : font.regular, fontSize: 12 }}>{x.label}</Text>
                 </Pressable>))}
             </View>
           </View>

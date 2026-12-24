@@ -45,11 +45,11 @@ export const surface = {
 
 // ───────────────────────── Titres ─────────────────────────
 /** En-tête des onglets : sur-titre discret (date, contexte) + titre de page, même place et même taille partout. */
-export function PageHeader({ title, sub, right, style }: { title: string; sub?: string; right?: React.ReactNode; style?: ViewStyle }) {
+export function PageHeader({ title, sub, right, subRight, style }: { title: string; sub?: string; right?: React.ReactNode; subRight?: React.ReactNode; style?: ViewStyle }) {
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: space.sm, marginBottom: space.md }, style]}>
       <View style={{ flex: 1 }}>
-        {!!sub && <Text numberOfLines={1} style={type.footnote}>{sub}</Text>}
+        {!!sub && (subRight ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text numberOfLines={1} style={[type.footnote, { flexShrink: 1 }]}>{sub}</Text>{subRight}</View> : <Text numberOfLines={1} style={type.footnote}>{sub}</Text>)}
         <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={type.display}>{title}</Text>
       </View>
       {right}

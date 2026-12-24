@@ -38,3 +38,13 @@ export function play(n: SoundName, force = false) {
 }
 /** Coupe un son en cours (pause de la respiration guidée). */
 export function hush(...names: SoundName[]) { names.forEach((n) => { try { cache[n]?.pause(); } catch {} }); }
+/** Coupe un son en fondu (ex. le son de l'intro quand on la passe). */
+export function fadeOut(n: SoundName, ms = 350) {
+  const p = cache[n]; if (!p) return;
+  const from = p.volume ?? 1, t0 = Date.now();
+  const h = setInterval(() => {
+    const k = Math.min(1, (Date.now() - t0) / ms);
+    try { p.volume = from * (1 - k); if (k >= 1) { p.pause(); p.volume = from; } } catch {}
+    if (k >= 1) clearInterval(h);
+  }, 30);
+}
