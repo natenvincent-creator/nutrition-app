@@ -58,7 +58,7 @@ export default function RoutineScreen({ route, navigation }: any) {
     </View>);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
       <Text style={[h.muted, { textAlign: 'center' }]}>Mouvement {cur.i + 1} sur {rt.moves.length}</Text>
       <View style={st.bars}>
         {rt.moves.map((_, i) => <View key={i} style={st.bar}><View style={[st.fill, { backgroundColor: rt.color, width: i < cur.i ? '100%' : i === cur.i ? `${Math.round((1 - left / cur.m.secs) * 100)}%` : '0%' }]} /></View>)}

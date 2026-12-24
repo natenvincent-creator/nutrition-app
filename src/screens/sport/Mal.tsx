@@ -34,7 +34,7 @@ export default function Mal({ navigation, route }: any) {
   const healed = () => { if (!z) return; setSettings((p) => ({ ...p, pains: setPain(p.pains, z, 0) })); hSuccess(); navigation.goBack(); };
   const zn = z ? zone(z) : null, days = known ? painDays(known, today()) : 0;
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
       <Card pad={14}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-evenly' }}>
           {(['face', 'dos'] as const).map((side) => (

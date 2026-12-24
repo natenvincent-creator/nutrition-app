@@ -48,7 +48,7 @@ export default function Marche() {
   const base = baselineSteps(profile.activity);
   const max = Math.max(base * 1.3, ...days.map((d) => d.steps));
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}>
+    <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: PAGE_END }}>
       <Card pad={16}>
         <Text style={st.t}>Pas sur 7 jours</Text>
         <View style={st.chart}>

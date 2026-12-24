@@ -30,7 +30,7 @@ export default function Programme({ route, navigation }: any) {
   const launch = () => { if (l) navigation.navigate('SportLive'); else navigation.navigate('SportAvant', { id: p.id }); };
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: footerEnd }} showsVerticalScrollIndicator={false}>
         <PupitreScene label={`${p.exercises.length} exercices, ${sets} séries`} stats={[{ v: p.exercises.length, l: 'exercices' }, { v: sets, l: 'séries' }, { v: `~${estMinutes(p.exercises)}`, l: 'minutes' }, { v: done.length, l: 'fois faite' }]} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>{groups.map((g) => <Pill key={g} text={g} color={GROUP_LOOK[g].color} />)}</View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>

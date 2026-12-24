@@ -29,7 +29,7 @@ export function Creer({ navigation }: any) {
   const l = useLive();
   const nav = (r: string, p?: any) => () => navigation.navigate(r, p);
   return (
-    <Floor><ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+    <Floor><ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <ConsoleScene running={!!l} onPress={() => { if (!l) startLive('Séance libre', [], sessions); navigation.navigate('SportLive'); }} />
       <Sheet>
       <Card pad={14}>
@@ -58,7 +58,7 @@ export function MesSeances({ navigation }: any) {
   const nav = (r: string, p?: any) => () => navigation.navigate(r, p);
   const launch = (p: Program) => { if (l) navigation.navigate('SportLive'); else navigation.navigate('SportAvant', { id: p.id }); };
   return (
-    <Floor><ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+    <Floor><ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <RailScene onOpen={(id) => navigation.navigate('SportProgramme', { id })} onNew={nav('SportEditeur')}
         tags={saved.slice(0, 4).map((p) => ({ id: p.id, name: p.name, sub: Array.from(new Set(p.exercises.map((e) => liftGroup(e.exerciseId)).filter(Boolean))).slice(0, 2).join(", "), min: `${estMinutes(p.exercises)} min`, color: groupColor(p.exercises[0]?.exerciseId ?? '') }))} />
       <Sheet>
@@ -96,7 +96,7 @@ export function Semaine({ navigation }: any) {
   const planned = useMemo(() => new Set(planWeek(programs, dayShift(monday(td), 6)).map((p) => p.plan.day)), [programs, td]);
   const volPct = prevWeek.vol ? Math.round(((week.vol - prevWeek.vol) / prevWeek.vol) * 100) : null;
   return (
-    <Floor><ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+    <Floor><ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <BoardScene n={week.n} goal={goal} streak={streak}
         days={days.map((d, i) => ({ letter: d.letter, title: d.sessions[0]?.title, planned: planned.has(i), today: d.today, past: i < dowOf(td) }))} />
       <Sheet>

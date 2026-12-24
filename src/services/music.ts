@@ -49,7 +49,8 @@ export function useNowPlaying(active = true) {
         const a = N.hasAccess(); setAccess(a);
         const x = N.nowPlaying() ?? {};
         const n = a ? x : { playing: N.isMusicActive() };
-        setNp((p) => (JSON.stringify(p) === JSON.stringify(n) ? p : n));   // pas de re-rendu si rien n'a changé
+        // Entre deux titres, le lecteur annonce « lecture » sans titre pendant un instant : on garde l'affichage précédent.
+        setNp((p) => { const k = a && n.playing && !n.title && p.title ? { ...n, title: p.title, artist: p.artist, artwork: p.artwork, app: p.app ?? n.app } : n; return JSON.stringify(p) === JSON.stringify(k) ? p : k; });   // pas de re-rendu si rien n'a changé
       } catch {}
     };
     read();

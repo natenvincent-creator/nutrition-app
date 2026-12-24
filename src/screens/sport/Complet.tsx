@@ -59,7 +59,7 @@ export default function Complet({ navigation }: any) {
   const bw = Math.min(112, (W - 178) / 2);
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: footerEnd }} showsVerticalScrollIndicator={false}>
         <View style={{ marginHorizontal: -16 }}>
           <View style={{ height: STAGE, backgroundColor: '#14111C', overflow: 'hidden' }}>
             <Svg width={W} height={STAGE} viewBox={`0 0 390 ${STAGE}`} preserveAspectRatio="none" style={StyleSheet.absoluteFill}><Path d="M195 -60C70 -40 0 80 0 292M195 -60C320 -40 390 80 390 292M195 -60V292M-10 190C90 166 300 166 400 190" stroke="rgba(233,228,255,0.12)" strokeWidth={1.3} fill="none" /></Svg>

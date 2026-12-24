@@ -42,7 +42,7 @@ export default function Pretes({ navigation }: any) {
   const open = (r: ReadySession) => navigation.navigate('SportPrete', { id: r.id });
   const tw = (W - 32 - 10) / 2, own = programs.length;
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
       <ShelfScene total={list.length} cards={list.slice(0, 5).map((r) => ({ id: r.id, zone: r.zone, sub: `${r.ex.length} exos` }))} onOpen={(id) => navigation.navigate('SportPrete', { id })} />
       <View style={st.seg}>
         {READY_GEAR.map((g) => <Pressable key={g.id} accessibilityRole="tab" accessibilityState={{ selected: gear === g.id }} onPress={() => { hTick(); setGear(g.id); }} style={[st.segB, gear === g.id && { backgroundColor: c.light }]}><Text style={[st.segT, gear === g.id && { color: c.ink }]}>{g.label}</Text></Pressable>)}

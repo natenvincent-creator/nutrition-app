@@ -81,7 +81,7 @@ export function LinkBtn({ icon, title, onPress, color = c.accentSoft, dashed }: 
   return (
     <Pressable onPress={() => { hTap(); onPress(); }} style={({ pressed }) => [b.link, dashed && { borderStyle: 'dashed' }, { borderColor: `${color}66` }, pressed && { opacity: 0.6 }]}>
       <Icon name={icon} size={16} color={color} />
-      <Text style={[b.linkT, { color }]}>{title}</Text>
+      <Text style={[b.linkT, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{title}</Text>
     </Pressable>);
 }
 
@@ -106,7 +106,7 @@ export const b = StyleSheet.create({
   seg: { flexDirection: 'row', gap: 6 },
   segBtn: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.03)' },
   segT: { color: c.mute, fontFamily: font.semi, fontSize: 13 },
-  link: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, flex: 1 },
-  linkT: { fontFamily: font.semi, fontSize: 13.5 },
+  link: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, flex: 1 },
+  linkT: { flexShrink: 1, fontFamily: font.semi, fontSize: 13.5 },
   check: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
 });

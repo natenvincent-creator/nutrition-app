@@ -76,7 +76,7 @@ export default function Prete({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: footerEnd }} showsVerticalScrollIndicator={false}>
         <GestureDetector gesture={pan}>
           <View collapsable={false} style={{ marginHorizontal: -16, paddingHorizontal: 16 }}>
             <CapsuleStage colors={plan.map(() => col)} p={p}>

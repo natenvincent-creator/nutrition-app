@@ -7,13 +7,14 @@ import { hSuccess, hTap } from '../haptics';
 import { MusicId, MusicQueue, NowPlaying, appName, musicCommand, openMusicApp, playQueueItem, playSearch, readQueue } from '../services/music';
 import { IconBtn } from './kit';
 import { fmt } from './live';
+import { useKeyboardOpen } from '../keyboard';
 
 /**
  * Musique sans quitter la séance : titre en cours, titres à venir, recherche. Chaque lecteur choisit ce qu'il accepte :
  * ce qu'il refuse n'est pas affiché, et le bouton qui l'ouvre reste toujours là.
  */
 export function MusicPanel({ np, pref, onClose }: { np: NowPlaying; pref: MusicId; onClose: () => void }) {
-  const ins = useSafeAreaInsets();
+  const ins = useSafeAreaInsets(), typing = useKeyboardOpen();
   const [q, setQ] = useState<MusicQueue>(readQueue);
   const [ask, setAsk] = useState('');
   const [msg, setMsg] = useState('');
@@ -37,10 +38,10 @@ export function MusicPanel({ np, pref, onClose }: { np: NowPlaying; pref: MusicI
   return (
     <View style={StyleSheet.absoluteFill}>
       <Pressable accessibilityLabel="Fermer la musique" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(4,3,8,0.6)' }]} />
-      <View style={[m.sheet, { paddingBottom: Math.max(ins.bottom, 12) + 84 }]}>
+      <View style={[m.sheet, { paddingBottom: typing ? 12 : Math.max(ins.bottom, 12) + 84 }]}>
         <View style={m.grab} />
         <View style={m.row}><Text style={[m.h, { flex: 1 }]}>Musique</Text><IconBtn name="close" size={36} onPress={onClose} label="Fermer" /></View>
-        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, paddingTop: 12 }}>
+        <View style={{ gap: 14, paddingTop: 12 }}>
           <View style={[m.row, { gap: 14 }]}>
             <View style={m.art}>{np.artwork ? <Image source={{ uri: np.artwork }} style={{ width: 84, height: 84 }} /> : <Icon name="music" size={30} color={c.accentSoft} />}</View>
             <View style={{ flex: 1 }}><Text style={m.t} numberOfLines={2}>{np.title ?? 'Aucune musique'}</Text><Text style={m.s} numberOfLines={1}>{np.artist ?? 'Lance un titre dans ton appli, il apparaîtra ici.'}</Text></View>
@@ -53,6 +54,8 @@ export function MusicPanel({ np, pref, onClose }: { np: NowPlaying; pref: MusicI
             <Pressable accessibilityLabel={np.playing ? 'Pause' : 'Lecture'} onPress={() => { hTap(); musicCommand('toggle'); }} style={m.play}><Icon name={np.playing ? 'pause' : 'play'} size={28} color={c.ink} stroke={2.2} /></Pressable>
             <IconBtn name="next" size={52} onPress={() => musicCommand('next')} label="Titre suivant" />
           </View>
+        </View>
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, paddingTop: 14 }}>
           {q.canSearch && (
             <View style={m.ask}>
               <Icon name="search" size={18} color={c.accentSoft} />

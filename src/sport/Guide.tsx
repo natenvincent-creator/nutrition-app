@@ -91,7 +91,8 @@ export function Guide({ items, start, sessions, route, onSet, onStop, onChrono, 
 
   const breathing = ph.kind === 'breathe', b = breathAt(done);
   const col = breathing ? BREATH_COL : it.fin ? BLOCK_COLOR.finisher : BLOCK_COLOR[it.block === 'cooldown' ? 'cooldown' : 'warmup'];
-  const stage = Math.min(width - 32, height * 0.44, 360);
+  // Les séries à répétitions ajoutent la ligne − / + au-dessus du bouton : le dessin rend alors un peu de place.
+  const stage = Math.min(width - 32, height * (phases.some((x) => x.kind === 'effort') ? 0.34 : 0.42), 360);
 
   // Respiration : Olos grandit en 4 s puis rétrécit en 6 s ; vibration courte pour inspirer, longue pour souffler.
   const grow = useSharedValue(LIT.min);
@@ -149,15 +150,15 @@ export function Guide({ items, start, sessions, route, onSet, onStop, onChrono, 
         <Text style={g.head} accessibilityLiveRegion="polite">{headline}</Text>
         <Text style={g.text}>{ph.text}</Text>
         {it.fin && best != null && ph.kind !== 'rest' && <Text style={[g.rec, { color: col }]}>Record à battre : {scoreText(finisher(it.fin.id).score, best)}</Text>}
+      </View>
+
+      <View style={[g.foot, { paddingBottom: Math.max(ins.bottom, 10) + 106 }]}>
         {ph.kind === 'effort' && set && (
           <View style={g.adj}>
             <IconBtn name="minus" onPress={() => onSet(ii, ph.set!, { reps: Math.max(0, set.reps - 1) })} label="Une répétition de moins" />
             <Text style={g.adjT}>Reps vraiment faites</Text>
             <IconBtn name="plus" onPress={() => onSet(ii, ph.set!, { reps: set.reps + 1 })} label="Une répétition de plus" />
           </View>)}
-      </View>
-
-      <View style={[g.foot, { paddingBottom: Math.max(ins.bottom, 10) + 106 }]}>
         <View style={{ flexDirection: 'row', gap: 4, marginBottom: 14 }}>
           {phases.map((x, k) => <View key={k} style={[g.seg, { flex: x.kind === 'ready' || x.kind === 'rest' ? 0.4 : 1, backgroundColor: k < pi ? col : k === pi ? `${col}99` : 'rgba(255,255,255,0.12)' }]} />)}
         </View>
@@ -253,9 +254,9 @@ const g = StyleSheet.create({
   head: { color: c.text, fontFamily: font.display, fontSize: 25, lineHeight: 31, textAlign: 'center', marginTop: 6 },
   text: { color: '#C6C1D3', fontFamily: font.regular, fontSize: 16, lineHeight: 22, textAlign: 'center', marginTop: 6 },
   rec: { fontFamily: font.semi, fontSize: 13.5, marginTop: 8 },
-  adj: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 10 },
+  adj: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, marginBottom: 12 },
   adjT: { color: c.mute, fontFamily: font.medium, fontSize: 13 },
-  foot: { paddingLeft: 96, paddingRight: 16 },
+  foot: { paddingHorizontal: 16 },
   seg: { height: 5, borderRadius: 3 },
   btn: { flex: 1, height: 54, borderRadius: 17, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   ghost: { backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
