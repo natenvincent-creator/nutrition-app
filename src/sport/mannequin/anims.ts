@@ -10,3 +10,12 @@ export { BASE } from './base';
 
 /** Animation propre à chaque exercice (id de la bibliothèque). */
 export const ANIMS: Record<string, Anim> = { ...BICEPS, ...PECS, ...DOS, ...EPAULES, ...TRICEPS, ...JAMBES, ...ABDOS };
+
+/**
+ * Image de la contraction maximale (le muscle le plus serré) : donne le rythme effort rapide / retour lent et fait briller le muscle à ce moment-là.
+ * Lot d'essai : les autres exercices gardent un rythme symétrique tant que ce tableau n'est pas étendu.
+ */
+const PEAKS: Record<string, 'A' | 'B'> = { 'curl-bar': 'A', bench: 'A', 'row-bar': 'B', squat: 'B', 'lat-pull': 'A', pushup: 'A' };
+for (const [id, pk] of Object.entries(PEAKS)) {
+  if (ANIMS[id]) ANIMS[id] = { ...ANIMS[id], peak: pk };
+}

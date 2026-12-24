@@ -18,7 +18,7 @@ export interface Phase {
   mirror?: boolean;
 }
 /** Rythme d'une répétition guidée, celui du mannequin (REP_S). */
-export const REP_SECS = 3.4;
+export const REP_SECS = 3.6;
 const kgText = (kg: number) => `${String(kg).replace('.', ',')} kg`;
 
 function drillPhases(it: LiveItem): Phase[] {

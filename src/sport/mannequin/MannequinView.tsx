@@ -1,8 +1,8 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { NavigationContext } from '@react-navigation/native';
-import { BlurMask, Canvas, Group, LinearGradient, Oval, Path, SkPath, Skia, usePathInterpolation, vec } from '@shopify/react-native-skia';
+import { BlurMask, Canvas, DashPathEffect, Group, LinearGradient, Oval, Path, SkPath, Skia, usePathInterpolation, vec } from '@shopify/react-native-skia';
 import { Easing, SharedValue, cancelAnimation, useDerivedValue, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { Anim, KEY_T, REP_S, Sex, shapes, sidesOf } from './engine';
+import { Anim, KEY_T, PHASES, REP_S, Sex, shapes, sidesOf, viewOf } from './engine';
 import { GEAR } from './svg';
 
 /**
@@ -26,23 +26,28 @@ export function MannequinView({ anim, sex, size, accent, paused, speed = 1 }: { 
     const body = col((i) => S[i].near.join('') + S[i].arm.join(''));
     const far = S[0].far.length ? col((i) => S[i].far.join('')) : null;
     const gear = S[0].gear.map((g, gi) => ({ kind: g.kind, front: !!g.front, d: col((i) => S[i].gear[gi].d), d2: g.d2 != null ? col((i) => S[i].gear[gi].d2 ?? '') : null, d3: g.d3 != null ? col((i) => S[i].gear[gi].d3 ?? '') : null }));
-    return { body, far, mus: col((i) => S[i].mus), detail: col((i) => S[i].detail), gear };
+    return { body, far, mus: col((i) => S[i].mus), mus2: col((i) => S[i].mus2), view: viewOf(anim, sides), detail: col((i) => S[i].detail), gear };
   }, [anim, sex]);
 
-  const p = useSharedValue(0);
   // page cachée (une autre page par-dessus, autre onglet) : l'animation s'arrête, elle redessinait le canevas pour rien
   const nav = useContext(NavigationContext);
   const [shown, setShown] = useState(() => nav?.isFocused() ?? true);
   useEffect(() => { if (!nav) return; const a = nav.addListener('focus', () => setShown(true)), b = nav.addListener('blur', () => setShown(false)); return () => { a(); b(); }; }, [nav]);
   paused = paused || !shown;
+  // q = avancement de l'effort (0 = départ, 1 = contraction maximale) ; p = position dans l'animation (0 = A, 1 = B)
+  const q = useSharedValue(0);
+  const peakA = anim.peak === 'A', peaked = !!anim.peak;
   useEffect(() => {
-    if (paused) { cancelAnimation(p); p.value = withTiming(0, { duration: 300 }); return; }
-    const e = Easing.inOut(Easing.cubic), rep = REP_MS / speed, up = rep * 0.4, hold = rep * 0.1;
-    p.value = withRepeat(withSequence(withTiming(1, { duration: up, easing: e }), withTiming(1, { duration: hold }), withTiming(0, { duration: up, easing: e }), withTiming(0, { duration: hold })), -1);
-    return () => cancelAnimation(p);
-  }, [paused, speed, p]);
-  const pulse = useDerivedValue(() => 0.55 + 0.45 * p.value);
-  const haloOp = useDerivedValue(() => 0.55 * (0.55 + 0.45 * p.value));
+    if (paused) { cancelAnimation(q); q.value = withTiming(0, { duration: 300 }); return; }
+    const e = Easing.inOut(Easing.cubic), rep = REP_MS / speed, [a, h, r, z] = (peaked ? PHASES.tempo : PHASES.sym).map((x) => x * rep);
+    q.value = withRepeat(withSequence(withTiming(1, { duration: a, easing: e }), withTiming(1, { duration: h }), withTiming(0, { duration: r, easing: e }), withTiming(0, { duration: z })), -1);
+    return () => cancelAnimation(q);
+  }, [paused, speed, q, peaked]);
+  const p = useDerivedValue(() => (peakA ? 1 - q.value : q.value));
+  const c = useDerivedValue(() => (peaked ? q.value : 0.5 + 0.5 * q.value));
+  const glowOp = useDerivedValue(() => 0.3 + 0.5 * c.value);
+  const coreOp = useDerivedValue(() => 0.45 + 0.55 * c.value);
+  const sideOp = useDerivedValue(() => 0.14 + 0.3 * c.value);
   const k = size / 100;
 
   const gearEl = (front: boolean) => F.gear.map((g, i) => {
@@ -64,21 +69,23 @@ export function MannequinView({ anim, sex, size, accent, paused, speed = 1 }: { 
 
   return (
     <Canvas style={{ width: size, height: size }}>
-      <Group transform={[{ scale: k }]}>
+      <Group transform={[{ scale: k }, { scale: F.view.s }, { translate: [50 / F.view.s - F.view.cx, 50 / F.view.s - F.view.cy] }]}>
         <Oval x={12} y={86.4} width={76} height={4.4} color="#9B7BFF" opacity={0.1} />
-        <Path path="M8 88.6H92" color={GEAR} opacity={0.3} style="stroke" strokeWidth={0.6} />
+        <Path path={`M${F.view.cx - 50 / F.view.s} 88.6H${F.view.cx + 50 / F.view.s}`} color={GEAR} opacity={0.3} style="stroke" strokeWidth={0.6} />
+        {size >= 90 ? [F.body[0], F.body[F.body.length - 1]].map((g, i) => <Path key={i} path={g} color={accent} opacity={0.28} style="stroke" strokeWidth={0.5}><DashPathEffect intervals={[1.2, 1.2]} /></Path>) : null}
         {gearEl(false)}
         <IPath p={p} frames={F.body} color="#7C5CFF" opacity={0.32}><BlurMask blur={1.8} style="normal" /></IPath>
         {F.far ? <><IPath p={p} frames={F.far} color="#2E2468" /><IPath p={p} frames={F.far} color="#B9A3FF" opacity={0.35} style="stroke" strokeWidth={0.5} /></> : null}
         <IPath p={p} frames={F.body} color="#EEE8FF" opacity={0.75} style="stroke" strokeWidth={1} />
         <IPath p={p} frames={F.body}><LinearGradient start={vec(82, 8)} end={vec(28, 92)} colors={['#9C8BE6', '#5E4AB8', '#2E2470', '#1A1442']} positions={[0, 0.35, 0.75, 1]} /></IPath>
         {size >= 90 ? <IPath p={p} frames={F.detail} color="#1A1240" opacity={0.45} style="stroke" strokeWidth={0.5} strokeCap="round" /> : null}
-        <Group opacity={pulse}>
-          <IPath p={p} frames={F.mus} color="#FFFFFF" opacity={0.6}><BlurMask blur={2.4} style="normal" /></IPath>
-          <IPath p={p} frames={F.mus} color="#FFFBFF"><BlurMask blur={0.9} style="normal" /></IPath>
+        <Group opacity={sideOp}><IPath p={p} frames={F.mus2} color={accent}><BlurMask blur={0.8} style="normal" /></IPath></Group>
+        <Group opacity={glowOp}><IPath p={p} frames={F.mus} color={accent}><BlurMask blur={2.4} style="normal" /></IPath></Group>
+        <Group opacity={coreOp}>
+          <IPath p={p} frames={F.mus} color="#FFFFFF"><BlurMask blur={0.45} style="normal" /></IPath>
+          <IPath p={p} frames={F.mus} color="#FFFFFF" style="stroke" strokeWidth={0.45} />
         </Group>
         {gearEl(true)}
-        <Group opacity={haloOp}><IPath p={p} frames={F.mus} color={accent}><BlurMask blur={2.4} style="normal" /></IPath></Group>
       </Group>
     </Canvas>
   );

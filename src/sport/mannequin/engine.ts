@@ -32,8 +32,8 @@ export interface Anim {
   B?: Partial<Frame> & { shift?: Record<number, P> };
   eq?: Eq[];
   mus: Muscle[];
-  /** Sens du mouvement : A -> B est la phase « effort » si true (sinon B -> A). */
-  ecc?: boolean;
+  /** Image de la contraction maximale (muscle le plus serré) : « A » ou « B ». Absent = rythme symétrique. */
+  peak?: 'A' | 'B';
 }
 
 const add = (a: P, b: P): P => [a[0] + b[0], a[1] + b[1]];
@@ -122,9 +122,49 @@ const MUSCLES: Record<Muscle, MDef> = {
 const MOVING: Eq['t'][] = ['plate', 'db', 'wheel', 'ez', 'kb'];
 const ENDS: Eq['t'][] = ['cable', 'rope', 'lever', 'cableh', 'band'];
 type EqF = Eq & { r0?: number };
+const KEYS = ['hd', 'n', 'h', 'e', 'w', 'k', 'f', 'e2', 'w2', 'k2', 'f2', 's', 's2'];
+const same = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.05;
+/**
+ * Enfant d'un os : la longueur de l'os et son angle sont interpolés (et non les positions), donc les os gardent leur taille pendant tout
+ * le mouvement. Un point qui ne bouge pas entre A et B (pied au sol, mains sur la barre) reste planté ; le coude ou le genou se plie alors
+ * (cinématique inverse à deux os) au lieu de laisser le membre s'allonger ou se raccourcir.
+ */
+function rotChild(cA: P, cB: P, pA: P, pB: P, pT: P, t: number): P {
+  const la = len(sub(cA, pA)), lb = len(sub(cB, pB)), a0 = Math.atan2(cA[1] - pA[1], cA[0] - pA[0]);
+  let da = Math.atan2(cB[1] - pB[1], cB[0] - pB[0]) - a0;
+  while (da > Math.PI) da -= 2 * Math.PI;
+  while (da < -Math.PI) da += 2 * Math.PI;
+  const l = la + (lb - la) * t, a = a0 + da * t;
+  return [pT[0] + l * Math.cos(a), pT[1] + l * Math.sin(a)];
+}
+function ik(r: P, tg: P, l1: number, l2: number, side: number): P {
+  const v0 = sub(tg, r), D0 = len(v0), dir = mul(v0, 1 / D0);
+  if (D0 >= l1 + l2 - 0.02) return add(r, mul(dir, l1));
+  const D = Math.max(D0, Math.abs(l1 - l2) + 0.02), a = (l1 * l1 - l2 * l2 + D * D) / (2 * D), hh = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  return add(add(r, mul(dir, a)), mul(perp(dir), hh * side));
+}
+function bendSide(r: P, m: P, tg: P): number { return dot(sub(m, r), perp(norm(sub(tg, r)))); }
 function frameOf(an: Anim, t: number) {
-  const A = an.A as any, B = (an.B || {}) as any, d: any = { ...A };
-  for (const k of ['hd', 'n', 'h', 'e', 'w', 'k', 'f', 'e2', 'w2', 'k2', 'f2', 's', 's2']) if (A[k]) d[k] = B[k] ? lerp(A[k], B[k], t) : A[k];
+  const A = an.A as any, B0 = (an.B || {}) as any, d: any = { ...A }, B: any = { ...A };
+  for (const k of KEYS) if (B0[k]) B[k] = B0[k];
+  const face = !!A.face;
+  for (const k of ['h', 's', 's2']) if (A[k]) d[k] = lerp(A[k], B[k], t);
+  const fk = (c: string, p: string) => { if (A[c]) d[c] = rotChild(A[c], B[c], A[p], B[p], d[p], t); };
+  fk('n', 'h'); fk('hd', 'n');
+  const sh = (F: any): P => (face ? F.s : lerp(F.n, F.h, 0.1)), sh2 = (F: any): P => (face ? F.s2 : lerp(F.n, F.h, 0.12));
+  const chain = (root: (F: any) => P, m: string, e: string) => {
+    if (!A[m]) return;
+    const rA = root(A), rB = root(B), rD = root(d);
+    if (A[e] && same(A[e], B[e]) && !same(rA, rB)) {
+      let sg = bendSide(rA, A[m], A[e]); if (Math.abs(sg) < 0.4) sg = bendSide(rB, B[m], B[e]);
+      d[e] = A[e]; d[m] = ik(rD, A[e], len(sub(A[m], rA)), len(sub(A[e], A[m])), Math.abs(sg) < 0.4 ? 1 : Math.sign(sg));
+    } else {
+      d[m] = rotChild(A[m], B[m], rA, rB, rD, t);
+      if (A[e]) d[e] = same(A[e], B[e]) && same(A[m], B[m]) ? A[e] : rotChild(A[e], B[e], A[m], B[m], d[m], t);
+    }
+  };
+  chain(sh, 'e', 'w'); chain(sh2, 'e2', 'w2');
+  chain((F: any) => F.h, 'k', 'f'); chain((F: any) => F.h, 'k2', 'f2');
   const joints: [P, P][] = [[A.w, d.w], [A.w2, d.w2], [A.f, d.f], [A.f2, d.f2], [A.h, d.h], [A.n, d.n]].filter((x) => x[0] && x[1]) as [P, P][];
   const near = (p: P) => { let best: [P, P] | null = null, bd = 5.01; for (const [o, n2] of joints) { const dd = Math.hypot(o[0] - p[0], o[1] - p[1]); if (dd < bd) { bd = dd; best = [o, n2]; } } return best; };
   const mv = (p: P, i: number): P => { const j = near(p); if (j) return add(p, sub(j[1], j[0])); const sh = B.shift?.[i]; return sh ? add(p, mul(sh, t)) : p; };
@@ -202,8 +242,10 @@ export interface Shapes {
   arm: string[];
   /** membres éloignés */
   far: string[];
-  /** muscles travaillés (principal en premier) */
+  /** muscle principal (le premier de la liste) */
   mus: string;
+  /** muscles qui aident, plus discrets */
+  mus2: string;
   /** lignes anatomiques (grand format) */
   detail: string;
   /** fibres (dans le muscle travaillé) */
@@ -281,9 +323,42 @@ export function shapes(an: Anim, t: number, sides: Sides): Shapes {
   const K4 = [-0.6, -0.2, 0.2, 0.6];
   const fib = [tf, fibL(sh, d.e, BD.UA, K4), fibL(d.e, d.w, BD.FA, [-0.4, 0.4]), fibL(d.h, d.k, BD.TH, K4), fibL(d.k, d.f, BD.SH, [-0.4, 0.4])].join('')
     + (d.e2 ? fibL(sh2, d.e2, BD.UA, [-0.4, 0.4]) : '') + (d.k2 ? fibL(lerp(d.h, d.n, 0.03), d.k2, BD.TH, [-0.4, 0.4]) : '');
-  return { near, arm, far, mus: an.mus.map(musOf).join(''), detail, fib, gear: gearOf(d.eq) };
+  return { near, arm, far, mus: musOf(an.mus[0]), mus2: an.mus.slice(1).map(musOf).join('') || musOf(an.mus[0]), detail, fib, gear: gearOf(d.eq) };
 }
 
-/** Rythme d'une répétition : montée 40 %, pause, descente 40 %, pause (images clés pour SVG/Skia). */
-export const REP_S = 3.4;
-export const KEY_T = [0, 0.25, 0.5, 0.75, 1];
+/** Images clés pour SVG/Skia : 9 images, assez pour que l'interpolation entre deux d'entre elles reste fidèle à une rotation. */
+export const KEY_T = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
+/** Durée d'une répétition (s). */
+export const REP_S = 3.6;
+/**
+ * Rythme d'une répétition, en parts de REP_S : effort, tenue à la contraction, retour contrôlé, repos.
+ * Sans contraction maximale connue (`peak`), les phases sont symétriques.
+ */
+export const PHASES = { sym: [0.4, 0.1, 0.4, 0.1], tempo: [0.3, 0.14, 0.46, 0.1] } as const;
+const eio = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+/** Avancement de l'effort q (0 = position de départ, 1 = contraction) à l'instant u (0-1) d'une répétition. */
+export function repCurve(u: number, an?: Anim): number {
+  const [a, b, c] = (an?.peak ? PHASES.tempo : PHASES.sym) as readonly number[];
+  if (u < a) return eio(u / a);
+  if (u < a + b) return 1;
+  if (u < a + b + c) return 1 - eio((u - a - b) / c);
+  return 0;
+}
+/** Position d'animation t (0 = A, 1 = B) pour un avancement d'effort q. */
+export const tOf = (an: Anim, q: number) => (an.peak === 'A' ? 1 - q : q);
+/** Intensité de contraction (0-1) à la position t. */
+export const contraction = (an: Anim, t: number) => (an.peak ? (an.peak === 'B' ? t : 1 - t) : 0.5 + 0.5 * t);
+
+/** Cadrage fixe sur toute la répétition : le mannequin remplit la vignette sans bouger de caméra. */
+export function viewOf(an: Anim, sides: Sides): { cx: number; cy: number; s: number } {
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  const grow = (p: P, r = 0) => { x0 = Math.min(x0, p[0] - r); x1 = Math.max(x1, p[0] + r); y0 = Math.min(y0, p[1] - r); y1 = Math.max(y1, p[1] + r); };
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+    const d: any = frameOf(an, t);
+    for (const k of KEYS) if (d[k]) grow(d[k], k === 'hd' ? 6 : 3.4);
+    for (const q of d.eq as EqF[]) { const r = q.t === 'plate' ? q.r ?? 9 : q.t === 'ez' ? q.r ?? 6 : q.t === 'db' || q.t === 'kb' ? 6 : q.t === 'wheel' ? 4 : 1.5; if ('p' in q) grow(q.p, r); else { grow(q.a, 2.5); grow(q.b, 2.5); } }
+  }
+  grow([50, 88.6]);
+  const w = x1 - x0 + 10, h = y1 - y0 + 10, s = Math.min(1.45, Math.max(1, 100 / Math.max(w, h)));
+  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, s };
+}
