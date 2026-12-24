@@ -5,11 +5,10 @@ import { createRequire } from 'node:module';
 const { Resvg } = createRequire(import.meta.url)('@resvg/resvg-js');
 mkdirSync('assets/hub', { recursive: true });
 const W = 170, H = 100;
-const render = (name, body) => {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${DEFS}${body}</svg>`;
-  const png = new Resvg(svg, { fitTo: { mode: 'zoom', value: 3 } }).render().asPng();
-  writeFileSync(`assets/hub/${name}.png`, png); console.log(name, Math.round(png.length / 1024), 'Ko');
-};
+// Les neuf dessins sont rangés dans une seule planche (3 x 3) : EAS Update refuse plus de 1000 fichiers par mise à jour.
+const SHEET = ['creer', 'seances', 'recup', 'semaine', 'chiffres', 'poids', 'nutrition', 'sommeil', 'force'];
+const parts = {};
+const render = (name, body) => { parts[name] = body; };
 const DEFS = `<defs>
   <linearGradient id="st" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="#23262e"/><stop offset=".4" stop-color="#5b6170"/><stop offset=".78" stop-color="#dfe2f0"/><stop offset="1" stop-color="#8b90a1"/></linearGradient>
   <linearGradient id="stv" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e4e7f3"/><stop offset=".25" stop-color="#9aa0b2"/><stop offset=".7" stop-color="#3a3f4d"/><stop offset="1" stop-color="#1c1f27"/></linearGradient>
@@ -105,3 +104,8 @@ render('force', `${halo(85, 52, 44, '#E9B872', 0.13)}${shadow(85, 88, 64, 6)}
 <rect x="10" y="48" width="150" height="4.6" rx="2.3" fill="url(#stv)"/><rect x="10" y="48.6" width="150" height="1" fill="#fff" opacity=".5"/>
 ${plate(24, 66)}${plate(34, 52)}${plate(44, 36)}${plate(117, 36)}${plate(127, 52)}${plate(137, 66)}
 <rect x="55" y="45.6" width="6" height="9.4" rx="1.6" fill="url(#st)"/><rect x="109" y="45.6" width="6" height="9.4" rx="1.6" fill="url(#st)"/>`);
+
+const cell = (n, i) => `<svg x="${(i % 3) * W}" y="${Math.floor(i / 3) * H}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" overflow="hidden">${DEFS}${parts[n]}</svg>`;
+const sheet = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W * 3} ${H * 3}" width="${W * 3}" height="${H * 3}">${SHEET.map(cell).join('')}</svg>`;
+const png = new Resvg(sheet, { fitTo: { mode: 'zoom', value: 3 } }).render().asPng();
+writeFileSync('assets/hub/planche.png', png); console.log('planche', Math.round(png.length / 1024), 'Ko');

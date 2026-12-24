@@ -31,6 +31,8 @@ jobs:
       - name: Vérification du code (aucune mise à jour cassée n'est publiée)
         run: npx tsc --noEmit
       - name: Publication sur le canal preview
+        shell: bash
         run: |
+          set -o pipefail
           eas update --channel preview --message "$(echo "$MSG" | head -n 1)" --non-interactive --json | tee update.json
           node -e "const u=require('./update.json');const a=(Array.isArray(u)?u:[u]).find(x=>x.platform==='android')||u[0];console.log('### Mise à jour publiée\n- Version (Profil > À propos) : '+String(a.id).slice(0,8)+'\n- Canal : preview · compatibilité : '+a.runtimeVersion)" >> $GITHUB_STEP_SUMMARY || true
