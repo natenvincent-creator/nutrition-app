@@ -6,7 +6,8 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, FadeInUp, SharedValue, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { FoodGlyph } from '../foodIcons';
-import { SERRE_JOURNAL_SVG, SERRE_JOURNAL_SWAY } from '../scenes/serreJournal';
+import { SERRE_JOURNAL_SVG } from '../scenes/serreJournal';
+import { GROUND } from '../plants';
 import { DayGlow, Stage } from '../serrePages';
 import { hSuccess, hTap } from '../haptics';
 import { Counted, c, font, useReveal } from '../ui';
@@ -31,7 +32,7 @@ export function JarShelf({ total, target, title, jars, sel, onSel, recent, onDro
   const cell = many ? 74 : 378 / Math.max(4, jars.length), jw = Math.min(72, cell - 12), x0 = many ? 6 : (390 - cell * jars.length) / 2;
   const left = target - total;
   return (
-    <Stage xml={SERRE_JOURNAL_SVG} y0={Y0} band={recent.length ? 480 : 388} full={490} rref={r.ref} sway={SERRE_JOURNAL_SWAY} v={r.v}>
+    <Stage xml={SERRE_JOURNAL_SVG} y0={Y0} band={recent.length ? 480 : 388} full={490} rref={r.ref} sway={GROUND.journal} v={r.v}>
       {(k, Y, W) => {
         const hit = (ax: number, ay: number) => { const x = ax - org.current.x + scrolled.current, y = ay - org.current.y, i = Math.floor((x / k - x0) / cell); return i >= 0 && i < jars.length && y > Y(SHELF - JAR_H - 30) && y < Y(SHELF + 40) ? i : -1; };
         const locate = () => r.ref.current?.measureInWindow?.((x: number, y: number) => { org.current = { x, y }; });
@@ -134,6 +135,6 @@ function DragChip({ f, locate, hit, onHover, onDrop }: { f: RecentFood; locate: 
 }
 
 const st = StyleSheet.create({
-  glass: { position: 'absolute', left: 0, right: 0, bottom: 0, borderWidth: 1.3, overflow: 'hidden', backgroundColor: 'rgba(235,240,250,0.06)' },
+  glass: { position: 'absolute', left: 0, right: 0, bottom: 0, borderWidth: 1.3, overflow: 'hidden', backgroundColor: 'rgba(20,16,32,0.74)' },
   chip: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 8, paddingHorizontal: 7, borderRadius: 14, backgroundColor: 'rgba(18,16,26,0.94)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.22)' },
 });
