@@ -37,7 +37,6 @@ export default function OlosPresentation({ onDone }: { onDone: () => void }) {
   const legal = () => { if (LEGAL_WEB) Linking.openURL(LEGAL_WEB).catch(() => {}); };
   return (
     <View style={[StyleSheet.absoluteFill, st.root, { paddingTop: ins.top + 14, paddingBottom: ins.bottom + 18 }]}>
-      <Constellation step={i} total={4} />
       <View style={st.dots}>{[0, 1, 2, 3].map((k) => <View key={k} style={[st.dot, k <= i && st.dotOn]} />)}</View>
       <Animated.View key={i} entering={FadeInRight.duration(340).easing(Easing.out(Easing.cubic))} exiting={FadeOutLeft.duration(160)} style={{ flex: 1 }}>
         {i === 0 && <View style={{ flex: 1, justifyContent: 'center' }}>
@@ -54,6 +53,7 @@ export default function OlosPresentation({ onDone }: { onDone: () => void }) {
                 <View style={{ flex: 1 }}><Text style={st.liT}>{t}</Text><Text style={st.liD}>{d}</Text></View>
               </View>))}
           </View>
+          <Constellation step={i} total={4} />
         </View>}
         {i === 2 && <View style={{ flex: 1 }}>
           <Text style={[st.title, { marginTop: 18 }]}>D’où viennent les chiffres</Text>
@@ -67,6 +67,7 @@ export default function OlosPresentation({ onDone }: { onDone: () => void }) {
             <OlosArt size={34} />
             <View style={{ flex: 1 }}><Text style={st.liT}>Créé par Nathan</Text><Text style={st.liD}>Contact : {SUPPORT_EMAIL}</Text></View>
           </View>
+          <Constellation step={i} total={4} />
         </View>}
         {i === 3 && <View style={{ flex: 1 }}>
           <Text style={[st.title, { marginTop: 18 }]}>Pas une application médicale</Text>
@@ -76,6 +77,7 @@ export default function OlosPresentation({ onDone }: { onDone: () => void }) {
           </View>
           <Text style={[st.sub, { fontSize: 13, marginTop: 12 }]}>Avant de changer fortement ton alimentation, ou en cas de maladie, de grossesse ou de traitement, parles-en à un professionnel de santé.</Text>
           {LEGAL_WEB ? <Pressable onPress={legal} hitSlop={8} style={{ marginTop: 14 }}><Text style={st.link}>Avertissement santé et confidentialité</Text></Pressable> : null}
+          <Constellation step={i} total={4} />
         </View>}
       </Animated.View>
       <Animated.View entering={FadeIn.delay(200)}>

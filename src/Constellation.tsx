@@ -1,13 +1,18 @@
-import React, { useEffect, useMemo } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { BlurMask, Canvas, Circle, Path, Skia } from '@shopify/react-native-skia';
-import { Easing, SharedValue, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, SharedValue, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 
-/** Positions fixes (pseudo-aléatoires mais stables) : une étoile par étape, du haut vers le bas de l'écran. */
+/** Sous cette hauteur, la constellation serait écrasée : la page se passe d'elle. */
+const MIN_H = 150;
+/** Marge en haut et en bas, pour que le halo d'une étoile ne soit pas coupé. */
+const PAD = 30;
+
+/** Positions fixes (pseudo-aléatoires mais stables) : une étoile par étape, du haut vers le bas de la place libre. */
 function layout(n: number, W: number, H: number) {
   let a = 12345;
   const r = () => { a = (a * 1664525 + 1013904223) % 4294967296; return a / 4294967296; };
-  return Array.from({ length: n }, (_, k) => ({ x: W * (0.14 + 0.72 * r()), y: H * (0.1 + (0.8 * k) / Math.max(1, n - 1)) + (r() - 0.5) * H * 0.04 }));
+  return Array.from({ length: n }, (_, k) => ({ x: W * (0.14 + 0.72 * r()), y: PAD + (H - 2 * PAD) * (k / Math.max(1, n - 1)) }));
 }
 
 function Star({ x, y, k, p, now }: { x: number; y: number; k: number; p: SharedValue<number>; now: number }) {
@@ -23,13 +28,21 @@ function Star({ x, y, k, p, now }: { x: number; y: number; k: number; p: SharedV
 }
 
 /**
- * Fond des écrans de démarrage : une constellation dont chaque étoile s'allume à une étape et se relie à la précédente.
- * Aucune boucle : les étoiles ne bougent que le temps d'une transition.
+ * Écrans de démarrage : une constellation dont chaque étoile s'allume à une étape et se relie à la précédente.
+ * À poser en dernier dans une colonne : elle occupe la place laissée libre sous le contenu, donc jamais un texte.
+ * Aucune boucle : le trait vers la nouvelle étoile se dessine à l'arrivée, puis rien ne bouge.
  */
 export function Constellation({ step, total }: { step: number; total: number }) {
-  const { width: W, height: H } = useWindowDimensions();
+  const [box, setBox] = useState({ W: 0, H: 0 });
+  return (
+    <View pointerEvents="none" style={{ flex: 1 }} onLayout={(e) => { const { width: W, height: H } = e.nativeEvent.layout; setBox((b) => (b.W === W && b.H === H ? b : { W, H })); }}>
+      {box.H >= MIN_H && <Sky key={step} step={step} total={total} W={box.W} H={box.H} />}
+    </View>);
+}
+
+function Sky({ step, total, W, H }: { step: number; total: number; W: number; H: number }) {
   const pts = useMemo(() => layout(total, W, H), [total, W, H]);
-  const p = useSharedValue(step);
+  const p = useSharedValue(Math.max(0, step - 1));
   useEffect(() => { p.value = withTiming(step, { duration: 700, easing: Easing.out(Easing.cubic) }); }, [step]);
   const path = useDerivedValue(() => {
     let d = '';
@@ -42,10 +55,10 @@ export function Constellation({ step, total }: { step: number; total: number }) 
     return Skia.Path.MakeFromSVGString(d || 'M0 0') ?? Skia.Path.Make();
   });
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <Animated.View entering={FadeIn.duration(320)} style={StyleSheet.absoluteFill}>
       <Canvas style={StyleSheet.absoluteFill}>
         <Path path={path} style="stroke" strokeWidth={1} color="#C9B8FF" opacity={0.35} />
         {pts.map((s, k) => <Star key={k} x={s.x} y={s.y} k={k} p={p} now={step} />)}
       </Canvas>
-    </View>);
+    </Animated.View>);
 }
