@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { useIsFocused } from '@react-navigation/native';
-import { SERRE_SPORT_SVG, SERRE_SPORT_SWAY } from '../scenes/serreSport';
+import { SERRE_SPORT_SVG } from '../scenes/serreSport';
+import { GROUND } from '../plants';
 import { Stage } from '../serrePages';
 import { StageOlos } from '../orb/StageOlos';
 import { RecoveryReport, etaText, pctColor } from '../lib/recovery';
@@ -46,7 +47,7 @@ export function BodyStage({ view, main, helpers, rec, onMuscle, onOlos }: { view
   }, [main, side]);
   const text = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.35) / 0.35) }));
   return (
-    <Stage xml={SERRE_SPORT_SVG} y0={Y0} band={BAND} full={500} rref={r.ref} sway={SERRE_SPORT_SWAY} v={r.v}>
+    <Stage xml={SERRE_SPORT_SVG} y0={Y0} band={BAND} full={500} rref={r.ref} sway={GROUND.sport} v={r.v}>
       {(k, Y, W) => (<>
         <Svg pointerEvents="none" width={W} height={BAND * k} viewBox={`0 ${Y0} 390 ${BAND}`} style={{ position: 'absolute' }}>
           <Defs><RadialGradient id="bsd" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#0A0910" stopOpacity={0.96} /><Stop offset="0.55" stopColor="#0A0910" stopOpacity={0.88} /><Stop offset="1" stopColor="#0A0910" stopOpacity={0} /></RadialGradient></Defs>

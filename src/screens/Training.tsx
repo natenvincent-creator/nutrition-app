@@ -138,7 +138,7 @@ export default function Training({ navigation }: any) {
           <View style={[st.between, { alignItems: 'flex-start', gap: 10 }]}>
             <View style={{ flex: 1 }}>
               <Text style={st.eyebrow}>{eyebrow}</Text>
-              <Text accessibilityRole="header" style={st.sesT} numberOfLines={1}>{next.name}</Text>
+              <Text accessibilityRole="header" style={st.sesT} numberOfLines={2}>{next.name}</Text>
             </View>
             {ranked.length > 1 ? <Pressable accessibilityRole="button" onPress={() => { hTap(); setPick((x) => x + 1); }} style={st.change}><Icon name="swap" size={16} color="#D9CCFF" /><Text style={st.changeT}>Changer</Text></Pressable> : null}
           </View>
