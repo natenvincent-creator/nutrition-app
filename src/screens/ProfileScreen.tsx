@@ -120,6 +120,6 @@ export default function ProfileScreen() {
         <Text style={type.caption}>Holmos {APP_VERSION}</Text>
         <Text accessibilityLiveRegion="polite" style={[type.caption, { textAlign: 'center' }]}>{updateLine(upd.state)}</Text>
       </Pressable>
-      <Button variant="plain" title={ready ? 'Redémarrer pour mettre à jour' : 'Vérifier les mises à jour'} loading={busyUpd} onPress={() => (ready ? Updates.reloadAsync() : checkForUpdate())} />
+      <Button variant="secondary" title={ready ? 'Redémarrer pour mettre à jour' : 'Vérifier les mises à jour'} loading={busyUpd} onPress={() => (ready ? Updates.reloadAsync() : checkForUpdate())} />
     </ScrollView>);
 }
