@@ -22,34 +22,33 @@ const arc = (cx: number, cy: number, r: number, a0: number, a1: number) => {
   return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
 };
 
-const IMG = {
-  creer: require('../../assets/hub/creer.png'), seances: require('../../assets/hub/seances.png'), recup: require('../../assets/hub/recup.png'),
-  semaine: require('../../assets/hub/semaine.png'), chiffres: require('../../assets/hub/chiffres.png'), poids: require('../../assets/hub/poids.png'),
-  nutrition: require('../../assets/hub/nutrition.png'), sommeil: require('../../assets/hub/sommeil.png'), force: require('../../assets/hub/force.png'),
+const SHEET = require('../../assets/hub/planche.png');
+/** Dessins pré-rendus (scripts/raster-hub.mjs), rangés sur une seule planche 3 x 3 : EAS Update limite le nombre de fichiers. Tracé dynamique éventuel par-dessus (repère 170 x 100). */
+const Pic = ({ i, children }: { i: number; children?: React.ReactNode }) => {
+  const [w, setW] = React.useState(0), h = w / 1.7;
+  return (
+    <View style={{ width: '100%', aspectRatio: 1.7, overflow: 'hidden' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w ? <Image source={SHEET} fadeDuration={0} style={{ position: 'absolute', width: w * 3, height: h * 3, left: -(i % 3) * w, top: -Math.floor(i / 3) * h }} /> : null}
+      {children ? <Svg style={StyleSheet.absoluteFill} viewBox="0 0 170 100">{children}</Svg> : null}
+    </View>);
 };
-/** Dessin pré-rendu (scripts/raster-hub.mjs), avec éventuellement un tracé dynamique par-dessus (même repère 170 × 100). */
-const Pic = ({ src, children }: { src: any; children?: React.ReactNode }) => (
-  <View style={{ width: '100%', aspectRatio: 1.7 }}>
-    <Image source={src} fadeDuration={0} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
-    {children ? <Svg style={StyleSheet.absoluteFill} viewBox="0 0 170 100">{children}</Svg> : null}
-  </View>);
 const Dial = ({ color, pct }: { color: string; pct: number }) => (
   <G>
     <Path d={arc(85, 50, 30.5, 135, 405)} stroke="#ffffff" strokeOpacity={0.07} strokeWidth={6} fill="none" strokeLinecap="round" />
     <Glow d={arc(85, 50, 30.5, 135, 135 + 270 * Math.max(0.03, Math.min(1, pct)))} color={color} w={5} />
   </G>);
 
-export const Creer = (_: P) => <Pic src={IMG.creer} />;
-export const MesSeances = (_: P) => <Pic src={IMG.seances} />;
-export const Recup = ({ color, pct }: P & { pct: number }) => <Pic src={IMG.recup}><Dial color={color} pct={pct} /></Pic>;
-export const Chiffres = ({ color, score }: P & { score: number | null }) => <Pic src={IMG.chiffres}>{score != null ? <Dial color={color} pct={score / 100} /> : null}</Pic>;
-export const Poids = (_: P & { pts?: number[]; target?: number }) => <Pic src={IMG.poids} />;
-export const Nutrition = (_: P) => <Pic src={IMG.nutrition} />;
-export const Sommeil = (_: P) => <Pic src={IMG.sommeil} />;
-export const Force = (_: P) => <Pic src={IMG.force} />;
+export const Creer = (_: P) => <Pic i={0} />;
+export const MesSeances = (_: P) => <Pic i={1} />;
+export const Recup = ({ color, pct }: P & { pct: number }) => <Pic i={2}><Dial color={color} pct={pct} /></Pic>;
+export const Chiffres = ({ color, score }: P & { score: number | null }) => <Pic i={4}>{score != null ? <Dial color={color} pct={score / 100} /> : null}</Pic>;
+export const Poids = (_: P & { pts?: number[]; target?: number }) => <Pic i={5} />;
+export const Nutrition = (_: P) => <Pic i={6} />;
+export const Sommeil = (_: P) => <Pic i={7} />;
+export const Force = (_: P) => <Pic i={8} />;
 export function Semaine({ color, days }: P & { days: { done: boolean; plan: boolean; today: boolean; letter: string }[] }) {
   return (
-    <Pic src={IMG.semaine}>
+    <Pic i={3}>
       <Defs><RadialGradient id="on" cx=".35" cy=".3" r=".85"><Stop offset="0" stopColor="#FFF1D6" /><Stop offset=".4" stopColor="#F0BE70" /><Stop offset="1" stopColor="#A9692A" /></RadialGradient></Defs>
       {days.map((d, i) => { const x = 23 + i * 20.7; return (
         <G key={i}>
