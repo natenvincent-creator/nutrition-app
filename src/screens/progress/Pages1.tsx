@@ -23,13 +23,17 @@ import { useOrbActions } from '../../orb/OrbContext';
 import { alert } from '../../kit';
 import { DAYS_FR } from '../../lib/weeklyReview';
 import { WeighRoutineCard } from '../../progress/WeighRoutine';
+import { WeightCurve } from '../../progress/WeightCurve';
+import { makeWeighIn, weighHint } from '../../lib/weighRoutine';
 
 /** Page Poids : courbe, tendance, objectifs réglables, ajustement calorique proposé, historique. */
-export function PoidsPage() {
+export function PoidsPage({ route }: any) {
   const { profile, setProfile, weighIns, setWeighIns, meals, sessions, workouts, checkins, adjustments, setAdjustments, settings, setSettings } = useStore();
   const { say } = useOrbActions();
   const { width } = useWindowDimensions(); const cw = width - 64;
-  const [range, setRange] = useState<30 | 90 | 0>(90);
+  const [range, setRange] = useState<7 | 30 | 90 | 0>(30);
+  const [weighOpen, setWeighOpen] = useState(!!route?.params?.weigh);
+  const [kg, setKg] = useState(0);
   const g = useMemo(() => goalInfo(profile, weighIns), [profile, weighIns]);
   const tr = weightTrend(weighIns), target = dailyTargets(profile);
   // le même conseil que sur la page Progrès, jamais un deuxième chiffre
@@ -38,9 +42,15 @@ export function PoidsPage() {
   const pending = prop != null && !kept;
   const lim = range ? new Date(Date.now() - range * 864e5).toISOString().slice(0, 10) : '';
   const series = tr.series.filter((p) => p.date >= lim);
+  const pts = series.length >= 2 ? series : tr.series.slice(-2);
   const kind = kindOf(profile);
   const tk = trackLook(g);
   const first = weighIns.map((x) => x.date).sort()[0];
+  const weigh = () => {
+    const td = today();
+    setWeighIns((p) => [...p.filter((x) => x.date !== td), makeWeighIn(uid(), td, kg, settings)]);
+    setProfile({ ...profile, weightKg: kg }); hSuccess(); setWeighOpen(false); say(`Pesée enregistrée : ${fnum(kg)} kg.`, 'ok');
+  };
   const accept = () => {
     if (prop == null) return;
     setProfile({ ...profile, kcalAdjust: (profile.kcalAdjust ?? 0) + (prop - target.kcal) });
@@ -51,10 +61,22 @@ export function PoidsPage() {
     <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <WeightScene start={g.startKg} now={g.nowKg} target={g.targetKg} since={weighIns.length > 1 ? frDate(first) : undefined} />
       <Sheet>
+      <BigBtn icon="scale" title={weighOpen ? 'Fermer' : 'Me peser'} onPress={() => { if (!weighOpen) setKg(Math.round(g.nowKg * 10) / 10); setWeighOpen((x) => !x); }} />
+      {weighOpen ? (
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Stepper value={kg} onChange={setKg} step={0.1} min={30} max={250} format={(v) => `${fnum(v)} kg`} />
+            <BigBtn style={{ flex: 1 }} icon="check" title="Enregistrer" onPress={weigh} />
+          </View>
+          {weighHint(settings) ? <Text style={{ marginTop: 10, fontFamily: font.regular, fontSize: 12.5, color: weighHint(settings)!.ok ? c.ok : c.amber }}>{weighHint(settings)!.text}</Text> : null}
+        </Card>) : null}
+
+      <SectionHead title="Courbe" />
       <Card>
-        <Seg value={String(range)} options={[{ v: '30', l: '1 mois' }, { v: '90', l: '3 mois' }, { v: '0', l: 'Tout' }]} onChange={(v) => setRange(+v as 30 | 90 | 0)} />
-        <Area pts={series.map((p) => ({ label: frDate(p.date), v: p.t }))} width={cw} height={170} unit=" kg" />
-        <Sub>Tendance lissée : elle gomme les variations d'eau et de repas d'un jour à l'autre.</Sub>
+        <Seg value={String(range)} options={[{ v: '7', l: '7 j' }, { v: '30', l: '1 mois' }, { v: '90', l: '3 mois' }, { v: '0', l: 'Tout' }]} onChange={(v) => setRange(+v as 7 | 30 | 90 | 0)} />
+        <View style={{ height: 8 }} />
+        {pts.length >= 2 ? <WeightCurve pts={pts} width={cw} target={g.targetKg} /> : <Sub>Il faut au moins deux pesées pour tracer la courbe.</Sub>}
+        <Sub>Trait plein : tendance lissée, elle gomme l'eau et les repas d'un jour à l'autre. Points : tes pesées.</Sub>
       </Card>
 
       <Card>

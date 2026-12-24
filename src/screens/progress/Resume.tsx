@@ -114,11 +114,6 @@ export default function Resume({ navigation }: any) {
         <Metric l="Score" v={scored ? String(score.total) : '–'} u={scored ? '/100' : ''} d={scored ? <Delta v={score.total - prevScore.total} digits={0} /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Après 3 jours</Text>} />
       </View>
 
-      <Card pad={16}>
-        <View style={st.between}><Text style={st.cardT}>Ton poids</Text><Text style={h.muted}>{fnum(g.nowKg)} kg aujourd'hui</Text></View>
-        <Area pts={(inP.length >= 2 ? inP : series.slice(-2)).map((p) => ({ label: frDate(p.date), v: p.w }))} width={width - 64} height={160} target={g.targetKg} unit=" kg" />
-      </Card>
-
       <Head title="Score de la semaine" action="Bilan et conseils" onAction={go('ProgBilan')} />
       {scored ? <Card pad={14} accent={look.color}>
         <View style={[st.between, { marginBottom: 8 }]}><Text style={[st.cardT, { color: look.color }]}>{look.label}</Text><Text style={st.big}>{score.total}<Text style={st.mu}>/100</Text></Text></View>
@@ -136,7 +131,8 @@ export default function Resume({ navigation }: any) {
       </Card>)}
 
       <Card pad={14}>
-        <Row first title="Simulateur de poids" sub="Ton poids dans 1, 3 et 6 mois selon tes calories" color={c.accentSoft} onPress={go('Simulateur')} />
+        <Row first title="Poids" sub="Courbe, objectif et pesée" color={c.cyan} onPress={go('ProgPoids')} />
+        <Row title="Simulateur de poids" sub="Ton poids dans 1, 3 et 6 mois selon tes calories" color={c.accentSoft} onPress={go('Simulateur')} />
         <Row title="Niveau de force" sub="Du départ à l'élite, à ton poids" color={c.mint} onPress={go('NiveauForce')} />
         <Row title="Ta plante" sub="Elle pousse à chaque jour noté" color={c.mint} onPress={go('Plante')} />
       </Card>

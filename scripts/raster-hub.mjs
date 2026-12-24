@@ -105,7 +105,12 @@ render('force', `${halo(85, 52, 44, '#E9B872', 0.13)}${shadow(85, 88, 64, 6)}
 ${plate(24, 66)}${plate(34, 52)}${plate(44, 36)}${plate(117, 36)}${plate(127, 52)}${plate(137, 66)}
 <rect x="55" y="45.6" width="6" height="9.4" rx="1.6" fill="url(#st)"/><rect x="109" y="45.6" width="6" height="9.4" rx="1.6" fill="url(#st)"/>`);
 
-const cell = (n, i) => `<svg x="${(i % 3) * W}" y="${Math.floor(i / 3) * H}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" overflow="hidden">${DEFS}${parts[n]}</svg>`;
+// Les lueurs dépassaient la cellule et laissaient un rectangle visible : un fondu sur les quatre bords les éteint avant le bord.
+const FADE = `<linearGradient id="fx"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".07" stop-color="#fff"/><stop offset=".93" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="fy" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".09" stop-color="#fff"/><stop offset=".91" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<mask id="mx" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#fx)"/></mask>
+<mask id="my" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#fy)"/></mask>`;
+const cell = (n, i) => `<svg x="${(i % 3) * W}" y="${Math.floor(i / 3) * H}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" overflow="hidden">${DEFS}<defs>${FADE}</defs><g mask="url(#my)"><g mask="url(#mx)">${parts[n]}</g></g></svg>`;
 const sheet = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W * 3} ${H * 3}" width="${W * 3}" height="${H * 3}">${SHEET.map(cell).join('')}</svg>`;
 const png = new Resvg(sheet, { fitTo: { mode: 'zoom', value: 3 } }).render().asPng();
 writeFileSync('assets/hub/planche.png', png); console.log('planche', Math.round(png.length / 1024), 'Ko');
