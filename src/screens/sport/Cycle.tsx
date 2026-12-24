@@ -62,6 +62,7 @@ export default function Cycle({ navigation }: any) {
       {stuck.map((l) => <StuckCard key={l.id} l={l} />)}
       {all.length > 0 ? <Button title="Voir la courbe de chaque exercice" variant="secondary" onPress={() => navigation.navigate('SportCourbe', {})} /> : null}
       <Text style={[st.note, { textAlign: 'center', marginTop: 14, paddingHorizontal: 12 }]}>Le programme adapte le nombre de séries à chaque lancement. Tes séances types restent intactes.</Text>
+      <Button title="Changer mes séances de la semaine" variant="plain" onPress={() => navigation.navigate('SportComplet')} style={{ marginTop: 8 }} />
       {now != null ? <Button title="Arrêter le programme" variant="plain" onPress={stop} style={{ marginTop: 4 }} /> : null}
     </ScrollView>);
 }
