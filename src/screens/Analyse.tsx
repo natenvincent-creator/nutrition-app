@@ -18,6 +18,7 @@ import { play } from '../orb/sounds';
 import { hSuccess, hTap, hTick } from '../haptics';
 import { useKeyboardOpen } from '../keyboard';
 import { PortionStepper } from '../PortionStepper';
+import { ItemRow } from '../photo/ItemRow';
 import { FoodBadge } from '../foodIcons';
 import { OlosBeam, sceneFor } from '../photo/OlosBeam';
 import { PhotoSheet, TopBar, destText } from '../photo/parts';
@@ -156,8 +157,6 @@ export default function Analyse({ route, navigation }: any) {
     </View>);
 
   const total = items && sum(items.filter((i) => i.food).map((i) => scale(i.food as Food, i.grams)));
-  const labelled = new Set(geo.labels.map((l) => l.i));
-  const rest = items?.filter((_, k) => !labelled.has(k)) ?? []; // sans place sur l'image : en liste, rien n'est caché
   const cur = items?.find((i) => i.key === edit);
   const ask = items && !fatDone ? fatQuestion(items) : null;
   const missing = items?.filter((i) => !i.food).length ?? 0;
@@ -251,7 +250,7 @@ export default function Analyse({ route, navigation }: any) {
                   <Text key={k} style={{ fontFamily: font.semi, fontSize: 14, color: c.text }}><Text style={{ color: col }}>{k} </Text>{Math.round(v)} g</Text>))}
               </View>
             </View>
-            {!typing && (rest.length > 0 || ask) && (
+            {!typing && (items.length > 0 || ask) && (
               <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 10 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                 {ask && (
                   <Animated.View entering={FadeIn.duration(240)} style={st.ask}>
@@ -262,8 +261,10 @@ export default function Analyse({ route, navigation }: any) {
                       <Choice title="Sauce" sub="à préciser" onPress={() => { setFatDone(true); setPhrase('Avec une sauce '); setTimeout(() => field.current?.focus(), 60); }} />
                     </View>
                   </Animated.View>)}
-                {rest.length > 0 && <ListGroup>{rest.map((i) => (
-                  <ListRow key={i.key} label={i.name} sub={i.food ? undefined : 'Introuvable : touche pour préciser'} value={i.food ? `${i.grams} g, ${Math.round(kcalOf(i))} kcal` : undefined} onPress={() => setEdit(i.key)} />))}</ListGroup>}
+                {items.map((i) => (
+                  <ItemRow key={i.key} item={i} highlight={edit === i.key} onExact={() => setEdit(i.key)}
+                    onGrams={(grams) => patch(i.key, { grams, confidence: 1 })} onFood={(food) => patch(i.key, { food, confidence: 1 })}
+                    onRemove={() => setItems((l) => l && l.filter((x) => x.key !== i.key))} />))}
               </ScrollView>)}
             {!!fixErr && <Text style={[type.footnote, { color: c.amber }]}>{fixErr}</Text>}
             <View style={st.field}>
