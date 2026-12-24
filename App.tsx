@@ -1,4 +1,4 @@
-import { JungleBack, hasFoot } from './src/plants';
+import { JungleBack } from './src/plants';
 import { startLiveNotif } from './src/sport/liveNotif';
 import Marche from './src/screens/sport/Marche';
 import React, { useState } from 'react';
@@ -13,7 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useAutoUpdate, UpdateBanner } from './src/updates';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { hTick } from './src/haptics';
-import { FooterSlot, dockHeight } from './src/nav/footer';
+import { DockSlot, FooterSlot, dockHeight } from './src/nav/footer';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { createPagerTabs } from './src/nav/PagerTabs';
@@ -128,7 +128,7 @@ const PAGES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
 /** Pages qui gèrent elles-mêmes le bas de l'écran (séance en direct : barre de musique avec la place d'Olos). */
 const NO_DOCK = ['Olos', 'Produit', 'SportLive', 'RaccourciSeance', 'Analyse', 'Recette', 'Cuisiner', 'Frigo', 'Connexion', 'MotDePasse'];
 /** Pages plein écran : elles passent sous la barre d'état et placent elles-mêmes leur contenu. */
-const FULL = ['Tabs', 'SportLive', 'Analyse', 'Cuisiner'];
+const FULL = ['Tabs', 'SportLive', 'Analyse', 'Cuisiner', 'Profil'];
 const Stack = createStackNavigator();
 const nav = createNavigationContainerRef<any>();
 /** Liens profonds (widgets d'écran d'accueil) : holmos://photo, ajouter, scan (page Scan), dictee, seance, progres, accueil. */
@@ -209,17 +209,22 @@ function FirstRun() {
 /** Voile léger derrière le titre : lisible sur les feuilles, sans bande qui coupe le décor. */
 const HeaderShade = () => <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0.72)', 'rgba(9,8,12,0)']} style={{ flex: 1 }} />;
 
-/** Cadre d'une page empilée : le dock d'Olos réserve le bas de page, sauf clavier ouvert (sinon le vide s'ajoute à la hauteur du clavier). */
+/**
+ * Cadre d'une page empilée. Une page qui défile (KScroll) descend jusqu'au bas de l'écran, derrière Olos ; les autres s'arrêtent
+ * au-dessus de lui. Rien n'est réservé quand le clavier est ouvert (sinon le vide s'ajoute à la hauteur du clavier).
+ */
 function StackFrame({ children, route, dockH, headerH }: any) {
   const kbOpen = useKeyboardOpen();
   const [taken, setTaken] = React.useState(false); // la page a posé son bouton dans la bande du bas
   const dock = route.name !== 'Tabs' && !NO_DOCK.includes(route.name) && !kbOpen && !taken;
+  const [under, setUnder] = React.useState(false); // la page défile sous Olos et garde elle-même sa place
+  const slot = React.useMemo(() => ({ h: dock ? dockH : 0, take: setUnder }), [dock, dockH]);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       {/* Le halo de lumière reste aux onglets ; les sous-pages ont leur coin de jungle et leur propre scène. */}
       {route.name === 'Tabs' ? <Backdrop /> : <JungleBack route={route.name} />}
-      <View style={{ flex: 1, paddingTop: FULL.includes(route.name) ? 0 : headerH, paddingBottom: dock ? dockH : 0 }}>{route.name === 'Tabs' ? children : <FooterSlot.Provider value={setTaken}><KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift></FooterSlot.Provider>}</View>
-      {dock && !hasFoot(route.name) && <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.94)']} locations={[0, 0.4]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: dockH + 18 }} />}
+      <View style={{ flex: 1, paddingTop: FULL.includes(route.name) ? 0 : headerH, paddingBottom: dock && !under ? dockH : 0 }}>{route.name === 'Tabs' ? children : <FooterSlot.Provider value={setTaken}><DockSlot.Provider value={slot}><KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift></DockSlot.Provider></FooterSlot.Provider>}</View>
+      {dock && under && <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.6)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: dockH }} />}
     </View>);
 }
 

@@ -27,8 +27,6 @@ const PAGES: Record<string, [Back, ('flip' | '')?, 'foot'?]> = {
   Amis: ['canopy', 'flip', 'foot'], AmisInviter: ['ferns', 'flip'],
   SportAvant: ['palms'], SportMarche: ['ferns', 'flip'], SportNouvelExo: ['canopy', 'flip', 'foot'], SportMuscle: ['vines', 'flip'],
 };
-/** Vrai si des plantes occupent le bas de la page (le voile du dock ne doit pas les couper). */
-export const hasFoot = (route: string) => !!PAGES[route]?.[2];
 /** Posé derrière la page, il ne défile pas : le contenu passe devant et la serre reste au fond. */
 export const JungleBack = memo(function JungleBack({ route }: { route: string }) {
   const { width: W } = useWindowDimensions(), p = PAGES[route];

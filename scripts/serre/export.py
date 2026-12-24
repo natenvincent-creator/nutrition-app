@@ -39,4 +39,12 @@ def grab(mod, fn):
 svg, sw = grab(gen3, lambda: gen3.journal(True)[0]); write('serreJournal.ts', 'SERRE_JOURNAL_SVG', svg, '0 70 390 490', sw)
 svg, sw = grab(gen3, lambda: gen3.sport(True)[0]); write('serreSport.ts', 'SERRE_SPORT_SVG', svg, '0 60 390 500', sw)
 svg, sw = grab(gen3, lambda: gen3.progres(True)[0]); write('serreProgres.ts', 'SERRE_PROGRES_SVG', svg, '0 90 390 470', sw)
-svg = gen4.compte(); write('serreCompte.ts', 'SERRE_COMPTE_SVG', svg, '0 0 390 600')
+def above(s):
+    """Prolonge la serre de 120 unités vers le haut : elle passe derrière l'en-tête et la barre d'état."""
+    s = s.replace('<linearGradient id="cs" x1="0" y1="0" x2="0" y2="1">', '<linearGradient id="cs" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="600">')
+    s = s.replace('<rect width="390" height="600"', '<rect y="-120" width="390" height="720"').replace('"M30 0 V84"', '"M30 -120 V84"').replace('"M360 0 V62"', '"M360 -120 V62"')
+    a, m, e = s.index('<path d="M8.0 0.0'), s.index('<path d="M330.0 0.0'), s.index('<path d="M-6.0 340.0')
+    left, right = s[a:m], s[m:e]
+    up = lambda x, y, g: f'<g transform="translate({x} {y})">{g}</g>'
+    return s[:a] + up(-1.6, -115.4, left) + left + up(-3.2, -169.2, right) + up(-1.6, -84.6, right) + right + s[e:]
+svg = above(gen4.compte()); write('serreCompte.ts', 'SERRE_COMPTE_SVG', svg, '0 -120 390 720')

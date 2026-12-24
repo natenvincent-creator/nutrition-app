@@ -1,14 +1,16 @@
 import { onTabTop } from './lib/tabTop';
 import React, { forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { AppState, Dimensions, Keyboard, Platform, ScrollView, ScrollViewProps, TextInput } from 'react-native';
+import { AppState, Dimensions, Keyboard, Platform, ScrollView, ScrollViewProps, StyleSheet, TextInput } from 'react-native';
 import Animated, { Easing, makeMutable, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { NavigationContext } from '@react-navigation/native';
+import { DockSlot, NO_SLOT, useDockEnd } from './nav/footer';
 
 /**
  * Gestion du clavier pour toute l'appli.
  * - `kb` : hauteur du clavier (px), animée sur le fil d'interface (aucun re-rendu React).
  * - KeyboardLift : remonte le contenu d'un écran au-dessus du clavier, en douceur.
  * - KScroll : ScrollView qui fait défiler le champ actif pour qu'il reste visible, et ferme le clavier au glissement.
+ *   Dans une page empilée, il descend jusqu'au bas de l'écran et garde la place d'Olos sous le dernier élément.
  * - Olos et la barre d'onglets lisent aussi `kb` pour se replacer (voir Orb.tsx et TabBar.tsx).
  */
 export const kb = makeMutable(0);
@@ -95,6 +97,8 @@ export const KScroll = forwardRef<any, ScrollViewProps>(function KScroll(p, ref)
   const inner = useRef<any>(null);
   const y = useRef(0);
   const nav = useContext(NavigationContext);
+  const dock = useDockEnd(!p.horizontal);
+  const content = StyleSheet.flatten(p.contentContainerStyle);
   useImperativeHandle(ref, () => inner.current);
   useEffect(() => {
     if (p.horizontal) return;
@@ -118,9 +122,9 @@ export const KScroll = forwardRef<any, ScrollViewProps>(function KScroll(p, ref)
     return () => { sub.remove(); off(); };
   }, [p.horizontal, nav]);
   return (
-    <ScrollView ref={inner} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-      scrollEventThrottle={64} {...p}
-      onScroll={(e) => { y.current = e.nativeEvent.contentOffset.y; p.onScroll?.(e); }} />
+    <DockSlot.Provider value={NO_SLOT}><ScrollView ref={inner} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+      scrollEventThrottle={64} {...p} contentContainerStyle={dock ? [content, { paddingBottom: (Number(content?.paddingBottom) || 0) + dock }] : p.contentContainerStyle}
+      onScroll={(e) => { y.current = e.nativeEvent.contentOffset.y; p.onScroll?.(e); }} /></DockSlot.Provider>
   );
 });
 export const screenH = () => Dimensions.get('window').height;

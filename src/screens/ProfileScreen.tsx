@@ -1,5 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { useHeaderHeight } from '@react-navigation/elements';
 import { useNavigation } from '@react-navigation/native';
 import * as Updates from 'expo-updates';
 import { KScroll as ScrollView } from '../keyboard';
@@ -11,6 +13,7 @@ import { weightTrend } from '../lib/progress';
 import { HAS_BACKEND } from '../config';
 import { c } from '../ui';
 import { Button, ListGroup, ListRow, SectionTitle, alert, space, surface, type } from '../kit';
+import { PAGE_END } from '../lib/pageEnd';
 import { APP_VERSION } from '../version';
 import { estSessionKcal } from '../lib/plan';
 import { useStagePerch } from '../orb/StageOlos';
@@ -35,6 +38,7 @@ export default function ProfileScreen() {
   const name = account?.username || profile.about?.name || account?.email.split('@')[0] || '';
   const olos = useStagePerch('Profil');
   const go = (r: string, p?: any) => nav.navigate(r, p);
+  const headH = useHeaderHeight(), [away, setAway] = useState(false); // la serre passe derrière l'en-tête, qui se fonce dès qu'on défile
   const [leaving, setLeaving] = useState(false);
   const leave = async (save: boolean) => {
     setLeaving(true);
@@ -61,8 +65,8 @@ export default function ProfileScreen() {
   const status = account ? (pending ? 'Sauvegarde en attente' : auto ? 'Sauvegardé' : 'Sauvegarde automatique désactivée') : !HAS_BACKEND ? 'Données sur ce téléphone' : signedIn === null ? 'Lecture du compte…' : 'Non connecté';
 
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: 48 }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
-      <CompteHero name={name} email={account?.email} status={status} tone={account ? (pending || !auto ? c.warn : c.ok) : '#B9B4C8'} saved={!!account && !pending && auto} onSpot={olos.spot} />
+    <View style={{ flex: 1 }}><ScrollView contentContainerStyle={{ paddingTop: headH, paddingHorizontal: space.lg, paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => { const y = e.nativeEvent.contentOffset.y; olos.scroll(y); setAway(y > 24); }}>
+      <CompteHero top={headH} name={name} email={account?.email} status={status} tone={account ? (pending || !auto ? c.warn : c.ok) : '#B9B4C8'} saved={!!account && !pending && auto} onSpot={olos.spot} />
       {HAS_BACKEND && signedIn === false && (
         <View style={[surface.panel, { padding: space.lg, gap: space.sm, marginBottom: space.md }]}>
           <Text style={type.headline}>Tu n'es pas connecté</Text>
@@ -121,5 +125,7 @@ export default function ProfileScreen() {
         <Text accessibilityLiveRegion="polite" style={[type.caption, { textAlign: 'center' }]}>{updateLine(upd.state)}</Text>
       </Pressable>
       <Button variant="secondary" title={ready ? 'Redémarrer pour mettre à jour' : 'Vérifier les mises à jour'} loading={busyUpd} onPress={() => (ready ? Updates.reloadAsync() : checkForUpdate())} />
-    </ScrollView>);
+    </ScrollView>
+      {away && <Animated.View pointerEvents="none" entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: headH, backgroundColor: 'rgba(9,8,12,0.94)' }} />}
+    </View>);
 }
