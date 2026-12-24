@@ -55,6 +55,17 @@ export function UpdateBanner() {
     </View>);
 }
 
+/** Ligne d'état sous le numéro de version : quelle version tourne, et où en est la recherche. Un échec se voit aussi. */
+export function updateLine(s: State): string {
+  if (s === 'checking') return 'Recherche d\'une mise à jour…';
+  if (s === 'downloading') return 'Téléchargement de la mise à jour, garde l\'app ouverte…';
+  if (s === 'ready') return 'Mise à jour prête, il reste à redémarrer.';
+  if (s === 'error') return 'Vérification impossible. Regarde ta connexion, puis réessaie.';
+  const d = Updates.isEmbeddedLaunch ? null : Updates.createdAt;
+  const v = d ? `Version du ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'Version d\'origine de l\'installation';
+  return s === 'uptodate' ? `${v}, à jour` : v;
+}
+
 /** Texte de diagnostic pour la page Profil. */
 export function updateSummary(): string {
   const id = Updates.updateId ? Updates.updateId.slice(0, 8) : 'intégrée (APK)';
