@@ -1,3 +1,4 @@
+import type { MorningDone } from './lib/morning';
 export type Sex = 'male' | 'female';
 export type Macros = { kcal: number; protein: number; carbs: number; fat: number };
 
@@ -54,7 +55,7 @@ export interface Supplement { id: string; name: string; dose: string; reminderTi
 export interface SupplementLog { id: string; date: string; supplementId: string }
 export interface CalorieAdjustment { id: string; weekStart: string; fromKcal: number; proposedKcal: number; accepted?: boolean } // proposé chaque semaine, validé par l'utilisateur
 /** Changements du jour préparés par Olos et validés : ils ne touchent ni les séances types ni les autres jours. */
-export interface DayEdits { date: string; programId?: string; exercises?: ProgramExercise[]; hour?: number; skip?: boolean; train?: boolean; /** repas pris au restaurant (créneau) */ out?: string }
+export interface DayEdits { date: string; programId?: string; exercises?: ProgramExercise[]; hour?: number; skip?: boolean; train?: boolean; /** repas pris au restaurant (créneau) */ out?: string; /** repas qui avance une partie des protéines du jour (point du matin) */ boost?: { slot: string; protein: number } }
 export type PainZone = 'epaule' | 'coude' | 'poignet' | 'genou' | 'dos' | 'hanche' | 'cheville';
 /** Zone douloureuse : 1 gêne, 2 douleur, 3 vive, 0 reprise en douceur. `asked` : dernier point fait avec Olos. */
 export interface Pain { zone: PainZone; level: 0 | 1 | 2 | 3; since: string; asked: string }
@@ -71,6 +72,10 @@ export interface Settings { kitchen?: Kitchen; pains?: Pain[]; cycle?: Cycle; da
   proteinPrices?: Record<string, number>;
   /** Accueil complet (tout le détail à la suite, par défaut) ou simplifié (false : l'essentiel, le reste d'un appui). */
   homeFull?: boolean;
+  /** Dernier jour où le point du matin a été ouvert. */
+  morningSeen?: string;
+  /** Point du matin appliqué aujourd'hui (pour l'afficher tel quel et pouvoir l'annuler). */
+  morning?: MorningDone;
   /** Panneau de raccourcis déjà ouvert une fois : l'indice au-dessus du bouton central disparaît. */
   shortcutsSeen?: boolean;
   /** Fluidité : animations allégées, et mesure affichée à l'écran. */
