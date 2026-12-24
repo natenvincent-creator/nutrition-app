@@ -37,10 +37,9 @@ export function Timeline({ parts }: { parts: { key: keyof typeof BLOCK_COLOR; mi
 
 /** En-tête de bloc numéroté. */
 export function BlockHead({ n, kind, sub, right }: { n: number; kind: keyof typeof BLOCK_COLOR; sub?: string; right?: React.ReactNode }) {
-  const col = BLOCK_COLOR[kind];
   return (
     <View style={b.head}>
-      <View style={[b.num, { borderColor: `${col}80`, backgroundColor: `${col}1A` }]}><Text style={[b.numT, { color: col }]}>{n}</Text></View>
+      <View style={[b.num, { borderColor: 'rgba(233,223,255,0.3)', backgroundColor: 'transparent' }]}><Text style={[b.numT, { color: c.text }]}>{n}</Text></View>
       <View style={{ flex: 1 }}>
         <Text style={b.headT}>{BLOCK_NAME[kind]}</Text>
         {!!sub && <Text style={b.headS} numberOfLines={2}>{sub}</Text>}

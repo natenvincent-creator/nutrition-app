@@ -64,7 +64,7 @@ export default function NiveauForce({ navigation, route }: any) {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
-      <Dome w={dw} h={dh} col={col}>
+      <Dome w={dw} h={dh} col={LIGHT.violet}>
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: dh * (1 - DOME_BASE) + 8, flexDirection: 'row', justifyContent: 'center', gap: dw * 0.05 }}>
           <BodyMap side="face" state={lit} width={body} onPress={tap} /><BodyMap side="dos" state={lit} width={body} onPress={tap} />
         </View>

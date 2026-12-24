@@ -22,7 +22,7 @@ import { Icon, IconName } from '../icons';
 import { Button, alert } from '../kit';
 import { c, font, s } from '../ui';
 
-const FERN = require('../../assets/raster/fougere.png');
+const FERN = require('../../assets/plants/fougere.webp');
 const SCENE = 214, OLOS = 76, DISC = 38, TUBE = 8, STEP = 620, SAP = '#9B7BFF';
 const ICONS: Record<NodeKey, IconName> = { night: 'moon', session: 'dumbbell', food: 'leaf', bed: 'clock' };
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
