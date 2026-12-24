@@ -151,6 +151,7 @@ export function ComptePrefs() {
       <SectionTitle title="Olos" style={{ marginTop: 0 }} />
       <ListGroup>
         <SwitchRow label="Sons" sub="Bruitages et ambiance" value={settings.sounds} onChange={s('sounds')} />
+        <SwitchRow label="Ambiance de fond" sub="Musique douce, pluie légère et petits oiseaux. Ne coupe pas ta musique." value={!!settings.ambiance} onChange={s('ambiance')} />
         <SwitchRow label="Suggestions" sub="Idées de repas et conseils discrets" value={settings.aiSuggestions} onChange={s('aiSuggestions')} />
       </ListGroup>
       <SectionTitle title="Accueil" />
