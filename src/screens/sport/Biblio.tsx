@@ -15,7 +15,7 @@ import { MUSCLE_LABEL, MuscleKey, liftMuscles, liftTouches } from '../../sport/m
 import { useMannequinPrefs } from '../../sport/mannequinPrefs';
 import { pickBus } from '../../sport/pick';
 import { fnum } from '../../lib/suivi';
-import { Footer, useFooterEnd } from '../../nav/footer';
+import { Footer, useDockEnd, useFooterEnd } from '../../nav/footer';
 
 const LEVEL = { 'Débutant': 1, 'Intermédiaire': 2, 'Avancé': 3 } as const;
 
@@ -25,7 +25,7 @@ const LEVEL = { 'Débutant': 1, 'Intermédiaire': 2, 'Avancé': 3 } as const;
  * En mode sélection, on coche plusieurs exercices puis « Ajouter ».
  */
 export default function Biblio({ route, navigation }: any) {
-  const footerEnd = useFooterEnd();
+  const footerEnd = useFooterEnd(), dock = useDockEnd();
   const pick = !!route.params?.pick;
   const { sessions, settings, setSettings } = useStore();
   const prefs = useMannequinPrefs();
@@ -75,7 +75,7 @@ export default function Biblio({ route, navigation }: any) {
     <View style={{ flex: 1 }}>
       <FlatList
         style={s.screen} data={list} keyExtractor={(l) => l.id}
-        contentContainerStyle={{ paddingBottom: pick && sel.length > 0 ? footerEnd : PAGE_END }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: pick && sel.length > 0 ? footerEnd : PAGE_END + dock }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
         initialNumToRender={6} maxToRenderPerBatch={6} windowSize={7} removeClippedSubviews extraData={[sel, live, records]}
         onViewableItemsChanged={onView} viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
         ListHeaderComponent={

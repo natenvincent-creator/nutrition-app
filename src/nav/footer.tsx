@@ -5,6 +5,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** Le cadre de page (StackFrame) prête sa bande du bas, celle d'Olos, au bouton principal de la page. */
 export const FooterSlot = createContext<(taken: boolean) => void>(() => {});
+/**
+ * La page défile jusqu'au bas de l'écran, sous Olos : `h` est la hauteur de sa bande (0 : rien à réserver), `take` prévient
+ * le cadre que la page s'en charge. KScroll le fait tout seul, en ajoutant cette hauteur sous le dernier élément.
+ */
+export const DockSlot = createContext<{ h: number; take: (under: boolean) => void }>({ h: 0, take: () => {} });
+export const NO_SLOT = { h: 0, take: () => {} };
+/** Pour la liste principale d'une page : la fait descendre jusqu'au bas de l'écran et rend la hauteur à ajouter sous son dernier élément. */
+export function useDockEnd(on = true) {
+  const { h, take } = useContext(DockSlot);
+  useLayoutEffect(() => { if (!on) return; take(true); return () => take(false); }, [take, on]);
+  return on ? h : 0;
+}
 /** Hauteur de la bande du bas où Olos se pose. */
 export const dockHeight = (insetBottom: number) => Math.max(insetBottom, 8) + 74;
 

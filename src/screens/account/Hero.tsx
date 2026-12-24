@@ -13,16 +13,18 @@ import { type } from '../../kit';
 import { Card, c, font, useReveal } from '../../ui';
 
 const FERN = require('../../../assets/plants/fougere.webp');
-const DW = 140, DH = 164, OLOS = 104, TOP = 12, HEADER = 60, SCENE = 600;
+const DW = 140, DH = 164, OLOS = 104, TOP = 12, HEADER = 60;
+/** Le dessin fait 600 de haut sous l'en-tête, plus 120 qui montent derrière lui et la barre d'état. */
+const SCENE = 720, ABOVE = 120;
 const n0 = (x: number) => Math.round(x).toLocaleString('fr-FR');
 
 /** Haut de Mon compte : Olos veille sous sa cloche, ton nom gravé dessous et l'état de la sauvegarde. */
-export function CompteHero({ name, email, status, tone, saved, onSpot }: { name: string; email?: string; status: string; tone: string; saved: boolean; onSpot: (x: number, y: number) => void }) {
+export function CompteHero({ name, email, status, tone, saved, top, onSpot }: { name: string; email?: string; status: string; tone: string; saved: boolean; top: number; onSpot: (x: number, y: number) => void }) {
   const { width: W } = useWindowDimensions(), cx = W / 2;
   const r = useReveal({ color: c.accentSoft, dur: 900 });
   return (
-    <View onLayout={(e) => onSpot(cx, HEADER + e.nativeEvent.layout.y + TOP + DH / 2)} style={{ marginHorizontal: -16, alignItems: 'center', paddingBottom: 18 }}>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: SCENE * (W / 390) }}><SvgImage xml={SERRE_COMPTE_SVG} width={W} height={SCENE * (W / 390)} /></View>
+    <View onLayout={(e) => onSpot(cx, HEADER + e.nativeEvent.layout.y - top + TOP + DH / 2)} style={{ marginHorizontal: -16, alignItems: 'center', paddingBottom: 18 }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: -ABOVE * (W / 390), width: W, height: SCENE * (W / 390) }}><SvgImage xml={SERRE_COMPTE_SVG} width={W} height={SCENE * (W / 390)} /></View>
       <View ref={r.ref} collapsable={false} style={{ width: DW + 20, height: TOP + DH + 14 }}>
         <View style={{ position: 'absolute', left: 10, top: TOP, width: DW, height: DH, borderTopLeftRadius: DW / 2, borderTopRightRadius: DW / 2, borderWidth: 1.5, borderBottomWidth: 0, borderColor: 'rgba(217,207,245,0.7)', overflow: 'hidden' }}>
           <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.13)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0.07)']} locations={[0, 0.45, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.4 }} style={StyleSheet.absoluteFill} />
