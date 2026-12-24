@@ -108,6 +108,8 @@ export default function AddFood({ route, navigation }: any) {
   // la liste suit la frappe sans la freiner : React la recalcule quand le clavier lui laisse le temps
   const dq = useDeferredValue(q);
   const kbOpen = useKeyboardOpen();
+  // Dès qu'on tape ou que le clavier est là, les résultats passent avant la décoration : champ collé en haut, liste juste dessous.
+  const compact = !!q.trim() || kbOpen;
   // Retrouve l'aliment d'une ligne du journal par son identifiant (y compris produits en ligne gardés sur le téléphone),
   // sinon le reconstruit depuis la ligne elle-même : un fréquent ne doit jamais rester muet.
   const foodOfMeal = (m: typeof meals[number]): Food | undefined => {
@@ -205,9 +207,10 @@ export default function AddFood({ route, navigation }: any) {
     catch (e: any) { if (isOfflineError(e)) { await enqueueEstimate(q.trim()); alert('Gardé pour plus tard', 'Le réseau a lâché : Olos estimera cet aliment au retour du réseau.'); } else alert('Estimation impossible', e?.message ?? 'Réessaie.'); } finally { setBusy(false); }
   };
 
-  const Row = ({ f, i }: { f: Food; i: number }) => (
-    <Pressable onPress={() => (basket.length ? push(f) : navigation.navigate('Portion', { food: f, meal, date: route?.params?.date }))} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 18, padding: 10, marginBottom: 8 }}>
-      <FoodThumb food={f} size={60} />
+  // en mode compact (clavier ouvert ou frappe en cours) les lignes sont plus serrées : on voit plus de résultats d'un coup
+  const row = (f: Food) => (
+    <Pressable key={f.id} onPress={() => (basket.length ? push(f) : navigation.navigate('Portion', { food: f, meal, date: route?.params?.date }))} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 18, padding: compact ? 7 : 10, marginBottom: compact ? 6 : 8 }}>
+      <FoodThumb food={f} size={compact ? 46 : 60} />
       <View style={{ flex: 1, marginLeft: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}><T bold>{f.name}</T><NutriDot grade={f.nutri} /></View>
         <T mute size={12}>{f.source === 'off' ? 'Produit' : f.source === 'ciqual' ? 'Aliment de base' : 'Estimé'}, {f.kcal} kcal/100 g</T>
@@ -218,19 +221,23 @@ export default function AddFood({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: basket.length ? 260 : PAGE_END }} keyboardShouldPersistTaps="handled">
-        <SerreBench band={236}><Dish basket={basket} total={total} drop={drop} /></SerreBench>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-          <View style={{ flex: 1 }}><Input placeholder="Aliment ou marque" value={q} onChangeText={setQ} returnKeyType="search" /></View>
-          <Pressable onPress={() => navigation.navigate('Scan', { meal, date: route?.params?.date })} accessibilityLabel="Scanner un code-barres" style={{ width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(201,184,255,0.55)', backgroundColor: 'rgba(255,255,255,0.04)' }}><Icon name="barcode" size={24} color={c.accentSoft} /></Pressable>
-          {dictationAvailable() && <Pressable onPress={mic} accessibilityLabel="Dicter" style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: rec ? c.bad : c.accent }}><Icon name={rec ? 'close' : 'mic'} size={24} color={c.ink} /></Pressable>}
+      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: basket.length ? (kbOpen ? 96 : 260) : PAGE_END }} keyboardShouldPersistTaps="handled" stickyHeaderIndices={[1]}>
+        <View>{!compact && <SerreBench band={236}><Dish basket={basket} total={total} drop={drop} /></SerreBench>}</View>
+        {/* champ de recherche et repas : collés en haut pendant tout le défilement (fond opaque) */}
+        <View style={{ backgroundColor: c.bg, marginHorizontal: -16, paddingHorizontal: 16, paddingTop: 4, paddingBottom: compact ? 4 : 0 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1 }}><Input placeholder="Aliment ou marque" value={q} onChangeText={setQ} returnKeyType="search" /></View>
+            <Pressable onPress={() => navigation.navigate('Scan', { meal, date: route?.params?.date })} accessibilityLabel="Scanner un code-barres" style={{ width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(201,184,255,0.55)', backgroundColor: 'rgba(255,255,255,0.04)' }}><Icon name="barcode" size={24} color={c.accentSoft} /></Pressable>
+            {dictationAvailable() && <Pressable onPress={mic} accessibilityLabel="Dicter" style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: rec ? c.bad : c.accent }}><Icon name={rec ? 'close' : 'mic'} size={24} color={c.ink} /></Pressable>}
+          </View>
+          <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, padding: 3, marginTop: 8, marginBottom: compact ? 4 : 10 }}>
+            {slots.map((m) => (
+              <Pressable key={m.id} onPress={() => setMeal(m.id)} style={{ flex: 1, paddingVertical: compact ? 6 : 8, borderRadius: 9, alignItems: 'center', backgroundColor: meal === m.id ? 'rgba(155,123,255,0.28)' : 'transparent' }}>
+                <T size={12} bold={meal === m.id} color={meal === m.id ? c.text : c.mute}>{m.name}</T>
+              </Pressable>))}
+          </View>
         </View>
-        <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, padding: 3, marginVertical: 10 }}>
-          {slots.map((m) => (
-            <Pressable key={m.id} onPress={() => setMeal(m.id)} style={{ flex: 1, paddingVertical: 8, borderRadius: 9, alignItems: 'center', backgroundColor: meal === m.id ? 'rgba(155,123,255,0.28)' : 'transparent' }}>
-              <T size={12} bold={meal === m.id} color={meal === m.id ? c.text : c.mute}>{m.name}</T>
-            </Pressable>))}
-        </View>
+        {!compact && (<>
         <Pressable onPress={() => setPlatOpen((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 52, borderRadius: 16, backgroundColor: platOpen ? 'rgba(155,123,255,0.28)' : c.light, marginBottom: 10 }}>
           <Icon name="edit" size={22} color={platOpen ? c.text : c.ink} /><T bold color={platOpen ? c.text : c.ink}>Décrire un plat entier</T>
         </Pressable>
@@ -250,6 +257,7 @@ export default function AddFood({ route, navigation }: any) {
               <View style={{ flex: 1 }}><Btn title="Calculer" onPress={() => runPlat(platText)} /></View>
             </View>
           </View>)}
+        </>)}
         {extras.length > 0 && (
           <View style={{ marginBottom: 8 }}><T mute size={12}>Souvent oubliés :</T>
             <RNScroll horizontal showsHorizontalScrollIndicator={false}>{extras.map((e) => <Chip key={e.name} label={`+ ${e.name}`} onPress={() => addExtra(e.name)} />)}</RNScroll></View>)}
@@ -266,10 +274,10 @@ export default function AddFood({ route, navigation }: any) {
                 <FoodThumb food={f ?? { name: m.name }} size={64} /><T size={11} mute>{m.name.length > 22 ? m.name.slice(0, 21) + '…' : m.name}</T><T size={11}>{m.grams} g</T>
               </Pressable>); })}
           </RNScroll></>)}
-        {!q.trim() && <><T mute size={12}>Aliments courants</T>{FOODS.slice(0, 12).map((f) => <Row key={f.id} f={f} i={0} />)}</>}
-        {top.map((f, i) => <Row key={f.id} f={f} i={i} />)}
+        {!q.trim() && <><T mute size={12}>Aliments courants</T>{FOODS.slice(0, 12).map((f) => row(f))}</>}
+        {top.map((f, i) => row(f))}
         {rest.length > 0 && (all
-          ? rest.slice(0, 60).map((f, i) => <Row key={f.id} f={f} i={i} />)
+          ? rest.slice(0, 60).map((f, i) => row(f))
           : <Pressable accessibilityRole="button" onPress={() => { hTap(); setAll(true); }} style={{ height: 46, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: '#5E5A70', alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
               <T color={c.accentSoft}>{rest.length === 1 ? 'Voir 1 autre résultat' : `Voir les ${Math.min(rest.length, 60)} autres résultats`}</T>
             </Pressable>)}
