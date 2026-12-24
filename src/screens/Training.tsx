@@ -14,6 +14,7 @@ import { clockText, usualSessionHour } from '../lib/moment';
 import { likelyTrainingDay } from '../lib/plan';
 import { today } from '../lib/nutrition';
 import { monday } from '../lib/cycle';
+import { RaceCard } from '../friends/RaceCard';
 import { dayShift } from '../lib/progress';
 import { DAY_NAMES, activePlan, dowOf, nextInPlan, planOn, planWeek } from '../lib/programWeek';
 import { Program } from '../types';
@@ -197,6 +198,8 @@ export default function Training({ navigation }: any) {
           <View><Text style={h.muted}>Dépensées</Text><View style={st.inline}><Text style={st.num}>{Math.round(week.kcal).toLocaleString('fr-FR')}</Text><Text style={st.unit}> kcal</Text></View></View>
         </View>
       </Card>
+
+      <RaceCard onOpen={nav('Amis')} />
 
       <Card pad={14}>
         <QuickRow items={[

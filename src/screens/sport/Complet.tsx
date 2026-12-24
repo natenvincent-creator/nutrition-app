@@ -21,6 +21,7 @@ import { hSuccess, hTap, hTick } from '../../haptics';
 import { Icon } from '../../icons';
 import { Button } from '../../kit';
 import { c, font, s } from '../../ui';
+import { Seg } from '../../Seg';
 
 /** Trois teintes selon les séries : au repère, à mi-chemin, un peu. */
 const shade = (sets: number, full: number) => (sets >= full ? '#C9B8FF' : sets >= full / 2 ? '#8462E6' : '#4A3B78');
@@ -119,17 +120,10 @@ function Round({ sign, label, main, off, onPress }: { sign: string; label: strin
       <Text allowFontScaling={false} style={{ color: main ? c.ink : c.text, fontFamily: font.regular, fontSize: 25, lineHeight: 30 }}>{sign}</Text>
     </Pressable>);
 }
-function Seg({ items, value, onChange }: { items: { v: string; l: string }[]; value: string; onChange: (v: string) => void }) {
-  return (
-    <View style={st.seg}>{items.map((x) => { const on = x.v === value; return (
-      <Pressable key={x.v} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(x.v)} style={[st.segB, on && { backgroundColor: c.light }]}><Text numberOfLines={1} adjustsFontSizeToFit style={{ color: on ? c.ink : '#DAD6E6', fontFamily: font.semi, fontSize: 14 }}>{x.l}</Text></Pressable>); })}</View>);
-}
 const st = StyleSheet.create({
   soft: { color: '#B9B4C8', fontFamily: font.regular, fontSize: 14 }, huge: { color: c.text, fontFamily: font.num, fontSize: 70, lineHeight: 80 },
   text: { color: '#DAD6E6', fontFamily: font.regular, fontSize: 14.5, lineHeight: 21, marginTop: 4 }, h: { color: c.text, fontFamily: font.display, fontSize: 23, marginTop: 22, marginBottom: 8 },
   line: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' }, row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 80 },
   name: { color: c.text, fontFamily: font.semi, fontSize: 16, marginTop: 1 }, ex: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)' },
-  seg: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.13)', backgroundColor: '#0C0D11', marginTop: 14 },
-  segB: { flex: 1, height: 46, paddingHorizontal: 8, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   done: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, borderRadius: 14, paddingLeft: 14, backgroundColor: '#15131B', borderWidth: 1, borderColor: 'rgba(201,184,255,0.45)' },
 });

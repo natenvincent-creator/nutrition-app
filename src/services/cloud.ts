@@ -75,8 +75,12 @@ export async function signIn(login: string, password: string, create = false, us
     return;
   }
   if (!EMAIL_RE.test(email)) {
-    const r = await c.rpc('login_email', { p_login: email });
-    if (!r.data) throw new Error('Identifiants incorrects.');
+    // Le serveur ne rend l'e-mail que si le mot de passe est le bon.
+    let r = await c.rpc('login_check', { p_login: email, p_password: password });
+    if (r.error && /function|schema cache/i.test(r.error.message)) r = await c.rpc('login_email', { p_login: email }); // serveur pas encore à jour
+    if (r.error) throw new Error(friendly(r.error.message));
+    if (r.data === 'trop') throw new Error('Trop de tentatives. Réessaie dans un quart d\'heure, ou connecte-toi avec ton e-mail.');
+    if (!r.data) throw new Error("Nom d'utilisateur ou mot de passe incorrect.");
     email = r.data as string;
   }
   const r = await c.auth.signInWithPassword({ email, password });
