@@ -143,6 +143,61 @@ export function RackScene({ count, label }: { count: number; label: string }) {
         </Fade>)} />);
 }
 
+export type Bay = { name: string; sub: string };
+/** Nouvelle séance : un établi à huit alvéoles. Chaque exercice ajouté allume une alvéole ; les vides invitent à en ajouter. */
+export function BenchScene({ bays, sets, minutes, onAdd }: { bays: Bay[]; sets: number; minutes: number; onAdd: () => void }) {
+  return (
+    <Stand img="casier" label={bays.length ? `${bays.length} exercices, ${sets} séries, environ ${minutes} minutes` : 'Aucun exercice pour le moment'}
+      plants={(v, k) => <><Tuft v={v} kind="b" cx={382 * k} h={64 * k} flip /><Tuft v={v} kind="a" cx={8 * k} h={60 * k} /></>}
+      over={(v, k) => (
+        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+          {Array.from({ length: 8 }, (_, n) => {
+            const i = n % 4, j = Math.floor(n / 4), b = bays[n], on = !!b;
+            return (
+              <Pressable key={n} disabled={on} accessibilityRole={on ? undefined : 'button'} accessibilityLabel={on ? b.name : 'Ajouter des exercices'} onPress={() => { hTap(); onAdd(); }}
+                style={{ position: 'absolute', left: (20 + 92 * i) * k, top: (30 + 56 * j) * k, width: 74 * k, height: 48 * k, paddingHorizontal: 6 * k, justifyContent: 'center', alignItems: on ? 'flex-start' : 'center' }}>
+                {on ? (<>
+                  <View style={{ position: 'absolute', left: 6 * k, top: 6 * k, width: 6 * k, height: 6 * k, borderRadius: 3 * k, backgroundColor: SAP }} />
+                  <Text allowFontScaling={false} numberOfLines={2} style={{ color: c.text, fontFamily: font.semi, fontSize: 11 * k, lineHeight: 13 * k, marginTop: 8 * k }}>{b.name}</Text>
+                  <Text allowFontScaling={false} numberOfLines={1} style={{ color: SOFT, fontFamily: font.regular, fontSize: 10.5 * k }}>{b.sub}</Text>
+                </>) : <Icon name="plus" size={16} color="rgba(185,180,200,0.45)" />}
+              </Pressable>);
+          })}
+          <Fade v={v} from={0.2} style={StyleSheet.absoluteFill}>
+            <Text allowFontScaling={false} style={{ position: 'absolute', left: 24 * k, right: 24 * k, top: 148 * k, textAlign: 'center', color: SOFT, fontFamily: font.medium, fontSize: 12.5 * k }}>{bays.length ? `${bays.length} exercices, ${sets} séries, environ ${minutes} min` : 'Ajoute un exercice : il s\'allume ici'}</Text>
+          </Fade>
+        </View>)} />);
+}
+
+export type Card = { id: string; zone: string; sub: string };
+/** Séances prêtes : une étagère de cartes, une par séance de la liste. Toucher une carte l'ouvre. */
+export function ShelfScene({ cards, total, onOpen }: { cards: Card[]; total: number; onOpen: (id: string) => void }) {
+  return (
+    <Stand img="cartes" label={`${total} séances prêtes`}
+      plants={(v, k) => <><Tuft v={v} kind="c" cx={384 * k} h={74 * k} flip /><Tuft v={v} kind="a" cx={6 * k} h={66 * k} /></>}
+      over={(v, k) => (
+        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+          {cards.slice(0, 5).map((cd, i) => (
+            <Pressable key={cd.id} accessibilityRole="button" accessibilityLabel={`${cd.zone}, ${cd.sub}`} onPress={() => { hTap(); onOpen(cd.id); }}
+              style={{ position: 'absolute', left: (6 + 78 * i) * k + 3, top: 31 * k, width: 61 * k, height: 91 * k, paddingHorizontal: 5 * k, paddingTop: 12 * k }}>
+              <Text allowFontScaling={false} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: c.text, fontFamily: font.semi, fontSize: 10 * k, lineHeight: 14 * k }}>{cd.zone}</Text>
+              <Text allowFontScaling={false} numberOfLines={2} style={{ position: 'absolute', left: 5 * k, right: 4 * k, bottom: 8 * k, color: SOFT, fontFamily: font.regular, fontSize: 10.5 * k, lineHeight: 13 * k }}>{cd.sub}</Text>
+            </Pressable>))}
+          <Fade v={v} from={0.2} style={StyleSheet.absoluteFill}>
+            <Text allowFontScaling={false} style={{ position: 'absolute', left: 8 * k, top: 4 * k, color: SOFT, fontFamily: font.regular, fontSize: 13 * k }}>{total} séances</Text>
+          </Fade>
+        </View>)} />);
+}
+
+/** Prolonge la feuille jusqu'en bas de l'écran quand la page est courte : plus de bande noire sous le contenu. */
+export function Floor({ children }: { children: React.ReactNode }) {
+  return (
+    <View style={{ flex: 1 }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 260, backgroundColor: '#15131B' }} />
+      {children}
+    </View>);
+}
+
 const st = StyleSheet.create({
   soft: { color: SOFT, fontFamily: font.regular, fontSize: 13 },
   strong: { color: c.text, fontFamily: font.medium, fontSize: 13.5, marginTop: 9 },

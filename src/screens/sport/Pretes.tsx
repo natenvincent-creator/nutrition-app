@@ -14,7 +14,7 @@ import { BigBtn, Thumb } from '../../sport/kit';
 import { bestSide, litMuscles } from '../../sport/lit';
 import { estMinutes } from '../../sport/live';
 import { Mannequin } from '../../sport/Mannequin';
-import { PupitreScene } from '../../sport/decors';
+import { ShelfScene } from '../../sport/decors';
 import { ZONE_LIGHT } from '../../sport/zones';
 
 /** Séance mise en avant : une séance complète, la plus simple pour commencer avec ce matériel. */
@@ -43,7 +43,7 @@ export default function Pretes({ navigation }: any) {
   const tw = (W - 32 - 10) / 2, own = programs.length;
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
-      <PupitreScene label={`${list.length} séances prêtes`} stats={[{ v: list.length, l: 'séances' }, { v: new Set(list.map((r) => r.zone)).size, l: 'zones' }, { v: Math.round(list.reduce((a, r) => a + estMinutes(readyPlan(r)), 0) / list.length), l: 'min chacune' }, { v: READY.length, l: 'au total' }]} />
+      <ShelfScene total={list.length} cards={list.slice(0, 5).map((r) => ({ id: r.id, zone: r.zone, sub: `${r.ex.length} exos` }))} onOpen={(id) => navigation.navigate('SportPrete', { id })} />
       <View style={st.seg}>
         {READY_GEAR.map((g) => <Pressable key={g.id} accessibilityRole="tab" accessibilityState={{ selected: gear === g.id }} onPress={() => { hTick(); setGear(g.id); }} style={[st.segB, gear === g.id && { backgroundColor: c.light }]}><Text style={[st.segT, gear === g.id && { color: c.ink }]}>{g.label}</Text></Pressable>)}
       </View>

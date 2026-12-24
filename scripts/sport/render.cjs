@@ -124,7 +124,32 @@ S.halteres = [210, () => {
   <rect x="10" y="40" width="6" height="140" fill="url(#tube)"/><rect x="374" y="40" width="6" height="140" fill="url(#tube)"/>`;
 }];
 
-const SHEETS = { 'planche-a': ['eprouvette', 'tableau', 'pupitre'], 'planche-b': ['console', 'rail', 'halteres'] };
+/* Nouvelle séance : un établi d'acier à huit alvéoles. Alvéole (i, j) : x = 20 + 92 i, y = 30 + 56 j, 74 x 48. */
+S.casier = [190, () => {
+  const bay = (i, j) => { const x = 20 + 92 * i, y = 30 + 56 * j; return `<rect x="${x - 1.5}" y="${y - 1.5}" width="77" height="51" rx="9" fill="url(#st)" opacity=".85"/><rect x="${x}" y="${y}" width="74" height="48" rx="7.500" fill="#0a0813"/><rect x="${x}" y="${y}" width="74" height="48" rx="7.500" fill="url(#glass)" opacity=".9"/><path d="M${x + 7} ${y + 9} A8 8 0 0 1 ${x + 18} ${y + 4}" stroke="#fff" stroke-opacity=".45" stroke-width="1.400" fill="none" stroke-linecap="round"/>`; };
+  return `
+  ${glow(195, 100, 150, 70, 0.26)}
+  ${shadow(195, 182, 176, 8)}
+  <rect x="10" y="20" width="370" height="150" rx="14" fill="#000" opacity=".5" filter="url(#b5)"/>
+  <rect x="8" y="16" width="374" height="152" rx="14" fill="url(#st)"/><rect x="12" y="20" width="366" height="144" rx="11" fill="url(#face)"/>
+  <rect x="12" y="20" width="366" height="3" rx="1.500" fill="url(#shelf)" opacity=".8"/>
+  ${[0, 1].flatMap((j) => [0, 1, 2, 3].map((i) => bay(i, j))).join('')}
+  <path d="M24 146 H366" stroke="#000" stroke-opacity=".6"/><path d="M24 147 H366" stroke="#fff" stroke-opacity=".14"/>
+  ${[[20, 28], [370, 28], [20, 158], [370, 158]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.200" fill="#15171d"/><circle cx="${x + 0.5}" cy="${y - 0.6}" r="1.300" fill="#c9cddc"/>`).join('')}`;
+}];
+
+/* Séances prêtes : une étagère d'acier, cinq cartes de verre debout. Carte i : x = 6 + 78 i, y 28 → 122, largeur 66. */
+S.cartes = [170, () => {
+  const card = (i) => { const x = 6 + 78 * i; return `<rect x="${x + 3}" y="34" width="66" height="94" rx="9" fill="#000" opacity=".5" filter="url(#b5)"/><rect x="${x}" y="28" width="66" height="96" rx="9" fill="url(#st)"/><rect x="${x + 2.500}" y="30.500" width="61" height="91" rx="7" fill="#0f0d19"/><rect x="${x + 2.500}" y="30.500" width="61" height="91" rx="7" fill="url(#glass)" opacity=".85"/><rect x="${x + 2.500}" y="30.500" width="61" height="91" rx="7" fill="url(#gv)"/><rect x="${x + 7}" y="38" width="3.500" height="70" rx="1.700" fill="url(#hl)" opacity=".5"/>`; };
+  return `
+  ${glow(195, 90, 150, 60, 0.24)}
+  ${shadow(195, 162, 186, 8)}
+  ${[0, 1, 2, 3, 4].map(card).join('')}
+  <rect x="2" y="122" width="386" height="14" rx="4" fill="url(#shelf)"/><rect x="2" y="130" width="386" height="6" fill="#0d0e13" opacity=".55"/>
+  <rect x="18" y="136" width="10" height="14" fill="url(#st)"/><rect x="362" y="136" width="10" height="14" fill="url(#st)"/>`;
+}];
+
+const SHEETS = { 'planche-a': ['eprouvette', 'tableau', 'pupitre', 'casier'], 'planche-b': ['console', 'rail', 'halteres', 'cartes'] };
 (async () => {
   const b = await chromium.launch(), pg = await b.newPage({ deviceScaleFactor: 1 }), map = {};
   for (const [name, list] of Object.entries(SHEETS)) {

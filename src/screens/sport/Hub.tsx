@@ -19,7 +19,7 @@ import { RaceCard } from '../../friends/RaceCard';
 import { MarcheCard } from './Marche';
 import { Program } from '../../types';
 import { Sheet } from '../../progress/scenes';
-import { BoardScene, ConsoleScene, RailScene } from '../../sport/decors';
+import { BoardScene, ConsoleScene, Floor, RailScene } from '../../sport/decors';
 
 const daysAgo = (d?: string) => { if (!d) return null; const n = Math.round((Date.now() - new Date(d).getTime()) / 864e5); return n <= 0 ? "aujourd'hui" : n === 1 ? 'hier' : `il y a ${n} j`; };
 
@@ -29,7 +29,7 @@ export function Creer({ navigation }: any) {
   const l = useLive();
   const nav = (r: string, p?: any) => () => navigation.navigate(r, p);
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+    <Floor><ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <ConsoleScene running={!!l} onPress={() => { if (!l) startLive('Séance libre', [], sessions); navigation.navigate('SportLive'); }} />
       <Sheet>
       <Card pad={14}>
@@ -48,7 +48,7 @@ export function Creer({ navigation }: any) {
         <Row color={c.cyan} title="Créer un exercice" sub="Donne son nom, Olos remplit la fiche" onPress={nav('SportNouvelExo')} />
       </Card>
       </Sheet>
-    </ScrollView>);
+    </ScrollView></Floor>);
 }
 
 /** Page Mes séances : les séances types enregistrées, à lancer en un geste, et les programmes. */
@@ -58,7 +58,7 @@ export function MesSeances({ navigation }: any) {
   const nav = (r: string, p?: any) => () => navigation.navigate(r, p);
   const launch = (p: Program) => { if (l) navigation.navigate('SportLive'); else navigation.navigate('SportAvant', { id: p.id }); };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+    <Floor><ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <RailScene onOpen={(id) => navigation.navigate('SportProgramme', { id })} onNew={nav('SportEditeur')}
         tags={saved.slice(0, 4).map((p) => ({ id: p.id, name: p.name, sub: Array.from(new Set(p.exercises.map((e) => liftGroup(e.exerciseId)).filter(Boolean))).slice(0, 2).join(", "), min: `${estMinutes(p.exercises)} min`, color: groupColor(p.exercises[0]?.exerciseId ?? '') }))} />
       <Sheet>
@@ -78,7 +78,7 @@ export function MesSeances({ navigation }: any) {
         <Row color={c.mint} title="Séances prêtes" sub={`${READY.length} séances pour débuter, à la salle ou à la maison`} onPress={nav('SportPretes')} />
       </Card>
       </Sheet>
-    </ScrollView>);
+    </ScrollView></Floor>);
 }
 
 /** Page Ma semaine : séances, volume, séries par muscle, marche, course entre amis et records. */
@@ -96,7 +96,7 @@ export function Semaine({ navigation }: any) {
   const planned = useMemo(() => new Set(planWeek(programs, dayShift(monday(td), 6)).map((p) => p.plan.day)), [programs, td]);
   const volPct = prevWeek.vol ? Math.round(((week.vol - prevWeek.vol) / prevWeek.vol) * 100) : null;
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+    <Floor><ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <BoardScene n={week.n} goal={goal} streak={streak}
         days={days.map((d, i) => ({ letter: d.letter, title: d.sessions[0]?.title, planned: planned.has(i), today: d.today, past: i < dowOf(td) }))} />
       <Sheet>
@@ -130,7 +130,7 @@ export function Semaine({ navigation }: any) {
               right={`${fnum(r.kg)} kg`} rightSub={<Delta v={r.gain} unit=" kg" />} />))}
         </Card></>) : null}
       </Sheet>
-    </ScrollView>);
+    </ScrollView></Floor>);
 }
 
 const st = StyleSheet.create({
