@@ -51,7 +51,7 @@ export function OlosLine({ text, onLayout }: { text: string; onLayout?: (y: numb
 }
 
 /** La grande carte : une seule chose à faire maintenant. */
-export function FocusCard({ focus, title, onMain, second, onSecond }: { focus: Focus; title: string | null; onMain: () => void; second?: string; onSecond?: () => void }) {
+export function FocusCard({ focus, title, onMain, second, onSecond, footer }: { focus: Focus; title: string | null; onMain: () => void; second?: string; onSecond?: () => void; footer?: React.ReactNode }) {
   return (
     <Animated.View key={`${focus.kind}-${focus.slotId ?? ''}-${focus.title}`} entering={FadeIn.duration(320)} style={st.focus}>
       <Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 13 }}>{focus.eyebrow}</Text>
@@ -65,10 +65,11 @@ export function FocusCard({ focus, title, onMain, second, onSecond }: { focus: F
             <Text style={[type.footnote, { marginTop: 1 }]}>{x.sub}</Text>
           </View>
         </View>))}
-      {(title || second) && <View style={{ gap: 6, marginTop: 16 }}>
-        {!!title && <Button title={title} onPress={onMain} />}
-        {!!second && <Button title={second} variant={title ? 'plain' : 'secondary'} onPress={onSecond!} />}
+      {(title || second) && <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
+        {!!title && <View style={{ flex: 1.5 }}><Button title={title} onPress={onMain} /></View>}
+        {!!second && <View style={{ flex: title ? 1 : 1.5 }}><Button title={second} variant="secondary" onPress={onSecond!} style={{ paddingHorizontal: 8 }} /></View>}
       </View>}
+      {footer}
     </Animated.View>);
 }
 
@@ -84,10 +85,10 @@ export function AddedBar({ text, onUndo }: { text: string; onUndo: () => void })
 
 export interface VialItem { label: string; value: number; target: number; unit: string; color: string; fmt?: (v: number) => string; onPress: () => void; hint: string }
 /** Les quatre fioles : macronutriments et eau. */
-export function Vials({ items }: { items: VialItem[] }) {
+export function Vials({ items, bare }: { items: VialItem[]; bare?: boolean }) {
   const r = useReveal({ dur: 1100 });
   return (
-    <View ref={r.ref} collapsable={false} style={[surface.panel, { flexDirection: 'row', paddingVertical: 16, paddingHorizontal: 4, marginBottom: 12 }]}>
+    <View ref={r.ref} collapsable={false} style={[bare ? null : surface.panel, { flexDirection: 'row', paddingVertical: bare ? 6 : 16, paddingHorizontal: 4, marginBottom: 12 }]}>
       {items.map((it, i) => <Vial key={it.label} it={it} v={r.v} delay={0.1 * i} />)}
     </View>);
 }
@@ -113,9 +114,9 @@ function Vial({ it, v, delay }: { it: VialItem; v: any; delay: number }) {
 
 export interface FoldRow { key: string; icon: IconName; label: string; value: string; color?: string; detail: string; extra?: React.ReactNode; action?: { title: string; go: () => void } }
 /** Lignes à ouvrir : la valeur tout de suite, l'explication d'un appui. Une seule ouverte à la fois. */
-export function Folds({ rows, open, setOpen }: { rows: FoldRow[]; open: string | null; setOpen: (k: string | null) => void }) {
+export function Folds({ rows, open, setOpen, flat }: { rows: FoldRow[]; open: string | null; setOpen: (k: string | null) => void; flat?: boolean }) {
   return (
-    <Animated.View layout={LinearTransition.duration(220)} style={[surface.panel, { overflow: 'hidden', marginBottom: 12 }]}>
+    <Animated.View layout={LinearTransition.duration(220)} style={[flat ? null : surface.panel, { overflow: 'hidden', marginBottom: flat ? 0 : 12 }]}>
       {rows.map((x, i) => { const on = open === x.key; return (
         <Animated.View layout={LinearTransition.duration(220)} key={x.key} style={i ? { borderTopWidth: 1, borderTopColor: surface.hairline } : undefined}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: on }} onPress={() => { hTap(); setOpen(on ? null : x.key); }} android_ripple={{ color: 'rgba(255,255,255,0.05)' }}

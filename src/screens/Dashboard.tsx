@@ -9,7 +9,8 @@ import { play } from '../orb/sounds';
 import { leavePerch, setPerch } from '../orb/perch';
 import { KScroll as ScrollView } from '../keyboard';
 import { today } from '../lib/nutrition';
-import { Card, Chip, PressScale, c, font, s } from '../ui';
+import { Card, Chip, PressScale, SheetCtx, c, font, s } from '../ui';
+import { surface } from '../kit';
 import { SerreHome } from '../serreHome';
 import { uid } from '../store';
 import { hSuccess, hTap } from '../haptics';
@@ -87,7 +88,7 @@ export default function Dashboard({ navigation }: any) {
   const count = focus.items.reduce((a, x) => a + x.entries.length, 0);
   const mainTitle = focus.kind === 'session' ? 'Lancer la séance' : focus.kind === 'done' ? null
     : !count ? 'Noter ce repas' : focus.kind === 'meal' && count > 1 ? `Ajouter les ${count} aliments` : addTitle(slotName(focus.slotId));
-  const second = focus.kind === 'meal' ? (count ? 'Manger autre chose' : 'Prendre une photo') : focus.kind === 'pre' ? 'Lancer la séance sans attendre' : undefined;
+  const second = focus.kind === 'meal' ? (count ? 'Autre chose' : 'En photo') : focus.kind === 'pre' ? 'Sans attendre' : undefined;
   const onSecond = () => { if (focus.kind === 'pre') return startSession(); if (count) navigation.navigate('Ajouter', { meal: focus.slotId }); else navigation.navigate('Photo', { meal: focus.slotId }); };
 
   // ── Les trois lignes du moment
@@ -143,10 +144,9 @@ export default function Dashboard({ navigation }: any) {
       {added && <AddedBar text={added.text} onUndo={undo} />}
       {!live && moment === 'matin' && settings.morningSeen !== day && briefReady({ meals, checkins, sessions }) ? <MorningCard hours={night ? sleepHours(night) : null} onPress={() => navigation.navigate('Matin')} /> : null}
       {live ? <Button title="Reprendre la séance" onPress={() => navigation.navigate('SportLive')} style={{ marginBottom: 12 }} />
-        : <FocusCard focus={focus} title={mainTitle} onMain={addFocus} second={second} onSecond={onSecond} />}
-      {!live && focus.kind === 'meal' ? <CookIdea navigation={navigation} slotId={focus.slotId} /> : null}
+        : <FocusCard focus={focus} title={mainTitle} onMain={addFocus} second={second} onSecond={onSecond} footer={focus.kind === 'meal' ? <CookIdea inline navigation={navigation} slotId={focus.slotId} /> : null} />}
 
-      <Vials items={[
+      <Vials bare items={[
         { label: 'Protéines', value: eaten.protein, target: target.protein, unit: 'g', color: '#B9A3FF', onPress: macro('protein'), hint: 'Voir le détail' },
         { label: 'Glucides', value: eaten.carbs, target: target.carbs, unit: 'g', color: '#E9B872', onPress: macro('carbs'), hint: 'Voir le détail' },
         { label: 'Lipides', value: eaten.fat, target: target.fat, unit: 'g', color: '#F08A6C', onPress: macro('fat'), hint: 'Voir le détail' },
@@ -213,12 +213,20 @@ export default function Dashboard({ navigation }: any) {
           </Card>);
       })()}
 
-      <Folds rows={full ? rows.filter((x) => !IN_DETAILS.includes(x.key)) : rows} open={open} setOpen={setOpen} />
       {full ? <View style={{ marginTop: 4 }}>
         <Seg compact items={[{ v: 'jour', l: 'Journée' }, { v: 'nutrition', l: 'Nutrition' }, { v: 'forme', l: 'Forme' }, { v: 'conseils', l: 'Conseils' }]} value={part} onChange={(v) => { hTap(); setPart(v as DayPart); }} />
-        <View style={{ height: 14 }} />
-        <DayDetails navigation={navigation} h={h} part={part} />
-      </View> : <Button title="Tout voir : plan du jour, semaine, gadgets" variant="secondary" onPress={() => navigation.navigate('Journee')} />}
+        <View style={{ height: 12 }} />
+        {/* une seule feuille pour tout l'onglet : les blocs s'y écrivent sans cadre propre */}
+        <SheetCtx.Provider value={true}>
+          <View style={[surface.panel, { paddingHorizontal: 14, paddingVertical: 4, overflow: 'hidden' }]}>
+            {part === 'jour' ? <View style={{ marginHorizontal: -14 }}><Folds flat rows={rows.filter((x) => !IN_DETAILS.includes(x.key))} open={open} setOpen={setOpen} /></View> : null}
+            <DayDetails navigation={navigation} h={h} part={part} />
+          </View>
+        </SheetCtx.Provider>
+      </View> : <>
+        <Folds rows={rows} open={open} setOpen={setOpen} />
+        <Button title="Tout voir : plan du jour, semaine, gadgets" variant="secondary" onPress={() => navigation.navigate('Journee')} />
+      </>}
       <Pressable accessibilityRole="button" onPress={() => { hTap(); setSettings({ ...settings, homeFull: !full }); }} style={{ alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, marginTop: 6 }}><Text style={{ color: '#A7A1B8', fontFamily: font.medium, fontSize: 13 }}>{full ? 'Passer à l\'accueil simplifié' : 'Passer à l\'accueil complet'}</Text></Pressable>
     </ScrollView>);
 }
