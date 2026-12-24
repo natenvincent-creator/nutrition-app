@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import * as Updates from 'expo-updates';
 import { KScroll as ScrollView } from '../keyboard';
 import { checkForUpdate, useUpdateState } from '../updates';
-import { signOut, useAccountInfo, useSignedIn, usePendingSync } from '../services/cloud';
+import { flushPending, signOut, useAccountInfo, useSignedIn, usePendingSync } from '../services/cloud';
 import { useStore } from '../store';
 import { dailyTargets } from '../lib/nutrition';
 import { weightTrend } from '../lib/progress';
@@ -35,8 +35,21 @@ export default function ProfileScreen() {
   const name = account?.username || profile.about?.name || account?.email.split('@')[0] || '';
   const olos = useStagePerch('Profil');
   const go = (r: string, p?: any) => nav.navigate(r, p);
-  const logout = () => alert('Se déconnecter ?', 'Tes données restent sur ce téléphone. Olos et l\'analyse photo seront indisponibles jusqu\'à ta prochaine connexion.', [
-    { text: 'Annuler', style: 'cancel' }, { text: 'Se déconnecter', style: 'destructive', onPress: () => signOut().catch(() => alert('Déconnexion impossible', 'Réessaie dans un instant.')) }]);
+  const [leaving, setLeaving] = useState(false);
+  const leave = async (save: boolean) => {
+    setLeaving(true);
+    try { if (save) await flushPending(); }
+    catch { setLeaving(false); alert('Sauvegarde impossible', 'Tu es toujours connecté et rien n\'est perdu. Vérifie ta connexion internet, puis réessaie.'); return; }
+    try { await signOut(); } catch { alert('Déconnexion impossible', 'Réessaie dans un instant.'); }
+    setLeaving(false);
+  };
+  const logout = () => {
+    if (leaving) return;
+    const stay = 'Tes données restent sur ce téléphone. Olos et l\'analyse photo seront indisponibles jusqu\'à ta prochaine connexion.';
+    if (pending) alert('Se déconnecter ?', `Une partie de tes données n'est pas encore sauvegardée en ligne. ${stay}`, [
+      { text: 'Annuler', style: 'cancel' }, { text: 'Sauvegarder, puis se déconnecter', onPress: () => leave(true) }, { text: 'Se déconnecter sans sauvegarder', style: 'destructive', onPress: () => leave(false) }]);
+    else alert('Se déconnecter ?', stay, [{ text: 'Annuler', style: 'cancel' }, { text: 'Se déconnecter', style: 'destructive', onPress: () => leave(false) }]);
+  };
   const ready = upd.state === 'ready';
   const busyUpd = upd.state === 'checking' || upd.state === 'downloading';
   const versionTap = () => {
@@ -44,17 +57,22 @@ export default function ProfileScreen() {
     if (taps.current >= 7 && !settings.devTools) { setSettings({ ...settings, devTools: true }); alert('Outils développeur activés', 'Ils apparaissent en bas de Mon compte.'); }
     force((x) => x + 1);
   };
-  const status = account ? (pending ? `${pending} modification${pending > 1 ? 's' : ''} en attente d'envoi` : 'Sauvegardé') : HAS_BACKEND ? 'Non connecté' : 'Données sur ce téléphone';
+  const auto = settings.cloudBackup;
+  const status = account ? (pending ? 'Sauvegarde en attente' : auto ? 'Sauvegardé' : 'Sauvegarde automatique désactivée') : !HAS_BACKEND ? 'Données sur ce téléphone' : signedIn === null ? 'Lecture du compte…' : 'Non connecté';
 
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: 48 }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
-      <CompteHero name={name} email={account?.email} status={status} tone={account ? (pending ? c.warn : c.ok) : '#B9B4C8'} saved={!!account && !pending} onSpot={olos.spot} />
+      <CompteHero name={name} email={account?.email} status={status} tone={account ? (pending || !auto ? c.warn : c.ok) : '#B9B4C8'} saved={!!account && !pending && auto} onSpot={olos.spot} />
       {HAS_BACKEND && signedIn === false && (
         <View style={[surface.panel, { padding: space.lg, gap: space.sm, marginBottom: space.md }]}>
-          <Text style={type.headline}>Sauvegarde ton profil</Text>
-          <Text style={[type.footnote, { fontSize: 14, lineHeight: 20 }]}>Un compte gratuit garde tes données en sécurité et active Olos et l'analyse photo.</Text>
+          <Text style={type.headline}>Tu n'es pas connecté</Text>
+          <Text style={[type.footnote, { fontSize: 14, lineHeight: 20 }]}>Tes données sont seulement sur ce téléphone. Un compte gratuit les sauvegarde et active Olos et l'analyse photo.</Text>
           <Button title="Se connecter ou créer un compte" onPress={() => go('Connexion')} style={{ marginTop: space.xs }} />
         </View>)}
+      {!!account && <ListGroup style={{ marginBottom: space.md }}>
+        <ListRow icon="cloud" label="Sauvegarde" value={pending ? `${pending} en attente` : auto ? 'Automatique' : 'Manuelle'} onPress={() => go('CompteSync')} />
+        <ListRow icon="logout" label={leaving ? 'Déconnexion…' : 'Se déconnecter'} onPress={logout} />
+      </ListGroup>}
 
       <PlanCard profile={profile} kg={cur} rest={t} training={settings.adaptiveTargets !== false && sessions.length ? dailyTargets(profile, estSessionKcal(sessions)) : null} onEdit={() => go('ComptePlan')} />
 
@@ -73,7 +91,6 @@ export default function ProfileScreen() {
 
       <SectionTitle title="Données" />
       <ListGroup>
-        <ListRow icon="cloud" label="Sauvegarde et synchronisation" value={account ? (settings.cloudBackup ? 'Auto' : 'Manuelle') : undefined} onPress={() => go('CompteSync')} />
         <ListRow icon="download" label="Exporter mes données" value="CSV, JSON" onPress={() => go('CompteExport')} />
         {!!account && <ListRow icon="trash" label="Supprimer mon compte" destructive onPress={() => go('CompteSuppr')} />}
       </ListGroup>
@@ -99,7 +116,6 @@ export default function ProfileScreen() {
         <ListGroup><ListRow icon="settings" label="Outils développeur" onPress={() => go('CompteDev')} /></ListGroup>
       </>}
 
-      {!!account && <Button variant="secondary" title="Se déconnecter" onPress={logout} style={{ marginTop: space.xl }} />}
       <Pressable onPress={versionTap} onLongPress={() => (ready ? Updates.reloadAsync() : checkForUpdate())} style={{ alignItems: 'center', paddingVertical: space.lg, gap: 4 }}>
         <Text style={type.caption}>Holmos {APP_VERSION}{ready ? ', mise à jour prête' : busyUpd ? ', recherche de mise à jour…' : ''}</Text>
       </Pressable>

@@ -15,6 +15,7 @@ import { Mannequin } from '../../sport/Mannequin';
 import { MUSCLE_COLORS } from '../../sport/mannequinPrefs';
 import { allJson, mealsCsv, saveFile, sessionsCsv, weightCsv } from '../../lib/exportData';
 import { LEGAL, LegalId, SUPPORT_EMAIL } from '../../legal';
+import { linkAccount } from '../../account/linkAccount';
 import { hTap } from '../../haptics';
 import { Chip, Input, Label, c, font } from '../../ui';
 import { WeightRule, StatLine } from '../../dome';
@@ -212,7 +213,9 @@ export function CompteSync({ navigation }: any) {
   const [last, setLast] = useState('');
   const go = async () => {
     setBusy(true);
-    try { const n = await syncNow(); setLast(`Synchronisé à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${n ? `, ${n} élément${n > 1 ? 's' : ''} récupéré${n > 1 ? 's' : ''}` : ''}`); }
+    try {
+      if (!(await linkAccount())) { setBusy(false); return; }
+      const n = await syncNow(); setLast(`Synchronisé à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${n ? `, ${n} élément${n > 1 ? 's' : ''} récupéré${n > 1 ? 's' : ''}` : ''}`); }
     catch (e) { alert('Synchronisation impossible', /hors-ligne|fetch|network/i.test(String((e as any)?.message)) ? 'Pas de connexion internet. Tes données sont gardées et partiront dès le retour du réseau.' : 'Réessaie dans un instant.'); }
     setBusy(false);
   };

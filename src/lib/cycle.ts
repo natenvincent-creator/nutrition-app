@@ -1,3 +1,4 @@
+import { kindOf } from './goal';
 import { CheckIn, Cycle, MealEntry, Profile, Program, ProgramExercise, Session, Settings } from '../types';
 import { MUSCLE_LABEL, liftMuscles } from '../sport/muscles';
 import { dailyTargets, today } from './nutrition';
@@ -137,7 +138,7 @@ export function causes(l: Lift, o: Data, d = today()): Cause[] {
   return [
     nights.length >= 3 ? { key: 'sleep', label: 'Sommeil', value: dur(sl), bad: sl < 7, sub: sl < 7 ? `Sous 7 h, ${short} nuit${short > 1 ? 's' : ''} sur ${nights.length}` : sl < goal ? 'Correct, un peu sous ton objectif' : 'Tu dors assez' }
       : { key: 'sleep', label: 'Sommeil', value: 'Peu noté', bad: null, sub: 'Note trois nuits pour le savoir' },
-    logged.length >= 3 ? { key: 'kcal', label: 'Calories', value: `${gap > 0 ? '+ ' : gap < 0 ? '− ' : ''}${Math.abs(gap)} par jour`, bad: gap <= -150, sub: gap <= -150 ? 'Sous ta cible, sur deux semaines' : 'Tu manges assez pour progresser' }
+    logged.length >= 3 ? { key: 'kcal', label: 'Calories', value: `${gap > 0 ? '+ ' : gap < 0 ? '− ' : ''}${Math.abs(gap)} par jour`, bad: gap <= -150, sub: gap <= -150 ? 'Sous ta cible, sur deux semaines' : kindOf(o.profile) === 'loss' ? 'À ta cible. En perte de poids, garder ses charges est déjà un bon résultat' : 'Tu manges assez pour progresser' }
       : { key: 'kcal', label: 'Calories', value: 'Peu notées', bad: null, sub: 'Note trois journées pour le savoir' },
     { key: 'sets', label: MUSCLE_LABEL[m], value: `${per} série${per > 1 ? 's' : ''}`, bad: per < LOW_SETS, sub: per < LOW_SETS ? 'Par semaine, sous le repère de 10' : 'Par semaine, c\'est suffisant' },
   ];

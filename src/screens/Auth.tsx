@@ -1,3 +1,4 @@
+import { linkAccount } from '../account/linkAccount';
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -24,7 +25,7 @@ export default function Auth() {
     setBusy(true); setMsg(null);
     try {
       await signIn(create ? f.email : f.login, f.pw, create, f.user);
-      setMsg({ t: create ? 'Compte créé ! Bienvenue.' : 'Connecté !' }); setDone(true);
+      setMsg({ t: create ? 'Compte créé ! Bienvenue.' : 'Connecté !' }); setDone(true); linkAccount();
       setTimeout(() => nav.goBack(), 1000);
     } catch (e: any) { setMsg({ t: String(e?.message ?? e), bad: true }); } finally { setBusy(false); }
   };
@@ -33,7 +34,7 @@ export default function Auth() {
   useEffect(() => { if (hasGoogle()) googleEnabled().then(setGOn); }, []);
   const google = async () => {
     hTap(); setBusy(true); setMsg(null);
-    try { if (await signInWithGoogle()) { setMsg({ t: 'Connecté !' }); setDone(true); setTimeout(() => nav.goBack(), 1000); } }
+    try { if (await signInWithGoogle()) { setMsg({ t: 'Connecté !' }); setDone(true); linkAccount(); setTimeout(() => nav.goBack(), 1000); } }
     catch (e: any) { setMsg({ t: String(e?.message ?? e), bad: true }); } finally { setBusy(false); }
   };
   // La porte suit les champs remplis ; elle s'ouvre en grand une fois connecté.
