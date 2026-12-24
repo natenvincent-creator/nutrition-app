@@ -1,3 +1,5 @@
+import { VolumeSlider } from '../../orb/VolumeSlider';
+import { DEFAULT_AMBIANCE } from '../../orb/ambiance';
 import { GOAL_NAME, GoalKind, canLose, defaultRate, goalIssue, kindOf, kindOfRate, noLossReason, pacesFor, signedRate, targetFor } from '../../lib/goal';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, Switch, Text, TextInput, View } from 'react-native';
@@ -152,6 +154,7 @@ export function ComptePrefs() {
       <ListGroup>
         <SwitchRow label="Sons" sub="Bruitages et ambiance" value={settings.sounds} onChange={s('sounds')} />
         <SwitchRow label="Ambiance de fond" sub="Musique douce, pluie légère et petits oiseaux. Ne coupe pas ta musique." value={!!settings.ambiance} onChange={s('ambiance')} />
+        {settings.ambiance ? <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}><VolumeSlider value={settings.ambianceVolume ?? DEFAULT_AMBIANCE} onChange={(v) => setSettings({ ...settings, ambianceVolume: v })} /></View> : null}
         <SwitchRow label="Suggestions" sub="Idées de repas et conseils discrets" value={settings.aiSuggestions} onChange={s('aiSuggestions')} />
       </ListGroup>
       <SectionTitle title="Accueil" />

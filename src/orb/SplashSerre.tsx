@@ -84,7 +84,8 @@ function Film({ short, onStart, onReveal, onDone }: { short: boolean; onStart: (
   const settle = () => { frame.value = place(); welcomeOlos.measure?.((x, y, w) => { frame.value = { ...place(), x: x + w / 2, y: y + w * 0.61, size: w }; }); };
   const reveal = () => { endIntro(); energize(); onReveal(); };
   const done = () => { saveIntroStats(seen.value); hSuccess(); onDone(); };
-  useAnimatedReaction(() => t.value > 2, (now, was) => { if (now && !was && !short) runOnJS(play)('splash'); });
+  // le son de lancement suit tout le film (9 s) : il part avec le cristal
+  useAnimatedReaction(() => t.value > 0.1, (now, was) => { if (now && !was && !short) runOnJS(play)('splash'); });
   useAnimatedReaction(() => t.value > 7.55, (now, was) => { if (now && !was) runOnJS(settle)(); });
   useAnimatedReaction(() => t.value > REVEAL, (now, was) => { if (now && !was) runOnJS(reveal)(); });
   useAnimatedReaction(() => t.value >= END || slow.value, (now, was) => { if (now && !was) runOnJS(done)(); });
