@@ -22,7 +22,7 @@ export function WeightCurve({ pts, width, height = 190, target }: { pts: WPoint[
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.date).toFixed(1)},${Y(p.t).toFixed(1)}`).join(' ');
   const area = `${line} L${X(pts[pts.length - 1].date).toFixed(1)},${B} L${X(pts[0].date).toFixed(1)},${B}Z`;
   const last = pts[pts.length - 1], lx = X(last.date), ly = Y(last.t);
-  const tag = `${fnum(last.t)} kg`;
+  const tag = `Tendance ${fnum(last.t)} kg`;
   return (
     <Svg width={width} height={height}>
       <Defs>
@@ -35,10 +35,10 @@ export function WeightCurve({ pts, width, height = 190, target }: { pts: WPoint[
         <SText x={R} y={Y(target) - 5} fill="#F0ECFA" fontFamily={font.regular} fontSize={11.5} textAnchor="end">Objectif {fnum(target)} kg</SText>
       </>}
       <Path d={area} fill="url(#wc)" />
-      {pts.length <= 70 && pts.map((p) => <Circle key={p.date} cx={X(p.date)} cy={Y(p.w)} r={2.4} fill="#CFC4F5" fillOpacity={0.55} />)}
+      {pts.length <= 70 && pts.slice(0, -1).map((p) => <Circle key={p.date} cx={X(p.date)} cy={Y(p.w)} r={2.4} fill="#CFC4F5" fillOpacity={0.55} />)}
       <Path d={line} stroke="#C3AEFF" strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
       <Circle cx={lx} cy={ly} r={9} fill="#8E6BFF" fillOpacity={0.22} /><Circle cx={lx} cy={ly} r={4.6} fill="#fff" />
-      <SText x={Math.min(lx, R)} y={Math.max(12, ly - 14)} fill="#fff" fontFamily={font.semi} fontSize={12.5} textAnchor="end">{tag}</SText>
+      <SText x={Math.min(lx, R)} y={Math.max(12, ly - 16)} fill="#fff" fontFamily={font.semi} fontSize={12.5} textAnchor="end">{tag}</SText>
       <SText x={L} y={height - 7} fill={c.mute} fontFamily={font.regular} fontSize={11}>{frDate(pts[0].date)}</SText>
       <SText x={R} y={height - 7} fill={c.mute} fontFamily={font.regular} fontSize={11} textAnchor="end">{frDate(last.date)}</SText>
     </Svg>);

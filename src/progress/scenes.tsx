@@ -2,7 +2,7 @@ import { PAGE_END } from '../lib/pageEnd';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Line, Path } from 'react-native-svg';
+import Svg, { Defs, Ellipse, G, Line, LinearGradient as SvgLinear, Path, Stop, Text as SText } from 'react-native-svg';
 import Animated, { SharedValue, useAnimatedStyle, useDerivedValue, withTiming, Easing } from 'react-native-reanimated';
 import { Counted, SheetCtx, c, font, useReveal } from '../ui';
 import { Icon } from '../icons';
@@ -49,31 +49,52 @@ function Sap({ v, h, pct, color = SAP, delay = 0 }: { v: SharedValue<number>; h:
   return <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: h, borderTopWidth: 2, borderTopColor: '#F6F1FF', overflow: 'hidden' }, a]}><LinearGradient colors={LIQ[color] ?? [color, color]} locations={[0, 0.35, 1]} style={{ height: 170 }} /><View style={{ flex: 1, backgroundColor: (LIQ[color] ?? [color, color, color])[2] }} /></Animated.View>;
 }
 
-/** Poids : une colonne graduée, du départ à l'objectif. */
+/** Poids : le pèse-personne de verre et d'acier, posé sur la tablette, avec le poids du jour allumé sur le verre. */
 export function WeightScene({ start, now, target, since }: { start: number; now: number; target: number; since?: string }) {
-  const sc = gradScale([start, now, target]), H = 196, top = 34, d = now - start;
-  const y = (kg: number) => top + H * (1 - onScale(sc, kg));
-  const every = sc.ticks.length > 8 ? 3 : 2;
+  const d = now - start, span = target - start, pct = Math.abs(span) < 0.1 ? 1 : Math.max(0, Math.min(1, (now - start) / span));
   return (
-    <Scene h={248} label={`Poids actuel ${fnum(now)} kilos, objectif ${fnum(target)} kilos`}>{(v, W) => {
-      const x = W - 146;
+    <Scene h={268} label={`Poids actuel ${fnum(now)} kilos, objectif ${fnum(target)} kilos`}>{(v, W) => {
+      const cx = W / 2, T = { x: cx, y: 40 }, R = { x: cx + 132, y: 92 }, B = { x: cx, y: 148 }, Lf = { x: cx - 132, y: 92 }, th = 16;
+      const top = `M${T.x},${T.y} L${R.x},${R.y} L${B.x},${B.y} L${Lf.x},${Lf.y}Z`;
+      const left = `M${Lf.x},${Lf.y} L${B.x},${B.y} L${B.x},${B.y + th} L${Lf.x},${Lf.y + th}Z`, right = `M${B.x},${B.y} L${R.x},${R.y} L${R.x},${R.y + th} L${B.x},${B.y + th}Z`;
+      const a = useAnimatedStyle(() => ({ opacity: cl(v.value * 3), transform: [{ translateY: 14 * (1 - cl(v.value * 1.6)) }] }));
+      const lit = useAnimatedStyle(() => ({ opacity: cl((v.value - 0.3) / 0.4) }));
+      // texte posé à plat sur le verre : l'axe de lecture suit l'arête arrière droite, la ligne suit l'arête gauche
+      const flat = (x: number, y: number, sz: number) => `matrix(1 0.394 -0.9 0.355 ${x} ${y})`;
+      const rail = W - 80, rx = 40;
       return (<>
-        <Tuft v={v} kind="b" cx={W - 8} h={88} /><Tuft v={v} kind="a" cx={x - 34} h={78} />
-        <View style={{ position: 'absolute', left: 20, top: 66 }}>
-          <Text style={st.soft}>Aujourd'hui</Text>
-          <Counted value={Math.round(now * 10)} v={v} from={0.2}>{(n) => <Text allowFontScaling={false} style={st.big}>{fnum(n / 10)}</Text>}</Counted>
-          <Text style={[st.soft, { fontSize: 14 }]}>kg, objectif {fnum(target)}</Text>
-          <Text style={st.strong}>{!since ? 'Ajoute une pesée pour suivre' : `${Math.abs(d) < 0.05 ? 'Stable' : `${d > 0 ? '+' : '−'}${fnum(Math.abs(d))} kg`} depuis le ${since}`}</Text>
+        <Tuft v={v} kind="b" cx={W - 6} h={92} /><Tuft v={v} kind="c" cx={22} h={84} flip />
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 6 }, a]}>
+          <Svg width={W} height={200}>
+            <Defs>
+              <SvgLinear id="sg" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#3A3744" /><Stop offset=".5" stopColor="#8D8A9B" /><Stop offset="1" stopColor="#4A4756" /></SvgLinear>
+              <SvgLinear id="sr" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#D9D5E6" /><Stop offset="1" stopColor="#5E5A6C" /></SvgLinear>
+              <SvgLinear id="gl" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#262244" /><Stop offset="1" stopColor="#0B0914" /></SvgLinear>
+              <SvgLinear id="sh" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#fff" stopOpacity={0} /><Stop offset=".5" stopColor="#fff" stopOpacity={0.14} /><Stop offset="1" stopColor="#fff" stopOpacity={0} /></SvgLinear>
+            </Defs>
+            <Ellipse cx={cx} cy={B.y + th + 8} rx={128} ry={9} fill="#000" fillOpacity={0.32} />
+            <Path d={left} fill="url(#sg)" /><Path d={right} fill="url(#sg)" fillOpacity={0.8} />
+            <Path d={top} fill="url(#gl)" stroke="url(#sr)" strokeWidth={3} strokeLinejoin="round" />
+            <Path d={`M${cx - 96},${Lf.y - 6} L${cx - 40},${T.y + 12} L${cx - 14},${T.y + 3} L${cx - 76},${Lf.y + 12}Z`} fill="url(#sh)" />
+          </Svg>
+        </Animated.View>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 6 }, lit]}>
+          <Svg width={W} height={200}>
+            <G transform={flat(cx - 55, 80, 0)}>
+              <SText x={0} y={0} fill="#8E6BFF" fillOpacity={0.35} stroke="#8E6BFF" strokeOpacity={0.22} strokeWidth={6} fontFamily={font.num} fontSize={38}>{fnum(now)}</SText>
+              <SText x={0} y={0} fill="#F2EEFF" fontFamily={font.num} fontSize={38}>{fnum(now)}</SText>
+              <SText x={fnum(now).length * 21 + 6} y={0} fill="#C3AEFF" fontFamily={font.semi} fontSize={15}>kg</SText>
+            </G>
+          </Svg>
+        </Animated.View>
+        <View style={{ position: 'absolute', left: 20, right: 20, top: 204 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 7 }}>
+            <Text style={st.soft}>Départ {fnum(start)} kg</Text><Text style={st.soft}>Objectif {fnum(target)} kg</Text>
+          </View>
+          <LinearGradient colors={STEEL} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: 5, borderRadius: 3, opacity: 0.55 }} />
+          <View style={{ position: 'absolute', left: 0, top: 24, width: `${Math.max(2, pct * 100)}%`, height: 5, borderRadius: 3, backgroundColor: SAP }} />
+          <Text style={[st.strong, { marginTop: 12 }]}>{!since ? 'Ajoute une pesée pour suivre' : `${Math.abs(d) < 0.05 ? 'Stable' : `${d > 0 ? '+' : '−'}${fnum(Math.abs(d))} kg`} depuis le ${since}`}</Text>
         </View>
-        <View style={{ position: 'absolute', left: x, top: top - 14, bottom: 0, width: 44, borderRadius: 22, borderWidth: 1.5, borderColor: GLASS, backgroundColor: '#14121B', overflow: 'hidden' }}>
-          <View style={{ position: 'absolute', left: 0, right: 0, top: 12.5, height: 248 - top + 1 }}><Sap v={v} h={248 - top + 1} pct={(248 - y(now)) / (248 - top + 1)} /></View>
-          <View style={{ position: 'absolute', left: 7, top: 22, height: 130, width: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.14)' }} />
-        </View>
-        <View style={{ position: 'absolute', left: x - 6, top: y(target) - 0.75, width: 56, height: 1.5, backgroundColor: '#F0ECFA' }} />
-        {sc.ticks.map((t, i) => (
-          <View key={t} style={{ position: 'absolute', left: x + 50, top: y(t) - 8, height: 16, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: i % every ? 10 : 20, height: 1.5, backgroundColor: GLASS }} />{i % every ? null : <Text allowFontScaling={false} style={st.tick}>{t}</Text>}
-          </View>))}
       </>);
     }}</Scene>);
 }

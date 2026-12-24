@@ -75,7 +75,7 @@ export function TimeTravel({ v, start, target, onOlos }: { v: Voyage; start: num
             <View style={{ flexDirection: 'row', height: 108 }}>
               {v.stops.map((x, j) => (
                 <Pressable key={x.key} accessibilityRole="button" accessibilityState={{ selected: j === i }} accessibilityLabel={x.label} onPress={() => { if (j === i) return; hTick(); setI(j); }} style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 12, paddingHorizontal: 6 }}>
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: j === i ? c.text : '#B9B4C8', fontFamily: j === i ? font.semi : font.regular, fontSize: 12 }}>{x.label}</Text>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: j === i ? c.text : '#B9B4C8', fontFamily: j === i ? font.semi : font.regular, fontSize: 11 }}>{x.label}</Text>
                 </Pressable>))}
             </View>
           </View>
