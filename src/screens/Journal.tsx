@@ -89,7 +89,9 @@ function Notes({ navigation, tabs }: { navigation: any; tabs: React.ReactNode })
     for (const m of [...meals].reverse().sort((a, b) => b.date.localeCompare(a.date))) { const k = m.name.toLowerCase(); if (!names.has(k)) { names.add(k); out.push(m); } if (out.length >= 3) break; }
     return out;
   }, [meals]);
-  const chips = useMemo(() => recent.map((m) => ({ key: m.id, name: m.name, kcal: m.kcal })), [recent]);
+  // les aliments déjà proposés en un geste dans la carte du repas ne reviennent pas dans « Récents » : une seule porte par aliment
+  const habitNames = useMemo(() => new Set(habitsFor(meals, slotId, 5, new Set(list.filter((x) => x.meal === slotId).map((x) => x.name.toLowerCase()))).map((h) => h.name.toLowerCase())), [meals, slotId, list]);
+  const chips = useMemo(() => recent.filter((m) => !habitNames.has(m.name.toLowerCase())).map((m) => ({ key: m.id, name: m.name, kcal: m.kcal })), [recent, habitNames]);
 
   /** Ajoute des aliments au repas et propose d'annuler. */
   const put = (from: MealEntry[], to?: string) => {

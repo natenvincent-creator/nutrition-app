@@ -29,6 +29,8 @@ export function startKeyboard() {
     const o = h > 0;
     if (o !== open) { open = o; openListeners.forEach((f) => f(o)); }
   };
+  // aperçu web : pas de vrai clavier, on le simule (utilisé pour les captures d'écran)
+  if (Platform.OS === 'web' && typeof window !== 'undefined') (window as any).__setKb = (h: number) => set(h, 0);
   const show = (e: any) => { lastTop = e?.endCoordinates?.screenY ?? 0; lastH = Math.round(e?.endCoordinates?.height ?? 0); topListeners.forEach((f) => f()); showH(e); };
   const showH = (e: any) => set(Math.round(e?.endCoordinates?.height ?? 0), Platform.OS === 'ios' ? Math.min(400, e?.duration || 250) : 230);
   const hide = (e: any) => set(0, Platform.OS === 'ios' ? Math.min(400, e?.duration || 250) : 180);
