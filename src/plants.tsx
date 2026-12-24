@@ -41,6 +41,18 @@ export const JungleBack = memo(function JungleBack({ route }: { route: string })
     </View>);
 });
 
+/** Feuillage de fond de chaque onglet, derrière tout le contenu. */
+export const TAB_JUNGLE: Record<string, number> = {
+  Journal: require('../assets/plants/onglet-journal.webp'), Sport: require('../assets/plants/onglet-sport.webp'), Progrès: require('../assets/plants/onglet-progres.webp'),
+};
+/** Massifs plantés sur l'étagère de chaque onglet (scripts/jungle/onglets.cjs) ; ils frémissent une fois quand la lumière d'Olos arrive. */
+const ground = (src: number, right: boolean, w: number, h: number, floor: number) => ({ x: right ? 390 : 0, y: floor, bx: right ? 390 - w : 0, by: floor + 6 - h, bw: w, bh: h, src });
+export const GROUND = {
+  journal: [ground(require('../assets/plants/sol-journal-g.webp'), false, 130, 190, 414), ground(require('../assets/plants/sol-journal-d.webp'), true, 130, 200, 414)],
+  sport: [ground(require('../assets/plants/sol-sport-g.webp'), false, 130, 190, 438), ground(require('../assets/plants/sol-sport-d.webp'), true, 130, 180, 438)],
+  progres: [ground(require('../assets/plants/sol-progres-g.webp'), false, 110, 170, 420), ground(require('../assets/plants/sol-progres-d.webp'), true, 120, 210, 420)],
+};
+
 /** Touffe éclairée, posée au sol : `cx` est son centre, `h` sa hauteur. Elle se déploie une fois avec `v`, puis ne bouge plus. */
 export function Tuft({ kind = 'a', cx, h, bottom = 0, flip, o = 1, v }: { kind?: keyof typeof TUFT; cx: number; h: number; bottom?: number; flip?: boolean; o?: number; v?: SharedValue<number> }) {
   const w = (h * 150) / 130, sx = flip ? -1 : 1;

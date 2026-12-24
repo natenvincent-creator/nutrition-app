@@ -20,7 +20,7 @@ export function MarcheCard({ onOpen, onSetup }: { onOpen: () => void; onSetup: (
   if (!settings.healthConnect || !day) {
     return (
       <Card pad={14}>
-        <Row first title="Marche automatique" sub="Active Santé Connect : tes pas et tes marches seront comptés tout seuls" color={c.mint} onPress={onSetup} />
+        <Row first title="Marche automatique" sub="Active Santé Connect pour compter tes pas" color={c.mint} onPress={onSetup} />
       </Card>);
   }
   const base = baselineSteps(profile.activity), extra = extraKcal(day.steps, profile);
