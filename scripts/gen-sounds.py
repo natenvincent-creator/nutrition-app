@@ -153,3 +153,19 @@ out('tab',reverb(b,.35,.15),.075)
 # respiration guidée : inspirer (souffle qui monte, 4 s) et souffler (souffle qui retombe, 6 s), très doux, calés sur Olos
 b=mk(4.0); place(b,breath(3.7,240,1500,'rise'),0,.5); place(b,glow(f(64),3.6,att=1.6,vib=.004),.1,.35); out('inhale',reverb(b,.8,.25),.2)
 b=mk(6.0); place(b,breath(5.6,180,1100,'fall'),0,.5); place(b,glow(f(57),5.4,att=.6,vib=.004),.1,.35); out('exhale',reverb(b,.8,.25),.2)
+
+# lancement « La descente dans la jungle » (intro de 9,2 s, calé sur src/orb/intro/film.ts et Stage.tsx) ; généré en dernier pour ne pas décaler les autres sons.
+# 0,1-2,0 le cristal descend (grondement qui monte, éclats) · 2,0 il se pose dans la cloche · 2,15-3,55 les feuilles s'ouvrent
+# 3,95-5,1 HOLMOS se grave · 5,1-5,45 le cristal fond · 5,45 Olos naît · 7,0-7,5 ses yeux s'ouvrent (4 pulsations) · 7,65-8,5 il rejoint son coin
+b=mk(10.5)
+place(b,breath(2.0,160,900,'rise'),.1,.55); place(b,glow(f(45),2.6,att=1.4,vib=.003),.0,.5); place(b,crackle(1.9,9,True,.3),.1)
+place(b,shimmer(1.7,3800,1500,.12),.3)
+hb(b,2.0,1.0,70); place(b,glow(f(57),3.4,att=.15,dec=1.6),2.0,.55); place(b,glow(f(69),2.6,att=.1,dec=1.2,vib=.005),2.04,.4); place(b,crackle(.8,24,False,.3),2.0)
+place(b,breath(1.6,500,2600,'swell'),2.15,.25); place(b,crackle(1.5,8,False,.2),2.2)
+place(b,breath(1.2,300,3000,'rise'),3.95,.3); place(b,crackle(1.2,22,True,.28),3.95); place(b,glow(f(64),1.3,att=.9,vib=.004),3.95,.2)
+place(b,breath(.5,200,3500,'rise'),5.0,.4); place(b,thump(.5,85,45,.2),5.35,.5)
+place(b,glow(f(69),3.0,att=.08,dec=1.5,vib=.006),5.45,.5); place(b,glow(f(76),2.6,att=.1,dec=1.2,vib=.006),5.5,.35); place(b,glow(f(81),2.2,att=.1,dec=1.0,vib=.007),5.55,.22); place(b,crackle(.9,26,False,.3),5.45)
+for i in range(4): place(b,thump(.45,85,44,.12),7.02+i*.1,.55-.08*i)
+place(b,tick(6200),7.0,.4)
+place(b,breath(.9,400,2800,'swell'),7.7,.3); place(b,glow(f(81),2.2,att=.3,dec=1.1,vib=.006),8.2,.28); place(b,fm(f(93),.8,2.1,1.2,.18),8.3,.1)
+L=reverb(b,1.6,.34); out('splash',L,.3)
