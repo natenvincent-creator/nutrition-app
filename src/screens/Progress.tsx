@@ -19,7 +19,9 @@ import { weightTrend } from '../lib/progress';
 import { compositions } from '../lib/bodyfat';
 import { hSuccess } from '../haptics';
 import { useOrbActions } from '../orb/OrbContext';
-import { Bar, Delta, Head, QuickRow, Row, Seg, h } from '../hubKit';
+import { Head, Seg, h } from '../hubKit';
+import * as HubArt from '../sport/HubArt';
+import { BigTile, TileGrid } from '../sport/HubArt';
 import { PageHeader } from '../kit';
 import { monthLabel, retroMonth } from '../lib/retro';
 import { AccountButton } from '../AccountButton';
@@ -110,14 +112,11 @@ export default function Progress({ navigation }: any) {
           main={adv.kind === 'change' ? { title: 'Ajuster mon objectif', go: () => answer(true) } : adv.kind === 'weigh' ? { title: 'Me peser', go: () => setWeighOpen(true) } : adv.kind === 'log' || adv.kind === 'eat' ? { title: 'Noter un repas', go: () => navigation.navigate('Journal') } : adv.kind === 'reached' ? { title: 'Choisir mon prochain objectif', go: go('ProgPoids') } : undefined}
           second={adv.kind === 'change' ? { title: 'Garder ce rythme', go: () => answer(false) } : undefined} />)}
 
-      <Card pad={14}>
-        <QuickRow color={c.accentSoft} items={[
-          { label: 'Me peser', icon: 'scale', onPress: () => setWeighOpen((x) => !x) },
-          { label: 'Mesures', icon: 'ruler', onPress: go('ProgCorps') },
-          { label: 'Photo', icon: 'image', onPress: go('ProgPhotos') },
-          { label: 'Ma nuit', icon: 'moon', onPress: go('ProgSommeil') },
-          { label: 'Compléments', icon: 'pill', onPress: go('SportSuppl') },
-        ]} />
+      <Card pad={16}>
+        <View style={st.between}><Text style={st.cardT}>Ton poids</Text><Text style={h.muted}>{fnum(g.nowKg)} kg aujourd'hui</Text></View>
+        <Area pts={(inP.length >= 2 ? inP : series.slice(-2)).map((p) => ({ label: frDate(p.date), v: p.w }))} width={width - 64} height={150} target={g.targetKg} unit=" kg" />
+        <Seg value={period} options={PERIODS} onChange={setPeriod} style={{ marginTop: 8 }} />
+        {adv.kind === 'weigh' && !weighOpen ? null : <BigBtn style={{ marginTop: 12 }} icon="scale" title={weighOpen ? 'Fermer' : 'Me peser'} onPress={() => setWeighOpen((x) => !x)} />}
         {weighOpen ? (
           <View style={st.weigh}>
             <Stepper value={kg} onChange={setKg} step={0.1} min={30} max={250} format={(v) => `${fnum(v)} kg`} />
@@ -126,67 +125,15 @@ export default function Progress({ navigation }: any) {
         {weighOpen && weighHint(settings) ? <Text style={[h.muted, { marginTop: 10, color: weighHint(settings)!.ok ? c.ok : c.amber }]}>{weighHint(settings)!.text}</Text> : null}
       </Card>
 
-      {rm ? <PressScale onPress={() => navigation.navigate('RetroMois', { month: rm })}><Card pad={14} accent={c.accentSoft}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Icon name="sparkle" size={20} color={c.accentSoft} /><View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Rétro de {monthLabel(rm)}</Text><Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: 2 }}>Ton mois en stories : calories, séances, records, poids.</Text></View><Icon name="chevron" size={18} color={c.mute} /></View></Card></PressScale> : null}
-
-      <Leaves days={reg.days} today={td} full={reg.full} past={reg.past} any={meals.length > 0} />
-
-      <Seg value={period} options={PERIODS} onChange={setPeriod} />
-
-      <View style={st.grid}>
-        <Metric l="Poids" v={fnum(g.nowKg)} u=" kg" d={<Delta v={dWeight} unit=" kg" good={g.targetKg >= g.startKg ? 'up' : 'down'} />} />
-        <Metric l="Par semaine" v={g.rate != null ? `${g.rate >= 0 ? '+' : ''}${fnum(g.rate, 1)}` : '–'} u=" kg" d={<Text style={[h.muted, { fontSize: 11.5, color: tr.color }]}>visé {signedRate(profile.gainKgPerWeek)}</Text>} />
-        <Metric l="Masse maigre" v={lastComp ? fnum(lastComp.leanKg) : '–'} u={lastComp ? ' kg' : ''} d={lastComp && compFrom ? <Delta v={lastComp.leanKg - compFrom.leanKg} unit=" kg" /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Mensurations</Text>} />
-        <Metric l="Masse grasse" v={lastComp ? fnum(lastComp.fatPct) : '–'} u={lastComp ? ' %' : ''} d={lastComp && compFrom ? <Delta v={lastComp.fatPct - compFrom.fatPct} unit=" pt" good="down" /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Mensurations</Text>} />
-        <Metric l="IMC" v={fnum(b)} d={<Text style={[h.muted, { fontSize: 11.5, color: bz.color }]}>{bz.label}</Text>} />
-        <Metric l="Score" v={scored ? String(score.total) : '–'} u={scored ? '/100' : ''} d={scored ? <Delta v={score.total - prevScore.total} digits={0} /> : <Text style={[h.muted, { fontSize: 11.5 }]}>Après 3 jours</Text>} />
-      </View>
-
-      <Card pad={16}>
-        <View style={st.between}><Text style={st.cardT}>Ton poids</Text><Text style={h.muted}>{fnum(g.nowKg)} kg aujourd'hui</Text></View>
-        <Area pts={(inP.length >= 2 ? inP : series.slice(-2)).map((p) => ({ label: frDate(p.date), v: p.w }))} width={width - 64} height={160} target={g.targetKg} unit=" kg" />
-      </Card>
-
-      <Head title="Score de la semaine" action="Bilan et conseils" onAction={go('ProgBilan')} />
-      {scored ? <Card pad={14} accent={look.color}>
-        <View style={[st.between, { marginBottom: 8 }]}><Text style={[st.cardT, { color: look.color }]}>{look.label}</Text><Text style={st.big}>{score.total}<Text style={st.mu}>/100</Text></Text></View>
-        {score.parts.map((p) => (
-          <View key={p.label} style={st.setRow}>
-            <Text style={st.setL}>{p.label}</Text>
-            <View style={{ flex: 1 }}><Bar pct={p.got / p.max} color={p.got / p.max >= 0.75 ? c.mint : p.got / p.max >= 0.45 ? c.accentSoft : c.amber} /></View>
-            <Text style={st.setN}>{p.got}/{p.max}</Text>
-          </View>))}
-        {tip ? <Text style={st.tip}>À faire : {tip.text}</Text> : null}
-      </Card> : (
-      <Card pad={14}>
-        <Text style={st.cardT}>Ton score arrive bientôt</Text>
-        <Text style={[h.muted, { marginTop: 4, lineHeight: 18 }]}>Note tes repas pendant 3 jours, ou fais une séance : Holmos calculera ton score sur 100 (calories, protéines, séances, sommeil et poids) et te donnera tes conseils de la semaine.</Text>
-      </Card>)}
-
-      <Card pad={14}>
-        <Row first title="Simulateur de poids" sub="Ton poids dans 1, 3 et 6 mois selon tes calories" color={c.accentSoft} onPress={go('Simulateur')} />
-        <Row title="Niveau de force" sub="Du départ à l'élite, à ton poids" color={c.mint} onPress={go('NiveauForce')} />
-        <Row title="Ta plante" sub="Elle pousse à chaque jour noté" color={c.mint} onPress={go('Plante')} />
-      </Card>
-
-      {recs.length ? (<>
-        <Head title="Force" action="Tout voir" onAction={go('ProgForce')} />
-        <Card pad={14}>
-          {recs.map((r, i) => <Row key={r.id} first={i === 0} color={c.amber} title={r.name} sub={`1RM estimé, ${frDate(r.lastDate)}`} right={`${fnum(r.best1rm)} kg`} rightSub={<Delta v={r.best1rm - r.first1rm} unit=" kg" />} onPress={go('ProgForce')} />)}
-        </Card></>) : null}
-
-      {mRows.length ? (<>
-        <Head title="Mensurations" action="Tout voir" onAction={go('ProgCorps')} />
-        <Card pad={14}>
-          {mRows.map(([l, key], i) => <Row key={l} first={i === 0} color={c.cyan} title={l} right={`${fnum(lastM![key]!)} cm`} rightSub={fromM && fromM[key] != null && fromM !== lastM ? <Delta v={lastM![key]! - fromM[key]!} unit=" cm" good={key === 'waistCm' ? 'none' : 'up'} /> : undefined} />)}
-        </Card></>) : null}
-
-      <Card pad={14}>
-        <Row first title="Sommeil" sub={night ? `Dernière nuit : ${dur(sleepHours(night)!)}` : 'Nuit, humeur, énergie'} color={c.indigo} onPress={go('ProgSommeil')} />
-        <Row title="Nutrition détaillée" sub={wk.days ? `Moyenne 7 j : ${wk.kcal} kcal, P${wk.protein} g` : 'Calories et macronutriments'} color={c.orange} onPress={go('ProgNutrition')} />
-        <Row title="Photos avant / après" sub={`${photos} photo${photos > 1 ? 's' : ''}, protégées`} color={c.coral} onPress={go('ProgPhotos')} />
-        <Row title="Compléments" sub={supplements.length ? `${nSupp} / ${supplements.length} pris aujourd'hui` : 'Rappels et suivi du jour'} color={c.mint} onPress={go('SportSuppl')} />
-        <Row title="Bilan et réglages du suivi" sub="Conseils, eau, rappels" onPress={go('ProgBilan')} />
-      </Card>
+      <Head title="Tout le suivi" />
+      <TileGrid>
+        <BigTile title="Mes chiffres" value={scored ? `${score.total}/100` : undefined} sub={scored ? 'Score, régularité, rétro du mois' : 'Score après 3 jours'} color={c.accentSoft} onPress={go('ProgResume')}><HubArt.Chiffres color={c.accentSoft} score={scored ? score.total : null} /></BigTile>
+        <BigTile title="Poids" value={`${fnum(g.nowKg)} kg`} sub={`Objectif ${fnum(g.targetKg)} kg, courbe détaillée`} color={c.cyan} onPress={go('ProgPoids')}><HubArt.Poids color={c.cyan} pts={series.slice(-14).map((p) => p.w)} target={g.targetKg} /></BigTile>
+        <BigTile title="Corps" value={lastComp ? `${fnum(lastComp.fatPct)} %` : undefined} sub={photos ? `Mesures, ${photos} photo${photos > 1 ? 's' : ''} avant / après` : 'Mesures et photos avant / après'} color={c.coral} onPress={go('ProgCorps')}><HubArt.Corps color={c.coral} /></BigTile>
+        <BigTile title="Nutrition" sub={wk.days ? `Moyenne 7 j : ${wk.kcal} kcal, P${wk.protein} g` : 'Calories et macronutriments'} color={c.orange} onPress={go('ProgNutrition')}><HubArt.Nutrition color={c.orange} /></BigTile>
+        <BigTile title="Sommeil" sub={night ? `Dernière nuit : ${dur(sleepHours(night)!)}` : 'Nuit, humeur, énergie'} color={c.indigo} onPress={go('ProgSommeil')}><HubArt.Sommeil color={c.indigo} /></BigTile>
+        <BigTile title="Force" sub={recs[0] ? `${recs[0].name}, ${fnum(recs[0].best1rm)} kg` : 'Records et niveau de force'} color={c.amber} onPress={go('ProgForce')}><HubArt.Force color={c.amber} /></BigTile>
+      </TileGrid>
     </ScrollView>
   );
 }

@@ -9,7 +9,7 @@ import { Button } from '../kit';
 import { Card, c, font } from '../ui';
 
 /** Page Sport : signaler une douleur, voir celles en cours, et donner des nouvelles après 3 jours. */
-export function PainCard({ navigation }: { navigation: any }) {
+export function PainCard({ navigation, onlyAsk }: { navigation: any; onlyAsk?: boolean }) {
   const { settings, setSettings } = useStore();
   const act = activePains(settings), ask = painToCheck(settings);
   if (ask) {
@@ -26,6 +26,7 @@ export function PainCard({ navigation }: { navigation: any }) {
         </View>
       </Card>);
   }
+  if (onlyAsk) return null; // l'accueil Sport n'affiche que la question d'Olos ; le reste est dans Récupération
   const p = act.find((x) => x.level > 0), ease = act.filter((x) => x.level === 0);
   const names = act.filter((x) => x.level > 0).map((x) => zone(x.zone).name);
   return (
