@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient as SvgLinear, Path, Stop } from 'react-native-svg';
 import { SERRE_PROGRES_SVG } from '../scenes/serreProgres';
+import { GROUND } from '../plants';
 import { Stage } from '../serrePages';
 import { StageOlos } from '../orb/StageOlos';
 import { Voyage } from '../lib/voyage';
@@ -40,7 +41,7 @@ export function TimeTravel({ v, start, target, onOlos }: { v: Voyage; start: num
   const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: (tw / 5) * (at.value + 0.5) - OLOS / 2 }] }));
   return (
     <View>
-        <Stage xml={SERRE_PROGRES_SVG} y0={Y0} band={352} full={470} rref={r.ref} v={r.v}>
+        <Stage xml={SERRE_PROGRES_SVG} y0={Y0} band={352} full={470} rref={r.ref} sway={GROUND.progres} v={r.v}>
           {(k, Y) => (<>
             <View pointerEvents="none" style={{ position: 'absolute', left: CX * k, top: Y(CY), width: CW * k, height: CH * k, borderRadius: 18 * k, overflow: 'hidden' }}>
               <Fill v={r.v} lvl={lvl} h={CH * k} />

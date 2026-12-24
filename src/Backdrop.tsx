@@ -9,6 +9,7 @@ import { useOlosAnchor } from './orb/fluid';
 import { GYM_SVG } from './sport/gymDecor';
 import { KITCHEN_SVG } from './kitchenDecor';
 import { LAB_SVG } from './labDecor';
+import { TAB_JUNGLE } from './plants';
 import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { BlurMask, Canvas, Circle, Group, LinearGradient, Rect, drawAsImage, vec } from '@shopify/react-native-skia';
 import { Daylight, useDaylight } from './serre';
@@ -92,6 +93,8 @@ export function Decor({ route }: { route?: string }) {
     lit.value = withSequence(withTiming(0.25, { duration: 200 }), withDelay(250, withTiming(0.8, { duration: 900, easing: Easing.out(Easing.quad) })), withTiming(0.45, { duration: 1800 }));
   }), [nav]);
   const st = useAnimatedStyle(() => ({ opacity: lit.value }));
+  // les feuilles restent plus présentes que le dessin du lieu, et s'éclairent avec lui
+  const leaves = useAnimatedStyle(() => ({ opacity: 0.55 + 0.5 * lit.value }));
   const sport = ['Sport', 'Séance', 'SeanceIA', 'Carnet', 'Cardio'].includes(route ?? '');
   const xml = useMemo(() => (sport ? GYM_SVG : route === 'Journal' ? KITCHEN_SVG : route === 'Progrès' ? LAB_SVG : null), [sport, route]);
   return (
@@ -99,6 +102,7 @@ export function Decor({ route }: { route?: string }) {
       <Animated.View style={[StyleSheet.absoluteFill, st]}>
         <DecorSvg xml={xml} W={W} H={H} />
       </Animated.View>
+      {TAB_JUNGLE[route ?? ''] != null && <Animated.View style={[StyleSheet.absoluteFill, leaves]}><Image source={TAB_JUNGLE[route!]} fadeDuration={0} resizeMode="cover" style={{ width: W, height: H }} /></Animated.View>}
       {sport && (
         <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
           {[70, 104, 142, 186].map((r, i) => (
