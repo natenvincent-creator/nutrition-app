@@ -17,3 +17,13 @@ export function useIntroDone() {
   useEffect(() => afterIntro(() => setDone(true)), []);
   return done;
 }
+
+/** Mesure de la dernière intro (Outils développeur) : le seul moyen de juger sa fluidité sur un vrai téléphone. */
+export interface IntroStats { frames: number; ms: number; slow: number; worst: number; wait: number; skipped: boolean }
+let stats: IntroStats | null = null;
+export const saveIntroStats = (s: IntroStats) => { stats = s; };
+export function introReport() {
+  if (!stats || !stats.ms) return "Relance l'app pour la mesurer";
+  const { frames, ms, slow, worst, wait, skipped } = stats;
+  return `${Math.round((frames * 1000) / ms)} images/s, ${slow} à-coup${slow > 1 ? 's' : ''}, pire image ${Math.round(worst)} ms, départ après ${(wait / 1000).toFixed(1).replace('.', ',')} s${skipped ? ', écourtée' : ''}`;
+}

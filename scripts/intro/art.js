@@ -106,10 +106,10 @@ function plants(){const P=(k,s,x,y,a,f,o={})=>({c:leaf(k,s,o.tn||'in',{seed:o.sd
 const STEMS=[[95,403,86,366,.18],[293,403,303,380,.26]];
 const stem=(g,[x,y,x2,y2])=>{g.strokeStyle='#1B5A44';g.lineWidth=1.8;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x,mix(y,y2,.5),x2,y2);g.stroke()};
 
-/** Range des dessins dans une seule grande image (une seule texture à charger). */
-function pack(items,size,q){items.sort((a,b)=>b.c.h-a.c.h);const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');let x=2,y=2,row=0;const out={};
- for(const{id,c:s,...o}of items){const w=Math.ceil(s.w*q),h=Math.ceil(s.h*q);if(x+w>size){x=2;y+=row+2;row=0}if(y+h>size)throw new Error('atlas plein : '+id);g.drawImage(s,x,y,w,h);out[id]={r:[x,y,w,h],w:s.w,h:s.h,ox:s.ox,oy:s.oy,...o};x+=w+2;row=Math.max(row,h)}
- return{c,out,used:y+row+2}}
+/** Retourne un dessin de haut en bas une fois pour toutes : l'appli n'a plus qu'à le poser et le tourner. */
+function flipped(c){const[r,g]=mk(c.w,c.h,c.width/c.w);g.translate(0,c.h);g.scale(1,-1);g.drawImage(c,0,0,c.w,c.h);r.ox=c.ox;r.oy=c.h-c.oy;return r}
+/** Même dessin, à une autre finesse (pixels par unité). */
+function sized(c,q){const[r,g]=mk(c.w,c.h,q);g.imageSmoothingQuality='high';g.drawImage(c,0,0,c.w,c.h);r.ox=c.ox;r.oy=c.oy;return r}
 
 async function render(){
  await document.fonts.load('500 46px Holmos');await document.fonts.load('400 10px Geist');const img={},url=(c,k=.9)=>c.toDataURL('image/webp',k);
@@ -123,14 +123,24 @@ async function render(){
  // --- intro : plans fixes
  img['intro-jungle']=url(layer(0,H,jungle));img['intro-socle']=url(layer(380,384,base));img['intro-verre']=url(layer(80,330,glass));
  img['intro-canopee']=url(layer(-150,450,g=>canopy(g,'deep')));img['intro-canopee-lit']=url(layer(-150,450,g=>canopy(g,'lit'),1.8));
- // --- intro : plantes et lettres
- const it=PL.map(({c,...p},i)=>({id:'p'+i,c,...p})),F='500 46px Holmos';
- for(const ch of'HOLMS'){const m=mk(9,9)[1];m.font=F;const w=m.measureText(ch).width;const mkL=(glowing)=>{const[c,g]=mk(w+40,84);g.font=F;g.fillStyle=glowing?'#fff':'#EFE9FF';if(glowing){g.shadowColor='rgba(178,148,255,.9)';g.shadowBlur=20*Q/2;g.fillText(ch,20,58);g.shadowBlur=0}g.fillText(ch,20,58);return c};it.push({id:ch,c:mkL(false),adv:w},{id:ch+'g',c:mkL(true),adv:w})}
- {const[c,g]=mk(260,20);g.font='400 10.5px Geist';g.letterSpacing='3.6px';g.fillStyle='#A99BD6';g.textAlign='center';g.fillText('NUTRITION · PERFORMANCE',131.8,14);it.push({id:'tag',c})}
- const A=pack(it,1536,Q);img['intro-details']=url(A.c,.94);
- // --- intro : feuillage traversé, un seul exemplaire éclairé (film.ts l'assombrit)
- const dv=[['m',250,-60,120,20],['b',260,440,40,150],['f',280,-30,330,-14],['m',230,440,300,168],['b',240,-40,560,24],['f',260,420,560,-164],['m',260,-70,760,-8],['m',210,450,800,-170]].map(([k,s,x,y,a],i)=>{const f=x>195;return{id:'d'+i,c:leaf(k,s,'lit',{seed:60+i,ang:a,flip:f,lx:x<195?.9:-.9,ly:0,rim:.9}),x,y,a,f}});
- const B=pack(dv,2048,1.8);img['intro-feuillage']=url(B.c,.86);
- const nr=[['m',300,-70,800,-34,51,false,'deep',3],['f',300,450,770,-150,52,true,'deep',3],['m',420,-150,420,12,80,false,'fg',7],['m',400,540,640,176,81,true,'fg',7],['b',430,-120,900,-14,82,false,'fg',7]].map(([k,s,x,y,a,sd,f,tn,bl],i)=>({id:'n'+i,c:leaf(k,s,tn,{seed:sd,ang:a,flip:f,lx:x<195?.5:-.5,ly:-.9,rim:tn==='deep'?.5:0,blur:bl}),x,y,a,f}));
- const C=pack(nr,1024,.75);img['intro-flou']=url(C.c,.86);
- return{img,meta:{DETAILS:A.out,FEUILLAGE:B.out,FLOU:C.out,STEMS,HOME_PLANTS},used:[A.used,B.used,C.used]}}
+ // --- intro : sprites. Une image par dessin : le téléphone les garde en mémoire vidéo et ne fait que les déplacer.
+ const T={PLANTS:[],STEM:[],DIVE:[],NEAR:[],LETTERS:{},FX:{}};
+ const add=(name,c,k=.9)=>{img['intro-'+name]=url(c,k);return{src:'intro-'+name,w:c.w,h:c.h,ox:c.ox??c.w/2,oy:c.oy??c.h/2}};
+ const pose=(name,c,q,k,{x,y,a,f,d})=>({...add(name,sized(f?flipped(c):c,q),k),x,y,a,...(d!=null&&{d,s:f?-1:1})});
+ PL.forEach(({c,...p},i)=>T.PLANTS.push(pose('plante-'+i,c,Q,.9,p)));
+ STEMS.forEach((s,i)=>{const[c,g]=mk(28,46);c.ox=14;c.oy=44;g.translate(c.ox-s[0],c.oy-s[1]);stem(g,s);T.STEM.push({...add('tige-'+i,c),x:s[0],y:s[1],d:s[4]})});
+ for(const ch of'HOLMS'){const F='500 46px Holmos',m=mk(9,9)[1];m.font=F;const w=m.measureText(ch).width;const mkL=(glowing)=>{const[c,g]=mk(w+40,84);g.font=F;g.fillStyle=glowing?'#fff':'#EFE9FF';if(glowing){g.shadowColor='rgba(178,148,255,.9)';g.shadowBlur=20*Q/2;g.fillText(ch,20,58);g.shadowBlur=0}g.fillText(ch,20,58);return c};T.LETTERS[ch]={adv:w,plain:add('lettre-'+ch,mkL(false),.94),glow:add('lettre-'+ch+'-lueur',mkL(true),.94)}}
+ {const[c,g]=mk(260,20);g.font='400 10.5px Geist';g.letterSpacing='3.6px';g.fillStyle='#A99BD6';g.textAlign='center';g.fillText('NUTRITION · PERFORMANCE',131.8,14);T.FX.tag=add('signature',c,.94)}
+ // --- intro : feuillage traversé, éclairé ; l'appli pose l'ombre par-dessus (« lanterne »)
+ [['m',250,-60,120,20],['b',260,440,40,150],['f',280,-30,330,-14],['m',230,440,300,168],['b',240,-40,560,24],['f',260,420,560,-164],['m',260,-70,760,-8],['m',210,450,800,-170]].forEach(([k,s,x,y,a],i)=>{const f=x>195;T.DIVE.push(pose('feuille-'+i,leaf(k,s,'lit',{seed:60+i,ang:a,flip:f,lx:x<195?.9:-.9,ly:0,rim:.9}),1.8,.86,{x,y:y+(i%4)*90,a,f}))});
+ [['m',300,-70,800,-34,51,false,'deep',3],['f',300,450,770,-150,52,true,'deep',3],['m',420,-150,420,12,80,false,'fg',7],['m',400,540,640,176,81,true,'fg',7],['b',430,-120,900,-14,82,false,'fg',7]].forEach(([k,s,x,y,a,sd,f,tn,bl],i)=>T.NEAR.push(pose('flou-'+i,leaf(k,s,tn,{seed:sd,ang:a,flip:f,lx:x<195?.5:-.5,ly:-.9,rim:tn==='deep'?.5:0,blur:bl}),.75,.86,{x,y:y+(i>1?(i-2)*380+200:0),a,f})));
+ // --- intro : cristal (un sixième de tour en CRYSTAL_N poses, qui se répète), sa silhouette chauffée à blanc, lueurs, anneau, traînée
+ {const n=16,[c,g]=mk(36*n,72,4);for(let i=0;i<n;i++)crystal(g,18+36*i,36,{phi:PHI0+i*Math.PI/3/n,noGlow:true});T.FX.crystal=add('cristal',c,.94)}
+ {const[c,g]=mk(36,72,4);g.translate(18,36);g.fillStyle='#FFFDF8';g.beginPath();[[0,-34],[13.5,-7],[9.5,21],[0,34],[-9.5,21],[-13.5,-7]].forEach(p=>g.lineTo(...p));g.fill();T.FX.hot=add('cristal-chaud',c,.94)}
+ for(const[n,cols]of[['violet',VIOLET],['white',WHITE]]){const[c,g]=mk(2,2,128);glow(g,1,1,1,1,cols);T.FX[n]=add('lueur-'+n,c,1)}
+ {const[c,g]=mk(2000,2000,.128),r=g.createRadialGradient(1000,1000,0,1000,1000,400);for(let i=0;i<=12;i++)r.addColorStop(i/12,`rgba(2,6,7,${.84*(1-Math.pow(1-i/12,1.2))})`);g.fillStyle=r;g.fillRect(0,0,2000,2000);T.FX.lantern=add('lanterne',c,1)}
+ {const[c,g]=mk(274,24);g.strokeStyle='#F3ECFF';g.lineWidth=1.8;g.beginPath();g.ellipse(137,12,135,10,0,0,7);g.stroke();T.FX.ring=add('anneau',c)}
+ {const[c,g]=mk(12,100);const r=g.createLinearGradient(0,0,0,100);r.addColorStop(0,'rgba(155,123,255,0)');r.addColorStop(1,'rgba(255,246,230,.7)');g.fillStyle=r;g.beginPath();g.moveTo(6,0);g.lineTo(10,100);g.lineTo(2,100);g.fill();c.oy=100;T.FX.trail=add('trainee',c)}
+ img['intro-verre-lit']=url(layer(80,330,g=>{g.strokeStyle='#F3ECFF';g.lineWidth=1.8;g.stroke(new Path2D(DOME));g.lineWidth=.9;g.globalAlpha=.55;RIBS.forEach(p=>g.stroke(p))}));
+ {const[c,g]=mk(390,1550,1);g.translate(0,1550);g.strokeStyle='#16352C';g.lineWidth=3;for(const x of[66,330]){g.beginPath();g.moveTo(x,0);g.quadraticCurveTo(x+30,-402,x-20,-1542);g.stroke()}img['intro-lianes']=url(c)}
+ return{img,meta:{...T,HOME_PLANTS}}}

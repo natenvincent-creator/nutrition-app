@@ -40,5 +40,7 @@
 - Olos se déplace pour expliquer un élément (hint/fkey des cartes) ou de lui-même de temps en temps, puis revient en bas à gauche. Jamais déplaçable par l'utilisateur.
 
 ## Intro « La descente dans la jungle » (2026-12-24)
-- Dessin : `src/orb/intro/film.ts` (un seul canevas Skia, chaque image ne dépend que du temps). Images : `node scripts/intro/render.mjs`, à relancer quand `scripts/intro/art.js` change ; il dessine aussi la serre et la jungle de l'accueil, pour que l'intro se termine exactement dessus.
+- Dessin : `src/orb/intro/Stage.tsx` déplace des images fixes (vues natives, transformations et opacité seulement) ; `film.ts` garde les instants et le petit canevas Skia où Olos naît. Images : `node scripts/intro/render.mjs`, à relancer quand `scripts/intro/art.js` change ; il dessine aussi la serre et la jungle de l'accueil, pour que l'intro se termine exactement dessus.
+- Un canevas Skia plein écran redessiné à chaque image saccadait beaucoup sur le téléphone de Nathan (première version, PR 142) : ne pas y revenir.
+- Mesure sur téléphone : Outils développeur > Fluidité de l'intro. Si les premières images durent plus de 45 ms en moyenne, l'intro s'écourte d'elle-même.
 - Fluidité : l'intro attend que l'accueil soit construit, l'accueil reste caché derrière elle, et la préparation des autres onglets attend sa fin (`src/orb/intro/gate.ts`). Ne rien lancer de lourd avant `afterIntro`.

@@ -341,7 +341,7 @@ export default function App() {
     'HolmosLumen-Medium': require('./assets/fonts/HolmosLumen-Medium.ttf'),
   });
   const [splash, setSplash] = useState(true);
-  const [shown, setShown] = useState(false); // l'appli se construit derrière l'intro, sans être dessinée
+  const [shown, setShown] = useState(true); // dessinée une fois sous le noir de l'intro (ses images sont prêtes pour la fin), puis cachée tant que le film joue
   if (!fontsOk) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.bg }}>
@@ -350,7 +350,7 @@ export default function App() {
         <StoreProvider>
           <OrbProvider>
             <CrashGuard><View style={{ flex: 1, opacity: shown ? 1 : 0 }}><Shell /></View></CrashGuard>
-            {splash && <SplashSerre onReveal={() => setShown(true)} onDone={() => setSplash(false)} />}
+            {splash && <SplashSerre onStart={() => setShown(false)} onReveal={() => setShown(true)} onDone={() => setSplash(false)} />}
           </OrbProvider>
         </StoreProvider>
       </SafeAreaProvider>
