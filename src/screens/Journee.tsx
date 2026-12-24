@@ -27,7 +27,9 @@ import { PlantCard } from './Plante';
 const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
 
 /** Tout le détail du jour (plan, semaine, gadgets, macros, eau, micronutriments) : sur l'accueil complet, ou sur « Toute ma journée ». */
-export function DayDetails({ navigation, h, macro }: { navigation: any; h: ReturnType<typeof useHome>; macro?: NutrientKey }) {
+export type DayPart = 'jour' | 'nutrition' | 'forme' | 'conseils';
+/** `part` : n'affiche qu'un groupe (accueil complet) ; sans `part`, tout le détail à la suite. */
+export function DayDetails({ navigation, h, macro, part }: { navigation: any; h: ReturnType<typeof useHome>; macro?: NutrientKey; part?: DayPart }) {
   const { target, eaten, todays, slots, meals, sessions, checkins, water, setWater, settings, supplements, suppLogs, setSuppLogs, profile, addMeal, now, rec, plan, week: wk, cands, slotNow, drunk, food, ml, series: st, left, pLeft } = h;
   const [openN, setOpenN] = useState<NutrientKey | null>(null);
   const [macroN, setMacroN] = useState<NutrientKey | null>(macro ?? null);
@@ -46,17 +48,21 @@ export function DayDetails({ navigation, h, macro }: { navigation: any; h: Retur
       <MacroTabs ctx={ctx} open={macroN} setOpen={setMacroN} onAdd={() => navigation.navigate('Ajouter')} />
       <BilanNutritionnel ctx={ctx} onOpen={setOpenN} />
   </>);
+  const on = (p: DayPart) => !part || part === p;
   return (
     <View>
       {macro ? macros : null}
+      {on('jour') && <>
       <PlanDuJour plan={plan} onStep={onStep} onAdapt={() => navigation.navigate('Olos')} adapted={settings.dayEdits?.date === today()} />
       <WeekStrip days={wk} streak={st} />
       <PlantCard onPress={() => navigation.navigate('Plante')} />
       {left >= 80 && eaten.kcal > 0 && left < target.kcal * 0.9 ? <RestantEnAliments left={{ kcal: left, protein: pLeft }} cands={cands} onAdd={addCands} /> : null}
       {now.getHours() >= 18 && pLeft >= 20 && left >= 60 ? <SauveMaJourneeButton pLeft={pLeft} onPress={() => setRescue(true)} /> : null}
       <SauveMaJournee open={rescue} onClose={() => setRescue(false)} left={{ kcal: left, protein: pLeft }} pTarget={target.protein} pEaten={eaten.protein} cands={cands} onAdd={addCands} />
-      {macro ? null : macros}
-      <LeSavaisTu items={facts} />
+      </>}
+      {on('nutrition') && !macro ? macros : null}
+      {on('conseils') && <LeSavaisTu items={facts} />}
+      {on('forme') && <>
       <FormeDuJour rec={rec} onPress={() => navigation.navigate('SportRecup')} />
 
       <View style={{ height: 14 }} />
@@ -83,8 +89,9 @@ export function DayDetails({ navigation, h, macro }: { navigation: any; h: Retur
         {supplements.map((x) => { const taken = suppLogs.some((l) => l.supplementId === x.id && l.date === today()); return (
           <View key={x.id} style={s.row}><T>{x.name}</T><Chip color={c.mint} label={taken ? 'Pris' : 'Marquer pris'} on={taken} onPress={() => { hTap(); setSuppLogs((p) => taken ? p.filter((l) => !(l.supplementId === x.id && l.date === today())) : [...p, { id: uid(), date: today(), supplementId: x.id }]); }} /></View>); })}
       </Card>}
+      </>}
 
-      <Card accent={c.indigo} fkey="tip">
+      {on('conseils') && <Card accent={c.indigo} fkey="tip">
         <Label>Le conseil d'Olos</Label>
         <T>{coachTip(eaten, target, kindOf(profile))}</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
@@ -92,9 +99,9 @@ export function DayDetails({ navigation, h, macro }: { navigation: any; h: Retur
           <Chip label="Menu du restaurant" onPress={() => navigation.navigate('Menu')} />
           <Chip label="Protéines pas chères" onPress={() => navigation.navigate('ProteinPrices')} />
         </View>
-      </Card>
+      </Card>}
 
-      <MicroGroups ctx={ctx} open={openN} setOpen={setOpenN} onAdd={() => navigation.navigate('Ajouter')} />
+      {on('nutrition') && <MicroGroups ctx={ctx} open={openN} setOpen={setOpenN} onAdd={() => navigation.navigate('Ajouter')} />}
     </View>);
 }
 

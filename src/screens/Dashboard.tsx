@@ -9,7 +9,8 @@ import { play } from '../orb/sounds';
 import { leavePerch, setPerch } from '../orb/perch';
 import { KScroll as ScrollView } from '../keyboard';
 import { today } from '../lib/nutrition';
-import { Card, Chip, PressScale, c, font, s } from '../ui';
+import { Card, Chip, PressScale, SheetCtx, c, font, s } from '../ui';
+import { surface } from '../kit';
 import { SerreHome } from '../serreHome';
 import { uid } from '../store';
 import { hSuccess, hTap } from '../haptics';
@@ -32,7 +33,8 @@ import { monthLabel, retroMonth } from '../lib/retro';
 import { briefReady } from '../lib/morning';
 import { MorningCard } from '../home/MorningCard';
 import { useHome } from '../home/useHome';
-import { DayDetails } from './Journee';
+import { DayDetails, DayPart } from './Journee';
+import { Seg } from '../Seg';
 import { AddedBar, FocusCard, FoldRow, Folds, HomeSky, OlosLine, Vials } from '../home/parts';
 
 /** Lignes déjà présentes, en plus riche, dans le détail de l'accueil complet. */
@@ -61,6 +63,7 @@ export default function Dashboard({ navigation }: any) {
   const line = live ? 'Ta séance est en cours. Je garde le chrono.' : !meals.length ? 'Note ton premier repas, je m\'occupe des calculs.' : olosLine({ clock, moment, plan, rec, night, left: { kcal: left, protein: pLeft }, focus, eaten: eaten.kcal, kind });
   const slotName = (id?: string) => slots.find((x) => x.id === id)?.name ?? 'Repas';
   const [open, setOpen] = useState<string | null>(null);
+  const [part, setPart] = useState<DayPart>('jour');
   const [added, setAdded] = useState<{ ids: string[]; text: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -85,7 +88,7 @@ export default function Dashboard({ navigation }: any) {
   const count = focus.items.reduce((a, x) => a + x.entries.length, 0);
   const mainTitle = focus.kind === 'session' ? 'Lancer la séance' : focus.kind === 'done' ? null
     : !count ? 'Noter ce repas' : focus.kind === 'meal' && count > 1 ? `Ajouter les ${count} aliments` : addTitle(slotName(focus.slotId));
-  const second = focus.kind === 'meal' ? (count ? 'Manger autre chose' : 'Prendre une photo') : focus.kind === 'pre' ? 'Lancer la séance sans attendre' : undefined;
+  const second = focus.kind === 'meal' ? (count ? 'Autre chose' : 'En photo') : focus.kind === 'pre' ? 'Sans attendre' : undefined;
   const onSecond = () => { if (focus.kind === 'pre') return startSession(); if (count) navigation.navigate('Ajouter', { meal: focus.slotId }); else navigation.navigate('Photo', { meal: focus.slotId }); };
 
   // ── Les trois lignes du moment
@@ -141,10 +144,9 @@ export default function Dashboard({ navigation }: any) {
       {added && <AddedBar text={added.text} onUndo={undo} />}
       {!live && moment === 'matin' && settings.morningSeen !== day && briefReady({ meals, checkins, sessions }) ? <MorningCard hours={night ? sleepHours(night) : null} onPress={() => navigation.navigate('Matin')} /> : null}
       {live ? <Button title="Reprendre la séance" onPress={() => navigation.navigate('SportLive')} style={{ marginBottom: 12 }} />
-        : <FocusCard focus={focus} title={mainTitle} onMain={addFocus} second={second} onSecond={onSecond} />}
-      {!live && focus.kind === 'meal' ? <CookIdea navigation={navigation} slotId={focus.slotId} /> : null}
+        : <FocusCard focus={focus} title={mainTitle} onMain={addFocus} second={second} onSecond={onSecond} footer={focus.kind === 'meal' ? <CookIdea inline navigation={navigation} slotId={focus.slotId} /> : null} />}
 
-      <Vials items={[
+      <Vials bare items={[
         { label: 'Protéines', value: eaten.protein, target: target.protein, unit: 'g', color: '#B9A3FF', onPress: macro('protein'), hint: 'Voir le détail' },
         { label: 'Glucides', value: eaten.carbs, target: target.carbs, unit: 'g', color: '#E9B872', onPress: macro('carbs'), hint: 'Voir le détail' },
         { label: 'Lipides', value: eaten.fat, target: target.fat, unit: 'g', color: '#F08A6C', onPress: macro('fat'), hint: 'Voir le détail' },
@@ -211,8 +213,20 @@ export default function Dashboard({ navigation }: any) {
           </Card>);
       })()}
 
-      <Folds rows={full ? rows.filter((x) => !IN_DETAILS.includes(x.key)) : rows} open={open} setOpen={setOpen} />
-      {full ? <DayDetails navigation={navigation} h={h} /> : <Button title="Tout voir : plan du jour, semaine, gadgets" variant="secondary" onPress={() => navigation.navigate('Journee')} />}
+      {full ? <View style={{ marginTop: 4 }}>
+        <Seg compact items={[{ v: 'jour', l: 'Journée' }, { v: 'nutrition', l: 'Nutrition' }, { v: 'forme', l: 'Forme' }, { v: 'conseils', l: 'Conseils' }]} value={part} onChange={(v) => { hTap(); setPart(v as DayPart); }} />
+        <View style={{ height: 12 }} />
+        {/* une seule feuille pour tout l'onglet : les blocs s'y écrivent sans cadre propre */}
+        <SheetCtx.Provider value={true}>
+          <View style={[surface.panel, { paddingHorizontal: 14, paddingVertical: 4, overflow: 'hidden' }]}>
+            {part === 'jour' ? <View style={{ marginHorizontal: -14 }}><Folds flat rows={rows.filter((x) => !IN_DETAILS.includes(x.key))} open={open} setOpen={setOpen} /></View> : null}
+            <DayDetails navigation={navigation} h={h} part={part} />
+          </View>
+        </SheetCtx.Provider>
+      </View> : <>
+        <Folds rows={rows} open={open} setOpen={setOpen} />
+        <Button title="Tout voir : plan du jour, semaine, gadgets" variant="secondary" onPress={() => navigation.navigate('Journee')} />
+      </>}
       <Pressable accessibilityRole="button" onPress={() => { hTap(); setSettings({ ...settings, homeFull: !full }); }} style={{ alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, marginTop: 6 }}><Text style={{ color: '#A7A1B8', fontFamily: font.medium, fontSize: 13 }}>{full ? 'Passer à l\'accueil simplifié' : 'Passer à l\'accueil complet'}</Text></Pressable>
     </ScrollView>);
 }
