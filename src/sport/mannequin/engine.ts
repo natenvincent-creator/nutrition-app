@@ -15,7 +15,7 @@ export type Eq =
   | { t: 'db'; p: P; rot?: [number, number] }
   | { t: 'kb'; p: P }
   | { t: 'wheel'; p: P }
-  | { t: 'bar'; a: P; b: P }
+  | { t: 'bar'; a: P; b: P; hold?: 'w' | 'w2' }
   | { t: 'post'; a: P; b: P }
   | { t: 'pad'; a: P; b: P; w?: number; behind?: boolean }
   | { t: 'cable'; a: P; b: P }
@@ -34,6 +34,8 @@ export interface Anim {
   mus: Muscle[];
   /** Image de la contraction maximale (muscle le plus serré) : « A » ou « B ». Absent = rythme symétrique. */
   peak?: 'A' | 'B';
+  /** Sens de rotation imposé à un os (1 = vers le bas puis vers l'arrière, -1 = l'inverse) quand le chemin le plus court passerait par le corps. */
+  turn?: Partial<Record<'e' | 'w' | 'k' | 'f' | 'e2' | 'w2' | 'k2' | 'f2' | 'n' | 'hd', 1 | -1>>;
 }
 
 const add = (a: P, b: P): P => [a[0] + b[0], a[1] + b[1]];
@@ -129,13 +131,24 @@ const same = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.05;
  * le mouvement. Un point qui ne bouge pas entre A et B (pied au sol, mains sur la barre) reste planté ; le coude ou le genou se plie alors
  * (cinématique inverse à deux os) au lieu de laisser le membre s'allonger ou se raccourcir.
  */
-function rotChild(cA: P, cB: P, pA: P, pB: P, pT: P, t: number): P {
+function rotChild(cA: P, cB: P, pA: P, pB: P, pT: P, t: number, turn?: 1 | -1): P {
   const la = len(sub(cA, pA)), lb = len(sub(cB, pB)), a0 = Math.atan2(cA[1] - pA[1], cA[0] - pA[0]);
   let da = Math.atan2(cB[1] - pB[1], cB[0] - pB[0]) - a0;
   while (da > Math.PI) da -= 2 * Math.PI;
   while (da < -Math.PI) da += 2 * Math.PI;
+  if (turn && Math.sign(da) !== turn && Math.abs(da) > 1e-6) da += turn * 2 * Math.PI;
+  // un balayage de plus de 135° sans sens imposé se fait dans la profondeur (écarté / refermé) : en vue de profil, l'os se raccourcit puis se rallonge
+  if (!turn && Math.abs(da) > 2.36) return add(pT, lerp(sub(cA, pA), sub(cB, pB), t));
   const l = la + (lb - la) * t, a = a0 + da * t;
   return [pT[0] + l * Math.cos(a), pT[1] + l * Math.sin(a)];
+}
+/** Deuxième os d'un membre : on interpole l'angle de l'articulation (coude, genou) par rapport au premier os, qui lui garde sa propre trajectoire. */
+function relChild(eA: P, eB: P, rA: P, mA: P, rB: P, mB: P, rT: P, mT: P, t: number): P {
+  const ang = (a: P, b: P) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const norm2 = (x: number) => { while (x > Math.PI) x -= 2 * Math.PI; while (x < -Math.PI) x += 2 * Math.PI; return x; };
+  const relA = norm2(ang(mA, eA) - ang(rA, mA)), relB = norm2(ang(mB, eB) - ang(rB, mB));
+  const la = len(sub(eA, mA)), lb = len(sub(eB, mB)), l = la + (lb - la) * t, a = ang(rT, mT) + relA + (relB - relA) * t;
+  return [mT[0] + l * Math.cos(a), mT[1] + l * Math.sin(a)];
 }
 function ik(r: P, tg: P, l1: number, l2: number, side: number): P {
   const v0 = sub(tg, r), D0 = len(v0), dir = mul(v0, 1 / D0);
@@ -144,12 +157,12 @@ function ik(r: P, tg: P, l1: number, l2: number, side: number): P {
   return add(add(r, mul(dir, a)), mul(perp(dir), hh * side));
 }
 function bendSide(r: P, m: P, tg: P): number { return dot(sub(m, r), perp(norm(sub(tg, r)))); }
-function frameOf(an: Anim, t: number) {
+export function frameOf(an: Anim, t: number) {
   const A = an.A as any, B0 = (an.B || {}) as any, d: any = { ...A }, B: any = { ...A };
   for (const k of KEYS) if (B0[k]) B[k] = B0[k];
   const face = !!A.face;
   for (const k of ['h', 's', 's2']) if (A[k]) d[k] = lerp(A[k], B[k], t);
-  const fk = (c: string, p: string) => { if (A[c]) d[c] = rotChild(A[c], B[c], A[p], B[p], d[p], t); };
+  const fk = (c: string, p: string) => { if (A[c]) d[c] = rotChild(A[c], B[c], A[p], B[p], d[p], t, (an.turn as any)?.[c]); };
   fk('n', 'h'); fk('hd', 'n');
   const sh = (F: any): P => (face ? F.s : lerp(F.n, F.h, 0.1)), sh2 = (F: any): P => (face ? F.s2 : lerp(F.n, F.h, 0.12));
   const chain = (root: (F: any) => P, m: string, e: string) => {
@@ -159,18 +172,19 @@ function frameOf(an: Anim, t: number) {
       let sg = bendSide(rA, A[m], A[e]); if (Math.abs(sg) < 0.4) sg = bendSide(rB, B[m], B[e]);
       d[e] = A[e]; d[m] = ik(rD, A[e], len(sub(A[m], rA)), len(sub(A[e], A[m])), Math.abs(sg) < 0.4 ? 1 : Math.sign(sg));
     } else {
-      d[m] = rotChild(A[m], B[m], rA, rB, rD, t);
-      if (A[e]) d[e] = same(A[e], B[e]) && same(A[m], B[m]) ? A[e] : rotChild(A[e], B[e], A[m], B[m], d[m], t);
+      d[m] = rotChild(A[m], B[m], rA, rB, rD, t, (an.turn as any)?.[m]);
+      if (A[e]) d[e] = same(A[e], B[e]) && same(A[m], B[m]) ? A[e] : relChild(A[e], B[e], rA, A[m], rB, B[m], rD, d[m], t);
     }
   };
   chain(sh, 'e', 'w'); chain(sh2, 'e2', 'w2');
   chain((F: any) => F.h, 'k', 'f'); chain((F: any) => F.h, 'k2', 'f2');
   const joints: [P, P][] = [[A.w, d.w], [A.w2, d.w2], [A.f, d.f], [A.f2, d.f2], [A.h, d.h], [A.n, d.n]].filter((x) => x[0] && x[1]) as [P, P][];
-  const near = (p: P) => { let best: [P, P] | null = null, bd = 5.01; for (const [o, n2] of joints) { const dd = Math.hypot(o[0] - p[0], o[1] - p[1]); if (dd < bd) { bd = dd; best = [o, n2]; } } return best; };
+  const near = (p: P, lim = 5.01) => { let best: [P, P] | null = null, bd = lim; for (const [o, n2] of joints) { const dd = Math.hypot(o[0] - p[0], o[1] - p[1]); if (dd < bd) { bd = dd; best = [o, n2]; } } return best; };
   const mv = (p: P, i: number): P => { const j = near(p); if (j) return add(p, sub(j[1], j[0])); const sh = B.shift?.[i]; return sh ? add(p, mul(sh, t)) : p; };
   d.eq = (an.eq || []).map((q: any, i: number): EqF => {
     if (MOVING.includes(q.t)) return { ...q, p: mv(q.p, i), r0: q.rot ? q.rot[0] + (q.rot[1] - q.rot[0]) * t : 0 };
-    if (ENDS.includes(q.t)) return { ...q, b: near(q.b) ? mv(q.b, i) : q.b };
+    if (ENDS.includes(q.t)) { const nj = near(q.b, 8); return { ...q, b: nj ? add(q.b, sub(nj[1], nj[0])) : q.b }; }
+    if (q.t === 'bar' && q.hold && d[q.hold]) { const dv = sub(d[q.hold], A[q.hold]); return { ...q, a: add(q.a, dv), b: add(q.b, dv) }; }
     if ((q.t === 'bar' || q.t === 'pad' || q.t === 'post' || q.t === 'bench') && B.shift?.[i]) return { ...q, a: add(q.a, mul(B.shift[i], t)), b: add(q.b, mul(B.shift[i], t)) };
     return q;
   });
