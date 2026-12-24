@@ -8,7 +8,7 @@
 export const SUPPORT_EMAIL = 'holmos.app@gmail.com';
 /** Adresse web publique des pages légales (vide tant qu'elles ne sont pas en ligne). */
 export const LEGAL_WEB = 'https://natenvincent-creator.github.io/holmos-legal/';
-export const LEGAL_DATE = '21 décembre 2026';
+export const LEGAL_DATE = '24 décembre 2026';
 
 export type LegalId = 'privacy' | 'terms' | 'health' | 'sources' | 'delete';
 
@@ -33,6 +33,9 @@ Certaines de ces données (poids, alimentation, activité, sommeil) sont des don
 
 ## Santé Connect (Android)
 Si tu l'actives, Holmos lit tes pas, ta distance, tes séances, ton sommeil et ton poids, et écrit tes repas et tes séances. Ces données restent sur ton téléphone et dans ta sauvegarde Holmos. Tu peux couper l'accès à tout moment dans Santé Connect. L'utilisation des données de Santé Connect respecte la politique d'utilisation des données de Santé Connect, y compris ses exigences d'usage limité.
+
+## Amis
+La course entre amis est facultative et coupée au départ. Si tu la rejoins, seuls les amis que tu as acceptés voient ton prénom, ton objectif de séances et tes jours de séance des 45 derniers jours. Ils ne voient jamais ton poids, tes repas, tes photos, ton sommeil ni ton adresse e-mail. Tu peux retirer, bloquer ou signaler quelqu'un, ou quitter la course : ces données sont alors effacées de nos serveurs, sauf la liste des personnes que tu as bloquées et les signalements.
 
 ## Où vont tes données
 - Sur ton téléphone : toutes tes données.
@@ -63,7 +66,7 @@ Holmos aide à suivre son alimentation, son poids et ses entraînements. Les cal
 Tu es responsable de ton mot de passe. Un compte est personnel. Tu peux le supprimer à tout moment depuis l'app.
 
 ## Utilisation correcte
-Tu t'engages à ne pas détourner le service : pas de contenus illicites, pas de tentative d'accès aux données des autres, pas d'utilisation automatisée de l'IA d'Olos.
+Tu t'engages à ne pas détourner le service : pas de contenus illicites, pas de tentative d'accès aux données des autres, pas d'utilisation automatisée de l'IA d'Olos. Dans la course entre amis, utilise ton prénom : les noms insultants, trompeurs ou qui se font passer pour quelqu'un d'autre sont interdits. Une personne signalée peut perdre l'accès à la course.
 
 ## Limites d'utilisation
 Pour garder le service disponible, Olos et l'analyse photo ont des limites quotidiennes. Elles sont indiquées dans l'app quand tu les atteins.

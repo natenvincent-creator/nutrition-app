@@ -40,6 +40,9 @@ import { useReminders } from './src/services/reminders';
 import { CompteNotifs } from './src/screens/account/Rappels';
 import Onboarding from './src/screens/Onboarding';
 import Auth from './src/screens/Auth';
+import Amis from './src/screens/amis/Amis';
+import AmisInviter from './src/screens/amis/Inviter';
+import { FriendsSync } from './src/friends/FriendsSync';
 import { HAS_BACKEND } from './src/config';
 import OlosPresentation from './src/screens/OlosPresentation';
 import { ComptePlan, ComptePrefs, CompteSante, CompteSync, CompteExport, CompteSuppr, CompteAide, CompteDoc, CompteDev } from './src/screens/account/Pages';
@@ -294,6 +297,8 @@ const Shell = React.memo(function Shell() {
         <Stack.Screen name="SportBiblio" component={Biblio} options={{ title: 'Exercices' }} />
         <Stack.Screen name="SportExercice" component={Exercice} options={{ title: 'Exercice' }} />
         <Stack.Screen name="SportRecup" component={Recup} options={{ title: 'Récupération' }} />
+        <Stack.Screen name="Amis" component={Amis} options={{ title: 'Amis' }} />
+        <Stack.Screen name="AmisInviter" component={AmisInviter} options={{ title: 'Inviter un ami' }} />
         <Stack.Screen name="SportCycle" component={Cycle} options={{ title: 'Ton programme' }} />
         <Stack.Screen name="SportCourbe" component={Courbe} options={{ title: 'Ta progression' }} />
         <Stack.Screen name="SportMal" component={Mal} options={{ title: "J'ai mal ici" }} />
@@ -315,6 +320,7 @@ const Shell = React.memo(function Shell() {
       <EnergyFX />
       <AbsorbFX />
       <Gamification />
+      <FriendsSync />
       <UpdateBanner />
       <MorphLayer />
       <Services />
