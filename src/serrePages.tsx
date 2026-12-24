@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { Image, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, SharedValue, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { c, font, useReveal } from './ui';
@@ -20,7 +20,7 @@ export function DaylightWash({ height }: { height: number }) {
   return <LinearGradient pointerEvents="none" colors={[`${d.light}00`, `${d.light}2A`, `${d.light}12`, `${d.light}00`]} locations={[0, 0.16, 0.45, 1]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, height }} />;
 }
 
-type SwayItem = { x: number; y: number; bx: number; by: number; bw: number; bh: number; xml: string };
+type SwayItem = { x: number; y: number; bx: number; by: number; bw: number; bh: number; xml?: string; /** Image déjà dessinée (accueil), à la place du dessin SVG. */ src?: number };
 
 /** Un groupe de plantes qui frémit une fois quand la lumière d'Olos arrive, puis s'immobilise (pas d'effet en boucle). */
 function Plant({ it, i, k, y0, t }: { it: SwayItem; i: number; k: number; y0: number; t: SharedValue<number> }) {
@@ -34,7 +34,7 @@ function Plant({ it, i, k, y0, t }: { it: SwayItem; i: number; k: number; y0: nu
   });
   return (
     <Animated.View pointerEvents="none" renderToHardwareTextureAndroid shouldRasterizeIOS style={[{ position: 'absolute', left: it.bx * k, top: (it.by - y0) * k, width: w, height: h }, st]}>
-      <Scene xml={it.xml} w={w} h={h} />
+      {it.src != null ? <Image source={it.src} fadeDuration={0} resizeMode="stretch" style={{ width: w, height: h }} /> : <Scene xml={it.xml!} w={w} h={h} />}
     </Animated.View>);
 }
 export function Sway({ items, k, y0, v, at = 0.3 }: { items: SwayItem[]; k: number; W?: number; H?: number; y0: number; v: SharedValue<number>; at?: number }) {

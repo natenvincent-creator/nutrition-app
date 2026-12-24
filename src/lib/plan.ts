@@ -3,6 +3,7 @@ import { RecoveryReport } from './recovery';
 import { liftMuscles, MuscleKey } from '../sport/muscles';
 import { sum, today } from './nutrition';
 import { estMinutes } from '../sport/live';
+import { DAY_NAMES, activePlan, dowOf, dueOn, nextInPlan, planOn } from './programWeek';
 
 /** Un moment de la journée : repas, avant/après séance, séance. */
 export interface PlanStep { key: string; time: string; at: number; title: string; sub: string; right?: string; kind: 'meal' | 'pre' | 'session' | 'post'; done: boolean; slotId?: string; late?: boolean; goal?: { kcal: number; protein: number } }
@@ -14,9 +15,11 @@ const wd = (d: string) => new Date(d + 'T12:00:00').getDay();
 const addDays = (d: string, n: number) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 /** Jour d'entraînement probable : séance pas encore faite, objectif de la semaine non atteint, et soit tu t'entraînes d'habitude ce jour-là, soit il ne reste plus assez de jours. */
 export function likelyTrainingDay(o: { sessions: Session[]; programs: Program[]; profile: Profile; edits?: DayEdits }, d = today()): boolean {
-  const { sessions, programs, profile } = o;
+  const { sessions, profile } = o, programs = planOn(o.programs, d) ? o.programs : o.programs.filter((p) => !p.plan); // un programme qui commence lundi ne propose rien avant
   if (!programs.length || sessions.some((s) => s.date === d)) return false;
   if (o.edits?.date === d) { if (o.edits.skip) return false; if (o.edits.train) return true; }
+  // programme complet : le jour est prévu, on ne devine plus
+  if (planOn(programs, d)) return !!dueOn(programs, sessions, d);
   const goal = profile.about?.sessionsPerWeek ?? 4;
   const dow = (wd(d) + 6) % 7; // 0 = lundi
   const monday = addDays(d, -dow);
@@ -37,6 +40,8 @@ export function freshest(programs: Program[], rec: RecoveryReport): Program | un
   const tired = (p: Program) => programMuscles(p).reduce((t, m) => t + (1 - pct(m)), 0);
   return programs.slice().sort((a, b) => tired(a) - tired(b))[0];
 }
+/** Séance à proposer : celle du programme en cours, sinon la plus reposée. */
+export const programFor = (programs: Program[], sessions: Session[], rec: RecoveryReport, d = today()): Program | undefined => (planOn(programs, d) ? nextInPlan(programs, sessions, d)?.program : undefined) ?? freshest(programs.some((p) => !p.plan) ? programs.filter((p) => !p.plan) : programs, rec);
 /** Poids d'un repas dans la journée : une collation reste une collation. */
 const shareOf = (s: MealSlot) => ({ breakfast: 0.25, lunch: 0.33, snack: 0.12, dinner: 0.3 } as Record<string, number>)[s.id] ?? (/collation|go[uû]ter|snack|encas/i.test(s.name) ? 0.12 : 0.22);
 /** Un repas ne dépasse jamais 1,35 fois sa part normale : on ne rattrape pas une journée en une assiette. */
@@ -54,7 +59,7 @@ export function dayPlan(o: { now?: Date; slots: MealSlot[]; todays: MealEntry[];
   const sessionDone = sessions.some((s) => s.date === d);
   const pctOf = (m: MuscleKey) => rec.muscles.find((x) => x.m === m)?.pct ?? 1;
   const pinned = edits?.programId ? programs.find((p) => p.id === edits.programId) : undefined;
-  const base = pinned ?? freshest(programs, rec);
+  const base = pinned ?? programFor(programs, sessions, rec, d);
   const program = base && pinned && edits?.exercises?.length ? { ...base, exercises: edits.exercises } : base;
   const ms = program ? programMuscles(program) : [];
   const restPct = ms.length ? ms.reduce((a, m) => a + pctOf(m), 0) / ms.length : 1;
@@ -95,9 +100,11 @@ export function dayPlan(o: { now?: Date; slots: MealSlot[]; todays: MealEntry[];
   steps.sort((a, b) => a.at - b.at);
   const catchUp = over >= 150 ? ` Il manquera environ ${over} kcal ce soir : inutile de tout rattraper d'un coup, reprends normalement demain.` : '';
   const why = (trainingDay
-    ? `Séance conseillée : ${program!.name}. Ses muscles sont reposés à ${Math.round(restPct * 100)} %${restPct < 0.6 ? ' (encore un peu fatigués : vise léger)' : ''} et tu as fait ${weekCount} séance${weekCount > 1 ? 's' : ''} sur ${goal} cette semaine. Les glucides avant la séance remplissent tes réserves d'énergie, les protéines après réparent le muscle. Estimation, pas un avis médical.`
+    ? `${planOn(programs, d) && !pinned ? 'Séance prévue par ton programme' : 'Séance conseillée'} : ${program!.name}. Ses muscles sont reposés à ${Math.round(restPct * 100)} %${restPct < 0.6 ? ' (encore un peu fatigués : vise léger)' : ''} et tu as fait ${weekCount} séance${weekCount > 1 ? 's' : ''} sur ${goal} cette semaine. Les glucides avant la séance remplissent tes réserves d'énergie, les protéines après réparent le muscle. Estimation, pas un avis médical.`
     : edits?.skip ? 'Tu as choisi de ne pas t\'entraîner aujourd\'hui : ton objectif de calories est celui d\'un jour de repos.'
     : sessionDone ? 'Ta séance du jour est faite : le plus utile maintenant est de manger assez de protéines et de bien dormir pour récupérer.'
+    : planOn(programs, d) ? 'Repos prévu par ton programme : c\'est entre les séances que le muscle progresse.'
+    : programs.length && programs.every((p) => p.plan) ? `Ton programme commence ${DAY_NAMES[dowOf(activePlan(programs)!.from)].toLowerCase()} : profite de ces jours pour bien manger et bien dormir.`
     : programs.length ? (weekCount >= goal ? `Tu as déjà fait ${weekCount} séances sur ${goal} cette semaine : aujourd'hui, repos conseillé pour que le muscle progresse.` : 'Tes muscles principaux sont encore en récupération : une journée de repos ou de marche est plus utile qu\'une séance de plus.')
     : 'Enregistre une séance type et Olos te dira chaque jour quand la faire, avec les repas adaptés.') + catchUp;
   return { steps, trainingDay, sessionDone, program: trainingDay ? program : undefined, restPct, why, estKcal };

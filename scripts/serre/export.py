@@ -36,7 +36,6 @@ def groups(sway, vb):
 
 def grab(mod, fn):
     mod.SWAY.clear(); svg = fn(); out = list(mod.SWAY); mod.SWAY.clear(); return svg, out
-svg, sw = grab(gen2, lambda: gen2.scene2(app=True)); write('serreHome.ts', 'SERRE_HOME_SVG', svg, '0 80 390 764', sw)
 svg, sw = grab(gen3, lambda: gen3.journal(True)[0]); write('serreJournal.ts', 'SERRE_JOURNAL_SVG', svg, '0 70 390 490', sw)
 svg, sw = grab(gen3, lambda: gen3.sport(True)[0]); write('serreSport.ts', 'SERRE_SPORT_SVG', svg, '0 60 390 500', sw)
 svg, sw = grab(gen3, lambda: gen3.progres(True)[0]); write('serreProgres.ts', 'SERRE_PROGRES_SVG', svg, '0 90 390 470', sw)

@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { BlurMask, Canvas, Circle, Group, LinearGradient, Oval, Path, RadialGradient, Skia, usePathInterpolation, vec } from '@shopify/react-native-skia';
 import { Easing, SharedValue, cancelAnimation, interpolateColor, useDerivedValue, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Mood } from './types';
+import { useIntroDone } from './intro/gate';
 
 /**
  * Olos, dessin validé (tour 6 « épuré et lumineux ») :
@@ -75,7 +76,8 @@ export function OlosArt({ size, mood = 'ok', bandana = false, hat = false, flash
   const nav = useContext(NavigationContext);
   const [shown, setShown] = useState(() => nav?.isFocused() ?? true);
   useEffect(() => { if (!nav) return; const f = nav.addListener('focus', () => setShown(true)), b = nav.addListener('blur', () => setShown(false)); return () => { f(); b(); }; }, [nav]);
-  paused = paused || !shown;
+  const introDone = useIntroDone(); // caché derrière l'intro : il ne bouge pas encore
+  paused = paused || !shown || !introDone;
   const m = useSharedValue(MOOD_IDX[mood]);
   const tF = useSharedValue(0), tB = useSharedValue(0), breath = useSharedValue(0), d1 = useSharedValue(0), d2 = useSharedValue(0), d3 = useSharedValue(0), blink = useSharedValue(0), flap = useSharedValue(0), wisp = useSharedValue(0);
   const fallback = useSharedValue(0);

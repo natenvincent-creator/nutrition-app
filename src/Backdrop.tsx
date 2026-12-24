@@ -6,7 +6,6 @@ import { SvgImage } from './SvgImage';
 import { onEnergy } from './orb/OrbContext';
 import { perf } from './perf';
 import { useOlosAnchor } from './orb/fluid';
-import { DECOR_SVG } from './decor';
 import { GYM_SVG } from './sport/gymDecor';
 import { KITCHEN_SVG } from './kitchenDecor';
 import { LAB_SVG } from './labDecor';
@@ -81,7 +80,7 @@ export function Backdrop({ intensity = 1 }: { intensity?: number }) {
  * En mode sport, des anneaux de confinement ambrés entourent Olos (le réacteur).
  */
 /** Le grand dessin (lourd à analyser) : n'est refait que si sa taille change. */
-const DecorSvg = React.memo(({ xml, W, H }: { xml: string; W: number; H: number }) => <SvgImage xml={xml} width={W} height={H} slice />);
+const DecorSvg = React.memo(({ xml, W, H }: { xml: string | null; W: number; H: number }) => (xml ? <SvgImage xml={xml} width={W} height={H} slice /> : <Image source={require('../assets/intro/decor-serre.webp')} fadeDuration={0} resizeMode="cover" style={{ width: W, height: H }} />));
 
 export function Decor({ route }: { route?: string }) {
   const { width: W, height: H } = useWindowDimensions();
@@ -94,7 +93,7 @@ export function Decor({ route }: { route?: string }) {
   }), [nav]);
   const st = useAnimatedStyle(() => ({ opacity: lit.value }));
   const sport = ['Sport', 'Séance', 'SeanceIA', 'Carnet', 'Cardio'].includes(route ?? '');
-  const xml = useMemo(() => (sport ? GYM_SVG : route === 'Journal' ? KITCHEN_SVG : route === 'Progrès' ? LAB_SVG : DECOR_SVG), [sport, route]);
+  const xml = useMemo(() => (sport ? GYM_SVG : route === 'Journal' ? KITCHEN_SVG : route === 'Progrès' ? LAB_SVG : null), [sport, route]);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, st]}>
