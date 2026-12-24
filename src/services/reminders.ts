@@ -88,6 +88,7 @@ export function useReminders(nav: { isReady(): boolean; navigate: (...a: any[]) 
           { text: 'Annuler l\'ajout', style: 'destructive', onPress: () => ref.current.setMeals((p) => p.filter((m) => !added.some((e) => e.id === m.id))) }, { text: 'Parfait' }]);
       }
       if (d.key === 'lunch' || d.key === 'dinner' || r.actionIdentifier === 'other') return go(40, 'Ajouter', { meal: d.slotId, date: d.date });
+      if (d.key === 'morning' && d.date === today()) return go(40, 'Matin');
       go(40, 'Tabs', { screen: 'Accueil' });
     };
     const sub = Notifications.addNotificationResponseReceivedListener((r) => { onResponse(r).catch(() => {}); });

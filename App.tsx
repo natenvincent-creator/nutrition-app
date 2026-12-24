@@ -68,6 +68,7 @@ import RetroMois from './src/screens/RetroMois';
 import { talk } from './src/orb/talk';
 import Analyse from './src/screens/Analyse';
 import Journee from './src/screens/Journee';
+import PointMatin from './src/screens/PointMatin';
 import QuickPortion from './src/screens/QuickPortion';
 import Dictee from './src/screens/Dictee';
 import Seance from './src/screens/Seance';
@@ -251,6 +252,7 @@ function Shell() {
         <Stack.Screen name="MotDePasse" component={MotDePasse} options={{ title: 'Mot de passe oublié' }} />
         <Stack.Screen name="Ajouter" component={AddFood} options={{ title: 'Ajouter un aliment' }} />
         <Stack.Screen name="Analyse" component={Analyse} options={{ headerShown: false, cardStyleInterpolator: noAnim, gestureEnabled: false }} />
+        <Stack.Screen name="Matin" component={PointMatin} options={{ title: 'Le point du matin' }} />
         <Stack.Screen name="Journee" component={Journee} options={{ title: 'Toute ma journée' }} />
         <Stack.Screen name="Portion" component={QuickPortion} options={{ title: 'Portion' }} />
         <Stack.Screen name="Produit" component={Produit} options={{ title: 'Note du produit' }} />
