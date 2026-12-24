@@ -33,7 +33,7 @@ export function CompteHero({ name, email, status, tone, saved, onSpot }: { name:
         <View style={{ position: 'absolute', left: (DW + 20 - OLOS) / 2, top: TOP + (DH - OLOS) / 2 }}><StageOlos route="Profil" size={OLOS} /></View>
       </View>
       <Text accessibilityRole="header" numberOfLines={1} style={{ color: c.text, fontFamily: font.display, fontSize: 26, marginTop: 12, paddingHorizontal: 20 }}>{name || 'Invité'}</Text>
-      {!!email && <Text numberOfLines={1} style={[type.footnote, { color: '#DAD5E8', paddingHorizontal: 20 }]}>{email}</Text>}
+      {!!email && <Text numberOfLines={1} style={[type.footnote, { color: '#DAD5E8', paddingHorizontal: 20 }]}>Connecté avec {email}</Text>}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
         {saved ? <Icon name="check" size={15} color={tone} /> : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: tone }} />}
         <Text style={{ color: tone, fontFamily: font.medium, fontSize: 13.5 }}>{status}</Text>

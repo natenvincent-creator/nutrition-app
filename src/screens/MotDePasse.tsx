@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import { resetWithCode, sendResetCode } from '../services/cloud';
+import { linkAccount } from '../account/linkAccount';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Door } from '../account/Door';
 import { Field } from '../account/Field';
@@ -20,7 +21,7 @@ export default function MotDePasse({ navigation, route }: any) {
   const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); try { await fn(); } catch (e: any) { setErr(String(e?.message ?? e)); } setBusy(false); };
   const send = () => run(async () => { await sendResetCode(email); setStep(2); });
   const confirm = () => run(async () => {
-    await resetWithCode(email, code, pw);
+    await resetWithCode(email, code, pw); linkAccount();
     navigation.popToTop();
   });
   const open = step === 1 ? (/@/.test(email) ? 0.3 : 0.12) : 0.45 + (code.length >= 6 ? 0.2 : 0) + (pw.length >= 6 ? 0.2 : 0);
