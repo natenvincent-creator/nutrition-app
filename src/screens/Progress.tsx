@@ -128,7 +128,7 @@ export default function Progress({ navigation }: any) {
       <Head title="Tout le suivi" />
       <TileGrid>
         <BigTile title="Mes chiffres" value={scored ? `${score.total}/100` : undefined} sub={scored ? 'Score, régularité, rétro du mois' : 'Score après 3 jours'} color={c.accentSoft} onPress={go('ProgResume')}><HubArt.Chiffres color={c.accentSoft} score={scored ? score.total : null} /></BigTile>
-        <BigTile title="Poids" value={`${fnum(g.nowKg)} kg`} sub={`Objectif ${fnum(g.targetKg)} kg, courbe détaillée`} color={c.cyan} onPress={go('ProgPoids')}><HubArt.Poids color={c.cyan} pts={series.slice(-14).map((p) => p.w)} target={g.targetKg} /></BigTile>
+        <BigTile title="Poids" value={`${fnum(g.nowKg)} kg`} sub={`Objectif ${fnum(g.targetKg)} kg, courbe détaillée`} color={c.cyan} onPress={go('ProgPoids')}><HubArt.Poids color={c.cyan} /></BigTile>
         <BigTile title="Corps" value={lastComp ? `${fnum(lastComp.fatPct)} %` : undefined} sub={photos ? `Mesures, ${photos} photo${photos > 1 ? 's' : ''} avant / après` : 'Mesures et photos avant / après'} color={c.coral} onPress={go('ProgCorps')}><HubArt.Corps color={c.coral} /></BigTile>
         <BigTile title="Nutrition" sub={wk.days ? `Moyenne 7 j : ${wk.kcal} kcal, P${wk.protein} g` : 'Calories et macronutriments'} color={c.orange} onPress={go('ProgNutrition')}><HubArt.Nutrition color={c.orange} /></BigTile>
         <BigTile title="Sommeil" sub={night ? `Dernière nuit : ${dur(sleepHours(night)!)}` : 'Nuit, humeur, énergie'} color={c.indigo} onPress={go('ProgSommeil')}><HubArt.Sommeil color={c.indigo} /></BigTile>
