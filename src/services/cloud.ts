@@ -6,6 +6,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { HAS_BACKEND, SUPABASE_ANON, SUPABASE_URL } from '../config';
 import { reloadListeners, saveListeners } from '../db';
 import { isOnline, onBackOnline } from './net';
+import { SyncPlan, syncPlan } from '../lib/syncPlan';
 
 /**
  * Sauvegarde / synchro cloud Supabase (optionnelle, activable plus tard).
@@ -14,6 +15,8 @@ import { isOnline, onBackOnline } from './net';
  */
 const CFG = 'supabase_cfg';
 const TS = '__sync_ts';
+/** Compte auquel appartiennent les données de ce téléphone. « ? » = choix en attente : aucune synchro d'ici là. */
+const OWNER = '__sync_owner';
 export const SYNC_KEYS = ['profile', 'meals', 'slots', 'workouts', 'sessions', 'recipes', 'favorites', 'programs', 'weighIns', 'measures', 'water', 'supplements', 'suppLogs', 'adjustments', 'badges', 'scans', 'settings'];
 let client: SupabaseClient | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -125,14 +128,52 @@ export async function deleteAccount() {
   if (!isOnline()) throw new Error('Pas de connexion internet. Vérifie ton réseau puis réessaie.');
   const r = await c.rpc('delete_my_account');
   if (r.error) throw new Error(/function|not find|schema cache/i.test(r.error.message) ? `La suppression automatique n'est pas encore disponible. Écris-nous pour supprimer ton compte.` : friendly(r.error.message));
-  await c.auth.signOut();
+  await c.auth.signOut({ scope: 'local' });
+  dirty.clear(); persistDirty(); await AsyncStorage.multiRemove([OWNER, TS]);
 }
-export async function signOut() { const c = await getClient(); await c?.auth.signOut(); }
+/** Déconnecte ce téléphone seulement (les autres appareils restent connectés). Marche aussi hors-ligne. */
+export async function signOut() { const c = await getClient(); await c?.auth.signOut({ scope: 'local' }); }
+/** Envoie tout de suite ce qui attend. Lève une erreur si quelque chose n'a pas pu partir. */
+export async function flushPending() { await loadDirty(); if (dirty.size) await push([...dirty]); if (dirty.size) throw new Error('non envoyé'); }
 export async function isSignedIn() { const c = await getClient(); return !!(await c?.auth.getSession())?.data.session; }
+
+/** Les données du téléphone ne partent jamais vers un autre compte que le leur. */
+async function claim(uid: string) {
+  const o = await AsyncStorage.getItem(OWNER);
+  if (o && o !== uid) throw new Error('compte différent');
+  if (!o) await AsyncStorage.setItem(OWNER, uid);
+}
+const localData = async () => Object.fromEntries(await Promise.all(SYNC_KEYS.map(async (k) => [k, JSON.parse((await AsyncStorage.getItem(k)) ?? 'null')])));
+/** Juste après une connexion : décide quoi faire, et suspend toute synchro tant que ce n'est pas appliqué. */
+export async function planAfterSignIn(): Promise<SyncPlan> {
+  const c = await getClient(); const uid = (await c?.auth.getSession())?.data.session?.user.id; if (!c || !uid) throw new Error('non connecté');
+  const owner = await AsyncStorage.getItem(OWNER);
+  if (owner === uid) return 'sync';
+  await AsyncStorage.setItem(OWNER, '?');
+  const { data, error } = await c.from('kv').select('key,value'); if (error) throw new Error(error.message);
+  return syncPlan(owner, uid, await localData(), Object.fromEntries((data ?? []).map((x: any) => [x.key, x.value])));
+}
+/** Applique la décision, puis active la sauvegarde automatique (sauf même compte : son réglage est gardé). */
+export async function applyPlan(plan: Exclude<SyncPlan, 'ask'>) {
+  if (plan === 'sync') { if (JSON.parse((await AsyncStorage.getItem('settings')) ?? 'null')?.cloudBackup) await syncNow(); return; }
+  const c = await getClient(); const uid = (await c?.auth.getSession())?.data.session?.user.id; if (!c || !uid) throw new Error('non connecté');
+  await loadDirty();
+  const { data, error } = plan === 'pull' ? await c.from('kv').select('key,value,updated_at') : { data: [], error: null }; if (error) throw new Error(error.message);
+  const ts: Record<string, number> = {};
+  for (const x of (data ?? []) as any[]) if (SYNC_KEYS.includes(x.key) && x.value != null) { await AsyncStorage.setItem(x.key, JSON.stringify(x.value)); ts[x.key] = Date.parse(x.updated_at); }
+  await AsyncStorage.setItem(TS, JSON.stringify(ts));
+  const st = JSON.parse((await AsyncStorage.getItem('settings')) ?? 'null');
+  if (st) await AsyncStorage.setItem('settings', JSON.stringify({ ...st, cloudBackup: true }));
+  dirty.clear(); (plan === 'pull' ? ['settings'] : SYNC_KEYS).forEach((k) => dirty.add(k)); persistDirty();
+  await AsyncStorage.setItem(OWNER, uid);
+  reloadListeners.slice().forEach((f) => f());
+  await push([...dirty]);
+}
 
 const readTs = async (): Promise<Record<string, number>> => JSON.parse((await AsyncStorage.getItem(TS)) ?? '{}');
 async function push(keys: string[]) {
   const c = await getClient(); const uidv = (await c?.auth.getUser())?.data.user?.id; if (!c || !uidv) return;
+  await claim(uidv);
   const ts = await readTs(); const now = Date.now();
   if (!isOnline()) throw new Error('hors-ligne');
   const rows = await Promise.all(keys.map(async (k) => ({ user_id: uidv, key: k, value: JSON.parse((await AsyncStorage.getItem(k)) ?? 'null'), updated_at: new Date(now).toISOString() })));
@@ -143,6 +184,8 @@ async function push(keys: string[]) {
 export async function syncNow(): Promise<number> {
   const c = await getClient(); if (!c) throw new Error('Cloud non configuré.');
   await loadDirty();
+  const uid = (await c.auth.getSession()).data.session?.user.id; if (!uid) throw new Error('non connecté');
+  await claim(uid);
   const { data, error } = await c.from('kv').select('key,value,updated_at'); if (error) throw new Error(error.message);
   const ts = await readTs(); let pulled = 0; const toPush: string[] = [];
   const remote = new Map((data ?? []).map((r: any) => [r.key as string, r]));
@@ -179,49 +222,45 @@ export function usePendingSync(): number {
   return n;
 }
 
-/** Suit l'état de connexion : null = en cours de lecture, false = déconnecté, true = connecté. */
-export function useSignedIn(): boolean | null {
-  const [v, setV] = useState<boolean | null>(null);
+async function stored(cl: SupabaseClient): Promise<any | null> {
+  try { const u = JSON.parse((await AsyncStorage.getItem((cl.auth as any).storageKey)) ?? 'null')?.user; return u && !u.is_anonymous ? u : null; } catch { return null; }
+}
+/** Compte connecté, lu sur le téléphone. Hors-ligne avec un jeton expiré, la session enregistrée fait foi : l'utilisateur reste connecté. */
+async function readUser(cl: SupabaseClient): Promise<any | null> {
+  const r = await cl.auth.getSession();
+  let u: any = r.data.session?.user;
+  if (!u && r.error) return stored(cl);
+  return u && !u.is_anonymous ? u : null;
+}
+/** undefined = en cours de lecture, null = déconnecté. */
+function useCloudUser(): any | null | undefined {
+  const [u, setU] = useState<any | null | undefined>(undefined);
   useEffect(() => {
-    let sub: { unsubscribe: () => void } | undefined; let on = true;
+    let on = true, sub: { unsubscribe: () => void } | undefined;
     getClient().then((cl) => {
-      if (!cl) { on && setV(false); return; }
-      cl.auth.getSession().then((r) => on && setV(!!r.data.session && !(r.data.session.user as any)?.is_anonymous));
-      sub = cl.auth.onAuthStateChange((_e, s) => on && setV(!!s && !(s.user as any)?.is_anonymous)).data.subscription;
+      if (!on) return;
+      if (!cl) { setU(null); return; }
+      const read = () => { readUser(cl).then((x) => on && setU(x)).catch(() => on && setU(null)); };
+      // La session enregistrée s'affiche tout de suite, sans attendre un éventuel renouvellement en ligne.
+      stored(cl).then((x) => { if (on && x) setU((v: any) => v ?? x); }).finally(read);
+      // Hors du rappel : getSession y attendrait le verrou d'authentification.
+      sub = cl.auth.onAuthStateChange(() => { setTimeout(read, 0); }).data.subscription;
     });
     return () => { on = false; sub?.unsubscribe(); };
   }, []);
-  return v;
+  return u;
 }
+/** Suit l'état de connexion : null = en cours de lecture, false = déconnecté, true = connecté. */
+export function useSignedIn(): boolean | null { const u = useCloudUser(); return u === undefined ? null : !!u; }
 
 /** Nom affiché du compte connecté (nom d'utilisateur, sinon début de l'e-mail), ou null. */
 export function useAccountName(): string | null {
-  const [n, setN] = useState<string | null>(null);
-  useEffect(() => {
-    let on = true;
-    const read = async () => {
-      const cl = await getClient(); const u = (await cl?.auth.getSession())?.data.session?.user as any;
-      on && setN(u && !u.is_anonymous ? (u.user_metadata?.username || String(u.email ?? '').split('@')[0] || 'Compte') : null);
-    };
-    read();
-    getClient().then((cl) => { const sub = cl?.auth.onAuthStateChange(() => { read(); }).data.subscription; if (!on) sub?.unsubscribe(); });
-    return () => { on = false; };
-  }, []);
-  return n;
+  const u = useCloudUser();
+  return u ? u.user_metadata?.username || String(u.email ?? '').split('@')[0] || 'Compte' : null;
 }
 
 /** Infos du compte connecté (e-mail, nom d'utilisateur, date de création), ou null si déconnecté. */
 export function useAccountInfo(): { email: string; username: string; since: string } | null {
-  const [n, setN] = useState<{ email: string; username: string; since: string } | null>(null);
-  useEffect(() => {
-    let on = true;
-    const read = async () => {
-      const cl = await getClient(); const u = (await cl?.auth.getSession())?.data.session?.user as any;
-      on && setN(u && !u.is_anonymous ? { email: String(u.email ?? ''), username: String(u.user_metadata?.username ?? ''), since: String(u.created_at ?? '') } : null);
-    };
-    read();
-    getClient().then((cl) => { const sub = cl?.auth.onAuthStateChange(() => { read(); }).data.subscription; if (!on) sub?.unsubscribe(); });
-    return () => { on = false; };
-  }, []);
-  return n;
+  const u = useCloudUser();
+  return u ? { email: String(u.email ?? ''), username: String(u.user_metadata?.username ?? ''), since: String(u.created_at ?? '') } : null;
 }

@@ -2,7 +2,7 @@ import React from 'react';
 import Svg, { Path, Circle, G } from 'react-native-svg';
 import { c } from './ui';
 
-export type IconName = 'home' | 'book' | 'camera' | 'dumbbell' | 'chart' | 'user' | 'plus' | 'barcode' | 'search' | 'mic' | 'heart' | 'drop' | 'pill' | 'scale' | 'bolt' | 'check' | 'close' | 'flame' | 'trophy' | 'play' | 'pause' | 'music' | 'lock' | 'settings' | 'bell' | 'copy' | 'trash' | 'book2' | 'clock' | 'list' | 'chevron' | 'back' | 'next' | 'prev' | 'edit' | 'bulb' | 'up' | 'down' | 'run' | 'timer' | 'grid' | 'sparkle' | 'minus' | 'stop' | 'moon' | 'ruler' | 'target' | 'image' | 'scanner' | 'cloud' | 'help' | 'mail' | 'shield' | 'doc' | 'download' | 'leaf' | 'stretch' | 'warn' | 'wind' | 'swap' | 'link' | 'eye' | 'info' | 'speed';
+export type IconName = 'home' | 'book' | 'camera' | 'dumbbell' | 'chart' | 'user' | 'logout' | 'plus' | 'barcode' | 'search' | 'mic' | 'heart' | 'drop' | 'pill' | 'scale' | 'bolt' | 'check' | 'close' | 'flame' | 'trophy' | 'play' | 'pause' | 'music' | 'lock' | 'settings' | 'bell' | 'copy' | 'trash' | 'book2' | 'clock' | 'list' | 'chevron' | 'back' | 'next' | 'prev' | 'edit' | 'bulb' | 'up' | 'down' | 'run' | 'timer' | 'grid' | 'sparkle' | 'minus' | 'stop' | 'moon' | 'ruler' | 'target' | 'image' | 'scanner' | 'cloud' | 'help' | 'mail' | 'shield' | 'doc' | 'download' | 'leaf' | 'stretch' | 'warn' | 'wind' | 'swap' | 'link' | 'eye' | 'info' | 'speed';
 
 const P: Record<IconName, string[]> = {
   leaf: ['M5 19c0-8 5-13 14-14-1 9-6 14-14 14z', 'M5 19c3-4 6-7 9-9'],
@@ -26,6 +26,7 @@ const P: Record<IconName, string[]> = {
   camera: ['M4 8h3l2-3h6l2 3h3v12H4z'],
   dumbbell: ['M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12'],
   chart: ['M4 20V4', 'M4 20h16', 'M7 15l4-4 3 3 5-6'],
+  logout: ['M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4', 'M15 8l4 4-4 4', 'M19 12H9'],
   user: ['M12 12a4 4 0 100-8 4 4 0 000 8z', 'M4 21c0-4 3.5-6 8-6s8 2 8 6'],
   plus: ['M12 5v14M5 12h14'],
   barcode: ['M4 5v14M7 5v14M11 5v14M14 5v14M18 5v14M20 5v14'],
