@@ -1,10 +1,10 @@
 import { PAGE_END } from '../lib/pageEnd';
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {Pressable, ScrollView as RNScroll, Text, View} from 'react-native';
-import { KScroll as ScrollView } from '../keyboard';
+import { KScroll as ScrollView, useKeyboardOpen } from '../keyboard';
 import { CIQUAL_ATTRIBUTION } from '../data/ciqual';
 import { FOODS } from '../data/foods';
-import { loadFoodCache, rememberFoods, searchFoods, splitCommon } from '../lib/foodSearch';
+import { allFoods, loadFoodCache, matchesQuery, rememberFoods, searchFoods, splitCommon } from '../lib/foodSearch';
 import { entryFor, slotForHour, today } from '../lib/nutrition';
 import { gramsOf, unitsFor, describeQty } from '../lib/portions';
 import { estimateFood } from '../services/olos';
@@ -105,15 +105,33 @@ export default function AddFood({ route, navigation }: any) {
     return [...by.values()].sort((a, b) => b.n - a.n).slice(0, 10).map((x) => x.m);
   }, [meals, meal]);
 
-  const frequentFoods = useMemo(() => frequent.map((m) => searchFoods(m.name, 1)[0]), [frequent]);
   // la liste suit la frappe sans la freiner : React la recalcule quand le clavier lui laisse le temps
   const dq = useDeferredValue(q);
+  const kbOpen = useKeyboardOpen();
+  // Retrouve l'aliment d'une ligne du journal par son identifiant (y compris produits en ligne gardés sur le téléphone),
+  // sinon le reconstruit depuis la ligne elle-même : un fréquent ne doit jamais rester muet.
+  const foodOfMeal = (m: typeof meals[number]): Food | undefined => {
+    const byId = m.foodId ? allFoods().find((x) => x.id === m.foodId) ?? FOODS.find((x) => x.id === m.foodId) : undefined;
+    if (byId) return byId;
+    if (!m.grams) return searchFoods(m.name, 1)[0];
+    const k = 100 / m.grams;
+    return { id: m.foodId ?? `j-${m.name}`, name: m.name, per100g: true, source: 'manual', kcal: Math.round(m.kcal * k), protein: +(m.protein * k).toFixed(1), carbs: +(m.carbs * k).toFixed(1), fat: +(m.fat * k).toFixed(1), micros: m.micros } as Food;
+  };
+  const frequentFoods = useMemo(() => frequent.map((m) => foodOfMeal(m)), [frequent, ver]);
+  // tes aliments déjà notés qui correspondent à la frappe : proposés en premier, même si la recherche ne les remonte pas
+  const habitual = useMemo(() => {
+    if (!dq.trim()) return [] as Food[];
+    const seen = new Set<string>(); const out: Food[] = [];
+    for (const m of meals) { if (!m.foodId || seen.has(m.foodId) || !matchesQuery(dq, m.name)) continue; seen.add(m.foodId); const f = foodOfMeal(m); if (f) out.push(f); }
+    return out;
+  }, [dq, meals, ver]);
   const phrase = useMemo(() => { const t = q.trim(); if (t.length < 5 || !/,|\bet\b|\+|\bavec\b/i.test(t)) return null; const r = parseLocal(t); return r && r.length > 1 ? r : null; }, [q, ver]);
   const list = useMemo(() => {
     if (!dq.trim()) return [];
     const loc = searchFoods(dq, 200); const ids = new Set(loc.map((f) => f.id));
-    return [...loc, ...extra.filter((f) => !ids.has(f.id))];
-  }, [dq, extra, ver]);
+    const mine = habitual.filter((f) => !ids.has(f.id)); mine.forEach((f) => ids.add(f.id));
+    return [...mine, ...loc, ...extra.filter((f) => !ids.has(f.id))];
+  }, [dq, extra, ver, habitual]);
   // Peu de lignes d'abord : tes habitudes et les aliments du quotidien, le reste sur demande.
   const history = useMemo(() => { const h = new Map<string, number>(); meals.forEach((m) => { if (m.foodId) h.set(m.foodId, (h.get(m.foodId) ?? 0) + 1); }); return h; }, [meals]);
   const { top, rest } = useMemo(() => splitCommon(dq, list, history), [dq, list, history]);
@@ -162,7 +180,7 @@ export default function AddFood({ route, navigation }: any) {
     hSuccess(); absorb(); say(basket.length > 1 ? 'Combo noté.' : `${basket[0].food.name} noté.`, 'ok');
     setBasket([]); navigation.goBack();
   };
-  const addFrequent = (m: typeof meals[number]) => { const f = [...FOODS, ...searchFoods(m.name, 1)].find((x) => x.id === m.foodId) ?? searchFoods(m.name, 1)[0]; if (f) push(f, m.grams); };
+  const addFrequent = (m: typeof meals[number]) => { const f = foodOfMeal(m); if (f) push(f, m.grams); else say('Aliment introuvable, cherche-le dans la barre.', 'warn'); };
 
   // Combo : phrase libre (texte ou voix) découpée en aliments, ajoutée au panier.
   const combo = async (text = q) => {
@@ -188,7 +206,7 @@ export default function AddFood({ route, navigation }: any) {
   };
 
   const Row = ({ f, i }: { f: Food; i: number }) => (
-    <Pressable onPress={() => navigation.navigate('Portion', { food: f, meal, date: route?.params?.date })} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 18, padding: 10, marginBottom: 8 }}>
+    <Pressable onPress={() => (basket.length ? push(f) : navigation.navigate('Portion', { food: f, meal, date: route?.params?.date }))} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 18, padding: 10, marginBottom: 8 }}>
       <FoodThumb food={f} size={60} />
       <View style={{ flex: 1, marginLeft: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}><T bold>{f.name}</T><NutriDot grade={f.nutri} /></View>
@@ -267,8 +285,14 @@ export default function AddFood({ route, navigation }: any) {
       </ScrollView>
 
       {basket.length > 0 && (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,12,13,0.97)', borderTopWidth: 2, borderColor: '#5E5A70', padding: 14, paddingBottom: 24, maxHeight: 330 }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,12,13,0.97)', borderTopWidth: 2, borderColor: '#5E5A70', padding: 14, paddingBottom: kbOpen ? 10 : 24, maxHeight: 330 }}>
           <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginBottom: 8 }}><View style={{ height: 4, width: `${Math.min(100, (total / 900) * 100)}%`, backgroundColor: c.accentSoft }} /></View>
+          {kbOpen ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ flex: 1 }}><T bold>{total} kcal, {basket.length} aliment{basket.length > 1 ? 's' : ''}</T></View>
+              <Pressable onPress={validate} style={{ paddingHorizontal: 16, height: 40, borderRadius: 12, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}><T bold color={c.ink}>Ajouter</T></Pressable>
+            </View>
+          ) : (<>
           <T bold>{total} kcal, {basket.length} aliment{basket.length > 1 ? 's' : ''}</T>
           <T mute size={12}>P {Math.round(tot.p)} g, G {Math.round(tot.g)} g, L {Math.round(tot.l)} g</T>
           <RNScroll style={{ marginVertical: 6 }}>
@@ -288,6 +312,7 @@ export default function AddFood({ route, navigation }: any) {
             </View>
           ) : basket.length > 1 && <Pressable onPress={() => setSaving(true)} style={{ paddingVertical: 4 }}><T size={12} color={c.accentSoft}>★ Enregistrer comme « Mon plat »</T></Pressable>}
           <Btn title={`Ajouter tout au ${slots.find((m) => m.id === meal)?.name?.toLowerCase() ?? 'repas'}`} onPress={validate} />
+          </>)}
         </View>)}
     </View>
   );

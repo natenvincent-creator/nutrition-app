@@ -80,6 +80,12 @@ const build = () => {
 };
 export const allFoods = () => (index ?? build()).map((x) => x.f);
 
+/** Chaque mot tapé commence un des mots du nom (sert à retrouver tes habitudes même quand la base les classe mal). */
+export function matchesQuery(query: string, name: string): boolean {
+  const qw = words(query), fw = words(name);
+  return qw.length > 0 && qw.every((t) => fw.some((w) => w.startsWith(t)));
+}
+
 /** Recherche tolérante : accents, pluriels, mots dans le désordre ; classe les meilleurs résultats d'abord. */
 export function searchFoods(query: string, limit = 60): Food[] {
   const qw = words(query);
