@@ -10,7 +10,7 @@ import { GROUPS, Group } from '../../data/exercises';
 import { CustomLift, GROUP_LOOK, addCustomLift, sanitizeCustom } from '../../data/liftInfo';
 import { imagineExercise } from '../../services/olos';
 import { BodyMap } from '../../sport/BodyMap';
-import { Shelf } from '../../still';
+import { LinearGradient } from 'expo-linear-gradient';
 import { GROUP_MUSCLES, MuscleKey } from '../../sport/muscles';
 import { Mannequin } from '../../sport/Mannequin';
 import { BigBtn, Pill } from '../../sport/kit';
@@ -55,7 +55,7 @@ export default function NouvelExo({ route, navigation }: any) {
       <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: draft ? footerEnd : PAGE_END }} keyboardShouldPersistTaps="handled">
         {!draft && <View style={{ marginHorizontal: -16, marginBottom: 16 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 44 }}><BodyMap side="face" state={state} width={92} onPress={touch} /><BodyMap side="dos" state={state} width={92} onPress={touch} /></View>
-          <Shelf />
+          <LinearGradient pointerEvents="none" colors={['rgba(201,184,255,0)', 'rgba(201,184,255,0.22)', 'rgba(201,184,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ alignSelf: 'stretch', height: 1 }} />
         </View>}
         <Text style={[st.label, { marginTop: 0, marginBottom: 8 }]}>Muscle principal</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>

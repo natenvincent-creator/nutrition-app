@@ -91,8 +91,10 @@ export function Guide({ items, start, sessions, route, onSet, onStop, onChrono, 
 
   const breathing = ph.kind === 'breathe', b = breathAt(done);
   const col = breathing ? BREATH_COL : it.fin ? BLOCK_COLOR.finisher : BLOCK_COLOR[it.block === 'cooldown' ? 'cooldown' : 'warmup'];
-  // Les séries à répétitions ajoutent la ligne − / + au-dessus du bouton : le dessin rend alors un peu de place.
-  const stage = Math.min(width - 32, height * (phases.some((x) => x.kind === 'effort') ? 0.34 : 0.42), 360);
+  // Le dessin prend ce qui reste : le bas (réglage des reps, barre, bouton, lecteur) et les mots gardent leur place, même sur un petit écran.
+  const short = height < 760;
+  const footH = (phases.some((x) => x.kind === 'effort') ? 56 : 0) + 19 + 54 + (it.fin ? 30 : 0) + Math.max(ins.bottom, 10) + 106;
+  const stage = Math.max(130, Math.min(width - 32, 360, height - (ins.top + 64) - footH - (short ? 160 : 200)));
 
   // Respiration : Olos grandit en 4 s puis rétrécit en 6 s ; vibration courte pour inspirer, longue pour souffler.
   const grow = useSharedValue(LIT.min);
@@ -145,10 +147,10 @@ export function Guide({ items, start, sessions, route, onSet, onStop, onChrono, 
       </View>
 
       <View style={g.words}>
-        {!!big && <Text style={[g.big, { color: ph.secs && !breathing && ph.kind !== 'ready' && left <= 3 ? c.text : col }]} accessibilityLiveRegion="none">{big}</Text>}
+        {!!big && <Text style={[g.big, short && g.bigS, { color: ph.secs && !breathing && ph.kind !== 'ready' && left <= 3 ? c.text : col }]} accessibilityLiveRegion="none">{big}</Text>}
         {!!under && <Text style={g.under}>{under}</Text>}
-        <Text style={g.head} accessibilityLiveRegion="polite">{headline}</Text>
-        <Text style={g.text}>{ph.text}</Text>
+        <Text style={[g.head, short && g.headS]} accessibilityLiveRegion="polite">{headline}</Text>
+        <Text style={[g.text, short && g.textS]}>{ph.text}</Text>
         {it.fin && best != null && ph.kind !== 'rest' && <Text style={[g.rec, { color: col }]}>Record à battre : {scoreText(finisher(it.fin.id).score, best)}</Text>}
       </View>
 
@@ -250,6 +252,9 @@ const g = StyleSheet.create({
   topS: { color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 1 },
   words: { flex: 1, alignItems: 'center', paddingHorizontal: 24, paddingTop: 10 },
   big: { fontFamily: font.num, fontSize: 60, lineHeight: 66, fontVariant: ['tabular-nums'] },
+  bigS: { fontSize: 44, lineHeight: 48 },
+  headS: { fontSize: 22, lineHeight: 27, marginTop: 2 },
+  textS: { fontSize: 14.5, lineHeight: 20, marginTop: 3 },
   under: { color: c.mute, fontFamily: font.medium, fontSize: 14, marginTop: -2 },
   head: { color: c.text, fontFamily: font.display, fontSize: 25, lineHeight: 31, textAlign: 'center', marginTop: 6 },
   text: { color: '#C6C1D3', fontFamily: font.regular, fontSize: 16, lineHeight: 22, textAlign: 'center', marginTop: 6 },
