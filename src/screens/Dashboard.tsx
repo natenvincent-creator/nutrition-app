@@ -17,7 +17,7 @@ import { reviewDue } from '../lib/weeklyReview';
 import { Icon } from '../icons';
 import { Button, PageHeader } from '../kit';
 import { AccountButton } from '../AccountButton';
-import { freshest, likelyTrainingDay } from '../lib/plan';
+import { likelyTrainingDay, programFor } from '../lib/plan';
 import { MUSCLE_SHORT } from '../sport/muscles';
 import { startLive, useLive } from '../sport/live';
 import { scoreColor } from '../sport/recoveryKit';
@@ -107,9 +107,9 @@ export default function Dashboard({ navigation }: any) {
     const demain = (): FoldRow => {
       const on = likelyTrainingDay({ sessions, programs, profile }, tomorrowOf(now));
       const rt = on ? recoveryReport({ sessions, meals, checkins, water, profile, settings }, now.getTime() + 864e5) : null;
-      const pg = rt ? freshest(programs, rt) : undefined;
+      const pg = rt ? programFor(programs, sessions, rt, tomorrowOf(now)) : undefined;
       const tired = rec.muscles.filter((x) => x.hoursLeft > 24).sort((a, b) => b.hoursLeft - a.hoursLeft)[0];
-      return { key: 'demain', icon: 'clock', label: 'Demain', value: pg ? pg.name : 'Repos', detail: pg ? `Séance conseillée : ses muscles seront les plus reposés de tes séances.${tired ? ` ${MUSCLE_SHORT[tired.m]} : encore en récupération.` : ''}` : tired ? `Jour de repos conseillé : ${MUSCLE_SHORT[tired.m].toLowerCase()} et le reste finissent de récupérer.` : 'Pas de séance prévue demain.' };
+      return { key: 'demain', icon: 'clock', label: 'Demain', value: pg ? pg.name : 'Repos', detail: pg ? `${pg.plan ? 'Séance prévue par ton programme.' : 'Séance conseillée : ses muscles seront les plus reposés de tes séances.'}${tired ? ` ${MUSCLE_SHORT[tired.m]} : encore en récupération.` : ''}` : tired ? `Jour de repos conseillé : ${MUSCLE_SHORT[tired.m].toLowerCase()} et le reste finissent de récupérer.` : 'Pas de séance prévue demain.' };
     };
     const lit = (): FoldRow => {
       const b = idealBedtime(checkins, day);

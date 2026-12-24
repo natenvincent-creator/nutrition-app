@@ -86,6 +86,7 @@ import Programme from './src/screens/sport/Programme';
 import Editeur from './src/screens/sport/Editeur';
 import Relecture from './src/screens/sport/Relecture';
 import Pretes from './src/screens/sport/Pretes';
+import Complet from './src/screens/sport/Complet';
 import Prete from './src/screens/sport/Prete';
 import Biblio from './src/screens/sport/Biblio';
 import Exercice from './src/screens/sport/Exercice';
@@ -285,6 +286,7 @@ function Shell() {
         <Stack.Screen name="SportProgramme" component={Programme} options={{ title: 'Séance' }} />
         <Stack.Screen name="SportEditeur" component={Editeur} options={{ title: 'Nouvelle séance' }} />
         <Stack.Screen name="SportRelecture" component={Relecture} options={{ title: 'La relecture d’Olos' }} />
+        <Stack.Screen name="SportComplet" component={Complet} options={{ title: 'Programmes complets' }} />
         <Stack.Screen name="SportPretes" component={Pretes} options={{ title: 'Séances prêtes' }} />
         <Stack.Screen name="SportPrete" component={Prete} options={{ title: 'Séance prête' }} />
         <Stack.Screen name="SportBiblio" component={Biblio} options={{ title: 'Exercices' }} />

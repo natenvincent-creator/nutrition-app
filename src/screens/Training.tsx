@@ -13,6 +13,9 @@ import { useStagePerch } from '../orb/StageOlos';
 import { clockText, usualSessionHour } from '../lib/moment';
 import { likelyTrainingDay } from '../lib/plan';
 import { today } from '../lib/nutrition';
+import { monday } from '../lib/cycle';
+import { dayShift } from '../lib/progress';
+import { DAY_NAMES, activePlan, dowOf, nextInPlan, planOn, planWeek } from '../lib/programWeek';
 import { Program } from '../types';
 import { GROUP_LOOK } from '../data/liftInfo';
 import { BigBtn, IconBtn, groupColor } from '../sport/kit';
@@ -70,7 +73,8 @@ export default function Training({ navigation }: any) {
   // Séance suggérée : ses muscles sont les plus reposés, puis celle faite il y a le plus longtemps.
   const ranked = useMemo(() => programs.slice().sort((a, b) => {
     const tired = (p: Program) => programMuscles(p).reduce((t, m) => t + (1 - pctOf(m)), 0);
-    const pin = (p: Program) => (p.id === edits?.programId && !edits?.skip ? 0 : 1);
+    const plan = planOn(programs) ? nextInPlan(programs, sessions)?.program.id : undefined;
+    const pin = (p: Program) => (p.id === edits?.programId && !edits?.skip ? 0 : p.id === plan ? 1 : p.plan && !planOn(programs) ? 3 : 2); // un programme qui commence plus tard passe après tes séances
     return pin(a) - pin(b) || tired(a) - tired(b) || (lastDone(a) ?? '').localeCompare(lastDone(b) ?? '');
   }), [programs, rec, sessions, edits]);
   const [pick, setPick] = useState(0);
@@ -85,7 +89,8 @@ export default function Training({ navigation }: any) {
   const helpers = useMemo(() => (next ? Array.from(new Set(next.exercises.flatMap((e) => liftMuscles(e.exerciseId).secondary))).filter((m) => !nextMs.includes(m)) : []), [next?.id, next?.exercises, nextMs]);
   const [view, setView] = useState<'ses' | 'rec'>('ses');
   const td = today(), doneToday = sessions.some((x) => x.date === td), hour = edits?.hour ?? usualSessionHour(sessions);
-  const eyebrow = doneToday ? 'Pour la prochaine fois' : likelyTrainingDay({ sessions, programs, profile, edits }, td) ? (hour ? `Prévue vers ${clockText(hour)}` : "Séance du jour") : 'Quand tu veux';
+  const eyebrow = doneToday ? 'Pour la prochaine fois' : likelyTrainingDay({ sessions, programs, profile, edits }, td) ? (hour ? `Prévue vers ${clockText(hour)}` : "Séance du jour") : next?.plan ? `Prévue ${DAY_NAMES[next.plan.day].toLowerCase()}` : 'Quand tu veux';
+  const planned = useMemo(() => new Set(planWeek(programs, dayShift(monday(td), 6)).map((p) => p.plan.day)), [programs, td]);
   const nSets = next?.exercises.reduce((t, e) => t + e.sets, 0) ?? 0;
   const olos = useStagePerch('Sport'), top = useRef(0);
 
@@ -138,7 +143,7 @@ export default function Training({ navigation }: any) {
           <View style={[st.between, { alignItems: 'flex-start', gap: 10 }]}>
             <View style={{ flex: 1 }}>
               <Text style={st.eyebrow}>{eyebrow}</Text>
-              <Text accessibilityRole="header" style={st.sesT} numberOfLines={1}>{next.name}</Text>
+              <Text accessibilityRole="header" style={[st.sesT, next.name.length > 12 && { fontSize: 22, lineHeight: 30 }]} numberOfLines={2}>{next.name}</Text>
             </View>
             {ranked.length > 1 ? <Pressable accessibilityRole="button" onPress={() => { hTap(); setPick((x) => x + 1); }} style={st.change}><Icon name="swap" size={16} color="#D9CCFF" /><Text style={st.changeT}>Changer</Text></Pressable> : null}
           </View>
@@ -163,8 +168,9 @@ export default function Training({ navigation }: any) {
         <Card glow accent={c.amber} pad={16}>
           <Text style={st.heroLabel}>Commence ici</Text>
           <Text style={st.heroTitle}>Ta première séance</Text>
-          <Text style={h.muted}>Prends une séance prête, crée la tienne ou demande-la à Olos.</Text>
-          <BigBtn style={{ marginTop: 14 }} color="#FFF1DE" title="Choisir une séance prête" onPress={nav('SportPretes')} />
+          <Text style={h.muted}>Prends un programme pour toute la semaine, crée ta séance ou demande-la à Olos.</Text>
+          <BigBtn style={{ marginTop: 14 }} color="#FFF1DE" title="Choisir un programme" onPress={nav('SportComplet')} />
+          <BigBtn style={{ marginTop: 10 }} ghost title="Une seule séance prête" onPress={nav('SportPretes')} />
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
             <BigBtn style={{ flex: 1 }} ghost icon="plus" title="Créer" onPress={nav('SportEditeur')} />
             <BigBtn style={{ flex: 1 }} ghost title="Avec Olos" onPress={nav('SeanceIA')} />
@@ -180,7 +186,7 @@ export default function Training({ navigation }: any) {
           {days.map((d, i) => (
             <View key={i} style={{ alignItems: 'center', flex: 1 }}>
               <Text style={[h.muted, { fontSize: 11.5 }]}>{d.letter}</Text>
-              <View style={[st.dot, d.sessions.length ? st.dotOn : null, d.today && !d.sessions.length ? st.dotToday : null]}>
+              <View style={[st.dot, d.sessions.length ? st.dotOn : null, !d.sessions.length && planned.has(i) && !(i < dowOf(td)) ? st.dotPlan : null, d.today && !d.sessions.length ? st.dotToday : null]}>
                 {d.sessions.length ? <Text style={st.dotT}>{d.sessions[0].title.trim().charAt(0).toUpperCase()}</Text> : null}
               </View>
             </View>))}
@@ -224,6 +230,7 @@ export default function Training({ navigation }: any) {
               sub={<>{tr.last ? `${daysAgo(tr.last.date)}, ${tr.minutes} min` : `${p.exercises.length} exercices, ~${estMinutes(p.exercises)} min`}{tr.pct != null ? <Text>{', volume '}<Delta v={tr.pct} unit=" %" digits={0} /></Text> : null}</>}
               accessory={<IconBtn name="play" tint={c.amber} size={36} onPress={() => launch(p)} label={`Lancer ${p.name}`} />} />);
         }) : <Row first title="Enregistre tes séances types" sub="Push, Pull, Jambes… pour les lancer en un geste" onPress={nav('SportEditeur')} />}
+        <Row color={c.accentSoft} title="Programmes complets" sub={activePlan(saved) ? `${activePlan(saved)!.days} jours par semaine, en place` : 'De 2 à 5 jours par semaine, toute la semaine est prête'} onPress={nav('SportComplet')} />
         <Row color={c.mint} title="Séances prêtes" sub={`${READY.length} séances pour débuter, à la salle ou à la maison`} onPress={nav('SportPretes')} />
       </Card>
 
@@ -258,6 +265,7 @@ const st = StyleSheet.create({
   days: { flexDirection: 'row', marginTop: 10 },
   dot: { width: 30, height: 30, borderRadius: 15, marginTop: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
   dotOn: { backgroundColor: '#D9A257', borderColor: '#F3CE93' },
+  dotPlan: { borderColor: 'rgba(201,184,255,0.55)', borderStyle: 'dashed' },
   dotToday: { borderColor: c.accentSoft, borderWidth: 1.5 },
   dotT: { color: '#1a1208', fontFamily: font.semi, fontSize: 11.5 },
   statRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.09)' },

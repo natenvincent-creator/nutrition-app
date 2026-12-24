@@ -48,7 +48,7 @@ describe('point du matin', () => {
     const mine = [ex('squat', 'Squat')]; expect(undoBrief(m, { ...e, programId: 'p2', exercises: mine })).toMatchObject({ programId: 'p2', exercises: mine });
   });
   it('coucher : heures affichées cohérentes', () => { const n = node(morningBrief(input(), nights([80, 420])), 'bed'); expect(n.value).toMatch(/^\d\d h \d\d$/); expect(n.text).toContain('07 h 00'); expect(node(morningBrief(input(), []), 'bed').change).toBeUndefined(); });
-  it('sans séance ni repas notés : pas d\'erreur', () => { const b = morningBrief(input({ programs: [], meals: [] }), []); expect(b.nodes).toHaveLength(4); expect(node(b, 'session').go?.page).toBe('SportPretes'); });
+  it('sans séance ni repas notés : pas d\'erreur', () => { const b = morningBrief(input({ programs: [], meals: [] }), []); expect(b.nodes).toHaveLength(4); expect(node(b, 'session').go?.page).toBe('SportComplet'); });
   it('n\'enlève rien pendant une semaine allégée, ni sous deux séries, ni sur un superset', () => {
     expect(trimSets([{ ...ex('bench', 'A', 4), deload: 0.85 }]).names).toEqual([]); expect(trimSets([ex('bench', 'A', 2)]).names).toEqual([]); expect(trimSets([{ ...ex('bench', 'A', 4), superset: 's' }]).names).toEqual([]);
   });

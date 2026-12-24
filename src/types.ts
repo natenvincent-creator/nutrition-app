@@ -99,7 +99,9 @@ export interface ProgramExercise { exerciseId: string; name: string; sets: numbe
 /** Finisher prévu : protocole du catalogue (src/data/finishers.ts) appliqué à un exercice. */
 export interface FinisherPlan { id: string; exerciseId: string }
 /** Séance type en 4 blocs : échauffement généré (auto / off), corps de séance, finisher, retour au calme. */
-export interface Program { id: string; name: string; exercises: ProgramExercise[]; warmup?: 'auto' | 'off'; finisher?: FinisherPlan | null; cooldown?: boolean }
+export interface Program { id: string; name: string; exercises: ProgramExercise[]; warmup?: 'auto' | 'off'; finisher?: FinisherPlan | null; cooldown?: boolean;
+  /** Séance d'un programme complet : son jour (0 = lundi) et la date de départ du programme. */
+  plan?: { day: number; from: string; gear: 'salle' | 'halteres' | 'corps'; days: number } }
 /** Résultat d'un finisher, pour proposer de battre son score la fois suivante. */
 export interface FinisherResult { id: string; exerciseId: string; name: string; score: number; kg?: number }
 export interface Badge { id: string; label: string; date: string }
