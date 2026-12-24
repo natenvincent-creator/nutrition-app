@@ -36,6 +36,7 @@ import { EnergyFX } from './src/orb/EnergyFX';
 import { SourcePool } from './src/orb/SourcePool';
 import { Backdrop, Decor } from './src/Backdrop';
 import { Gamification } from './src/Gamification';
+import { Ambiance } from './src/orb/ambiance';
 import { useSmartNotifications } from './src/services/smart';
 import { useReminders } from './src/services/reminders';
 import { CompteNotifs } from './src/screens/account/Rappels';
@@ -324,6 +325,7 @@ const Shell = React.memo(function Shell() {
       <EnergyFX />
       <AbsorbFX />
       <Gamification />
+      <Ambiance />
       <FriendsSync />
       <UpdateBanner />
       <MorphLayer />
