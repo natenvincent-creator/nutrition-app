@@ -12,7 +12,7 @@ import { hTap } from '../../haptics';
 import { type } from '../../kit';
 import { Card, c, font, useReveal } from '../../ui';
 
-const FERN = require('../../../assets/raster/fougere.png');
+const FERN = require('../../../assets/plants/fougere.webp');
 const DW = 140, DH = 164, OLOS = 104, TOP = 12, HEADER = 60, SCENE = 600;
 const n0 = (x: number) => Math.round(x).toLocaleString('fr-FR');
 

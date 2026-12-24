@@ -19,7 +19,7 @@ import { MONTH, SIM_MAX, advice, arrival, canApply, expenditure, firstRate, gain
 import { LIGHT, StageTitle } from '../sport/capsule';
 import { Pick, g } from '../gadgets/kit';
 
-const FERN = require('../../assets/raster/fougere.png');
+const FERN = require('../../assets/plants/fougere.webp');
 const TUBE = 330, TW = 78, OLOS = 64, BLOCK = 116;
 const signed = (n: number) => `${n > 0 ? '+ ' : n < 0 ? '− ' : ''}${Math.abs(n).toLocaleString('fr-FR')}`;
 

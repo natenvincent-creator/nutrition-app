@@ -8,7 +8,7 @@ import { bmr, dailyTargets, floored, kcalFloor, surplus, tdee } from '../../lib/
 import { weightTrend } from '../../lib/progress';
 import { estSessionKcal } from '../../lib/plan';
 import { HealthCard } from '../../services/useHealthSync';
-import { deleteAccount, saveConfig, syncNow, useAccountInfo, pendingSyncCount } from '../../services/cloud';
+import { deleteAccount, saveConfig, syncNow, useAccountInfo, useLastSync, usePendingSync } from '../../services/cloud';
 import { getApiKey, setApiKey } from '../../services/secrets';
 import { HAS_BACKEND } from '../../config';
 import { Mannequin } from '../../sport/Mannequin';
@@ -210,25 +210,28 @@ export function CompteSync({ navigation }: any) {
   const { settings, setSettings } = useStore();
   const account = useAccountInfo();
   const [busy, setBusy] = useState(false);
-  const [last, setLast] = useState('');
+  const pending = usePendingSync(), last = useLastSync();
   const go = async () => {
     setBusy(true);
     try {
       if (!(await linkAccount())) { setBusy(false); return; }
-      const n = await syncNow(); setLast(`Synchronisé à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${n ? `, ${n} élément${n > 1 ? 's' : ''} récupéré${n > 1 ? 's' : ''}` : ''}`); }
+      await syncNow(); }
     catch (e) { alert('Synchronisation impossible', /hors-ligne|fetch|network/i.test(String((e as any)?.message)) ? 'Pas de connexion internet. Tes données sont gardées et partiront dès le retour du réseau.' : 'Réessaie dans un instant.'); }
     setBusy(false);
   };
+  /** Activer la sauvegarde envoie tout de suite l'historique, pas seulement les prochaines modifications. */
+  const toggle = async (v: boolean) => { setSettings((p) => ({ ...p, cloudBackup: v })); if (v) { await go(); setSettings((p) => ({ ...p, cloudBackup: true })); } };
+  const stamp = (t: number) => { const d = new Date(t), h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? `Aujourd'hui à ${h}` : `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} à ${h}`; };
   if (HAS_BACKEND && !account) return <Page><EmptyState still="phones" title="Sauvegarde désactivée" body="Connecte-toi pour sauvegarder tes données et les retrouver sur un autre téléphone." action="Se connecter" onAction={() => navigation.navigate('Connexion')} /></Page>;
-  const pending = pendingSyncCount();
   return (
     <Page>
       <ListGroup>
-        <SwitchRow label="Sauvegarde automatique" sub="Après chaque modification" value={settings.cloudBackup} onChange={(v) => setSettings({ ...settings, cloudBackup: v })} />
-        <ListRow label="En attente d'envoi" value={pending ? `${pending} élément${pending > 1 ? 's' : ''}` : 'Rien'} />
+        <SwitchRow label="Sauvegarde automatique" sub="Après chaque modification" value={settings.cloudBackup} onChange={toggle} />
+        <ListRow label="Dernière sauvegarde" value={last ? stamp(last) : 'Aucune'} />
+        {last && pending ? <ListRow label="Modifications à envoyer" value={String(pending)} /> : null}
       </ListGroup>
-      <Button variant="secondary" loading={busy} title="Synchroniser maintenant" onPress={go} style={{ marginTop: space.lg }} />
-      {!!last && <P mute style={{ textAlign: 'center', marginTop: space.sm }}>{last}</P>}
+      <Button variant="secondary" loading={busy} title="Sauvegarder maintenant" onPress={go} style={{ marginTop: space.lg }} />
+      <P mute style={{ marginTop: space.md }}>Repas, séances, exercices créés, pesées, mesures, sommeil et réglages sont sauvegardés. Les photos de ton corps restent uniquement sur ce téléphone.</P>
     </Page>);
 }
 

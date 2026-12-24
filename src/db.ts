@@ -15,7 +15,7 @@ export interface Repository {
 export const DEFAULT_SLOTS: MealSlot[] = [{ id: 'breakfast', name: 'Petit-déjeuner' }, { id: 'lunch', name: 'Déjeuner' }, { id: 'snack', name: 'Collation' }, { id: 'dinner', name: 'Dîner' }];
 export const DEFAULT_PROFILE: Profile = { age: 18, sex: 'male', weightKg: 73, heightCm: 184, targetKg: 85, activity: 1.5, gainKgPerWeek: 0.5 };
 
-const read = async <T,>(k: string, d: T): Promise<T> => { const v = await AsyncStorage.getItem(k); return v ? JSON.parse(v) : d; };
+const read = async <T,>(k: string, d: T): Promise<T> => { const v = await AsyncStorage.getItem(k); return (v ? JSON.parse(v) : null) ?? d; };
 
 /** Écouteurs de sauvegarde (la synchro cloud s'y abonne). */
 export const saveListeners: ((k: string, v: unknown) => void)[] = [];
