@@ -17,17 +17,20 @@ const CFG = 'supabase_cfg';
 const TS = '__sync_ts';
 /** Compte auquel appartiennent les données de ce téléphone. « ? » = choix en attente : aucune synchro d'ici là. */
 const OWNER = '__sync_owner';
-export const SYNC_KEYS = ['profile', 'meals', 'slots', 'workouts', 'sessions', 'recipes', 'favorites', 'programs', 'weighIns', 'measures', 'water', 'supplements', 'suppLogs', 'adjustments', 'badges', 'scans', 'settings'];
+export const SYNC_KEYS = ['profile', 'meals', 'slots', 'workouts', 'sessions', 'recipes', 'favorites', 'programs', 'weighIns', 'measures', 'checkins', 'water', 'supplements', 'suppLogs', 'adjustments', 'badges', 'scans', 'custom-lifts', 'holmos.mesplats.v1', 'settings'];
 let client: SupabaseClient | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 const dirty = new Set<string>();
 const DIRTY = '__sync_dirty';
+/** Date du dernier envoi confirmé par le serveur. */
+const LAST = '__sync_last';
+const lastSubs = new Set<(t: number) => void>();
+const markSaved = () => { const t = Date.now(); AsyncStorage.setItem(LAST, String(t)).catch(() => {}); lastSubs.forEach((f) => f(t)); };
 const pendSubs = new Set<() => void>();
 let dirtyLoaded: Promise<void> | null = null;
 /** Modifications locales pas encore envoyées au cloud : conservées sur disque (survivent à un redémarrage hors-ligne). */
 const loadDirty = () => (dirtyLoaded ??= AsyncStorage.getItem(DIRTY).then((v) => { if (v) JSON.parse(v).forEach((k: string) => dirty.add(k)); pendSubs.forEach((f) => f()); }).catch(() => {}));
 const persistDirty = () => { AsyncStorage.setItem(DIRTY, JSON.stringify([...dirty])).catch(() => {}); pendSubs.forEach((f) => f()); };
-export const pendingSyncCount = () => dirty.size;
 
 export const saveConfig = (url: string, anonKey: string) => vaultSet(CFG, JSON.stringify({ url: url.trim(), anonKey: anonKey.trim() }));
 export const hasConfig = async () => HAS_BACKEND || !!(await vaultGet(CFG));
@@ -129,7 +132,7 @@ export async function deleteAccount() {
   const r = await c.rpc('delete_my_account');
   if (r.error) throw new Error(/function|not find|schema cache/i.test(r.error.message) ? `La suppression automatique n'est pas encore disponible. Écris-nous pour supprimer ton compte.` : friendly(r.error.message));
   await c.auth.signOut({ scope: 'local' });
-  dirty.clear(); persistDirty(); await AsyncStorage.multiRemove([OWNER, TS]);
+  dirty.clear(); persistDirty(); await AsyncStorage.multiRemove([OWNER, TS, LAST]);
 }
 /** Déconnecte ce téléphone seulement (les autres appareils restent connectés). Marche aussi hors-ligne. */
 export async function signOut() { const c = await getClient(); await c?.auth.signOut({ scope: 'local' }); }
@@ -172,13 +175,13 @@ export async function applyPlan(plan: Exclude<SyncPlan, 'ask'>) {
 
 const readTs = async (): Promise<Record<string, number>> => JSON.parse((await AsyncStorage.getItem(TS)) ?? '{}');
 async function push(keys: string[]) {
-  const c = await getClient(); const uidv = (await c?.auth.getUser())?.data.user?.id; if (!c || !uidv) return;
+  const c = await getClient(); const uidv = (await c?.auth.getUser())?.data.user?.id; if (!c || !uidv) throw new Error('non connecté');
   await claim(uidv);
   const ts = await readTs(); const now = Date.now();
   if (!isOnline()) throw new Error('hors-ligne');
   const rows = await Promise.all(keys.map(async (k) => ({ user_id: uidv, key: k, value: JSON.parse((await AsyncStorage.getItem(k)) ?? 'null'), updated_at: new Date(now).toISOString() })));
   const { error } = await c.from('kv').upsert(rows); if (error) throw new Error(error.message);
-  keys.forEach((k) => { ts[k] = now; dirty.delete(k); }); persistDirty(); await AsyncStorage.setItem(TS, JSON.stringify(ts));
+  keys.forEach((k) => { ts[k] = now; dirty.delete(k); }); persistDirty(); await AsyncStorage.setItem(TS, JSON.stringify(ts)); markSaved();
 }
 /** Récupère les clés plus récentes côté cloud, envoie les autres. Retourne le nombre de clés reçues. */
 export async function syncNow(): Promise<number> {
@@ -192,10 +195,10 @@ export async function syncNow(): Promise<number> {
   for (const k of SYNC_KEYS) {
     const r: any = remote.get(k), rt = r ? Date.parse(r.updated_at) : 0;
     // Une clé modifiée hors-ligne et jamais envoyée fait foi : on l'envoie au lieu de l'écraser.
-    if (r && rt > (ts[k] ?? 0) && !dirty.has(k)) { await AsyncStorage.setItem(k, JSON.stringify(r.value)); ts[k] = rt; pulled++; } else toPush.push(k);
+    if (r && rt > (ts[k] ?? 0) && !dirty.has(k)) { ts[k] = rt; if (r.value != null) { await AsyncStorage.setItem(k, JSON.stringify(r.value)); pulled++; } } else toPush.push(k);
   }
   await AsyncStorage.setItem(TS, JSON.stringify(ts));
-  if (toPush.length) await push(toPush);
+  if (toPush.length) await push(toPush); else markSaved();
   if (pulled) reloadListeners.slice().forEach((f) => f());
   return pulled;
 }
@@ -214,6 +217,12 @@ export function startAutoBackup(enabled: () => boolean) {
   // Retour du réseau (ou relance de l'app) : envoie ce qui attendait, puis récupère ce qui a changé ailleurs.
   const resume = async () => { if (!enabled() || !(await isSignedIn())) return; await loadDirty(); try { await syncNow(); } catch {} };
   onBackOnline(resume); setTimeout(resume, 4000);
+}
+/** Heure du dernier envoi confirmé, ou null si ce téléphone n'a encore rien envoyé. */
+export function useLastSync(): number | null {
+  const [t, setT] = useState<number | null>(null);
+  useEffect(() => { lastSubs.add(setT); AsyncStorage.getItem(LAST).then((v) => { if (v) setT(+v); }).catch(() => {}); return () => { lastSubs.delete(setT); }; }, []);
+  return t;
 }
 /** Nombre de clés modifiées hors-ligne en attente d'envoi. */
 export function usePendingSync(): number {

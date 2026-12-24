@@ -48,7 +48,7 @@ export default function Bilan({ route, navigation }: any) {
   const update = () => { if (!prog) return; setPrograms((ps) => ps.map((x) => (x.id === prog.id ? applyChanges(x, items, changes) : x))); hSuccess(); setDecided(`« ${prog.name} » mise à jour (${onN} changement${onN > 1 ? 's' : ''}).`); say('Séance type mise à jour.', 'ok'); };
   const asNew = () => {
     if (!prog) return;
-    const n = applyChanges({ ...prog, id: uid(), name: `${prog.name} · ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` }, items, changes);
+    const n = applyChanges({ ...prog, plan: undefined, id: uid(), name: `${prog.name} · ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` }, items, changes);
     setPrograms((ps) => [...ps, n]); hSuccess(); setDecided(`Nouvelle séance « ${n.name} » enregistrée. « ${prog.name} » ne change pas.`); say('Nouvelle séance enregistrée.', 'ok');
   };
   const keepAsIs = () => { hTap(); setDecided(`« ${prog?.name} » reste telle quelle.`); };
