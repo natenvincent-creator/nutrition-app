@@ -3,14 +3,13 @@ import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useIsFocused } from '@react-navigation/native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { KScroll as ScrollView } from '../../keyboard';
 import { hTick } from '../../haptics';
 import { useStore } from '../../store';
 import { Card, PressScale, c, font, s } from '../../ui';
 import { READY, READY_GEAR, ReadyGear, ReadySession, readyPlan } from '../../data/readySessions';
 import { BodyMap } from '../../sport/BodyMap';
-import { StageTitle, tint } from '../../sport/capsule';
+import { StageTitle } from '../../sport/capsule';
 import { BigBtn, Thumb } from '../../sport/kit';
 import { bestSide, litMuscles } from '../../sport/lit';
 import { estMinutes } from '../../sport/live';
@@ -48,7 +47,6 @@ export default function Pretes({ navigation }: any) {
       </View>
       <Animated.View key={gear} entering={FadeIn.duration(240)}>
         <Card pad={0} accent={col} style={{ marginBottom: 18, overflow: 'hidden' }}>
-          <LinearGradient pointerEvents="none" colors={[tint(col, 0.34), tint(col, 0.05)]} style={StyleSheet.absoluteFill} />
           <View style={{ alignItems: 'center', paddingTop: 10 }}><Mannequin id={hero.ex[0][0]} size={208} animate paused={!focused} /></View>
           <View style={{ padding: 16, paddingTop: 4 }}>
             <Text style={{ color: col, fontFamily: font.semi, fontSize: 13 }}>{own ? 'Séance conseillée' : 'Pour commencer'}</Text>

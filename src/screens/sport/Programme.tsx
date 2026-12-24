@@ -1,3 +1,4 @@
+import { PupitreScene } from '../../sport/decors';
 import React, { useLayoutEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
@@ -30,10 +31,7 @@ export default function Programme({ route, navigation }: any) {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footerEnd }} showsVerticalScrollIndicator={false}>
-        <View style={st.statsRow}>
-          {[{ v: p.exercises.length, l: 'exercices' }, { v: sets, l: 'séries' }, { v: `~${estMinutes(p.exercises)}`, l: 'minutes' }, { v: done.length, l: 'fois faite' }].map((x) => (
-            <View key={x.l} style={st.stat}><Text style={st.statV}>{x.v}</Text><Text style={st.statL}>{x.l}</Text></View>))}
-        </View>
+        <PupitreScene label={`${p.exercises.length} exercices, ${sets} séries`} stats={[{ v: p.exercises.length, l: 'exercices' }, { v: sets, l: 'séries' }, { v: `~${estMinutes(p.exercises)}`, l: 'minutes' }, { v: done.length, l: 'fois faite' }]} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>{groups.map((g) => <Pill key={g} text={g} color={GROUP_LOOK[g].color} />)}</View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
           {p.warmup !== 'off' && <Pill text="Échauffement auto" color={BLOCK_COLOR.warmup} />}

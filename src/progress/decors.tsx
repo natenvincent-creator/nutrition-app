@@ -9,6 +9,7 @@ import { fnum } from '../lib/suivi';
 import { plateLoad } from '../lib/scenes';
 import { Decor } from './Decor';
 import { DECOR } from './decorMap';
+import { SDECOR } from '../sport/decorMap';
 import { Tuft } from '../plants';
 import { SAP, SOFT, STEEL, Shelf } from './scenes';
 
@@ -16,12 +17,13 @@ import { SAP, SOFT, STEEL, Shelf } from './scenes';
  * Les décors en volume des sous-pages de Progrès. L'objet est une image pré-rendue (scripts/progres/render.cjs) ; seules
  * les valeurs sont dessinées ici, dans le même repère de 390 de large, et bougent en transformation seule.
  */
+const SIZE: Record<string, number> = { ...Object.fromEntries(Object.entries(DECOR).map(([k, v]) => [k, v.h])), ...Object.fromEntries(Object.entries(SDECOR).map(([k, v]) => [k, v.h])) };
 const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
 type Layer = (v: SharedValue<number>, k: number) => React.ReactNode;
 
 /** L'objet posé dans la page. `under` passe derrière le verre, `over` devant. */
-function Stand({ img, label, head, under, over, shelf = true, plants }: { img: keyof typeof DECOR; label: string; head?: Layer; under?: Layer; over?: Layer; shelf?: boolean; plants?: Layer }) {
-  const { width: W } = useWindowDimensions(), k = W / 390, h = DECOR[img].h;
+export function Stand({ img, label, head, under, over, shelf = true, plants }: { img: React.ComponentProps<typeof Decor>['name']; label: string; head?: Layer; under?: Layer; over?: Layer; shelf?: boolean; plants?: Layer }) {
+  const { width: W } = useWindowDimensions(), k = W / 390, h = SIZE[img];
   const r = useReveal({ dur: 1500 });
   return (
     <View ref={r.ref} collapsable={false} accessible={false} accessibilityLabel={label} style={{ marginHorizontal: -16 }}>
@@ -37,13 +39,13 @@ function Stand({ img, label, head, under, over, shelf = true, plants }: { img: k
     </View>);
 }
 
-function Fade({ v, from = 0.25, style, children }: { v: SharedValue<number>; from?: number; style?: any; children: React.ReactNode }) {
+export function Fade({ v, from = 0.25, style, children }: { v: SharedValue<number>; from?: number; style?: any; children: React.ReactNode }) {
   const a = useAnimatedStyle(() => ({ opacity: cl((v.value - from) / 0.35) }));
   return <Animated.View pointerEvents="none" style={[style, a]}>{children}</Animated.View>;
 }
 
 /** Liquide derrière le verre : il monte une fois jusqu'à `lvl` (unités du dessin). */
-function Liquid({ v, k, x, w, bottom, max, lvl, r, colors, delay = 0 }: { v: SharedValue<number>; k: number; x: number; w: number; bottom: number; max: number; lvl: number; r: number; colors: readonly [string, string, string]; delay?: number }) {
+export function Liquid({ v, k, x, w, bottom, max, lvl, r, colors, delay = 0 }: { v: SharedValue<number>; k: number; x: number; w: number; bottom: number; max: number; lvl: number; r: number; colors: readonly [string, string, string]; delay?: number }) {
   const H = max * k, up = Math.min(max, lvl) * k;
   const a = useAnimatedStyle(() => ({ transform: [{ translateY: H - up * cl((v.value - 0.1 - delay) / 0.6) }] }), [H, up, delay]);
   return (
