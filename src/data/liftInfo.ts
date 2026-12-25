@@ -39,7 +39,7 @@ export const LIFT_INFO: Record<string, LiftInfo> = {
     'Épaules basses, loin des oreilles.',
     'Monte sans verrouiller les coudes violemment.',
   ]),
-  fly: I('fly', 'Pectoraux', 'Haltères ou poulies', 90, [
+  fly: I('fly', 'Pectoraux', 'Haltères + banc', 90, [
     'Coudes légèrement fléchis et fixes : c\'est un mouvement d\'arc, pas une poussée.',
     'Descends jusqu\'à sentir l\'étirement des pectoraux, sans forcer l\'épaule.',
     'Pense à serrer les bras l\'un vers l\'autre, comme pour enlacer un arbre.',
@@ -112,7 +112,7 @@ export const LIFT_INFO: Record<string, LiftInfo> = {
     'Finis en position « double biceps », une seconde.',
     'Excellent pour la santé des épaules : léger et propre.',
   ]),
-  shrug: I('shrug', 'Trapèzes', 'Haltères ou barre', 60, [
+  shrug: I('shrug', 'Trapèzes', 'Haltères', 60, [
     'Monte les épaules vers les oreilles, tout droit.',
     'Ne fais pas rouler les épaules.',
     'Pause d\'une seconde en haut.',
@@ -185,7 +185,7 @@ export const LIFT_INFO: Record<string, LiftInfo> = {
     'Descends jusqu\'à 90° aux genoux environ.',
     'Ne verrouille pas les genoux en haut.',
   ]),
-  rdl: I('deadlift', 'Ischios, fessiers', 'Barre ou haltères', 120, [
+  rdl: I('deadlift', 'Ischios, fessiers', 'Barre', 120, [
     'Genoux légèrement fléchis et fixes.',
     'Recule les hanches comme pour fermer une porte avec les fesses.',
     'Barre qui glisse le long des cuisses, dos plat.',
@@ -263,7 +263,7 @@ export const LIFT_INFO: Record<string, LiftInfo> = {
   arnold: I('ohp', 'Épaules (avant et moyen)', 'Haltères', 90, ['Départ paumes vers toi devant le visage.', 'Tourne les poignets en poussant vers le haut.', 'Paumes vers l\'avant en haut.', 'Descente lente avec la rotation inverse.']),
   'front-raise': I('lateral', 'Épaules avant', 'Haltères ou disque', 60, ['Monte devant toi jusqu\'à hauteur des yeux.', 'Bras presque tendus.', 'Pas de balancement du buste.', 'Charge légère, contrôle total.']),
   'rear-fly': I('facepull', 'Arrière d\'épaules', 'Haltères', 60, ['Buste penché, dos plat.', 'Écarte les bras sur les côtés, coudes légèrement fléchis.', 'Pense à écarter, pas à serrer les omoplates.', 'Charge légère, beaucoup de reps.']),
-  'upright-row': I('shrug', 'Épaules, trapèzes', 'Barre ou haltères', 60, ['Prise largeur d\'épaules ou plus large.', 'Monte les coudes jusqu\'à hauteur d\'épaules, pas plus.', 'Barre proche du corps.', 'Arrête si ça pince dans l\'épaule.']),
+  'upright-row': I('shrug', 'Épaules, trapèzes', 'Barre', 60, ['Prise largeur d\'épaules ou plus large.', 'Monte les coudes jusqu\'à hauteur d\'épaules, pas plus.', 'Barre proche du corps.', 'Arrête si ça pince dans l\'épaule.']),
   'cable-lat': I('lateral', 'Épaules (moyen)', 'Poulie basse', 60, ['Poulie basse, câble devant ou derrière toi.', 'Monte jusqu\'à hauteur d\'épaule.', 'Tension constante : excellent en fin de séance.', 'Descente lente.']),
   'cable-curl': I('curl', 'Biceps', 'Poulie basse', 60, ['Coudes fixes le long du corps.', 'Tension constante du début à la fin.', 'Serre en haut une seconde.', 'Recule d\'un pas pour garder le câble tendu en bas.']),
   'incline-curl': I('curl', 'Biceps (longue portion)', 'Haltères + banc incliné', 60, ['Banc à 45°, bras qui pendent derrière le buste.', 'Monte sans avancer les coudes.', 'Étirement complet en bas.', 'Charge plus légère qu\'au curl debout.']),
@@ -295,7 +295,7 @@ export const LIFT_INFO: Record<string, LiftInfo> = {
   "lat-close": I('latpull', 'Grand dorsal (bas), biceps', 'Poulie haute + poignée triangle', 90, ["Poignée triangle, buste légèrement incliné.", "Tire vers le haut de la poitrine, coudes le long du corps.", "Contrôle la remontée complète."]),
   "lat-uni": I('latpull', 'Grand dorsal', 'Poulie haute', 75, ["Un bras après l'autre pour une meilleure connexion musculaire.", "Épaule basse, loin de l'oreille.", "Tire le coude vers la hanche."]),
   "pullup-weighted": I('pullup', 'Grand dorsal, biceps', 'Barre fixe + ceinture lestée', 150, ["Maîtrise d'abord 10 tractions propres au poids du corps.", "Même amplitude qu'à vide : bras complètement tendus.", "Charge progressive de 2,5 kg."]),
-  "pullup-aus": I('row', 'Dos, biceps', 'Barre basse', 60, ["Corps gainé en planche sous une barre à hauteur de taille.", "Tire la poitrine vers la barre.", "Plus les pieds sont loin, plus c'est dur."]),
+  "pullup-aus": I('row', 'Dos, biceps', 'Barre fixe basse', 60, ["Corps gainé en planche sous une barre à hauteur de taille.", "Tire la poitrine vers la barre.", "Plus les pieds sont loin, plus c'est dur."]),
   "good-morning": I('deadlift', 'Lombaires, ischios, fessiers', 'Barre', 120, ["Barre sur les trapèzes, genoux légèrement fléchis.", "Recule les hanches, dos plat, jusqu'à l'étirement des ischios.", "Charge modérée : mouvement de précision."]),
   "rack-pull": I('deadlift', 'Dos, trapèzes, fessiers', 'Barre + cage', 150, ["Barre posée à hauteur de genou sur les sécurités.", "Dos neutre, barre contre les jambes.", "Verrouille en haut sans te cambrer."]),
   "smith-ohp": I('ohp', 'Épaules, triceps', 'Machine Smith', 120, ["Banc à 80° ou debout, barre devant le visage.", "Pousse jusqu'à la verticale du milieu du pied.", "Gaine les abdos pour protéger le dos."]),
@@ -322,7 +322,7 @@ export const LIFT_INFO: Record<string, LiftInfo> = {
   "pause-squat": I('squat', 'Quadriceps, fessiers', 'Barre + cage', 180, ["Marque 2 secondes en bas, gainage maximal.", "Remonte sans rebond.", "Charge 10 à 15 % plus légère qu'un squat normal."]),
   "box-squat": I('squat', 'Fessiers, ischios, quadriceps', 'Barre + box', 150, ["Assieds-toi sur la box sans relâcher les abdos.", "Pousse fort dans les talons pour remonter.", "Excellent pour apprendre la profondeur."]),
   "legpress-uni": I('legpress', 'Quadriceps, fessiers', 'Machine', 90, ["Une jambe après l'autre, même nombre de reps.", "Ne verrouille pas le genou en haut.", "Bas du dos collé au dossier."]),
-  "sldl": I('deadlift', 'Ischios, fessiers', 'Barre ou haltères', 120, ["Jambes quasi tendues mais pas verrouillées.", "Descends dos plat jusqu'à mi-tibia.", "Pousse les hanches vers l'avant en haut."]),
+  "sldl": I('deadlift', 'Ischios, fessiers', 'Barre', 120, ["Jambes quasi tendues mais pas verrouillées.", "Descends dos plat jusqu'à mi-tibia.", "Pousse les hanches vers l'avant en haut."]),
   "lunge-walk": I('lunge', 'Quadriceps, fessiers', 'Haltères', 90, ["Grands pas, buste droit.", "Genou arrière qui frôle le sol.", "Garde l'équilibre : regard devant toi."]),
   "lunge-rev": I('lunge', 'Fessiers, quadriceps', 'Haltères', 90, ["Plus doux pour les genoux que les fentes avant.", "Recule d'un grand pas, descends droit.", "Pousse dans le talon avant."]),
   "lunge-side": I('lunge', 'Adducteurs, fessiers, quadriceps', 'Haltère', 75, ["Grand pas sur le côté, hanches qui reculent.", "Jambe d'appui tendue, pied à plat.", "Poitrine fière, haltère contre la poitrine."]),
@@ -332,7 +332,7 @@ export const LIFT_INFO: Record<string, LiftInfo> = {
   "glute-bridge": I('hipthrust', 'Fessiers, ischios', 'Tapis', 60, ["Dos au sol, pieds près des fesses.", "Monte le bassin en serrant les fessiers.", "Pause de 2 secondes en haut."]),
   "jump-squat": I('squat', 'Quadriceps, fessiers, explosivité', 'Poids du corps', 75, ["Descends en squat puis saute le plus haut possible.", "Réception douce, genoux fléchis.", "Séries courtes (5 à 8 reps), explosives."]),
   "calf-press": I('calf', 'Mollets', 'Presse à cuisses', 60, ["Pointes de pieds en bas du plateau.", "Étire complètement, monte sur la pointe.", "Ne verrouille pas les genoux."]),
-  "calf-uni": I('calf', 'Mollets', 'Marche ou haltère', 45, ["Une jambe, une main en appui pour l'équilibre.", "Amplitude complète, pause en haut.", "Séries de 15 à 20 reps."]),
+  "calf-uni": I('calf', 'Mollets', 'Marche', 45, ["Une jambe, une main en appui pour l'équilibre.", "Amplitude complète, pause en haut.", "Séries de 15 à 20 reps."]),
   "stepup-high": I('lunge', 'Fessiers, quadriceps', 'Banc + haltères', 75, ["Banc à hauteur de genou.", "Pousse sur la jambe du dessus uniquement.", "Redescends lentement."]),
   "crunch-rev": I('crunch', 'Abdominaux bas', 'Tapis', 45, ["Ramène les genoux vers la poitrine en décollant le bassin.", "Mouvement lent, sans élan.", "Redescends jusqu'à frôler le sol."]),
   "crunch-decl": I('crunch', 'Abdominaux', 'Banc décliné', 60, ["Pieds calés, descends sans te laisser tomber.", "Enroule le buste en soufflant.", "Un disque sur la poitrine pour progresser."]),

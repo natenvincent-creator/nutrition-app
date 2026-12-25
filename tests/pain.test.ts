@@ -67,3 +67,12 @@ describe('Bibliothèque : base élargie', () => {
     expect(new Set(LIFTS.map((l) => l.id)).size).toBe(LIFTS.length);
   });
 });
+
+describe('Matériel affiché', () => {
+  it('le filtre et la fiche annoncent le matériel du nom', async () => {
+    const { gearCat } = await import('../src/data/liftGuide');
+    expect(Object.fromEntries(['fly', 'shrug', 'rdl', 'rdl-db', 'sldl', 'upright-row', 'trapbar', 'pullup-aus', 'calf-uni', 'cable-cross'].map((x) => [x, gearCat(x)]))).toEqual({
+      fly: 'Haltères', shrug: 'Haltères', rdl: 'Barre', 'rdl-db': 'Haltères', sldl: 'Barre', 'upright-row': 'Barre', trapbar: 'Barre', 'pullup-aus': 'Poids du corps', 'calf-uni': 'Poids du corps', 'cable-cross': 'Poulie' });
+    for (const l of LIFTS) if (/haltères/i.test(l.name)) expect(gearCat(l.id), l.name).toBe('Haltères');
+  });
+});
