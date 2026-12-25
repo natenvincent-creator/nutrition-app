@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../keyboard';
 import { LIFTS } from '../data/exercises';
+import { matchesLift } from '../data/liftInfo';
 import { today, workoutKcal } from '../lib/nutrition';
 import { lastPerf } from '../lib/training';
 import { useStore } from '../store';
@@ -28,7 +29,7 @@ export default function Carnet({ navigation }: any) {
     const p = lastPerf(sessions, id);
     return { exerciseId: id, name, sets: p?.sets ?? d?.sets ?? 3, reps: p?.reps ?? d?.reps ?? 10, kg: p?.kg ?? d?.kg ?? 0 };
   };
-  const hits = useMemo(() => (q.trim().length > 1 ? LIFTS.filter((l) => norm(l.name).includes(norm(q.trim()))).slice(0, 6) : []), [q]);
+  const hits = useMemo(() => (q.trim().length > 1 ? LIFTS.filter((l) => matchesLift(l, q.trim())).slice(0, 6) : []), [q]);
   const from = (id: string) => {
     const p = programs.find((x) => x.id === id); if (!p) return;
     setTitle(p.name); setLines(p.exercises.map((e) => line(e.exerciseId, e.name, { sets: e.sets, reps: e.reps, kg: e.weightKg }))); setOpen(null);

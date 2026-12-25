@@ -1,6 +1,7 @@
 import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
 vi.mock('../src/foodIcons', () => ({ foodCategory: () => 'plat' }));
 import { LIFTS } from '../src/data/exercises';
+import { ALL_LIFTS } from '../src/data/liftInfo';
 import { ZONES, activePains, loadOn, moveFor, painExercises, painToCheck, setPain, todayPrograms } from '../src/lib/pain';
 import { makeItem } from '../src/sport/live';
 import { adaptLive } from '../src/sport/painLive';
@@ -21,7 +22,7 @@ describe('J\'ai mal ici', () => {
     }
   });
   it('les règles ne citent que des exercices existants', async () => {
-    const src = (await import('node:fs')).readFileSync('src/lib/pain.ts', 'utf8'), ids = new Set(LIFTS.map((l) => l.id));
+    const src = (await import('node:fs')).readFileSync('src/lib/pain.ts', 'utf8'), ids = new Set(ALL_LIFTS.map((l) => l.id));
     const named = [...src.matchAll(/set\('([^']+)'\)/g)].flatMap((m) => m[1].split(' ')).concat([...src.matchAll(/: \[((?:'[a-z-]+'(?:, )?)+)\]/g)].flatMap((m) => m[1].replace(/'/g, '').split(', ')));
     expect(named.length).toBeGreaterThan(150); expect(named.filter((x) => !ids.has(x))).toEqual([]);
   });
@@ -53,5 +54,16 @@ describe('J\'ai mal ici', () => {
     expect(r.live.items.map((x) => [x.exerciseId, x.sets.length])).toEqual([['row-bar', 1], ['seal-row', 2], ['curl-db', 3], ['deadlift', 3]]); expect(r.live.idx).toBe(1); expect(r.live.restEnd).toBeNull(); expect(l.items[0].sets).toHaveLength(3);
     const g = adaptLive(l, [P('dos', 1)], []); expect(g.live.items[0].sets.map((t) => t.kg)).toEqual([60, 47.5, 47.5]); expect(adaptLive(g.live, [P('dos', 1)], []).changes).toHaveLength(0);
     expect(adaptLive(l, [P('dos', 3)], []).live.items.map((x) => x.exerciseId)).toEqual(['row-bar', 'curl-db', 'deadlift']);
+  });
+});
+
+describe('Bibliothèque : base élargie', () => {
+  it('retirés introuvables en liste, mais résolus par leur id', async () => {
+    const { RETIRED } = await import('../src/data/libraryPlan');
+    const { liftName, ALL_LIFTS: all, matchesLift } = await import('../src/data/liftInfo');
+    for (const id of RETIRED) { expect(LIFTS.some((l) => l.id === id), id).toBe(false); expect(liftName(id), id).not.toBe(id); expect(all.some((l) => l.id === id)).toBe(true); }
+    const find = (q: string) => LIFTS.filter((l) => matchesLift(l, q)).map((l) => l.id);
+    expect(find('pec fly')).toContain('pec-deck'); expect(find('Butterfly')).toContain('pec-deck'); expect(find('decline haltères')).toContain('db-decline');
+    expect(new Set(LIFTS.map((l) => l.id)).size).toBe(LIFTS.length);
   });
 });

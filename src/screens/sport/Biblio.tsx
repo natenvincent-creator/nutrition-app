@@ -7,7 +7,7 @@ import { Icon } from '../../icons';
 import { Input, c, font, s } from '../../ui';
 import { useStore } from '../../store';
 import { Group, LIFTS } from '../../data/exercises';
-import { GROUP_LOOK, info, useCustomLifts } from '../../data/liftInfo';
+import { GROUP_LOOK, info, matchesLift, useCustomLifts } from '../../data/liftInfo';
 import { GEAR_CATS, GearCat, gearCat, guide } from '../../data/liftGuide';
 import { BigBtn } from '../../sport/kit';
 import { Mannequin } from '../../sport/Mannequin';
@@ -44,7 +44,7 @@ export default function Biblio({ route, navigation }: any) {
   }, []);
 
   const byMuscle = useMemo(() => LIFTS.filter((l) => !m || liftTouches(l.id, m)).sort((a, b) => (m ? Number(liftMuscles(b.id).primary === m) - Number(liftMuscles(a.id).primary === m) : 0)), [m, cv]);
-  const list = useMemo(() => byMuscle.filter((l) => (!gear || gearCat(l.id) === gear) && l.name.toLowerCase().includes(q.trim().toLowerCase())), [byMuscle, gear, q]);
+  const list = useMemo(() => byMuscle.filter((l) => (!gear || gearCat(l.id) === gear) && matchesLift(l, q)), [byMuscle, gear, q]);
   const records = useMemo(() => {
     const r = new Map<string, number>();
     sessions.forEach((x) => x.exercises.forEach((e) => e.sets.forEach((t) => { if (t.weightKg > (r.get(e.exerciseId) ?? -1)) r.set(e.exerciseId, t.weightKg); })));

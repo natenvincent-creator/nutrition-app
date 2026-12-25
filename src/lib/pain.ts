@@ -52,7 +52,7 @@ const FALLBACK: Record<PainZone, string[]> = {
 };
 
 /** Matériel qu'on trouve peu en salle : proposé seulement s'il n'y a rien de plus courant. */
-const RARE = set('belt-squat trapbar pull-through pendulum jm-press landmine-press meadows mountain hack-reverse');
+const RARE = set('belt-squat trapbar pull-through pendulum jm-press landmine-press meadows mountain hack-reverse legpress-high');
 
 export const RECHECK = 3, EASE = 7, DOCTOR = 14;
 /** Douleurs en cours (une reprise en douceur s'éteint toute seule après une semaine). */
