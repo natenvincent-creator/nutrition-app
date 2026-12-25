@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { useStore } from './store';
@@ -8,12 +8,46 @@ import { useStore } from './store';
  * Réglages de fluidité, lus partout sans re-rendu.
  * `light` = animations allégées : les cartes apparaissent par un simple fondu, pas de fluide d'Olos ni de plantes qui bougent.
  */
-export const perf = { light: false };
+export const perf = { light: false, /** mode économe : mêmes animations, mais plus légères (voir PerfProbe) */ low: false };
 
 /** Synchronise les réglages (appelé une fois, dans les services). */
 export function usePerfSettings() {
   const { settings } = useStore();
   perf.light = !!settings.lightFx;
+  const mode = settings.perfMode ?? 'auto';
+  // Auto : mesuré sur ce téléphone (PerfProbe), ou à défaut estimé d'après la version d'Android (10 et avant = téléphone ancien).
+  const guess = Platform.OS === 'android' && typeof Platform.Version === 'number' && Platform.Version <= 29;
+  perf.low = mode === 'on' || (mode === 'auto' && (settings.perfAutoLow ?? guess));
+}
+
+/**
+ * Sonde de fluidité : sur le fil JavaScript, compte pendant 75 s d'usage (à partir de la 15e seconde, après le montage
+ * des onglets) la part d'images affichées en plus de 34 ms. Trop d'à-coups : le mode économe s'active seul et reste
+ * (réglable dans Profil > Affichage). Un téléphone fluide est marqué une fois pour toutes, la sonde s'arrête.
+ */
+export function PerfProbe() {
+  const { ready, settings, setSettings } = useStore();
+  const mode = settings.perfMode ?? 'auto';
+  const decided = settings.perfAutoLow !== undefined;
+  useEffect(() => {
+    if (!ready || mode !== 'auto' || decided) return;
+    let id = 0, last = 0, n = 0, slow = 0, active = 0;
+    const start = Date.now() + 15000;
+    const tick = (t: number) => {
+      id = requestAnimationFrame(tick);
+      const dt = last ? t - last : 0; last = t;
+      if (Date.now() < start || AppState.currentState !== 'active' || dt <= 0 || dt > 400) return;
+      n += 1; active += dt; if (dt > 34) slow += 1;
+      if (active >= 75000 || n >= 2500) {
+        cancelAnimationFrame(id);
+        const low = n >= 300 && slow / n > 0.1;
+        setSettings((p) => ({ ...p, perfAutoLow: low }));
+      }
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [ready, mode, decided]);
+  return null;
 }
 
 /**

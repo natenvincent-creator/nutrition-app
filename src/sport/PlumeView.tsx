@@ -4,6 +4,7 @@ import { NavigationContext } from '@react-navigation/native';
 import { Canvas, Image as SkiaImage, SkImage, Skia, loadData } from '@shopify/react-native-skia';
 import { Easing, SharedValue, cancelAnimation, useDerivedValue, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { CELL, PAD, PlumeAnim } from './plumeMap';
+import { perf } from '../perf';
 
 /** Rythme par défaut d'une répétition, en secondes : retour contrôlé, pause en position de départ, effort. */
 const TEMPO: number[] = [2, 0.5, 1];
@@ -39,18 +40,23 @@ function useFrames(source: number): SkImage[] | null {
   useEffect(() => {
     let dead = false, timer: ReturnType<typeof setTimeout> | undefined;
     const out: SkImage[] = [];
+    const every = perf.low ? 2 : 1; // mode économe : une pose sur deux (moitié de mémoire et de décodage)
+    let seen = 0;
     loadData(source, (data) => Skia.AnimatedImage.MakeAnimatedImageFromEncoded(data)).then((film) => {
       if (!film || dead) return;
       const n = film.getFrameCount();
       const step = () => {
         if (dead) return;
-        for (let i = 0; i < 2 && out.length < n; i++) {
-          const f = film.getCurrentFrame();
-          if (f) out.push(f);
-          else break;
+        for (let i = 0; i < 2 && seen < n; i++) {
+          if (seen % every === 0 || seen === n - 1) {
+            const f = film.getCurrentFrame();
+            if (f) out.push(f);
+            else { seen = n; break; }
+          }
+          seen += 1;
           film.decodeNextFrame();
         }
-        if (out.length < n) timer = setTimeout(step, 0);
+        if (seen < n) timer = setTimeout(step, perf.low ? 8 : 0);
         else setFrames(out);
       };
       step();

@@ -117,7 +117,7 @@ import Recette from './src/screens/Recette';
 import Cuisiner from './src/screens/Cuisiner';
 import Frigo from './src/screens/Frigo';
 import { KeyboardLift, startKeyboard, useKeyboardOpen } from './src/keyboard';
-import { PerfHud, usePerfSettings } from './src/perf';
+import { PerfHud, PerfProbe, usePerfSettings } from './src/perf';
 import { SheetHost } from './src/kit';
 import { ShortcutsHost } from './src/Shortcuts';
 import NiveauForce from './src/screens/NiveauForce';
@@ -344,6 +344,7 @@ const Shell = React.memo(function Shell() {
       <MorphLayer />
       <Services />
       <PerfHud />
+      <PerfProbe />
       <FirstRun />
       <Olos />
       <VieHost />
