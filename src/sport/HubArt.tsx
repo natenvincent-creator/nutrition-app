@@ -1,6 +1,7 @@
 import React from 'react';
 import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop, Text as SText } from 'react-native-svg';
+import { BigImage } from '../nav/near';
 import { BodyMap } from './BodyMap';
 import { MuscleKey } from './muscles';
 import { Card, PressScale, c, font } from '../ui';
@@ -28,7 +29,7 @@ const Pic = ({ i, children }: { i: number; children?: React.ReactNode }) => {
   const [w, setW] = React.useState(0), h = w / 1.7;
   return (
     <View style={{ width: '100%', aspectRatio: 1.7, overflow: 'hidden' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      {w ? <Image source={SHEET} fadeDuration={0} style={{ position: 'absolute', width: w * 3, height: h * 3, left: -(i % 3) * w, top: -Math.floor(i / 3) * h }} /> : null}
+      {w ? <BigImage source={SHEET} fadeDuration={0} style={{ position: 'absolute', width: w * 3, height: h * 3, left: -(i % 3) * w, top: -Math.floor(i / 3) * h }} /> : null}
       {children ? <Svg style={StyleSheet.absoluteFill} viewBox="0 0 170 100">{children}</Svg> : null}
     </View>);
 };

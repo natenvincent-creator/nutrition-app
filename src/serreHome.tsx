@@ -5,6 +5,7 @@ import Svg, { ClipPath, Defs, LinearGradient as SvgLinear, Path, Rect, Stop } fr
 import { c, font, Counted, useCountUp, useReveal, PressScale } from './ui';
 import { SeamNumber } from './serre';
 import { HOME_PLANTS } from './orb/intro/art';
+import { BigImage } from './nav/near';
 import { DayGlow, DaylightWash, Sway } from './serrePages';
 
 const ARect = Animated.createAnimatedComponent(Rect);
@@ -19,7 +20,7 @@ const VB_Y = 80, VB_H = 384, VB_FULL = 684, FLOOR = 406, TOP = 256;
 const DOME = 'M60 406 L60 264 C60 162 122 98 195 98 C268 98 330 162 330 264 L330 406Z';
 
 /** Le dessin fixe (scripts/intro/art.js), partagé avec l'intro qui se termine dessus. */
-const Scene = memo(({ w, h }: { w: number; h: number }) => <Image source={require('../assets/intro/scene-accueil.webp')} fadeDuration={0} resizeMode="stretch" style={{ width: w, height: h }} />);
+const Scene = memo(({ w, h }: { w: number; h: number }) => <BigImage source={require('../assets/intro/scene-accueil.webp')} fadeDuration={0} resizeMode="stretch" style={{ width: w, height: h }} />);
 
 /**
  * Accueil « Serre vivante » : l'éclat solaire flotte dans la cloche de verre. Olos y envoie sa sève, qui monte

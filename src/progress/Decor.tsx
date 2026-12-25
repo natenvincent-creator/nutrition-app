@@ -1,5 +1,6 @@
 import React from 'react';
 import { Image, View } from 'react-native';
+import { BigImage } from '../nav/near';
 import { DECOR } from './decorMap';
 import { SDECOR } from '../sport/decorMap';
 
@@ -10,6 +11,6 @@ export const Decor = React.memo(function Decor({ name, k }: { name: keyof typeof
   const d = ALL[name];
   return (
     <View pointerEvents="none" style={{ width: d.w * k, height: d.h * k, overflow: 'hidden' }}>
-      <Image source={d.src} fadeDuration={0} style={{ position: 'absolute', left: 0, top: -d.y * k, width: 390 * k, height: d.H * k }} />
+      <BigImage source={d.src} fadeDuration={0} style={{ position: 'absolute', left: 0, top: -d.y * k, width: 390 * k, height: d.H * k }} />
     </View>);
 });
