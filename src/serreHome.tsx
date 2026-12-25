@@ -1,15 +1,13 @@
 import React, { memo } from 'react';
 import { Image, Text, View, useWindowDimensions } from 'react-native';
-import Animated, { useAnimatedProps, useAnimatedStyle } from 'react-native-reanimated';
-import Svg, { ClipPath, Defs, LinearGradient as SvgLinear, Path, Rect, Stop } from 'react-native-svg';
+import Animated, { useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
+import { Canvas, Group, LinearGradient as SkGradient, Path as SkPath, Rect as SkRect, Skia, vec } from '@shopify/react-native-skia';
 import { c, font, Counted, useCountUp, useReveal, PressScale } from './ui';
 import { SeamNumber } from './serre';
 import { HOME_PLANTS } from './orb/intro/art';
 import { BigImage } from './nav/near';
 import { DayGlow, DaylightWash, Sway } from './serrePages';
 
-const ARect = Animated.createAnimatedComponent(Rect);
-const APath = Animated.createAnimatedComponent(Path);
 const cl = (x: number) => { 'worklet'; return Math.max(0, Math.min(1, x)); };
 const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
 
@@ -17,7 +15,9 @@ const n = (v: number) => Math.round(v).toLocaleString('fr-FR');
 /** Hauteur au-dessus de la cloche couverte par la lumière (en-tête et barre d'état). */
 const HEAD = 120;
 const VB_Y = 80, VB_H = 384, VB_FULL = 684, FLOOR = 406, TOP = 256;
-const DOME = 'M60 406 L60 264 C60 162 122 98 195 98 C268 98 330 162 330 264 L330 406Z';
+const DOME_D = 'M60 406 L60 264 C60 162 122 98 195 98 C268 98 330 162 330 264 L330 406Z';
+const DOME_PATH = Skia.Path.MakeFromSVGString(DOME_D)!;
+const WAVE = Skia.Path.MakeFromSVGString('M60 0 C110 -5 150 5 195 0 S290 -6 330 0')!;
 
 /** Le dessin fixe (scripts/intro/art.js), partagé avec l'intro qui se termine dessus. */
 const Scene = memo(({ w, h }: { w: number; h: number }) => <BigImage source={require('../assets/intro/scene-accueil.webp')} fadeDuration={0} resizeMode="stretch" style={{ width: w, height: h }} />);
@@ -36,11 +36,14 @@ export function SerreHome({ left, eaten, target, burned, planned = 0, sky }: { s
   const pct = Math.min(1, target ? eaten / target : 0);
   const level = Math.max(10, (FLOOR - TOP) * pct);
 
-  const sap = useAnimatedProps(() => { const h = level * cl(r.v.value / 0.85); return { y: FLOOR - h, height: h + 2 }; });
-  const surface = useAnimatedProps(() => {
-    const y = FLOOR - level * cl(r.v.value / 0.85);
-    return { d: `M60 ${y} C110 ${y - 5} 150 ${y + 5} 195 ${y} S290 ${y - 6} 330 ${y}`, opacity: r.v.value > 0.02 ? 1 : 0 };
-  });
+  // La sève monte sur le GPU (Skia) : avant, un dessin SVG de la largeur de l'écran était redessiné par le processeur à chaque image pendant l'arrivée.
+  const sapH = useDerivedValue(() => level * cl(r.v.value / 0.85));
+  const sapY = useDerivedValue(() => FLOOR - sapH.value);
+  const sapRectH = useDerivedValue(() => sapH.value + 2);
+  const sapFrom = useDerivedValue(() => vec(0, FLOOR - sapH.value));
+  const sapTo = useDerivedValue(() => vec(0, FLOOR + 2));
+  const waveT = useDerivedValue(() => [{ translateY: FLOOR - sapH.value }]);
+  const waveO = useDerivedValue(() => (r.v.value > 0.02 ? 1 : 0));
   const text = useAnimatedStyle(() => ({ opacity: cl((r.v.value - 0.45) / 0.4), transform: [{ translateY: 8 * (1 - cl((r.v.value - 0.45) / 0.4)) }] }));
   const flash = useAnimatedStyle(() => ({ opacity: 0.9 * Math.sin(Math.PI * cl((r.v.value - 0.05) / 0.5)) }));
   const Y = (y: number) => (y - VB_Y) * k;
@@ -57,16 +60,14 @@ export function SerreHome({ left, eaten, target, burned, planned = 0, sky }: { s
       </View>
       <DayGlow cx={W / 2} cy={Y(234)} pct={pct} v={r.v} />
       {/* la sève d'Olos (= calories consommées) */}
-      <Svg width={W} height={H} viewBox={`0 ${VB_Y} 390 ${VB_H}`} style={{ position: 'absolute' }} pointerEvents="none">
-        <Defs>
-          <ClipPath id="dome"><Path d={DOME} /></ClipPath>
-          <SvgLinear id="sapg" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#CDBEFF" stopOpacity={0.85} /><Stop offset="0.15" stopColor="#8A6BF0" stopOpacity={0.62} /><Stop offset="1" stopColor="#2A1868" stopOpacity={0.75} />
-          </SvgLinear>
-        </Defs>
-        <ARect clipPath="url(#dome)" x={60} width={270} fill="url(#sapg)" animatedProps={sap} />
-        <APath clipPath="url(#dome)" stroke="#EFE8FF" strokeWidth={1.2} fill="none" animatedProps={surface} />
-      </Svg>
+      <Canvas pointerEvents="none" style={{ position: 'absolute', width: W, height: H }}>
+        <Group transform={[{ scale: k }, { translateY: -VB_Y }]} clip={DOME_PATH}>
+          <SkRect x={60} y={sapY} width={270} height={sapRectH}>
+            <SkGradient start={sapFrom} end={sapTo} colors={['rgba(205,190,255,0.85)', 'rgba(138,107,240,0.62)', 'rgba(42,24,104,0.75)']} positions={[0, 0.15, 1]} />
+          </SkRect>
+          <SkPath path={WAVE} style="stroke" strokeWidth={1.2} color="#EFE8FF" opacity={waveO} transform={waveT} />
+        </Group>
+      </Canvas>
       {/* éclair de l'éclat quand la sève arrive */}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: W / 2 - 60 * k, top: Y(234) - 60 * k, width: 120 * k, height: 120 * k, borderRadius: 60 * k, backgroundColor: 'rgba(226,216,255,0.22)', shadowColor: '#C9B8FF', shadowOpacity: 1, shadowRadius: 30 }, flash]} />
       {/* le chiffre, dans la lumière de la cloche */}
