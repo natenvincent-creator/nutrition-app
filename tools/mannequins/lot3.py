@@ -119,10 +119,10 @@ def nuque(e,ezb):
         for s in(1,-1):S.cy(c_+Y*s*6,c_+Y*s*12.5,7.6,'caoutchouc',.8);S.cy(c_+Y*s*12.4,c_+Y*s*13,3,'acier',.2)
     J=body(S,P,-4,cp,4,h,ASSIS(41,16),dict(triceps=e),sh=sh);siege(S,P,cp,L=24);return S,J
 def kickback(e):
-    S=Scene();th=60;P=A(-21,84.4,0);sh=(-1,-.5);cf,cu=rot(th);h={};ua=208;a=lerp(278,214,e);d=D2(a);ax=D2(a+90)
+    S=Scene();th=60;P=A(-21,84.4,0);sh=(-1,-.5);cf,cu=rot(th);h={};ua=208;a=lerp(296,214,e);d=D2(a);ax=D2(a+90)
     for s in(1,-1):p=shoulder(P,54,th,sh,s);el=p+N(D2(ua)+Z*s*.26)*LU;h[s]=(el+d*(LF+LG)-Z*s*1.7,ax,-Z*s,N(A(-.45,1,s*.1)))
     J=body(S,P,54,th,40,h,DEB(0,11),dict(triceps=e),sh=sh);halteres(S,J,lambda s:ax);return S,J
-dips_tri=var(lot2.dips,'dips-tri',("cp=lerp(24,14,e)","cp=lerp(7,3,e)"),("lerp(9,3,e)-p[0]","lerp(5,1,e)-p[0]"),("s*27),X,-Y,N(A(-1,.15,s*.55))","s*25),X,-Y,N(A(-1,.15,s*.12))"),("s*27","s*25"),("dict(pec=e,triceps=e*.7)","dict(pec=e*.4,triceps=e)"))
+dips_tri=var(lot2.dips,'dips-tri',("lerp(27,D0","lerp(43,D0"),("cp=lerp(24,14,e)","cp=lerp(7,3,e)"),("lerp(9,3,e)-p[0]","lerp(5,1,e)-p[0]"),("s*27),X,-Y,N(A(-1,.15,s*.55))","s*25),X,-Y,N(A(-1,.15,s*.12))"),("s*27","s*25"),("dict(pec=e,triceps=e*.7)","dict(pec=e*.4,triceps=e)"))
 # ---- jambes
 def rdl_db(e):
     S=Scene();t=1-e;th=lerp(1,70,t);P=A(lerp(0,-25,t),lerp(90.8,85.3,t**1.3),0);sh=(0,-1.5);p=shoulder(P,th*.93,th,sh,1);x=lerp(18.0,14.5,t);y=p[1]-np.sqrt(D0**2-(x-p[0])**2-4)
@@ -150,8 +150,12 @@ def lunge_move(e,rev,bar=0):
     up=9*np.sin(np.pi*q);fr=A(9 if rev else lerp(30,-41,q),7.7+(0 if rev else up),lerp(9,10,q));ff0=N(A(1,0,.08))
     g=lerp(68,0,q);ff=D2(-g);bk=A(lerp(-67,-1,q)+0,3.4,-9) if rev else A(lerp(-46,-30,q),3.4,-9);ank=bk-ff*13+D2(90-g)*4.2+Y*(up if rev else 0)
     if rev==2:g=lerp(68,16,q);ff=D2(-g);ank=lerp(A(-67,3.4,-9)-D2(-68)*13+D2(22)*4.2,A(33,56,-9),q)
+    if bar:sh=(-1.5,.8);br=torso(P,cp*.6,cp)(-10.6,39.6);h=both(lambda s:(br+Z*s*36,Z,N(A(1,-.25,0)),N(A(-.75,-1,s*.1))))
     ft={1:(fr,ff0,N(A(1,.1,.12))),-1:(ank,ff,N(A(1,-.35*(1-q),0)),-D2(90-g))}
-    J=body(S,P,cp*.6,cp,cp*.4,h,ft,dict(quad=e,fess=.7+.3*e),sh=sh);halteres(S,J,lambda s:X);return S,J
+    J=body(S,P,cp*.6,cp,cp*.4,h,ft,dict(quad=e,fess=.7+.3*e),sh=sh)
+    if bar:barbell(S,br,r=17.5)
+    else:halteres(S,J,lambda s:X)
+    return S,J
 def barbell_lunge(e):
     S=Scene();t=1-e;P=A(lerp(-3,-1,t),lerp(84.2,53,t),0);cp=lerp(3,6,t);bar=torso(P,cp*.6,cp)(-10.6,39.6);g=lerp(35,68,t);ff=D2(-g)
     J=body(S,P,cp*.6,cp,cp*.4,both(lambda s:(bar+Z*s*36,Z,N(A(1,-.25,0)),N(A(-.75,-1,s*.1)))),{1:(A(30,7.7,9),N(A(1,0,.08)),N(A(1,.1,.12))),-1:(A(-46,3.4,-9)-ff*13+D2(90-g)*4.2,ff,N(A(1,-.35,0)),-D2(90-g))},dict(quad=e,fess=.7+.3*e),sh=(-1.5,.8));barbell(S,bar,r=17.5);return S,J
@@ -168,7 +172,7 @@ def roman(e):
         S.bx(A(p[0]+13,ey-7.6,s*22),(18,2.8,5.5),'coussin',rd=1.6);S.bx(A(p[0]-2,ey-12,s*22),(32,1.8,2.2),'cadre',rd=.8);S.cy(A(p[0]+34.5,ey-11,s*24),J[s]['gr']+N(Y+X*.15)*7,1.5,'caoutchouc');S.bx(A(-22,ey-12,s*12),(2.2,2.2,12),'cadre');S.bx(A(-4,2,s*30),(36,2,3),'cadre',rd=1)
     S.bx(A(-22,2,0),(3.5,2,33),'cadre',rd=1);return S,J
 NEW={'smith-bench':smith_bench,'smith-incline':smith_inc,'fly-inc':fly_inc,'cable-fly-low':lambda e:cable_fly(e,1),'cable-fly-high':lambda e:cable_fly(e,0),'decline':lambda e:decline(e,1),'db-decline':lambda e:decline(e,0),'pushup-close':pushup_close,'pushup-feet':pushup_feet,'pushup-knees':pushup_knees,'chinup':chinup,'row-wide':row_wide,'row-db2':row_db2,'seated-ohp':seated_ohp,'arnold':arnold,'front-raise':front_raise,'cable-lat':cable_lat,'shrug-bar':shrug_bar,
- 'incline-curl':incline_curl,'hammer-cable':hammer_cable,'tri-uni':tri_uni,'tri-overhead-cable':tri_overhead_cable,'tri-over':lambda e:nuque(e,0),'ez-overhead':lambda e:nuque(e,1),'kickback':kickback,'dips-tri':dips_tri,'rdl-db':rdl_db,'sumo-dl':sumo,'bw-squat':bw_squat,'smith-squat':smith_squat,'front-squat':front_squat,'lunge-rev':lambda e:lunge_move(e,1),'lunge-walk':lambda e:lunge_move(e,2),'barbell-lunge':barbell_lunge,'glute-bridge':glute_bridge,'hang-leg':hang_leg,'roman-raise':roman}
+ 'incline-curl':incline_curl,'hammer-cable':hammer_cable,'tri-uni':tri_uni,'tri-overhead-cable':tri_overhead_cable,'tri-over':lambda e:nuque(e,0),'ez-overhead':lambda e:nuque(e,1),'kickback':kickback,'dips-tri':dips_tri,'rdl-db':rdl_db,'sumo-dl':sumo,'bw-squat':bw_squat,'smith-squat':smith_squat,'front-squat':front_squat,'lunge-rev':lambda e:lunge_move(e,1),'lunge-walk':lambda e:lunge_move(e,2),'barbell-lunge':lambda e:lunge_move(e,0,1),'glute-bridge':glute_bridge,'hang-leg':hang_leg,'roman-raise':roman}
 EXO.update(NEW)
 _f=dict(exos._F);exos._F.clear()
 for n,a in(('smith-bench',62),('smith-incline',60),('decline',60),('db-decline',60)):exos._F[n]=lambda s,a=a:free_elbow(s,X,a)
