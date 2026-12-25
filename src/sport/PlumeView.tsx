@@ -3,7 +3,7 @@ import { Image, View } from 'react-native';
 import { NavigationContext } from '@react-navigation/native';
 import { Canvas, Image as SkiaImage, SkImage, Skia, loadData } from '@shopify/react-native-skia';
 import { Easing, SharedValue, cancelAnimation, useDerivedValue, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import type { PlumeAnim } from './plumeMap';
+import { CELL, PAD, PlumeAnim } from './plumeMap';
 
 /** Rythme par défaut d'une répétition, en secondes : retour contrôlé, pause en position de départ, effort. */
 const TEMPO: number[] = [2, 0.5, 1];
@@ -60,6 +60,15 @@ function useFrames(source: number): SkImage[] | null {
   return frames;
 }
 
+/** Image fixe : la case de l'exercice, découpée dans sa planche de quatre. */
+export function PlumeStill({ anim, size }: { anim: PlumeAnim; size: number }) {
+  const k = size / CELL, step = CELL + 2 * PAD, side = 2 * step * k;
+  return (
+    <View style={{ width: size, height: size, overflow: 'hidden' }}>
+      <Image source={anim.sheet} fadeDuration={0} style={{ position: 'absolute', width: side, height: side, left: -((anim.cell % 2) * step + PAD) * k, top: -(Math.floor(anim.cell / 2) * step + PAD) * k }} />
+    </View>);
+}
+
 /**
  * Mannequin à la plume, animé. Les poses vont du départ à la contraction ; le retour rejoue les mêmes poses en sens inverse,
  * plus lentement. Une seule pose à la fois : un fondu entre deux poses dédoublait les bras et le matériel. L'image fixe reste affichée tant que les poses ne sont pas prêtes.
@@ -74,7 +83,7 @@ export function PlumeView({ anim, size, speed = 1, paused, clock }: { anim: Plum
   const last = (frames?.length ?? 1) - 1;
   const q = useDerivedValue(() => repPose(t.value, parts), [t, parts]);
   const pose = useDerivedValue(() => (frames ? frames[Math.round(q.value * last)] : null), [frames, last, q]);
-  if (!frames) return <Image source={anim.still} fadeDuration={0} style={{ width: size, height: size }} />;
+  if (!frames) return <PlumeStill anim={anim} size={size} />;
   return (
     <View pointerEvents="none">
       <Canvas style={{ width: size, height: size }}>

@@ -6,7 +6,7 @@ import { useMannequinPrefs } from './mannequinPrefs';
 import { Anim, animOf, animOfPose } from './mannequin';
 import { MannequinView } from './mannequin/MannequinView';
 import { PENDING_ANIM } from '../data/libraryPlan';
-import { PlumeView, RepClock } from './PlumeView';
+import { PlumeStill, PlumeView, RepClock } from './PlumeView';
 import { PLUME } from './plumeMap';
 import { BodyMap } from './BodyMap';
 import { BACK_KEYS, liftMuscles } from './muscles';
@@ -41,7 +41,7 @@ export const Mannequin = React.memo(function Mannequin({ id, pose, size, animate
   const plume = id && !bare ? PLUME[`${id}|${sex}`] : undefined;
   if (plume) {
     if (animate && prefs.anim && size >= PLUME_MIN) return <PlumeView anim={plume} size={size} speed={speed} paused={paused} clock={clock} />;
-    return <Image source={plume.still} fadeDuration={0} style={{ width: size, height: size }} />;
+    return <PlumeStill anim={plume} size={size} />;
   }
   // exercice ajouté, animation pas encore faite : on montre le muscle travaillé sur le corps, jamais un dessin d'un autre exercice
   if (id && PENDING_ANIM.has(id)) return <Neutral id={id} size={size} color={prefs.color} />;
