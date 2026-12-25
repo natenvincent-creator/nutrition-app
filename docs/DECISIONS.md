@@ -44,3 +44,11 @@
 - Un canevas Skia plein écran redessiné à chaque image saccadait beaucoup sur le téléphone de Nathan (première version, PR 142) : ne pas y revenir.
 - Mesure sur téléphone : Outils développeur > Fluidité de l'intro. Si les premières images durent plus de 45 ms en moyenne, l'intro s'écourte d'elle-même.
 - Fluidité : l'intro attend que l'accueil soit construit, l'accueil reste caché derrière elle, et la préparation des autres onglets attend sa fin (`src/orb/intro/gate.ts`). Ne rien lancer de lourd avant `afterIntro`.
+
+## Olos vivant (2026-12-25)
+- Demande de Nathan : Olos s'occupe quand on ne touche plus l'écran, puis vient voir si on est là ; il taquine après une douceur au lieu de rappeler à l'ordre. Prototypes validés avant le code.
+- `src/vie` : `moteur.ts` (ressorts, sans dépendance à l'app), `scenes.ts` (mises en scène), `peinture.ts` (Skia), `VieHost.tsx` (quand et où). Le canevas n'existe que pendant une scène.
+- Rythme : un jeu après 20 s sans toucher, la veille après 2 min et une fois par heure au plus. Jamais pendant une séance, une recette en cours, une saisie ou l'intro. Réglage dans Préférences, coupé avec les animations allégées.
+- Canevas : bande du bas à pleine finesse pour les jeux, plein écran à demi-finesse agrandi pour la veille (un plein écran à pleine finesse saccade, voir l'intro). Mesure : Outils développeur > Fluidité des scènes d'Olos.
+- L'écran est retenu allumé seulement jusqu'à ce qu'Olos s'endorme, et seulement si une veille est attendue.
+- `src/lib/gourmand.ts` : jamais un reproche ni un chiffre. Après une douceur, le message de calories dépassées se tait un moment.

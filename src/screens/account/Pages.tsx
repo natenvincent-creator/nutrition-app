@@ -1,3 +1,6 @@
+import { playScene, vieReport } from '../../vie/activite';
+import type { Scene } from '../../vie/scenes';
+import { treatLine } from '../../lib/gourmand';
 import { VolumeSlider } from '../../orb/VolumeSlider';
 import { DEFAULT_AMBIANCE } from '../../orb/ambiance';
 import { GOAL_NAME, GoalKind, canLose, defaultRate, goalIssue, kindOf, kindOfRate, noLossReason, pacesFor, signedRate, targetFor } from '../../lib/goal';
@@ -156,6 +159,7 @@ export function ComptePrefs() {
         <SwitchRow label="Ambiance de fond" sub="Musique douce, pluie légère et petits oiseaux. Ne coupe pas ta musique." value={!!settings.ambiance} onChange={s('ambiance')} />
         {settings.ambiance ? <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}><VolumeSlider value={settings.ambianceVolume ?? DEFAULT_AMBIANCE} onChange={(v) => setSettings({ ...settings, ambianceVolume: v })} /></View> : null}
         <SwitchRow label="Suggestions" sub="Idées de repas et conseils discrets" value={settings.aiSuggestions} onChange={s('aiSuggestions')} />
+        <SwitchRow label="Olos s'occupe" sub={settings.lightFx ? 'Coupé par les animations allégées' : "Quand tu ne touches pas l'écran, il joue, puis vient voir si tu es là"} value={settings.olosVie !== false} onChange={s('olosVie')} />
       </ListGroup>
       <SectionTitle title="Accueil" />
       <ListGroup>
@@ -348,6 +352,7 @@ export function CompteDoc({ route }: any) {
 }
 
 // ───────────────────────── Outils développeur (cachés) ─────────────────────────
+const SCENES: [Scene, string][] = [['veille', 'tu es toujours là ?'], ['luciole', 'la luciole'], ['eternue', "l'éternuement"], ['equilibre', "l'équilibre"], ['flamme', 'il court après sa flamme'], ['gourmand', 'gourmand']];
 export function CompteDev({ navigation }: any) {
   const { settings, setSettings } = useStore();
   const [key, setKey] = useState('');
@@ -359,6 +364,8 @@ export function CompteDev({ navigation }: any) {
       <ListGroup>
         <SwitchRow label="Mesure de fluidité" sub="Images par seconde et à-coups en haut de l'écran" value={!!settings.perfHud} onChange={(v) => setSettings({ ...settings, perfHud: v })} />
         <ListRow label="Fluidité de l'intro" sub={introReport()} />
+        {SCENES.map(([id, l]) => <ListRow key={id} label={`Olos : ${l}`} onPress={() => playScene(id, treatLine(Date.now() % 6, false))} />)}
+        <ListRow label="Fluidité des scènes d'Olos" sub={vieReport()} />
         <ListRow label="Tester le bilan hebdo" sub="Aperçu sur les 7 derniers jours" onPress={() => navigation.navigate('BilanHebdo', { test: true })} />
         <ListRow label="Refaire le questionnaire de départ" onPress={() => alert('Refaire le questionnaire ?', 'Tes données sont conservées.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Continuer', onPress: () => setSettings({ ...settings, onboarded: false }) }])} />
         <ListRow label="Revoir la présentation d'Olos" onPress={() => setSettings({ ...settings, olosPresented: false })} />
