@@ -5,6 +5,9 @@ import { info } from '../data/liftInfo';
 import { useMannequinPrefs } from './mannequinPrefs';
 import { Anim, animOf, animOfPose } from './mannequin';
 import { MannequinView } from './mannequin/MannequinView';
+import { PENDING_ANIM } from '../data/libraryPlan';
+import { BodyMap } from './BodyMap';
+import { BACK_KEYS, liftMuscles } from './muscles';
 
 /** Sans charge (routines de récupération) : on garde seulement banc, barre fixe, montants et appuis. */
 const bareCache = new Map<Anim, Anim>();
@@ -27,6 +30,8 @@ function bareOf(a: Anim): Anim {
 export const Mannequin = React.memo(function Mannequin({ id, pose, size, animate, sex: forced, speed, paused, bare }: { id?: string; pose?: string; size: number; animate?: boolean; sex?: 'h' | 'f'; speed?: number; paused?: boolean; bare?: boolean }) {
   const prefs = useMannequinPrefs();
   const sex = forced ?? prefs.sex;
+  // exercice ajouté, animation pas encore faite : on montre le muscle travaillé sur le corps, jamais un dessin d'un autre exercice
+  if (id && PENDING_ANIM.has(id)) return <Neutral id={id} size={size} color={prefs.color} />;
   const src = (id && FIGURE_PNG[`${id}|${sex}`]) || FIGURE_PNG[`pose-${pose ?? (id ? info(id).pose : 'bench')}|${sex}`] || FIGURE_PNG['pose-bench|h'];
   const still = (
     <>
@@ -49,4 +54,10 @@ function Live({ size, still, children }: { size: number; still: React.ReactNode;
       {!ready && still}
       {children(ready)}
     </View>);
+}
+
+function Neutral({ id, size, color }: { id: string; size: number; color: string }) {
+  const m = liftMuscles(id), side = BACK_KEYS.includes(m.primary) && !['pecs', 'biceps', 'abs', 'obliques', 'quads', 'adductors'].includes(m.primary) ? 'dos' : 'face';
+  const state = { ...Object.fromEntries(m.secondary.map((k) => [k, `${color}66`])), [m.primary]: color };
+  return <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}><BodyMap side={side} state={state} width={size * 0.5} /></View>;
 }

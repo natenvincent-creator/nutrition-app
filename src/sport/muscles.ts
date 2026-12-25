@@ -1,5 +1,6 @@
 import { Group } from '../data/exercises';
 import { animOf } from './mannequin';
+import { NEW_MUSCLES, PENDING_ANIM } from '../data/libraryPlan';
 
 /** Les 15 muscles suivis (carte du corps, récupération, filtre de la bibliothèque). */
 export type MuscleKey = 'pecs' | 'delts' | 'traps' | 'biceps' | 'triceps' | 'forearms' | 'abs' | 'obliques' | 'lats' | 'lombaires' | 'glutes' | 'quads' | 'ischios' | 'adductors' | 'calves';
@@ -16,6 +17,8 @@ const FROM_ENGINE: Record<string, MuscleKey> = { pec: 'pecs', delt: 'delts', for
 
 /** Muscles d'un exercice : le principal d'abord, puis les secondaires. */
 export function liftMuscles(id: string): { primary: MuscleKey; secondary: MuscleKey[] } {
+  const n = NEW_MUSCLES[id];
+  if (n && PENDING_ANIM.has(id)) return { primary: n[0], secondary: n.slice(1) };
   const ms = Array.from(new Set(animOf(id).mus.map((m) => FROM_ENGINE[m]).filter(Boolean)));
   return { primary: ms[0] ?? 'pecs', secondary: ms.slice(1) };
 }

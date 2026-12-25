@@ -43,6 +43,12 @@ const BACK: Partial<Record<MuscleKey, string>> = {
   calves: both([[66.5, 212], [81.5, 214], [82.5, 233], [76, 249], [69.5, 247], [66.5, 230]]),
 };
 
+/** Centre de chaque muscle (moitié droite du dessin) : sert à tirer un trait vers son nom. */
+export const ANCHOR: Record<'face' | 'dos', Partial<Record<MuscleKey, P>>> = {
+  face: { traps: [70, 45], delts: [89, 60], pecs: [74, 64], biceps: [89, 88], forearms: [92, 121], abs: [66, 105], obliques: [75, 104], quads: [75, 177], adductors: [64, 172], calves: [74, 232] },
+  dos: { traps: [70, 52], delts: [89, 58], lats: [73, 87], lombaires: [65, 120], triceps: [90, 87], forearms: [92, 121], glutes: [72, 148], ischios: [73, 185], calves: [74, 230] },
+};
+
 /**
  * Corps de face ou de dos, un muscle = une couleur (ou rien). `sel` cerne un muscle en blanc ;
  * `onPress` rend chaque muscle touchable. Dessin statique : il ne se redessine que si ses entrées changent.

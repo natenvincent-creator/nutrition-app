@@ -1,5 +1,6 @@
-import { Group, LIFTS } from './exercises';
+import { Group, LIFTS, Lift } from './exercises';
 import { EXTRA_LIFTS } from './extraLifts';
+import { NEW_LIFTS, RENAMED, RETIRED, SYNONYMS } from './libraryPlan';
 
 /** Posture dessinée pour l'illustration de l'exercice (voir src/sport/Figure.tsx). */
 export type Pose =
@@ -349,10 +350,31 @@ for (const [id, name, group, pose, muscles, gear, rest, tips] of EXTRA_LIFTS) {
   if (!LIFTS.some((l) => l.id === id)) LIFTS.push({ id, name, group });
   LIFT_INFO[id] = I(pose, muscles, gear, rest, tips);
 }
+for (const [id, name, group, pose, muscles, gear, rest, tips] of NEW_LIFTS) {
+  if (!LIFTS.some((l) => l.id === id)) LIFTS.push({ id, name, group });
+  LIFT_INFO[id] = I(pose, muscles, gear, rest, tips);
+}
+/** Tous les exercices connus, retirés compris : sert à retrouver un nom depuis l'historique, les records et les séances. */
+export const ALL_LIFTS: Lift[] = LIFTS.map((l) => ({ ...l, name: RENAMED[l.id] ?? l.name }));
+// LIFTS (listes, recherche, suggestions) ne garde que les exercices courants, sous leur nom précisé.
+for (let i = LIFTS.length - 1; i >= 0; i--) {
+  const l = LIFTS[i];
+  if (RETIRED.has(l.id)) LIFTS.splice(i, 1);
+  else if (RENAMED[l.id]) LIFTS[i] = { ...l, name: RENAMED[l.id] };
+}
 
 export const info = (id: string): LiftInfo => LIFT_INFO[id] ?? I('bench', '', '', 90, ['Mouvement contrôlé, amplitude complète.', 'Garde une marge d\'une ou deux répétitions sur les premières séries.']);
-export const liftName = (id: string) => LIFTS.find((l) => l.id === id)?.name ?? id;
-export const liftGroup = (id: string): Group | undefined => LIFTS.find((l) => l.id === id)?.group;
+export const liftName = (id: string) => ALL_LIFTS.find((l) => l.id === id)?.name ?? id;
+export const liftGroup = (id: string): Group | undefined => ALL_LIFTS.find((l) => l.id === id)?.group;
+
+const flat = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').trim();
+/** Recherche d'exercices par nom ou synonyme (pec fly, butterfly, lat pulldown...), sans accents, tous les mots du texte tapé. */
+export function matchesLift(l: { id: string; name: string }, q: string): boolean {
+  const w = flat(q).split(/\s+/).filter(Boolean);
+  if (!w.length) return true;
+  const hay = flat([l.name, ...(SYNONYMS[l.id] ?? [])].join(' '));
+  return w.every((x) => hay.includes(x));
+}
 
 /** Illustration et couleur représentatives de chaque groupe musculaire. */
 export const GROUP_LOOK: Record<Group, { pose: Pose; color: string }> = {

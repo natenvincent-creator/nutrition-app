@@ -1,4 +1,7 @@
-import { RackScene } from '../../sport/decors';
+import { GlassHouse } from '../../sport/GlassHouse';
+import { BodyLabels } from '../../sport/BodyLabels';
+import { Flames } from '../../sport/Flames';
+import { LinearGradient } from 'expo-linear-gradient';
 import { PAGE_END } from '../../lib/pageEnd';
 import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -7,11 +10,10 @@ import { Icon } from '../../icons';
 import { Input, c, font, s } from '../../ui';
 import { useStore } from '../../store';
 import { Group, LIFTS } from '../../data/exercises';
-import { GROUP_LOOK, info, useCustomLifts } from '../../data/liftInfo';
+import { GROUP_LOOK, info, matchesLift, useCustomLifts } from '../../data/liftInfo';
 import { GEAR_CATS, GearCat, gearCat, guide } from '../../data/liftGuide';
 import { BigBtn } from '../../sport/kit';
 import { Mannequin } from '../../sport/Mannequin';
-import { BodyMap } from '../../sport/BodyMap';
 import { MUSCLE_LABEL, MuscleKey, liftMuscles, liftTouches } from '../../sport/muscles';
 import { useMannequinPrefs } from '../../sport/mannequinPrefs';
 import { pickBus } from '../../sport/pick';
@@ -34,6 +36,7 @@ export default function Biblio({ route, navigation }: any) {
   const [m, setM] = useState<MuscleKey | null>(route.params?.muscle ?? null);
   const [gear, setGear] = useState<GearCat | null>(null);
   const [sel, setSel] = useState<string[]>([]);
+  const [side, setSide] = useState<'face' | 'dos'>('face');
   const [visible, setVisible] = useState<string[]>([]);
   const cv = useCustomLifts();
   useLayoutEffect(() => {
@@ -44,7 +47,7 @@ export default function Biblio({ route, navigation }: any) {
   }, []);
 
   const byMuscle = useMemo(() => LIFTS.filter((l) => !m || liftTouches(l.id, m)).sort((a, b) => (m ? Number(liftMuscles(b.id).primary === m) - Number(liftMuscles(a.id).primary === m) : 0)), [m, cv]);
-  const list = useMemo(() => byMuscle.filter((l) => (!gear || gearCat(l.id) === gear) && l.name.toLowerCase().includes(q.trim().toLowerCase())), [byMuscle, gear, q]);
+  const list = useMemo(() => byMuscle.filter((l) => (!gear || gearCat(l.id) === gear) && matchesLift(l, q)), [byMuscle, gear, q]);
   const records = useMemo(() => {
     const r = new Map<string, number>();
     sessions.forEach((x) => x.exercises.forEach((e) => e.sets.forEach((t) => { if (t.weightKg > (r.get(e.exerciseId) ?? -1)) r.set(e.exerciseId, t.weightKg); })));
@@ -74,6 +77,7 @@ export default function Biblio({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1 }}>
+      <LinearGradient pointerEvents="none" colors={['rgba(18,52,40,0.55)', 'rgba(11,10,16,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 460 }} />
       <FlatList fadingEdgeLength={28}
         style={s.screen} data={list} keyExtractor={(l) => l.id}
         contentContainerStyle={{ paddingBottom: pick && sel.length > 0 ? footerEnd : PAGE_END + dock }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
@@ -81,7 +85,7 @@ export default function Biblio({ route, navigation }: any) {
         onViewableItemsChanged={onView} viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
         ListHeaderComponent={
           <View>
-            <RackScene count={list.length} label="exercices" />
+            <GlassHouse count={LIFTS.length} />
             <Input placeholder="Rechercher un exercice" value={q} onChangeText={setQ} />
             <View style={st.bodyCard}>
               <View style={st.between}>
@@ -93,11 +97,14 @@ export default function Biblio({ route, navigation }: any) {
                     </Pressable>))}
                 </View>
               </View>
-              <View style={st.bodies}>
-                <BodyMap side="face" state={state} width={76} sel={m} onPress={pickMuscle} />
-                <BodyMap side="dos" state={state} width={76} sel={m} onPress={pickMuscle} />
+              <View style={st.sideRow}>
+                {(['face', 'dos'] as const).map((x) => (
+                  <Pressable key={x} onPress={() => { hTick(); setSide(x); }} style={[st.sideI, side === x && st.sideOn]} accessibilityRole="button" accessibilityState={{ selected: side === x }}>
+                    <Text style={[st.segT, side === x && { color: c.text }]}>{x === 'face' ? 'Face' : 'Dos'}</Text>
+                  </Pressable>))}
               </View>
-              <Text style={st.hintT}>{m ? `${MUSCLE_LABEL[m]}, ${byMuscle.length} exercices` : 'Face à gauche, dos à droite'}</Text>
+              <BodyLabels side={side} sel={m} onPress={pickMuscle} tint={c.accentSoft} />
+              <Text style={st.hintT}>{m ? `${MUSCLE_LABEL[m]}, ${byMuscle.length} exercices` : 'Touche un nom ou un muscle'}</Text>
             </View>
             <View style={[st.between, { marginTop: 16, marginBottom: 8 }]}>
               <Text style={st.sectT}>{m ? MUSCLE_LABEL[m] : 'Tous les exercices'}</Text>
@@ -135,7 +142,7 @@ const Cell = memo(function Cell({ l, on, pick, animate, rec, onTap }: { l: { id:
         <Text style={st.mus} numberOfLines={1}>{inf.muscles || l.group}</Text>
         <View style={st.meta}>
           <Text style={st.gear} numberOfLines={1}>{gearCat(l.id)}</Text>
-          <View style={{ flexDirection: 'row', gap: 3 }}>{[1, 2, 3].map((i) => <View key={i} style={[st.dot, { backgroundColor: i <= lv ? col : 'rgba(255,255,255,0.14)' }]} />)}</View>
+          <Flames level={lv} />
         </View>
         <Text style={[st.rec, { color: rec != null ? col : '#A29DB3' }]}>{rec != null ? (rec > 0 ? `Record ${fnum(rec)} kg` : 'Déjà fait') : 'Jamais fait'}</Text>
       </View>
@@ -147,7 +154,10 @@ const st = StyleSheet.create({
   headBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 14, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: c.border },
   headBtnT: { color: c.text, fontFamily: font.medium, fontSize: 12.5 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  bodyCard: { marginTop: 10, padding: 12, borderRadius: 22, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
+  bodyCard: { marginTop: 10, padding: 12, borderRadius: 24, borderWidth: 1, borderColor: 'rgba(160,230,200,0.2)', backgroundColor: 'rgba(190,255,230,0.05)' },
+  sideRow: { flexDirection: 'row', gap: 6, marginTop: 8, marginBottom: 4 },
+  sideI: { paddingHorizontal: 13, paddingVertical: 5, borderRadius: 99, borderWidth: 1, borderColor: c.border },
+  sideOn: { borderColor: c.accentSoft, backgroundColor: 'rgba(201,184,255,0.14)' },
   cardT: { color: c.text, fontFamily: font.semi, fontSize: 14.5 },
   seg: { flexDirection: 'row', padding: 3, borderRadius: 12, borderWidth: 1, borderColor: c.border },
   segI: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9 },
@@ -158,7 +168,7 @@ const st = StyleSheet.create({
   sectT: { color: c.text, fontFamily: font.display, fontSize: 19 },
   clear: { color: c.accentSoft, fontFamily: font.medium, fontSize: 12.5 },
   count: { color: c.mute, fontFamily: font.regular, fontSize: 12 },
-  chip: { paddingHorizontal: 13, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.035)' },
+  chip: { paddingHorizontal: 13, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: c.border, backgroundColor: 'rgba(255,255,255,0.035)' },
   chipOn: { backgroundColor: 'rgba(201,184,255,0.16)', borderColor: c.accentSoft },
   chipT: { color: c.mute, fontFamily: font.medium, fontSize: 12.5 },
   cell: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, paddingRight: 12, marginBottom: 8, borderRadius: 22, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
