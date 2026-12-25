@@ -14,6 +14,7 @@ import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { BlurMask, Canvas, Circle, Group, LinearGradient, Rect, drawAsImage, vec } from '@shopify/react-native-skia';
 import { Daylight, useDaylight } from './serre';
 import { useDay } from './lib/day';
+import { BigImage } from './nav/near';
 
 /**
  * Fond de la serre : la lumière suit l'heure (aube rosée, jour franc, crépuscule ambré, nuit violette) et
@@ -81,7 +82,7 @@ export function Backdrop({ intensity = 1 }: { intensity?: number }) {
  * En mode sport, des anneaux de confinement ambrés entourent Olos (le réacteur).
  */
 /** Le grand dessin (lourd à analyser) : n'est refait que si sa taille change. */
-const DecorSvg = React.memo(({ xml, W, H }: { xml: string | null; W: number; H: number }) => (xml ? <SvgImage xml={xml} width={W} height={H} slice /> : <Image source={require('../assets/intro/decor-serre.webp')} fadeDuration={0} resizeMode="cover" style={{ width: W, height: H }} />));
+const DecorSvg = React.memo(({ xml, W, H }: { xml: string | null; W: number; H: number }) => (xml ? <SvgImage xml={xml} width={W} height={H} slice /> : <BigImage source={require('../assets/intro/decor-serre.webp')} fadeDuration={0} resizeMode="cover" style={{ width: W, height: H }} />));
 
 export function Decor({ route }: { route?: string }) {
   const { width: W, height: H } = useWindowDimensions();
@@ -102,7 +103,7 @@ export function Decor({ route }: { route?: string }) {
       <Animated.View style={[StyleSheet.absoluteFill, st]}>
         <DecorSvg xml={xml} W={W} H={H} />
       </Animated.View>
-      {TAB_JUNGLE[route ?? ''] != null && <Animated.View style={[StyleSheet.absoluteFill, leaves]}><Image source={TAB_JUNGLE[route!]} fadeDuration={0} resizeMode="cover" style={{ width: W, height: H }} /></Animated.View>}
+      {TAB_JUNGLE[route ?? ''] != null && <Animated.View style={[StyleSheet.absoluteFill, leaves]}><BigImage source={TAB_JUNGLE[route!]} fadeDuration={0} resizeMode="cover" style={{ width: W, height: H }} /></Animated.View>}
       {sport && (
         <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
           {[70, 104, 142, 186].map((r, i) => (

@@ -8,6 +8,7 @@ import {
 } from '@react-navigation/native';
 import { hTick } from '../haptics';
 import { perf } from '../perf';
+import { NearProvider } from './near';
 
 /**
  * Onglets « pellicule » : les 4 pages (Accueil, Journal, Sport, Progrès) sont posées côte à côte et la bande
@@ -104,7 +105,7 @@ function PagerTabsNavigator({ id, initialRouteName, backBehavior, children, scre
               // pages lointaines gelées (ne se redessinent pas) ; voisines actives pour le glissement
               return (
                 <View key={route.key} style={{ width: W, flex: 1 }}>
-                  {mount && <Warm>{(warm) => <Freeze freeze={warm && Math.abs(i - cur) > 1}>{d.render()}</Freeze>}</Warm>}
+                  {mount && <Warm>{(warm) => <NearProvider value={Math.abs(i - cur) <= 1}><Freeze freeze={warm && Math.abs(i - cur) > 1}>{d.render()}</Freeze></NearProvider>}</Warm>}
                 </View>);
             })}
           </Animated.View>
