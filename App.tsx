@@ -117,7 +117,8 @@ import Recette from './src/screens/Recette';
 import Cuisiner from './src/screens/Cuisiner';
 import Frigo from './src/screens/Frigo';
 import { KeyboardLift, startKeyboard, useKeyboardOpen } from './src/keyboard';
-import { PerfHud, PerfProbe, usePerfSettings } from './src/perf';
+import { warmFoodIndex } from './src/lib/foodSearch';
+import { PerfHud, PerfProbe, perf, usePerfSettings } from './src/perf';
 import { SheetHost } from './src/kit';
 import { ShortcutsHost } from './src/Shortcuts';
 import NiveauForce from './src/screens/NiveauForce';
@@ -188,6 +189,8 @@ function Services() {
   const { say } = useOrbActions();
   const { ready, settings, addMeal } = useStore();
   React.useEffect(() => { startNetMonitor(); }, []);
+  // l'index de recherche d'aliments se prépare au repos (voir warmFoodIndex), pas à la première recherche
+  React.useEffect(() => { const t = setTimeout(warmFoodIndex, perf.low ? 12000 : 9000); return () => clearTimeout(t); }, []);
   const hooks = React.useRef({ addMeal, say }); hooks.current = { addMeal, say };
   React.useEffect(() => (ready ? watchQueue({ addMeal: (m) => hooks.current.addMeal(m), say: (t, k) => hooks.current.say(t, k) }) : undefined), [ready]);
   useSmartNotifications();

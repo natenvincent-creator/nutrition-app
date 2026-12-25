@@ -78,6 +78,8 @@ const build = () => {
   index = dedupeFoods([...FOODS, ...extraFoods(), ...CHAIN_FOODS, ...ciqualFoods(), ...cached]).map((f) => ({ f, n: norm(f.name), w: words(f.name) }));
   return index;
 };
+/** Prépare l'index en arrière-plan, quand l'appli est au repos : sinon la première recherche (3 800 aliments à normaliser) gèle l'écran à l'ouverture de « Ajouter un aliment ». */
+export function warmFoodIndex() { loadFoodCache().then(() => { index ??= build(); }).catch(() => {}); }
 export const allFoods = () => (index ?? build()).map((x) => x.f);
 
 /** Chaque mot tapé commence un des mots du nom (sert à retrouver tes habitudes même quand la base les classe mal). */
