@@ -234,7 +234,7 @@ def side_plank(e):
         for i in(3,6):q[i:i+3]=T_(np.array(q[i:i+3]))
         for i in(13,17):q[i:i+3]=Q@np.array(q[i:i+3])
     for s in(1,-1):
-        for k in J[s]:J[s][k]=(Q@J[s][k]) if k not in('m','d') else Q@J[s][k]
+        for k in set(J[s])-{'ts'}:J[s][k]=(Q@J[s][k]) if k not in('m','d') else Q@J[s][k]
     sag=lambda x:w*np.exp(-((x-2)/34.)**2)
     lo=min(min(q[4]-q[9],q[7]-q[11]) for q in S.p if q[0]==0 and q[1]==_B.IDS['chaussure']);el=J[-1]['el'];dy=5.2-el[1]
     for q in S.p:
