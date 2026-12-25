@@ -3,13 +3,18 @@ A=lambda *a:np.array(a,float)
 def N(v):return v/(np.linalg.norm(v)+1e-9)
 Z=A(0,0,1);Y=A(0,1,0);X=A(1,0,0)
 # identifiants des muscles
-IDS=dict(peau=0,pec=1,delt=2,biceps=3,brach=4,triceps=5,avbras=6,dors=7,trap=8,lomb=9,abdo=10,obl=11,cou=12,fess=13,quad=14,isch=15,add=16,mollet=17,tibia=18,main=19,tete=20,chaussure=21,grand_rond=22,short=23,delt_a=24,delt_p=25,quad_l=26,quad_m=27,triceps_l=28,mollet_l=29,isch_m=30,brassiere=31,cheveux=32,elastique=33,
+IDS=dict(peau=0,pec=1,delt=2,biceps=3,brach=4,triceps=5,avbras=6,dors=7,trap=8,lomb=9,abdo=10,obl=11,cou=12,fess=13,quad=14,isch=15,add=16,mollet=17,tibia=18,main=19,tete=20,chaussure=21,grand_rond=22,short=23,delt_a=24,delt_p=25,quad_l=26,quad_m=27,triceps_l=28,mollet_l=29,isch_m=30,brassiere=31,cheveux=32,elastique=33,bonnet=34,
  acier=100,caoutchouc=101,accent=102,coussin=103,cadre=104,cable=105,pile=106,semelle=107)
 # morphologie : largeurs (cm), epaisseurs relatives, volume des muscles
 MORPH=dict(h=dict(sh=18.3,hip=9,tw=1,td=1,arm=1,fore=1,leg=1,shank=1,neck=1,head=1,b=1,bt=1,bl=1,pelv=1),
  f=dict(sh=15.4,hip=9.6,tw=.80,td=.84,arm=.80,fore=.80,leg=.97,shank=.88,neck=.76,head=.94,b=.62,bt=.55,bl=.86,pelv=.98))
 M=dict(MORPH['h'],sexe='h')
 def sexe(x):M.update(MORPH[x],sexe=x)
+def AB():return .05 if M['sexe']=='f' else 0   # epaules plus etroites, hanches plus larges : bras pendants un peu plus ouverts
+def GR():return 2.4 if M['sexe']=='f' else 0   # prise un peu moins large, a la mesure de ses epaules
+# coiffure de la femme : chignon quand la queue toucherait le banc, la barre ou le sol (liste donnee par hairf.py)
+CHIGNON=set('''abductor adductor arnold bench bench-inc bench-inc-bb cable-crunch calf-press chest-press chest-press-conv chest-press-dec chest-press-inc close-bench crunch crunch-decl crunch-machine crunch-rev curl-machine db-bench db-decline db-pullover dead-bug decline dips-seated floor-press fly fly-dec fly-inc glute-bridge glute-drive good-morning hip-thrust hipthrust-uni incline-curl lateral-machine leg-ext leg-press leg-raise legcurl-seated legpress-h legpress-high legpress-uni ohp-db pec-deck pullover-m pushup-weighted roman-raise seated-ohp shoulder-press-m skull skull-db smith-bench smith-incline smith-ohp smith-squat squat tri-machine v-up'''.split())
+def coiffe(n):M['chignon']=n in CHIGNON
 class Scene:
     def __init__(s):s.p=[];s.k=1;s.b=1
     def sp(s,a,b,r0,m,r1,id,n=None,flat=1,bow=None,k=.9,skew=1):
@@ -192,17 +197,20 @@ def body(S,P,pp,cp,hp,hands,feet,act={},sh=(0,0),short=True):
         S.sp(C(3.4,35.6,-8),C(3.4,35.6,8),3.0,0,3.0,'peau',bow=cf*.6,k=2.5)
         S.sp(C(.2,20.5,0),C(-.4,28.0,0),13.5*tw,.6,13.6*tw,'brassiere',cf,.80,k=1.0)
         for s in(1,-1):
-            S.sp(C(6.2,26.6,s*7.0),C(8.9,24.9,s*7.2),5.6,0,5.0,'brassiere',k=3.5)
-            S.sp(C(6.5,25.2,s*9.2),C(.5,23.0,s*14.2),4.6,0,2.6,'brassiere',k=2.5);S.sp(C(8.6,29.8,-s*1),C(8.6,30.0,s*5.5),2.6,0,2.6,'brassiere',k=1.5)
+            S.sp(C(6.2,26.6,s*7.0),C(8.9,24.9,s*7.2),5.6,0,5.0,'bonnet',k=3.5)
+            S.sp(C(6.5,25.2,s*9.2),C(.5,23.0,s*14.2),4.6,0,2.6,'bonnet',k=2.5);S.sp(C(8.6,29.8,-s*1),C(8.6,30.0,s*5.5),2.6,0,2.6,'brassiere',k=1.5)
             tr=lambda f,u,z:C(f,u,s*z)
             for a_,b_ in((tr(10.6,28.5,7.6),tr(8.2,34.5,8.4)),(tr(8.2,34.5,8.4),tr(3.6,39.0,9.0)),(tr(3.6,39.0,9.0),tr(-3.5,40.6,8.6)),(tr(-3.5,40.6,8.6),tr(-9.6,35,6.2)),(tr(-9.6,35,6.2),tr(-10.6,27,4.0))):S.sp(a_,b_,1.35,0,1.35,'brassiere',k=.5)
         # cheveux tires en queue de cheval, balancement nul (tete fixe)
         reg(hk,1)
         S.sp(H(-2.9,3.7,0),H(.8,4.6,0),8.35,.2,7.75,'cheveux',Z,.92,k=1.0)
-        S.sp(H(-9.6,6.2,0),H(-11.4,6.6,0),2.3,0,2.3,'elastique',k=.5)
-        S.sp(H(-11.0,6.6,0),H(-14.6,-1.5,0),2.2,1.6,2.4,'cheveux',Z,.8,bow=-hf*2.0+hu*1.4,k=1.0)
-        S.sp(H(-14.6,-1.5,0),H(-12.6,-13.5,0),2.6,.7,.5,'cheveux',Z,.8,bow=-hf*1.6,k=1.4)
-        S.sp(H(-13.2,3,1.0),H(-13.0,-11.5,1.2),1.3,.8,.4,'cheveux',bow=-hf*1.2,k=.5)
+        if M.get('chignon'):   # queue remontee quand elle toucherait la barre, le banc ou le sol
+            S.sp(H(-5.6,9.6,0),H(-6.6,10.8,0),2.2,0,2.2,'elastique',k=.5);S.sp(H(-6.6,12.2,-.9),H(-6.6,12.2,.9),3.1,.2,3.1,'cheveux',k=1.0)
+        else:
+            S.sp(H(-9.6,6.2,0),H(-11.4,6.6,0),2.3,0,2.3,'elastique',k=.5)
+            S.sp(H(-11.0,6.6,0),H(-14.6,-1.5,0),2.2,1.6,2.4,'cheveux',Z,.8,bow=-hf*2.0+hu*1.4,k=1.0)
+            S.sp(H(-14.6,-1.5,0),H(-12.6,-13.5,0),2.6,.7,.5,'cheveux',Z,.8,bow=-hf*1.6,k=1.4)
+            S.sp(H(-13.2,3,1.0),H(-13.0,-11.5,1.2),1.3,.8,.4,'cheveux',bow=-hf*1.2,k=.5)
     reg(1,1)
     return J
 def dumbbell(S,c,ax):

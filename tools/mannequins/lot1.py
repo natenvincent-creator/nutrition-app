@@ -38,8 +38,8 @@ def curl_bar(e):
 def hammer(e):
     S=Scene();P=A(0,92.3,0);h={}
     for s in(1,-1):
-        sh=shoulder(P,0,-1,(-.6,-.6),s);up=np.radians(lerp(0,3.5,sm(.6,1,e)));el=sh+N(A(np.sin(up),-np.cos(up),s*.17))*LU;a=up+np.radians(lerp(6,132,e))
-        d=N(A(np.sin(a),-np.cos(a),s*lerp(.12,.05,e)));ax=N(np.cross(d,Z));h[s]=(el+d*(LF+LG)-Z*s*1.7,ax,-Z*s,N(el-(sh+el+d*LF)/2))
+        sh=shoulder(P,0,-1,(-.6,-.6),s);up=np.radians(lerp(0,3.5,sm(.6,1,e)));el=sh+N(A(np.sin(up),-np.cos(up),s*(.17+AB())))*LU;a=up+np.radians(lerp(6,132,e))
+        d=N(A(np.sin(a),-np.cos(a),s*(lerp(.12,.05,e)+AB())));ax=N(np.cross(d,Z));h[s]=(el+d*(LF+LG)-Z*s*1.7,ax,-Z*s,N(el-(sh+el+d*LF)/2))
     J=body(S,P,0,-1,2,h,DEB(),dict(biceps=e*.8),sh=(-.6,-.6));halteres(S,J,lambda s:h[s][1]);return S,J
 def tri_ext(e):
     S=Scene();P=A(-8,91.8,0);cp=10;sh=(0,-1.2);p=shoulder(P,3,cp,sh,1);el=p+D2(-84)*LU;a=np.radians(lerp(103,9,e));d=A(np.sin(a),-np.cos(a),0);fl=A(np.cos(a),np.sin(a),0)

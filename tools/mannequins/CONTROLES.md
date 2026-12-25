@@ -37,3 +37,7 @@ Signalé par Nathan : au curl haltères, la paume tournait vers l'extérieur mai
 - Restent signalés sans effet à l'image (main cachée ou derrière la tête) : front-squat, side-plank, bicycle.
 - `python3 mains.py sortie.jpg exercices` : planche des mains agrandies, à relire à l'œil.
 - Le pouce était du mauvais côté sur 113 exercices, surtout en prise paume vers le bas. Règle dans `body.py`. lat-uni : paume remise face à la poignée.
+
+## Femme, 200 exercices, 2026-12-25
+Mêmes gestes que l'homme, avec son corps (SEXE=f). Mesures : `SEXE=f python3 ctrl1.py` sur chaque geste, comparées à celles de l'homme, et `hairf.py` pour les cheveux contre le matériel. Prises resserrées de 2,4 cm (épaules plus étroites), bras un peu plus écartés du corps (hanches plus larges), chignon quand la queue de cheval traverserait un banc ou une barre, pectoraux visibles à travers la brassière. Relecture des planches départ / milieu / contraction (`pf.py`).
+Restent de légers contacts : haltère contre la cuisse au kickback et à la flexion latérale (moins de 3,5 cm, comme l'homme), corde contre le chignon au crunch poulie.

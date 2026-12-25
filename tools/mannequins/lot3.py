@@ -11,7 +11,7 @@ def rails(S,x,y,H=205,z=47):
     for s in(1,-1):
         S.cy(A(x,6,s*z),A(x,H,s*z),1.4,'acier');S.bx(A(x-9,H/2,s*z),(3,H/2,3),'cadre',rd=1);S.bx(A(x-4,H,s*z),(8,3,3),'cadre',rd=1);S.bx(A(x,2,s*z),(26,2,4),'cadre',rd=1);S.bx(A(x,y,s*z),(3,5.5,2.4),'cadre',rd=.8)
     S.bx(A(x-9,H,0),(3,3,z),'cadre',rd=1)
-PEND=lambda P,pp,cp,sh,s:shoulder(P,pp,cp,sh,s)+N(A(.03,-1,s*.13))*D0
+PEND=lambda P,pp,cp,sh,s:shoulder(P,pp,cp,sh,s)+N(A(.03,-1,s*(.13+AB())))*D0
 REPOS=lambda P,pp,cp,sh,s:(PEND(P,pp,cp,sh,s),X,-Z*s,N(A(-1,0,s*.2)))
 # ---- pectoraux
 def smith_bench(e):
@@ -120,7 +120,7 @@ def nuque(e,ezb):
     J=body(S,P,-4,cp,4,h,ASSIS(41,16),dict(triceps=e),sh=sh);siege(S,P,cp,L=24);return S,J
 def kickback(e):
     S=Scene();th=60;P=A(-21,84.4,0);sh=(-1,-.5);cf,cu=rot(th);h={};ua=208;a=lerp(296,214,e);d=D2(a);ax=D2(a+90)
-    for s in(1,-1):p=shoulder(P,54,th,sh,s);el=p+N(D2(ua)+Z*s*.26)*LU;h[s]=(el+d*(LF+LG)-Z*s*1.7,ax,-Z*s,N(A(-.45,1,s*.1)))
+    for s in(1,-1):p=shoulder(P,54,th,sh,s);el=p+N(D2(ua)+Z*s*(.26+AB()))*LU;h[s]=(el+d*(LF+LG)-Z*s*1.7,ax,-Z*s,N(A(-.45,1,s*.1)))
     J=body(S,P,54,th,40,h,DEB(0,11),dict(triceps=e),sh=sh);halteres(S,J,lambda s:ax);return S,J
 dips_tri=var(lot2.dips,'dips-tri',("lerp(27,D0","lerp(43,D0"),("cp=lerp(24,14,e)","cp=lerp(7,3,e)"),("lerp(9,3,e)-p[0]","lerp(5,1,e)-p[0]"),("s*27),X,-Y,N(A(-1,.15,s*.55))","s*25),X,-Y,N(A(-1,.15,s*.12))"),("s*27","s*25"),("dict(pec=e,triceps=e*.7)","dict(pec=e*.4,triceps=e)"))
 # ---- jambes

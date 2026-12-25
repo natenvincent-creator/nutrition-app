@@ -1,8 +1,8 @@
-import sys;from ctrl import *;import lot1,lot2,lot3,lot4,lot5,lot6
+import sys,os;from ctrl import *;from body import sexe,coiffe;sexe(os.environ.get("SEXE","h"));import lot1,lot2,lot3,lot4,lot5,lot6
 def ring(p):
     a,b=np.array(p[3:6]),np.array(p[6:9]);u=N(b-a);v1=N(np.cross(u,Y+.13*X));v2=np.cross(u,v1);return [a+(b-a)*t+p[9]*(np.cos(k*.5236)*v1+np.sin(k*.5236)*v2) for t in(0,.25,.5,.75,1) for k in range(12)]
 for n in (sys.argv[1:] or [*lot1.NEW,*lot2.NEW]):
-    R=run(n,31);q=lambda k:[r[2][1][k] for r in R];J0,J1=R[0][1][1],R[-1][1][1];ke=lambda j:180-deg(j['kn']-j['hip'],j['an']-j['kn'])
+    coiffe(n);R=run(n,31);q=lambda k:[r[2][1][k] for r in R];J0,J1=R[0][1][1],R[-1][1][1];ke=lambda j:180-deg(j['kn']-j['hip'],j['an']-j['kn'])
     ec=max(max(r[2][s]['ecart'] for s in(1,-1)) for r in R) if n not in("pushup","leg-raise","row-db") else 0;el=np.array(q('el'));st=np.abs(np.diff(el,axis=0)).max();leg=max(np.linalg.norm(r[1][1]['an']-r[1][1]['hip']) for r in R)
     m=(9,'');fl=(99,)
     for i in range(0,31,5):

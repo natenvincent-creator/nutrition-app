@@ -29,7 +29,7 @@ low_row=lambda e:mach(e,8,lambda p0,p1,T:(p0+D2(-34)*61.5,T(8,9)),92,-1,(20,22),
 dips_seat=lambda e:mach(e,(3,3),lambda p0,p1,T:(xy(p0)+A(9,-28,0),xy(p1)+A(9,-60.4,0)),58,-1,(25,24),lambda s,e:X,lambda s,e:-Y,lambda s,e:N(A(-1,.15,s*.25)),lambda e:dict(pec=e*.4,triceps=e),((0,2),(0,-.5)),zl=40,px=-78,H=140,L=30)
 def lat_var(e,close):
     return LC(e) if close else LW(e)
-_hb=("hands={s:(bar+Z*s*PG-Y*(PG-26)*sl,N(Z-Y*s*sl),X,pole('pulldown',s,e)) for s in(1,-1)}","hands={s:(bar+Z*s*6.2,X,-Z*s,N(A(.55,-1,s*.35))) for s in(1,-1)}")
+_hb=("hands={s:(bar+Z*s*(PG-GR())-Y*(PG-GR()-26)*sl,N(Z-Y*s*sl),X,pole('pulldown',s,e)) for s in(1,-1)}","hands={s:(bar+Z*s*6.2,X,-Z*s,N(A(.55,-1,s*.35))) for s in(1,-1)}")
 LC=var(exos.pulldown,'lat-close',_hb,("S.cy(bar-Z*26,bar+Z*26,1.3,'acier')","S.cy(bar+Y*9-Z*2,bar+Y*9+Z*2,2,'acier')"),("for s in(1,-1):S.cy(bar+Z*s*26,bar+Z*s*50-Y*5.5,1.3,'acier');S.cy(bar+Z*s*30-Y*4*sl,bar+Z*s*47-Y*21*sl,1.7,'caoutchouc')","for s in(1,-1):S.cy(bar+Z*s*6.2-X*6.5,bar+Z*s*6.2+X*6.5,1.7,'caoutchouc');[S.cy(bar+Z*s*6.2+X*6.5*q,bar+Y*9,1,'acier') for q in(1,-1)]"),("S.cy(bar,bar+Y*5,1.6,'acier');S.cy(bar+Y*5","S.cy(bar+Y*9,bar+Y*12,1.6,'acier');S.cy(bar+Y*12"),("y1=P[1]+51","y1=P[1]+44"))
 LW=var(exos.pulldown,'lat-wide',("bar-Z*26,bar+Z*26","bar-Z*26,bar+Z*26"));LC.__globals__.update(PX=8.5,PADY=exos.PADY);LW.__globals__.update(PG=43.0,PADY=exos.PADY,PX=exos.PX)
 for F in(LC,LW):
