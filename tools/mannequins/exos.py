@@ -32,7 +32,7 @@ def bench(e):
     """e=0 barre sur le bas des pectoraux, e=1 bras tendus au-dessus de l'epaule ; trajectoire en J"""
     S=Scene();top=45;P=A(0,top+9.5,0);xs=-49.6;yt=top+B_LOCK
     bar=A(lerp(B_TOUCH[0],xs,1-(1-e)**1.8),lerp(top+B_TOUCH[1],yt,e),0)
-    hands={s:(bar+Z*s*B_GRIP,Z,X,pole('bench',s,e)) for s in(1,-1)}
+    hands={s:(bar+Z*s*(B_GRIP-GR()),Z,X,pole('bench',s,e)) for s in(1,-1)}
     feet={s:(A(38,7.7,s*19),N(A(1,0,s*.3)),N(A(.5,1,s*.2))) for s in(1,-1)}
     J=body(S,P,-95,-84,-88,hands,feet,dict(pec=e,triceps=e),sh=(-1.8,-1))
     barbell(S,bar)
@@ -48,7 +48,7 @@ def pulldown(e): # e=1 barre en bas
     """assis, cuisses calees ; epaules abaissees d'abord, barre a la verticale jusqu'au haut de la poitrine"""
     S=Scene();seat=50;P=A(-2,seat+10,0);lean=lerp(-8,-15,sm(0,.8,e));y1=P[1]+51
     by=lerp(P[1]+PY,y1,e);bar=A(PX,by,0);sl=5.5/24
-    hands={s:(bar+Z*s*PG-Y*(PG-26)*sl,N(Z-Y*s*sl),X,pole('pulldown',s,e)) for s in(1,-1)}
+    hands={s:(bar+Z*s*(PG-GR())-Y*(PG-GR()-26)*sl,N(Z-Y*s*sl),X,pole('pulldown',s,e)) for s in(1,-1)}
     feet={s:(A(41,7.7,s*13),N(A(1,0,s*.15)),N(A(.3,1,s*.1))) for s in(1,-1)}
     J=body(S,P,-3,lean,lerp(-9,-7,e),hands,feet,dict(dors=e,biceps=e*.5),sh=(lerp(0,-1.6,sm(.2,1,e)),lerp(3.5,-1.5,sm(0,.45,e))))
     S.cy(bar-Z*26,bar+Z*26,1.3,'acier')

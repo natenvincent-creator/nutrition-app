@@ -147,7 +147,7 @@ def leg_press(e):
     S.bx(A(-22,3,0),(3,2.4,32),'cadre',rd=1);S.cy(A(c[0]-3,3,0),c-cf*4,2.6,'cadre');S.cy(A(6,3,0),A(6,22,0),2.8,'cadre');return S,J
 def split(e,bulg):
     S=Scene();t=1-e;P=A(lerp(-4,-9,t) if bulg else lerp(-3,-1,t),lerp(87.6,55,t) if bulg else lerp(84.2,53,t),0);cp=lerp(6,16,t) if bulg else lerp(2,6,t);sh=(0,-1.5);h={}
-    for s in(1,-1):p=shoulder(P,cp*.6,cp,sh,s);h[s]=(p+N(A(.0,-1,s*.13))*D0,X,-Z*s,N(A(-1,0,s*.2)))
+    for s in(1,-1):p=shoulder(P,cp*.6,cp,sh,s);h[s]=(p+N(A(.0,-1,s*(.13+AB())))*D0,X,-Z*s,N(A(-1,0,s*.2)))
     ft={1:(A(22 if bulg else 30,7.7,9),N(A(1,0,.08)),N(A(1,.1,.12)))}
     if bulg:ft[-1]=(A(-69,55,-9),N(A(-1,-.12,0)),N(A(.6,-1,0)),A(-.1,1,0))
     else:

@@ -5,12 +5,13 @@ LUT=np.zeros((256,3),'f4')
 def _s(d):
     for k,h in d.items():LUT[IDS[k]]=C(h)
 for i in range(40):LUT[i]=C('6E6A80')
-_s(dict(brassiere='1C1A26',cheveux='4A4659',elastique='7A45E6',peau='625E74',main='77738A',tete='6E6A80',cou='625E74',short='1C1A26',chaussure='25222F',semelle='8F8AA0',acier='D3D6E0',caoutchouc='3B3A46',accent='7A45E6',coussin='2C2740',cadre='4A4857',cable='C9CAD4',pile='34323D'))
+_s(dict(brassiere='1C1A26',bonnet='1C1A26',cheveux='4A4659',elastique='B9B5CC',peau='625E74',main='77738A',tete='6E6A80',cou='625E74',short='1C1A26',chaussure='25222F',semelle='8F8AA0',acier='D3D6E0',caoutchouc='3B3A46',accent='7A45E6',coussin='2C2740',cadre='4A4857',cable='C9CAD4',pile='34323D'))
 VIO,HOT,INK=C('8B4DFF'),C('C6A2FF'),C('F4F1FF')
 def render(g,q,act,fl,e,ctr,out=720,fg=0):
     H,W=g.shape[:2];id=g[...,3].astype(int)-1;n=g[...,:3];ao=np.floor(g[...,4]/10)/100
     body=(id>=0)&(id<100);gear=id>=100;on=id>=0
     a=np.zeros((H,W),'f4')
+    act=dict(act,bonnet=.8*act.get('pec',0))   # le pectoral se voit a travers la brassiere, comme le fessier a travers le short
     for k,v in act.items():a[id==IDS[k]]=v
     am=np.where(body,blur(a,H/480),0)[...,None]
     kd=np.clip(n@N(A(-.5,.78,.5)),0,1);hl=n[...,1]*.5+.5;fr=np.clip(1-n[...,2],0,1);sp=np.clip(n@N(A(-.35,.65,.9)),0,1)

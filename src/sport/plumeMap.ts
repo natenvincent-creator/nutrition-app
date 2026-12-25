@@ -55,6 +55,57 @@ const h48: number = require('../../assets/plume/planche-h48.webp');
 const h49: number = require('../../assets/plume/planche-h49.webp');
 const h50: number = require('../../assets/plume/planche-h50.webp');
 const h51: number = require('../../assets/plume/planche-h51.webp');
+const f01: number = require('../../assets/plume/planche-f01.webp');
+const f02: number = require('../../assets/plume/planche-f02.webp');
+const f03: number = require('../../assets/plume/planche-f03.webp');
+const f04: number = require('../../assets/plume/planche-f04.webp');
+const f05: number = require('../../assets/plume/planche-f05.webp');
+const f06: number = require('../../assets/plume/planche-f06.webp');
+const f07: number = require('../../assets/plume/planche-f07.webp');
+const f08: number = require('../../assets/plume/planche-f08.webp');
+const f09: number = require('../../assets/plume/planche-f09.webp');
+const f10: number = require('../../assets/plume/planche-f10.webp');
+const f11: number = require('../../assets/plume/planche-f11.webp');
+const f12: number = require('../../assets/plume/planche-f12.webp');
+const f13: number = require('../../assets/plume/planche-f13.webp');
+const f14: number = require('../../assets/plume/planche-f14.webp');
+const f15: number = require('../../assets/plume/planche-f15.webp');
+const f16: number = require('../../assets/plume/planche-f16.webp');
+const f17: number = require('../../assets/plume/planche-f17.webp');
+const f18: number = require('../../assets/plume/planche-f18.webp');
+const f19: number = require('../../assets/plume/planche-f19.webp');
+const f20: number = require('../../assets/plume/planche-f20.webp');
+const f21: number = require('../../assets/plume/planche-f21.webp');
+const f22: number = require('../../assets/plume/planche-f22.webp');
+const f23: number = require('../../assets/plume/planche-f23.webp');
+const f24: number = require('../../assets/plume/planche-f24.webp');
+const f25: number = require('../../assets/plume/planche-f25.webp');
+const f26: number = require('../../assets/plume/planche-f26.webp');
+const f27: number = require('../../assets/plume/planche-f27.webp');
+const f28: number = require('../../assets/plume/planche-f28.webp');
+const f29: number = require('../../assets/plume/planche-f29.webp');
+const f30: number = require('../../assets/plume/planche-f30.webp');
+const f31: number = require('../../assets/plume/planche-f31.webp');
+const f32: number = require('../../assets/plume/planche-f32.webp');
+const f33: number = require('../../assets/plume/planche-f33.webp');
+const f34: number = require('../../assets/plume/planche-f34.webp');
+const f35: number = require('../../assets/plume/planche-f35.webp');
+const f36: number = require('../../assets/plume/planche-f36.webp');
+const f37: number = require('../../assets/plume/planche-f37.webp');
+const f38: number = require('../../assets/plume/planche-f38.webp');
+const f39: number = require('../../assets/plume/planche-f39.webp');
+const f40: number = require('../../assets/plume/planche-f40.webp');
+const f41: number = require('../../assets/plume/planche-f41.webp');
+const f42: number = require('../../assets/plume/planche-f42.webp');
+const f43: number = require('../../assets/plume/planche-f43.webp');
+const f44: number = require('../../assets/plume/planche-f44.webp');
+const f45: number = require('../../assets/plume/planche-f45.webp');
+const f46: number = require('../../assets/plume/planche-f46.webp');
+const f47: number = require('../../assets/plume/planche-f47.webp');
+const f48: number = require('../../assets/plume/planche-f48.webp');
+const f49: number = require('../../assets/plume/planche-f49.webp');
+const f50: number = require('../../assets/plume/planche-f50.webp');
+const f51: number = require('../../assets/plume/planche-f51.webp');
 
 export const PLUME: Record<string, PlumeAnim> = {
   'ab-wheel|h': { film: require('../../assets/plume/ab-wheel-h.webp'), sheet: h01, cell: 0 },
@@ -258,4 +309,205 @@ export const PLUME: Record<string, PlumeAnim> = {
   'wrist-curl|h': { film: require('../../assets/plume/wrist-curl-h.webp'), sheet: h50, cell: 2 },
   'wrist-ext|h': { film: require('../../assets/plume/wrist-ext-h.webp'), sheet: h50, cell: 3 },
   'y-raise|h': { film: require('../../assets/plume/y-raise-h.webp'), sheet: h51, cell: 0 },
+  'ab-wheel|f': { film: require('../../assets/plume/ab-wheel-f.webp'), sheet: f01, cell: 0 },
+  'abductor-cable|f': { film: require('../../assets/plume/abductor-cable-f.webp'), sheet: f01, cell: 1 },
+  'abductor|f': { film: require('../../assets/plume/abductor-f.webp'), sheet: f01, cell: 2 },
+  'adductor-cable|f': { film: require('../../assets/plume/adductor-cable-f.webp'), sheet: f01, cell: 3 },
+  'adductor|f': { film: require('../../assets/plume/adductor-f.webp'), sheet: f02, cell: 0 },
+  'arnold|f': { film: require('../../assets/plume/arnold-f.webp'), sheet: f02, cell: 1 },
+  'assist-pullup|f': { film: require('../../assets/plume/assist-pullup-f.webp'), sheet: f02, cell: 2 },
+  'barbell-lunge|f': { film: require('../../assets/plume/barbell-lunge-f.webp'), sheet: f02, cell: 3 },
+  'belt-squat|f': { film: require('../../assets/plume/belt-squat-f.webp'), sheet: f03, cell: 0 },
+  'bench-dips|f': { film: require('../../assets/plume/bench-dips-f.webp'), sheet: f03, cell: 1 },
+  'bench|f': { film: require('../../assets/plume/bench-f.webp'), sheet: f03, cell: 2 },
+  'bench-inc-bb|f': { film: require('../../assets/plume/bench-inc-bb-f.webp'), sheet: f03, cell: 3 },
+  'bench-inc|f': { film: require('../../assets/plume/bench-inc-f.webp'), sheet: f04, cell: 0 },
+  'bicycle|f': { film: require('../../assets/plume/bicycle-f.webp'), sheet: f04, cell: 1 },
+  'bulgarian|f': { film: require('../../assets/plume/bulgarian-f.webp'), sheet: f04, cell: 2 },
+  'bw-squat|f': { film: require('../../assets/plume/bw-squat-f.webp'), sheet: f04, cell: 3 },
+  'cable-cross|f': { film: require('../../assets/plume/cable-cross-f.webp'), sheet: f05, cell: 0 },
+  'cable-crunch|f': { film: require('../../assets/plume/cable-crunch-f.webp'), sheet: f05, cell: 1 },
+  'cable-curl|f': { film: require('../../assets/plume/cable-curl-f.webp'), sheet: f05, cell: 2 },
+  'cable-fly-high|f': { film: require('../../assets/plume/cable-fly-high-f.webp'), sheet: f05, cell: 3 },
+  'cable-fly-low|f': { film: require('../../assets/plume/cable-fly-low-f.webp'), sheet: f06, cell: 0 },
+  'cable-front|f': { film: require('../../assets/plume/cable-front-f.webp'), sheet: f06, cell: 1 },
+  'cable-kickback|f': { film: require('../../assets/plume/cable-kickback-f.webp'), sheet: f06, cell: 2 },
+  'cable-lat|f': { film: require('../../assets/plume/cable-lat-f.webp'), sheet: f06, cell: 3 },
+  'cable-upright|f': { film: require('../../assets/plume/cable-upright-f.webp'), sheet: f07, cell: 0 },
+  'calf-db|f': { film: require('../../assets/plume/calf-db-f.webp'), sheet: f07, cell: 1 },
+  'calf|f': { film: require('../../assets/plume/calf-f.webp'), sheet: f07, cell: 2 },
+  'calf-press|f': { film: require('../../assets/plume/calf-press-f.webp'), sheet: f07, cell: 3 },
+  'calf-uni|f': { film: require('../../assets/plume/calf-uni-f.webp'), sheet: f08, cell: 0 },
+  'chest-press-conv|f': { film: require('../../assets/plume/chest-press-conv-f.webp'), sheet: f08, cell: 1 },
+  'chest-press-dec|f': { film: require('../../assets/plume/chest-press-dec-f.webp'), sheet: f08, cell: 2 },
+  'chest-press|f': { film: require('../../assets/plume/chest-press-f.webp'), sheet: f08, cell: 3 },
+  'chest-press-inc|f': { film: require('../../assets/plume/chest-press-inc-f.webp'), sheet: f09, cell: 0 },
+  'chest-row|f': { film: require('../../assets/plume/chest-row-f.webp'), sheet: f09, cell: 1 },
+  'chinup|f': { film: require('../../assets/plume/chinup-f.webp'), sheet: f09, cell: 2 },
+  'close-bench|f': { film: require('../../assets/plume/close-bench-f.webp'), sheet: f09, cell: 3 },
+  'conc-curl|f': { film: require('../../assets/plume/conc-curl-f.webp'), sheet: f10, cell: 0 },
+  'crunch-decl|f': { film: require('../../assets/plume/crunch-decl-f.webp'), sheet: f10, cell: 1 },
+  'crunch|f': { film: require('../../assets/plume/crunch-f.webp'), sheet: f10, cell: 2 },
+  'crunch-machine|f': { film: require('../../assets/plume/crunch-machine-f.webp'), sheet: f10, cell: 3 },
+  'crunch-rev|f': { film: require('../../assets/plume/crunch-rev-f.webp'), sheet: f11, cell: 0 },
+  'curl-bar|f': { film: require('../../assets/plume/curl-bar-f.webp'), sheet: f11, cell: 1 },
+  'curl-db|f': { film: require('../../assets/plume/curl-db-f.webp'), sheet: f11, cell: 2 },
+  'curl-ez|f': { film: require('../../assets/plume/curl-ez-f.webp'), sheet: f11, cell: 3 },
+  'curl-high|f': { film: require('../../assets/plume/curl-high-f.webp'), sheet: f12, cell: 0 },
+  'curl-machine|f': { film: require('../../assets/plume/curl-machine-f.webp'), sheet: f12, cell: 1 },
+  'curl-reverse|f': { film: require('../../assets/plume/curl-reverse-f.webp'), sheet: f12, cell: 2 },
+  'db-bench|f': { film: require('../../assets/plume/db-bench-f.webp'), sheet: f12, cell: 3 },
+  'db-decline|f': { film: require('../../assets/plume/db-decline-f.webp'), sheet: f13, cell: 0 },
+  'db-pullover|f': { film: require('../../assets/plume/db-pullover-f.webp'), sheet: f13, cell: 1 },
+  'dead-bug|f': { film: require('../../assets/plume/dead-bug-f.webp'), sheet: f13, cell: 2 },
+  'deadlift|f': { film: require('../../assets/plume/deadlift-f.webp'), sheet: f13, cell: 3 },
+  'decline|f': { film: require('../../assets/plume/decline-f.webp'), sheet: f14, cell: 0 },
+  'dips-assisted|f': { film: require('../../assets/plume/dips-assisted-f.webp'), sheet: f14, cell: 1 },
+  'dips|f': { film: require('../../assets/plume/dips-f.webp'), sheet: f14, cell: 2 },
+  'dips-seated|f': { film: require('../../assets/plume/dips-seated-f.webp'), sheet: f14, cell: 3 },
+  'dips-tri|f': { film: require('../../assets/plume/dips-tri-f.webp'), sheet: f15, cell: 0 },
+  'dips-weighted|f': { film: require('../../assets/plume/dips-weighted-f.webp'), sheet: f15, cell: 1 },
+  'ez-overhead|f': { film: require('../../assets/plume/ez-overhead-f.webp'), sheet: f15, cell: 2 },
+  'face-pull|f': { film: require('../../assets/plume/face-pull-f.webp'), sheet: f15, cell: 3 },
+  'farmer|f': { film: require('../../assets/plume/farmer-f.webp'), sheet: f16, cell: 0 },
+  'floor-press|f': { film: require('../../assets/plume/floor-press-f.webp'), sheet: f16, cell: 1 },
+  'fly-dec|f': { film: require('../../assets/plume/fly-dec-f.webp'), sheet: f16, cell: 2 },
+  'fly|f': { film: require('../../assets/plume/fly-f.webp'), sheet: f16, cell: 3 },
+  'fly-inc|f': { film: require('../../assets/plume/fly-inc-f.webp'), sheet: f17, cell: 0 },
+  'front-raise|f': { film: require('../../assets/plume/front-raise-f.webp'), sheet: f17, cell: 1 },
+  'front-squat|f': { film: require('../../assets/plume/front-squat-f.webp'), sheet: f17, cell: 2 },
+  'ghr|f': { film: require('../../assets/plume/ghr-f.webp'), sheet: f17, cell: 3 },
+  'glute-bridge|f': { film: require('../../assets/plume/glute-bridge-f.webp'), sheet: f18, cell: 0 },
+  'glute-drive|f': { film: require('../../assets/plume/glute-drive-f.webp'), sheet: f18, cell: 1 },
+  'glute-kick-m|f': { film: require('../../assets/plume/glute-kick-m-f.webp'), sheet: f18, cell: 2 },
+  'goblet|f': { film: require('../../assets/plume/goblet-f.webp'), sheet: f18, cell: 3 },
+  'good-morning|f': { film: require('../../assets/plume/good-morning-f.webp'), sheet: f19, cell: 0 },
+  'hack|f': { film: require('../../assets/plume/hack-f.webp'), sheet: f19, cell: 1 },
+  'hack-reverse|f': { film: require('../../assets/plume/hack-reverse-f.webp'), sheet: f19, cell: 2 },
+  'hammer-cable|f': { film: require('../../assets/plume/hammer-cable-f.webp'), sheet: f19, cell: 3 },
+  'hammer-cross|f': { film: require('../../assets/plume/hammer-cross-f.webp'), sheet: f20, cell: 0 },
+  'hammer|f': { film: require('../../assets/plume/hammer-f.webp'), sheet: f20, cell: 1 },
+  'hang-leg|f': { film: require('../../assets/plume/hang-leg-f.webp'), sheet: f20, cell: 2 },
+  'high-row|f': { film: require('../../assets/plume/high-row-f.webp'), sheet: f20, cell: 3 },
+  'hip-thrust|f': { film: require('../../assets/plume/hip-thrust-f.webp'), sheet: f21, cell: 0 },
+  'hipthrust-uni|f': { film: require('../../assets/plume/hipthrust-uni-f.webp'), sheet: f21, cell: 1 },
+  'hollow|f': { film: require('../../assets/plume/hollow-f.webp'), sheet: f21, cell: 2 },
+  'hyperext|f': { film: require('../../assets/plume/hyperext-f.webp'), sheet: f21, cell: 3 },
+  'incline-curl|f': { film: require('../../assets/plume/incline-curl-f.webp'), sheet: f22, cell: 0 },
+  'jump-squat|f': { film: require('../../assets/plume/jump-squat-f.webp'), sheet: f22, cell: 1 },
+  'kb-swing|f': { film: require('../../assets/plume/kb-swing-f.webp'), sheet: f22, cell: 2 },
+  'kickback|f': { film: require('../../assets/plume/kickback-f.webp'), sheet: f22, cell: 3 },
+  'knee-raise|f': { film: require('../../assets/plume/knee-raise-f.webp'), sheet: f23, cell: 0 },
+  'landmine-press|f': { film: require('../../assets/plume/landmine-press-f.webp'), sheet: f23, cell: 1 },
+  'lat-close|f': { film: require('../../assets/plume/lat-close-f.webp'), sheet: f23, cell: 2 },
+  'lat-pull|f': { film: require('../../assets/plume/lat-pull-f.webp'), sheet: f23, cell: 3 },
+  'lat-raise|f': { film: require('../../assets/plume/lat-raise-f.webp'), sheet: f24, cell: 0 },
+  'lat-uni|f': { film: require('../../assets/plume/lat-uni-f.webp'), sheet: f24, cell: 1 },
+  'lat-wide|f': { film: require('../../assets/plume/lat-wide-f.webp'), sheet: f24, cell: 2 },
+  'lateral-machine|f': { film: require('../../assets/plume/lateral-machine-f.webp'), sheet: f24, cell: 3 },
+  'lateral-seated|f': { film: require('../../assets/plume/lateral-seated-f.webp'), sheet: f25, cell: 0 },
+  'leg-curl|f': { film: require('../../assets/plume/leg-curl-f.webp'), sheet: f25, cell: 1 },
+  'leg-curl-stand|f': { film: require('../../assets/plume/leg-curl-stand-f.webp'), sheet: f25, cell: 2 },
+  'leg-ext|f': { film: require('../../assets/plume/leg-ext-f.webp'), sheet: f25, cell: 3 },
+  'leg-press|f': { film: require('../../assets/plume/leg-press-f.webp'), sheet: f26, cell: 0 },
+  'leg-raise|f': { film: require('../../assets/plume/leg-raise-f.webp'), sheet: f26, cell: 1 },
+  'legcurl-seated|f': { film: require('../../assets/plume/legcurl-seated-f.webp'), sheet: f26, cell: 2 },
+  'legcurl-uni|f': { film: require('../../assets/plume/legcurl-uni-f.webp'), sheet: f26, cell: 3 },
+  'legpress-h|f': { film: require('../../assets/plume/legpress-h-f.webp'), sheet: f27, cell: 0 },
+  'legpress-high|f': { film: require('../../assets/plume/legpress-high-f.webp'), sheet: f27, cell: 1 },
+  'legpress-uni|f': { film: require('../../assets/plume/legpress-uni-f.webp'), sheet: f27, cell: 2 },
+  'low-row|f': { film: require('../../assets/plume/low-row-f.webp'), sheet: f27, cell: 3 },
+  'lunge|f': { film: require('../../assets/plume/lunge-f.webp'), sheet: f28, cell: 0 },
+  'lunge-rev|f': { film: require('../../assets/plume/lunge-rev-f.webp'), sheet: f28, cell: 1 },
+  'lunge-side|f': { film: require('../../assets/plume/lunge-side-f.webp'), sheet: f28, cell: 2 },
+  'lunge-walk|f': { film: require('../../assets/plume/lunge-walk-f.webp'), sheet: f28, cell: 3 },
+  'mountain|f': { film: require('../../assets/plume/mountain-f.webp'), sheet: f29, cell: 0 },
+  'nordic|f': { film: require('../../assets/plume/nordic-f.webp'), sheet: f29, cell: 1 },
+  'ohp-db|f': { film: require('../../assets/plume/ohp-db-f.webp'), sheet: f29, cell: 2 },
+  'ohp|f': { film: require('../../assets/plume/ohp-f.webp'), sheet: f29, cell: 3 },
+  'pallof|f': { film: require('../../assets/plume/pallof-f.webp'), sheet: f30, cell: 0 },
+  'pec-deck|f': { film: require('../../assets/plume/pec-deck-f.webp'), sheet: f30, cell: 1 },
+  'pendlay|f': { film: require('../../assets/plume/pendlay-f.webp'), sheet: f30, cell: 2 },
+  'pendulum|f': { film: require('../../assets/plume/pendulum-f.webp'), sheet: f30, cell: 3 },
+  'pike-pushup|f': { film: require('../../assets/plume/pike-pushup-f.webp'), sheet: f31, cell: 0 },
+  'plank|f': { film: require('../../assets/plume/plank-f.webp'), sheet: f31, cell: 1 },
+  'plank-tap|f': { film: require('../../assets/plume/plank-tap-f.webp'), sheet: f31, cell: 2 },
+  'preacher|f': { film: require('../../assets/plume/preacher-f.webp'), sheet: f31, cell: 3 },
+  'preacher-machine|f': { film: require('../../assets/plume/preacher-machine-f.webp'), sheet: f32, cell: 0 },
+  'pull-through|f': { film: require('../../assets/plume/pull-through-f.webp'), sheet: f32, cell: 1 },
+  'pulldown-conv|f': { film: require('../../assets/plume/pulldown-conv-f.webp'), sheet: f32, cell: 2 },
+  'pullover|f': { film: require('../../assets/plume/pullover-f.webp'), sheet: f32, cell: 3 },
+  'pullover-m|f': { film: require('../../assets/plume/pullover-m-f.webp'), sheet: f33, cell: 0 },
+  'pullup-aus|f': { film: require('../../assets/plume/pullup-aus-f.webp'), sheet: f33, cell: 1 },
+  'pullup|f': { film: require('../../assets/plume/pullup-f.webp'), sheet: f33, cell: 2 },
+  'pullup-neutral|f': { film: require('../../assets/plume/pullup-neutral-f.webp'), sheet: f33, cell: 3 },
+  'pullup-weighted|f': { film: require('../../assets/plume/pullup-weighted-f.webp'), sheet: f34, cell: 0 },
+  'push-press|f': { film: require('../../assets/plume/push-press-f.webp'), sheet: f34, cell: 1 },
+  'pushup-close|f': { film: require('../../assets/plume/pushup-close-f.webp'), sheet: f34, cell: 2 },
+  'pushup-dia|f': { film: require('../../assets/plume/pushup-dia-f.webp'), sheet: f34, cell: 3 },
+  'pushup|f': { film: require('../../assets/plume/pushup-f.webp'), sheet: f35, cell: 0 },
+  'pushup-feet|f': { film: require('../../assets/plume/pushup-feet-f.webp'), sheet: f35, cell: 1 },
+  'pushup-incl|f': { film: require('../../assets/plume/pushup-incl-f.webp'), sheet: f35, cell: 2 },
+  'pushup-knees|f': { film: require('../../assets/plume/pushup-knees-f.webp'), sheet: f35, cell: 3 },
+  'pushup-weighted|f': { film: require('../../assets/plume/pushup-weighted-f.webp'), sheet: f36, cell: 0 },
+  'rack-pull|f': { film: require('../../assets/plume/rack-pull-f.webp'), sheet: f36, cell: 1 },
+  'rdl-db|f': { film: require('../../assets/plume/rdl-db-f.webp'), sheet: f36, cell: 2 },
+  'rdl|f': { film: require('../../assets/plume/rdl-f.webp'), sheet: f36, cell: 3 },
+  'rear-cable|f': { film: require('../../assets/plume/rear-cable-f.webp'), sheet: f37, cell: 0 },
+  'rear-fly|f': { film: require('../../assets/plume/rear-fly-f.webp'), sheet: f37, cell: 1 },
+  'rear-machine|f': { film: require('../../assets/plume/rear-machine-f.webp'), sheet: f37, cell: 2 },
+  'roman-raise|f': { film: require('../../assets/plume/roman-raise-f.webp'), sheet: f37, cell: 3 },
+  'rope-ext|f': { film: require('../../assets/plume/rope-ext-f.webp'), sheet: f38, cell: 0 },
+  'row-bar|f': { film: require('../../assets/plume/row-bar-f.webp'), sheet: f38, cell: 1 },
+  'row-cable|f': { film: require('../../assets/plume/row-cable-f.webp'), sheet: f38, cell: 2 },
+  'row-cable-uni|f': { film: require('../../assets/plume/row-cable-uni-f.webp'), sheet: f38, cell: 3 },
+  'row-db|f': { film: require('../../assets/plume/row-db-f.webp'), sheet: f39, cell: 0 },
+  'row-db2|f': { film: require('../../assets/plume/row-db2-f.webp'), sheet: f39, cell: 1 },
+  'row-wide|f': { film: require('../../assets/plume/row-wide-f.webp'), sheet: f39, cell: 2 },
+  'row-yates|f': { film: require('../../assets/plume/row-yates-f.webp'), sheet: f39, cell: 3 },
+  'russian|f': { film: require('../../assets/plume/russian-f.webp'), sheet: f40, cell: 0 },
+  'seal-row|f': { film: require('../../assets/plume/seal-row-f.webp'), sheet: f40, cell: 1 },
+  'seated-calf|f': { film: require('../../assets/plume/seated-calf-f.webp'), sheet: f40, cell: 2 },
+  'seated-ohp|f': { film: require('../../assets/plume/seated-ohp-f.webp'), sheet: f40, cell: 3 },
+  'shoulder-press-m|f': { film: require('../../assets/plume/shoulder-press-m-f.webp'), sheet: f41, cell: 0 },
+  'shrug-bar|f': { film: require('../../assets/plume/shrug-bar-f.webp'), sheet: f41, cell: 1 },
+  'shrug-cable|f': { film: require('../../assets/plume/shrug-cable-f.webp'), sheet: f41, cell: 2 },
+  'shrug|f': { film: require('../../assets/plume/shrug-f.webp'), sheet: f41, cell: 3 },
+  'shrug-machine|f': { film: require('../../assets/plume/shrug-machine-f.webp'), sheet: f42, cell: 0 },
+  'side-bend|f': { film: require('../../assets/plume/side-bend-f.webp'), sheet: f42, cell: 1 },
+  'side-plank|f': { film: require('../../assets/plume/side-plank-f.webp'), sheet: f42, cell: 2 },
+  'skull-db|f': { film: require('../../assets/plume/skull-db-f.webp'), sheet: f42, cell: 3 },
+  'skull|f': { film: require('../../assets/plume/skull-f.webp'), sheet: f43, cell: 0 },
+  'sldl|f': { film: require('../../assets/plume/sldl-f.webp'), sheet: f43, cell: 1 },
+  'smith-bench|f': { film: require('../../assets/plume/smith-bench-f.webp'), sheet: f43, cell: 2 },
+  'smith-calf|f': { film: require('../../assets/plume/smith-calf-f.webp'), sheet: f43, cell: 3 },
+  'smith-incline|f': { film: require('../../assets/plume/smith-incline-f.webp'), sheet: f44, cell: 0 },
+  'smith-lunge|f': { film: require('../../assets/plume/smith-lunge-f.webp'), sheet: f44, cell: 1 },
+  'smith-ohp|f': { film: require('../../assets/plume/smith-ohp-f.webp'), sheet: f44, cell: 2 },
+  'smith-row|f': { film: require('../../assets/plume/smith-row-f.webp'), sheet: f44, cell: 3 },
+  'smith-squat|f': { film: require('../../assets/plume/smith-squat-f.webp'), sheet: f45, cell: 0 },
+  'spider|f': { film: require('../../assets/plume/spider-f.webp'), sheet: f45, cell: 1 },
+  'squat|f': { film: require('../../assets/plume/squat-f.webp'), sheet: f45, cell: 2 },
+  'step-up|f': { film: require('../../assets/plume/step-up-f.webp'), sheet: f45, cell: 3 },
+  'straight-arm|f': { film: require('../../assets/plume/straight-arm-f.webp'), sheet: f46, cell: 0 },
+  'sumo-dl|f': { film: require('../../assets/plume/sumo-dl-f.webp'), sheet: f46, cell: 1 },
+  'sumo-squat|f': { film: require('../../assets/plume/sumo-squat-f.webp'), sheet: f46, cell: 2 },
+  'superman|f': { film: require('../../assets/plume/superman-f.webp'), sheet: f46, cell: 3 },
+  'tbar|f': { film: require('../../assets/plume/tbar-f.webp'), sheet: f47, cell: 0 },
+  'toes-bar|f': { film: require('../../assets/plume/toes-bar-f.webp'), sheet: f47, cell: 1 },
+  'torso-rot|f': { film: require('../../assets/plume/torso-rot-f.webp'), sheet: f47, cell: 2 },
+  'trapbar|f': { film: require('../../assets/plume/trapbar-f.webp'), sheet: f47, cell: 3 },
+  'tri-ext|f': { film: require('../../assets/plume/tri-ext-f.webp'), sheet: f48, cell: 0 },
+  'tri-machine|f': { film: require('../../assets/plume/tri-machine-f.webp'), sheet: f48, cell: 1 },
+  'tri-over|f': { film: require('../../assets/plume/tri-over-f.webp'), sheet: f48, cell: 2 },
+  'tri-overhead-cable|f': { film: require('../../assets/plume/tri-overhead-cable-f.webp'), sheet: f48, cell: 3 },
+  'tri-reverse|f': { film: require('../../assets/plume/tri-reverse-f.webp'), sheet: f49, cell: 0 },
+  'tri-uni|f': { film: require('../../assets/plume/tri-uni-f.webp'), sheet: f49, cell: 1 },
+  'tri-vbar|f': { film: require('../../assets/plume/tri-vbar-f.webp'), sheet: f49, cell: 2 },
+  'upright-row|f': { film: require('../../assets/plume/upright-row-f.webp'), sheet: f49, cell: 3 },
+  'v-up|f': { film: require('../../assets/plume/v-up-f.webp'), sheet: f50, cell: 0 },
+  'woodchop|f': { film: require('../../assets/plume/woodchop-f.webp'), sheet: f50, cell: 1 },
+  'wrist-curl|f': { film: require('../../assets/plume/wrist-curl-f.webp'), sheet: f50, cell: 2 },
+  'wrist-ext|f': { film: require('../../assets/plume/wrist-ext-f.webp'), sheet: f50, cell: 3 },
+  'y-raise|f': { film: require('../../assets/plume/y-raise-f.webp'), sheet: f51, cell: 0 },
 };

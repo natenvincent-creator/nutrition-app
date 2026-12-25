@@ -8,7 +8,7 @@ ACT=dict(curl=dict(biceps=1,brach=.5,avbras=.18),bench=dict(pec=1,triceps=.5,tri
 CTR=dict(curl=(4,0),bench=(-16,0),pulldown=(30,0))
 for L in(lot1,lot2,lot3,lot4,lot5,lot6):ACT.update(L.ACT1);CTR.update({n:(L.CEN.get(n,0),0) for n in L.ACT1})
 def job(a):
-    n,i,e=a;sx=os.environ.get('SEXE','h');sexe(sx);S,J=EXO[n](e);c=CAM[n];b=f'tmp/{n}{i}{sx}'
+    n,i,e=a;sx=os.environ.get('SEXE','h');sexe(sx);coiffe(n);S,J=EXO[n](e);c=CAM[n];b=f'tmp/{n}{i}{sx}'
     write(b+'.b',W,W,[(S,c)]);subprocess.check_call(['./sdf',b+'.b',b+'.o'],env={**os.environ,'OMP_NUM_THREADS':'1'})
     r=np.fromfile(b+'.o','f4');os.remove(b+'.o');os.remove(b+'.b');g=r[:W*W*6].reshape(W,W,6);q=r[W*W*6:].reshape(W,W,3)
     k='4' if sx=='h' else 'f';im,fg=plume.render(g,q,ACT[n],style.floor(c,W,W,S.p),e,CTR[n],fg=480);im.save(f'fr/{n}_{k}_{i:02d}.png');fg.save(f'fg/{n}_{"h" if sx=="h" else "f"}_{i:02d}.png')

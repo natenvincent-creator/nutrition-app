@@ -1,5 +1,5 @@
 """Exporte les poses calculees vers l'application : film WebP transparent (31 poses) + image fixe (fixes/), planches de 4 images fixes, et src/sport/plumeMap.ts.
-usage : python3 export_app.py <depot> id[:source] ..."""
+usage : [SEXE=f] python3 export_app.py <depot> id[:source] ..."""
 import sys,os,glob,numpy as np
 from PIL import Image
 from concurrent.futures import ProcessPoolExecutor
@@ -36,7 +36,7 @@ def planches():
         for n in req:f.write(f"const {n}: number = require('../../assets/plume/planche-{n}.webp');\n")
         f.write("\nexport const PLUME: Record<string, PlumeAnim> = {\n"+''.join(rows)+"};\n")
 if __name__=='__main__':
-    J=[(a.split(':')[0],a.split(':')[-1],'h') for a in sys.argv[2:]]
-    with ProcessPoolExecutor(2) as ex:
+    J=[(a.split(':')[0],a.split(':')[-1],os.environ.get('SEXE','h')) for a in sys.argv[2:]]
+    with ProcessPoolExecutor(4) as ex:
         for r in ex.map(one,J):print(*r)
     planches()

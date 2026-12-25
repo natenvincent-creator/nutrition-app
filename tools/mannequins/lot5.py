@@ -139,7 +139,7 @@ def landmine(e):
     J=body(S,P,2,cp,2,both(lambda s:(g+Z*s*3+u*0,N(u+Z*s*.0) if 0 else u,-Z*s,N(A(-.2,-1,s*.6)))),{1:(A(12,7.7,11),X,X),-1:(A(-14,7.7,-11),X,X)},dict(delt=e,pec=e*.6),sh=sh);S.cy(pv,g-u*20,1.5,'acier');S.cy(g-u*22,g+u*9,2.4,'acier');disque(S,g-u*17,u,16,3);S.bx(pv+A(2,-2.5,0),(9,2.4,9),'cadre',rd=1);S.cy(pv-Z*4,pv+Z*4,3.4,'acier',.5);return S,J
 # ---- bras
 curl_rev=v5(lot1.curl_bar,'curl-reverse',("+fl*1.7;bar[2]=0","-fl*1.7;bar[2]=0"),("s*20.5,Z,fl,","s*20.5,Z,-fl,"),("dict(biceps=e)","dict(biceps=e*.7)"))
-hammer_x=v5(lot1.hammer,'hammer-cross',("    for s in(1,-1):\n","    for s in(1,-1):\n        E=e;e=e if s>0 else 0\n"),("s*lerp(.12,.05,e)","s*lerp(.12,-.48,sm(.1,.9,e))"),("ax=N(np.cross(d,Z))","ax=N(np.cross(d,Z*s))*s"),("h[s]=(el+d*(LF+LG)-Z*s*1.7,ax,-Z*s,N(el-(sh+el+d*LF)/2))","i=N(-Z*s-d*(d@(-Z*s)));h[s]=(el+d*(LF+LG)+i*1.7,ax,i,N(el-(sh+el+d*LF)/2));e=E"))
+hammer_x=v5(lot1.hammer,'hammer-cross',("    for s in(1,-1):\n","    for s in(1,-1):\n        E=e;e=e if s>0 else 0\n"),("s*(lerp(.12,.05,e)+AB())","s*(lerp(.12,-.48,sm(.1,.9,e))+AB())"),("ax=N(np.cross(d,Z))","ax=N(np.cross(d,Z*s))*s"),("h[s]=(el+d*(LF+LG)-Z*s*1.7,ax,-Z*s,N(el-(sh+el+d*LF)/2))","i=N(-Z*s-d*(d@(-Z*s)));h[s]=(el+d*(LF+LG)+i*1.7,ax,i,N(el-(sh+el+d*LF)/2));e=E"))
 def curl_high(e):
     S=Scene();P=A(0,92.0,0);sh=(0,1);h={};c={}
     for s in(1,-1):
