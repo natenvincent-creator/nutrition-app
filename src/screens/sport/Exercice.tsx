@@ -23,11 +23,13 @@ import { BodyMap } from '../../sport/BodyMap';
 import { useRecovery } from '../../sport/recoveryKit';
 import { IconBtn, Pill, Thumb } from '../../sport/kit';
 import { fmt } from '../../sport/live';
+import { Flames } from '../../sport/Flames';
 import { CapsuleStage, LIGHT, Near, StageTitle, SwipeStrip, tint, useSwipePages } from '../../sport/capsule';
 
 const TABS = ['Exécution', 'Effort', 'Récup.', 'Charges'];
 /** Une couleur de lumière par onglet. */
 const COL = [LIGHT.violet, LIGHT.coral, LIGHT.mint, LIGHT.blue];
+const LEVEL_N = { 'Débutant': 1, 'Intermédiaire': 2, 'Avancé': 3 } as const;
 const DOMS = ['', 'Légères', 'Moyennes', 'Marquées'];
 
 /** Section dépliable, avec sa propre couleur. */
@@ -85,8 +87,9 @@ function Curve({ pts, col, height = 96, dots = true }: { pts: number[]; col: str
     </Svg>);
 }
 const Line = ({ icon, col, text }: { icon: IconName; col: string; text: string }) => <View style={st.line}><Icon name={icon} size={16} color={col} /><Text style={st.body}>{text}</Text></View>;
-const Fact = ({ v, l, right, top }: { v: string; l: string; right?: boolean; top: number }) => (
-  <View pointerEvents="none" style={[{ position: 'absolute', top }, right ? { right: 16, alignItems: 'flex-end' } : { left: 16 }]}><Text style={st.factV}>{v}</Text><Text style={st.factL}>{l}</Text></View>);
+const Fact = ({ v, l, right, top, flames }: { v: string; l: string; right?: boolean; top: number; flames?: number }) => (
+  <View pointerEvents="none" style={[{ position: 'absolute', top }, right ? { right: 16, alignItems: 'flex-end' } : { left: 16 }]}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{flames ? <Flames level={flames} size={13} /> : null}<Text style={st.factV}>{v}</Text></View><Text style={st.factL}>{l}</Text></View>);
 
 /**
  * Fiche d'exercice : le mannequin sous la capsule, puis quatre onglets qu'on balaie du doigt, de partout sur la page.
@@ -218,7 +221,7 @@ export default function Exercice({ route, navigation }: any) {
             {(k, Y, SW) => (<>
               <View pointerEvents="none" style={{ position: 'absolute', left: (SW - 258 * k) / 2, top: Y(146) }}><Mannequin id={id} size={258 * k} animate paused={paused} speed={slow ? 0.5 : 1} clock={plume ? clock : undefined} /></View>
               <Fact v={gd.sets} l="séries" top={Y(128)} /><Fact v={gd.reps} l="répétitions" top={Y(186)} />
-              <Fact v={fmt(inf.rest)} l="de repos" top={Y(128)} right /><Fact v={gd.level} l={gd.compound ? 'polyarticulaire' : 'isolation'} top={Y(186)} right />
+              <Fact v={fmt(inf.rest)} l="de repos" top={Y(128)} right /><Fact v={gd.level} flames={LEVEL_N[gd.level]} l={gd.compound ? 'polyarticulaire' : 'isolation'} top={Y(186)} right />
               <View style={{ position: 'absolute', left: 14, top: Y(388) }}><IconBtn name={paused ? 'play' : 'pause'} size={44} onPress={() => setPaused((v) => !v)} label={paused ? 'Relancer l’animation' : 'Mettre en pause'} /></View>
               <View style={{ position: 'absolute', right: 14, top: Y(388) }}><IconBtn name="speed" size={44} tint={slow ? c.accentSoft : undefined} onPress={() => setSlow((v) => !v)} label={slow ? 'Vitesse normale' : 'Ralentir'} /></View>
             </>)}
