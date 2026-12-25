@@ -6,6 +6,8 @@ import { useMannequinPrefs } from './mannequinPrefs';
 import { Anim, animOf, animOfPose } from './mannequin';
 import { MannequinView } from './mannequin/MannequinView';
 import { PENDING_ANIM } from '../data/libraryPlan';
+import { PlumeStill, PlumeView, RepClock } from './PlumeView';
+import { PLUME } from './plumeMap';
 import { BodyMap } from './BodyMap';
 import { BACK_KEYS, liftMuscles } from './muscles';
 
@@ -23,13 +25,24 @@ function bareOf(a: Anim): Anim {
   return b;
 }
 
+/** Le nouveau mannequin à la plume existe-t-il pour cet exercice et ce corps ? */
+export const hasPlume = (id: string, sex: 'h' | 'f') => `${id}|${sex}` in PLUME;
+/** Taille à partir de laquelle le mannequin à la plume s'anime (fiche, séance, carte mise en avant). */
+const PLUME_MIN = 130;
+
 /**
  * Mannequin d'un exercice. Fixe : deux images pré-rendues (corps + halo du muscle teinté).
  * Animé : dessin Skia interpolé sur le thread UI. Corps, couleur et animation suivent les réglages.
  */
-export const Mannequin = React.memo(function Mannequin({ id, pose, size, animate, sex: forced, speed, paused, bare }: { id?: string; pose?: string; size: number; animate?: boolean; sex?: 'h' | 'f'; speed?: number; paused?: boolean; bare?: boolean }) {
+export const Mannequin = React.memo(function Mannequin({ id, pose, size, animate, sex: forced, speed, paused, bare, clock }: { id?: string; pose?: string; size: number; animate?: boolean; sex?: 'h' | 'f'; speed?: number; paused?: boolean; bare?: boolean; clock?: RepClock }) {
   const prefs = useMannequinPrefs();
   const sex = forced ?? prefs.sex;
+  // nouveau mannequin à la plume, quand il existe pour ce corps ; en petite taille il reste fixe (plusieurs vignettes à la fois)
+  const plume = id && !bare ? PLUME[`${id}|${sex}`] : undefined;
+  if (plume) {
+    if (animate && prefs.anim && size >= PLUME_MIN) return <PlumeView anim={plume} size={size} speed={speed} paused={paused} clock={clock} />;
+    return <PlumeStill anim={plume} size={size} />;
+  }
   // exercice ajouté, animation pas encore faite : on montre le muscle travaillé sur le corps, jamais un dessin d'un autre exercice
   if (id && PENDING_ANIM.has(id)) return <Neutral id={id} size={size} color={prefs.color} />;
   const src = (id && FIGURE_PNG[`${id}|${sex}`]) || FIGURE_PNG[`pose-${pose ?? (id ? info(id).pose : 'bench')}|${sex}`] || FIGURE_PNG['pose-bench|h'];

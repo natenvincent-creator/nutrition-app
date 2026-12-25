@@ -131,7 +131,8 @@ export interface Guide {
   doms: PatternGuide['doms']; goals: { goal: string; reps: string; rest: string }[]; progress: string[]; alternatives: string[];
 }
 
-const TEMPO_LABEL = ['Descente', 'Pause', 'Montée'];
+/** Le retour précède l'effort : « descente » serait faux au tirage ou à la poulie, où la charge monte pendant le retour. */
+export const TEMPO_LABEL = ['Retour', 'Pause', 'Effort'];
 /** Fiche complète d'un exercice, à partir de sa posture, de son matériel et de ses astuces. */
 export function guide(id: string): Guide {
   const inf = info(id), pt = OF_POSE[inf.pose] ?? 'press', p = G[pt], cat = gearCat(id);

@@ -3,7 +3,7 @@
 // (blanc, teinté à l'affichage avec tintColor). Plus les mouvements types (exercices créés) et les mouvements guidés (échauffement, étirements).
 // Usage : node scripts/raster-figures.mjs [--new]  (--new : seulement les images qui manquent ; à relancer quand le mannequin, les animations ou les exercices changent)
 // Demande Python 3 + Pillow pour réduire la palette des PNG (fichiers ~4x plus légers).
-import { existsSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -19,10 +19,14 @@ const { mannequinSvg } = load(path.resolve('src/sport/mannequin/svg.ts'));
 const OUT = 'assets/figures', onlyNew = process.argv.includes('--new');
 if (!onlyNew) rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
 const jobs = [...LIFTS.filter((l) => ANIMS[l.id]).map((l) => [l.id, ANIMS[l.id]]), ...Object.entries({ ...BASE, ...DRILLS }).map(([k, a]) => [`pose-${k}`, a])];
-const rows = [], bodies = [];
+// Le mannequin à la plume (assets/plume) remplace ces vignettes : on ne garde pas les deux, une mise à jour Expo est limitée en nombre de fichiers.
+const plume = new Set(Array.from(readFileSync('src/sport/plumeMap.ts', 'utf8').matchAll(/^ {2}'([^']+)':/gm), (m) => m[1]));
+const rows = [], bodies = [], kept = new Set();
 for (const [key, an] of jobs) {
   for (const sex of ['h', 'f']) {
+    if (plume.has(`${key}|${sex}`)) continue;
     const name = `${key}-${sex}`;
+    kept.add(`${name}.png`).add(`${name}-halo.png`);
     rows.push(`  '${key}|${sex}': [require('../../assets/figures/${name}.png'), require('../../assets/figures/${name}-halo.png')],`);
     if (onlyNew && existsSync(`${OUT}/${name}.png`) && existsSync(`${OUT}/${name}-halo.png`)) continue;
     const body = new Resvg(mannequinSvg(an, { sex, size: 100, t: 0, layer: 'body', detail: true }), { fitTo: { mode: 'width', value: 240 } }).render().asPng();
@@ -30,6 +34,8 @@ for (const [key, an] of jobs) {
     writeFileSync(`${OUT}/${name}.png`, body); writeFileSync(`${OUT}/${name}-halo.png`, halo); bodies.push(`${OUT}/${name}.png`);
   }
 }
+// Images qui ne servent plus (exercice retiré, ou passé à la plume).
+for (const f of readdirSync(OUT)) if (!kept.has(f)) rmSync(`${OUT}/${f}`);
 // Palette réduite (128 couleurs, transparence conservée).
 if (bodies.length) execFileSync('python3', ['-I', '-c', `
 import sys
