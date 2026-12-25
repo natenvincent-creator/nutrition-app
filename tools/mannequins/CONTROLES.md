@@ -35,4 +35,4 @@ Signalé par Nathan : au curl haltères, la paume tournait vers l'extérieur mai
 
 - `python3 rota.py [exercice]` : la paume reste perpendiculaire à la poignée (perp proche de 0), le pouce est du bon côté du poing, et l'angle de rotation de l'avant-bras avance sans saut (supination +90, neutre 0, pronation -90).
 - `python3 mains.py sortie.jpg exercices` : planche des mains agrandies, à relire à l'œil.
-- Le pouce était du mauvais côté sur 119 exercices, surtout en prise paume vers le bas. Règle dans `body.py`. lat-uni : paume remise face à la poignée.
+- Le pouce était du mauvais côté sur 113 exercices, surtout en prise paume vers le bas. Règle dans `body.py`. lat-uni : paume remise face à la poignée.

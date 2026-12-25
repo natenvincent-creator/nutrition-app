@@ -33,6 +33,7 @@ def free_elbow(s,axis,ab,wt=.35,ref=None):
         return p[int(c.argmin())]
     return f
 def body(S,P,pp,cp,hp,hands,feet,act={},sh=(0,0),short=True):
+    TS={}
     """P bassin; pp/cp/hp inclinaisons bassin/buste/tete; hands[s]=(prise,axe,paume,coude); feet[s]=(cheville,dir pied,genou)"""
     pf,pu=rot(pp);cf,cu=rot(cp);hf,hu=rot(hp)
     W=P+pu*7+N(pu+cu)*7
@@ -100,6 +101,7 @@ def body(S,P,pp,cp,hp,hands,feet,act={},sh=(0,0),short=True):
                 p0=gr+o-m*1.9+d*2.3;p1=gr+o+m*.9+d*3.0;p2=gr+o+m*2.6+d*.6;p3=gr+o+m*1.9-d*1.5
                 S.sp(p0,p1,1.12,0,1.05,'main',k=.35);S.sp(p1,p2,1.05,0,1.0,'main',k=.35);S.sp(p2,p3,1.0,0,.9,'main',k=.35)
             ts=1 if np.dot(ax,np.cross(d,m))*s>0 else -1   # pouce cote anatomique : pronation = pouces vers l'interieur
+            TS[s]=ts
             th=ax*ts*4.0
             S.sp(w+d*2.5+ax*ts*2,gr+th-m*1.2-d*1.6,1.5,0,1.25,'main',k=.8);S.sp(gr+th-m*1.2-d*1.6,gr+th*.75+m*2.3-d*1.9,1.2,0,1.0,'main',k=.5)
         # pectoraux
@@ -160,7 +162,7 @@ def body(S,P,pp,cp,hp,hands,feet,act={},sh=(0,0),short=True):
         ff=N(ff);dn=-Y if len(feet[s])<4 else N(feet[s][3]-ff*np.dot(feet[s][3],ff));reg(.9 if fem else 1,1)
         S.sp(an-ff*3.2+dn*3.2,an+ff*13.5+dn*4.4,3.5,.6,2.6,'chaussure',k=1.2);S.sp(an-dn*1.5,an+dn*2+ff*3,3.4,0,3.6,'chaussure',k=2)
         S.bx(an+ff*5.0+dn*6.6,(11.0,1.0,3.5),'semelle',ff,-dn,1.0)
-        J[s]=dict(sh=shp,el=el,w=w,gr=gr,kn=kn,hip=hip,an=an,m=m,d=d)
+        J[s]=dict(sh=shp,el=el,w=w,gr=gr,kn=kn,hip=hip,an=an,m=m,d=d,ts=TS.get(s))
     reg(1,1)
     if short:
         S.sp(B(0,3.5,-5.0),B(0,3.5,5.0),11.0,0,11.0,'short',pf,.93,k=1.5);S.sp(B(0,8.0,-5.2),B(0,8.0,5.2),*((8.4,0,8.4) if fem else (10.2,0,10.2)),'short',pf,.95,k=2)
