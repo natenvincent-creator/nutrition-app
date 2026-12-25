@@ -29,6 +29,8 @@ import { useDay } from './src/lib/day';
 import { OrbProvider, useOrbActions } from './src/orb/OrbContext';
 import { MorphLayer, noteTouch, onNavDepth } from './src/morph';
 import { Olos } from './src/orb/Orb';
+import { VieHost } from './src/vie/VieHost';
+import { noteActivity } from './src/vie/activite';
 import { SplashSerre } from './src/orb/SplashSerre';
 import { useIntroDone } from './src/orb/intro/gate';
 import { AbsorbFX } from './src/orb/AbsorbFX';
@@ -344,6 +346,7 @@ const Shell = React.memo(function Shell() {
       <PerfHud />
       <FirstRun />
       <Olos />
+      <VieHost />
       <ShortcutsHost />
       <SheetHost />
     </NavigationContainer>
@@ -368,7 +371,7 @@ export default function App() {
         <StatusBar style="light" />
         <StoreProvider>
           <OrbProvider>
-            <CrashGuard><View style={{ flex: 1, opacity: shown ? 1 : 0 }}><Shell /></View></CrashGuard>
+            <CrashGuard><View onStartShouldSetResponderCapture={() => { noteActivity(); return false; }} style={{ flex: 1, opacity: shown ? 1 : 0 }}><Shell /></View></CrashGuard>
             {splash && <SplashSerre onStart={() => setShown(false)} onReveal={() => setShown(true)} onDone={() => setSplash(false)} />}
           </OrbProvider>
         </StoreProvider>

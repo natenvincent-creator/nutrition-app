@@ -181,7 +181,9 @@ export function ErrorState({ error, actions, style }: { error: any; actions?: { 
 // ───────────────────────── Feuille du bas (remplace Alert.alert) ─────────────────────────
 export type SheetButton = { text: string; style?: 'default' | 'cancel' | 'destructive'; onPress?: () => void };
 type SheetReq = { id: number; title: string; message?: string; buttons: SheetButton[] };
-let push: ((r: SheetReq) => void) | null = null;
+let push: ((r: SheetReq) => void) | null = null, open = false;
+/** Une fenêtre de choix est ouverte (Olos ne se met pas en scène par-dessus). */
+export const sheetOpen = () => open;
 let seq = 0;
 /** Même usage qu'Alert.alert(titre, message, boutons), mais dessiné aux couleurs de Holmos. */
 export function alert(title: string, message?: string, buttons?: SheetButton[]) {
@@ -192,7 +194,7 @@ export function alert(title: string, message?: string, buttons?: SheetButton[]) 
 export function SheetHost() {
   const [q, setQ] = useState<SheetReq[]>([]);
   useEffect(() => { push = (r) => setQ((x) => [...x, r]); return () => { push = null; }; }, []);
-  const cur = q[0];
+  const cur = q[0]; open = !!cur;
   if (!cur) return null;
   return <Sheet key={cur.id} req={cur} onClose={() => setQ((x) => x.slice(1))} />;
 }

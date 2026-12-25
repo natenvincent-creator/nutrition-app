@@ -10,6 +10,7 @@ import { OLOS_SIZE, FluidTarget, currentTargets, measureTarget, useOlosAnchor } 
 import { tapLine } from '../services/coach';
 import { talk } from './talk';
 import { getPerch, usePerched } from './perch';
+import { useViePlaying, viePlaying } from '../vie/activite';
 import { hTap, hWarn } from '../haptics';
 import { c, font } from '../ui';
 import { kb } from '../keyboard';
@@ -20,7 +21,7 @@ const COACH_ROUTES = ['Sport', 'Séance', 'Cardio', 'SportProgramme', 'SportEdit
 const WANDER_ROUTES = ['Accueil', 'Journal', 'Sport', 'Progrès'];
 /** Pages où Olos est déjà dans la scène (il éclaire l'assiette ou le produit) : pas de second Olos dans le coin. */
 const ON_STAGE = ['Photo', 'Analyse', 'Produit', 'Recette', 'Cuisiner', 'Frigo', 'Connexion', 'MotDePasse'];
-const TAB_ROUTES = ['Accueil', 'Journal', 'Produits', 'Photo', 'Sport', 'Progrès'];
+export const TAB_ROUTES = ['Accueil', 'Journal', 'Produits', 'Photo', 'Sport', 'Progrès'];
 /** Hauteur de la barre d'onglets (au-dessus de laquelle Olos se tient sur les onglets). */
 export const DOCK_DROP = 58;
 const BUBBLE_W = 230;
@@ -100,7 +101,7 @@ export function Olos() {
     let timer: ReturnType<typeof setTimeout>;
     const loop = () => {
       timer = setTimeout(async () => {
-        if (!away.current) {
+        if (!away.current && !viePlaying()) {
           const hints = currentTargets().filter((x) => x.hint);
           if (hints.length && Math.random() < 0.65) {
             const ask = hints.find((x) => x.key === 'ask'); // le bouton « Demander à Olos » : visite privilégiée
@@ -164,7 +165,8 @@ export function Olos() {
   const above = o.cy - 40 - bh;
   const bTop = BUBBLE_ZONE ? Math.min(a.cy - bh / 2, a.top + a.size - bh - 4) : above >= a.safeTop + 8 ? above : o.cy + 44;
   // dessiné dans la page : Olos du coin reste monté mais caché et figé (le recréer à chaque changement de page coûtait un canevas neuf)
-  const hidden = perched || ON_STAGE.includes(route);
+  // en scène (il s'ennuie, il vient te voir) : son dessin habituel se cache le temps de la scène
+  const acting = useViePlaying(), hidden = perched || acting || ON_STAGE.includes(route);
   return (
     <View pointerEvents={hidden ? 'none' : 'box-none'} style={[StyleSheet.absoluteFill, { zIndex: 40, opacity: hidden ? 0 : 1 }]}>
     <Animated.View pointerEvents="none" style={[st0.base, { left: a0.cx - 34, top: a0.top + OLOS_SIZE * 0.76 }, baseLift]}><OlosBase /></Animated.View>

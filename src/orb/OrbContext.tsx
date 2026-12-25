@@ -8,6 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { play } from './sounds';
 import { Mood } from './types';
 import { FluidTarget } from './fluid';
+import { justTreated } from '../vie/activite';
 
 /** Actions d'Olos : objets stables, ne changent jamais (les écrans qui ne font que parler à Olos ne se redessinent pas). */
 interface OrbActions {
@@ -98,7 +99,7 @@ export function OrbProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (mood === 'ok') return;
     const t = setTimeout(() => {
-      if (Date.now() - lastNudge.current < 45 * 60000) return;
+      if (Date.now() - lastNudge.current < 45 * 60000 || (justTreated() && eaten.kcal > target.kcal)) return; // après une douceur, il taquine, il ne gronde pas
       lastNudge.current = Date.now();
       say(behindLine(mood, Math.round(target.kcal - eaten.kcal)), 'warn', 'energy');
     }, 4000);

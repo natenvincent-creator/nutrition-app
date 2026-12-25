@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 import Animated, { Easing, FadeIn, LinearTransition, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { OlosArt } from '../orb/OlosArt';
+import { useViePlaying } from '../vie/activite';
 import { useOrb } from '../orb/OrbContext';
 import { talk } from '../orb/talk';
 import { Moment, Focus } from '../lib/moment';
@@ -38,12 +39,12 @@ export const HomeSky = React.memo(function HomeSky({ moment }: { moment: Moment 
 
 /** Olos et sa phrase. Quand il parle ailleurs dans l'appli, son message passe ici tant qu'il est perché. */
 export function OlosLine({ text, onLayout }: { text: string; onLayout?: (y: number, h: number) => void }) {
-  const { mood, message, msgId } = useOrb();
+  const { mood, message, msgId } = useOrb(), acting = useViePlaying(); // parti s'occuper : pas deux Olos à la fois
   const shown = message ?? text;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Olos : ${shown}. Lui parler`} onPress={() => { hTap(); talk.open(); }}
       onLayout={(e) => onLayout?.(e.nativeEvent.layout.y, e.nativeEvent.layout.height)} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14, minHeight: 72 }}>
-      <View style={{ width: 66, height: 72 }}><View style={{ position: 'absolute', left: -20, top: -22 }}><OlosArt size={100} mood={mood} /></View></View>
+      <View style={{ width: 66, height: 72 }}><View style={{ position: 'absolute', left: -20, top: -22, opacity: acting ? 0 : 1 }}><OlosArt size={100} mood={mood} paused={acting} /></View></View>
       <Animated.View key={message ? msgId : 'line'} entering={FadeIn.duration(260)} style={{ flex: 1, borderRadius: 18, borderBottomLeftRadius: 5, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: 'rgba(12,12,16,0.9)', paddingVertical: 12, paddingHorizontal: 15 }}>
         <Text style={{ color: c.text, fontFamily: font.regular, fontSize: 14.5, lineHeight: 20 }}>{shown}</Text>
       </Animated.View>
