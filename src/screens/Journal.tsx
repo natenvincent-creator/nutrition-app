@@ -55,7 +55,6 @@ function Notes({ navigation, tabs }: { navigation: any; tabs: React.ReactNode })
   const { meals, setMeals, removeMeal, updateMeal, addMeal, slots, addSlot, removeSlot, setSlots, profile, sessions, workouts } = useStore();
   const { target: live } = useDay();
   const typing = useKeyboardOpen(), td = today();
-  const [bar, setBar] = useState('');
   const [day, setDay] = useState(td), [end, setEnd] = useState(td);
   const nowSlot = slotForHour(slots);
   const [pick, setPick] = useState<string | null>(null);
@@ -119,7 +118,6 @@ function Notes({ navigation, tabs }: { navigation: any; tabs: React.ReactNode })
   const wd = new Date(day + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long' });
   const date = new Date(day + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const nav = (to: string, p?: object) => navigation.navigate(to, { meal: slotId, date: day, ...p });
-  const submit = () => { const t = bar.trim(); if (t) { nav('Ajouter', { q: t }); setBar(''); } };
   const macro = (k: string) => () => { if (day === td) navigation.navigate('Journee', { macro: k }); };
   const barH = 52, barB = 8;
   return (
@@ -196,11 +194,18 @@ function Notes({ navigation, tabs }: { navigation: any; tabs: React.ReactNode })
       {/* Toujours sous le pouce ; Olos se tient à gauche, comme s'il posait la question */}
       <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.94)']} locations={[0, 0.5]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: barB + barH + 24 }} />
       <View style={{ position: 'absolute', left: typing ? 12 : 88, right: typing ? 68 : 12, bottom: barB }}>
-        <SmartBar value={bar} typing={typing} onChange={setBar} onSubmit={submit} onMic={() => nav('Dictée', { mode: 'repas' })} onCamera={() => nav('Photo')} onScan={() => nav('Scan')} />
+        <BarHost typing={typing} nav={nav} />
       </View>
     </View>
   );
 }
+
+/** La barre « Qu'as-tu mangé ? » garde son texte ici : chaque lettre tapée ne redessine plus toute la page (étagère, repas, fioles). */
+const BarHost = React.memo(function BarHost({ typing, nav }: { typing: boolean; nav: (to: string, p?: object) => void }) {
+  const [bar, setBar] = useState('');
+  const submit = () => { const t = bar.trim(); if (t) { nav('Ajouter', { q: t }); setBar(''); } };
+  return <SmartBar value={bar} typing={typing} onChange={setBar} onSubmit={submit} onMic={() => nav('Dictée', { mode: 'repas' })} onCamera={() => nav('Photo')} onScan={() => nav('Scan')} />;
+});
 
 type View2 = 'journal' | 'cuisine';
 /** L'onglet Journal a deux faces : ce qu'on a mangé, et la Cuisine pour préparer la suite. */
