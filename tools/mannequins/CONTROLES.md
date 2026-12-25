@@ -28,3 +28,11 @@ Sans fiche équivalente trouvée, jugés sur le principe du geste : pull-over ma
 Gestes corrigés : élévation frontale poulie (dos à la poulie, sinon le câble aide au départ), fentes barre (vrai pas en avant), développé landmine (coudes 160° en haut au lieu de 117°), pompes pike (tête près du sol, coudes 80° au lieu de 97°), dips triceps et dips triceps lestés (coudes 89° en bas au lieu de 54°), trap bar (hanches plus hautes, genoux 82° au lieu de 71°), kickback (départ coudes 92° au lieu de 109°).
 Muscle ou angle de vue corrigés : dips assistés, pull-over haltère, floor press, élévations en Y, rack pull, fentes latérales, hack squat inversé, kettlebell swing, marche du fermier (muscles allumés accordés à exercices.json) ; dips machine assise et dips lestés (vus de côté pour voir les triceps).
 Jamais relu par un coach. À lui montrer en premier : soulevé de terre trap bar, pendulum, hack squat inversé, nordic curl, glute ham raise, pull-over machine, rotation du buste, pompes pike, landmine.
+
+## Rotation des avant-bras et pouce (2026-12-25)
+
+Signalé par Nathan : au curl haltères, la paume tournait vers l'extérieur mais l'haltère vers l'intérieur. Corrigé sur curl-db (homme et femme) et incline-curl.
+
+- `python3 rota.py [exercice]` : la paume reste perpendiculaire à la poignée (perp proche de 0), le pouce est du bon côté du poing, et l'angle de rotation de l'avant-bras avance sans saut (supination +90, neutre 0, pronation -90).
+- `python3 mains.py sortie.jpg exercices` : planche des mains agrandies, à relire à l'œil.
+- Le pouce était du mauvais côté sur 119 exercices, surtout en prise paume vers le bas. Règle dans `body.py`. lat-uni : paume remise face à la poignée.

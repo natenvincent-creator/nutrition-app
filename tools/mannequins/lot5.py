@@ -87,9 +87,11 @@ def superman(e):
     S=Scene();P=A(0,14,0);cp=lerp(89,68,e);p=shoulder(P,90,cp,(0,2),1);a=lerp(-3,20,e);b=lerp(180.5,166,e);v=D2(b);n=D2(b-90);d=D2(a)
     J=body(S,P,90,cp,lerp(84,58,e),both(lambda s:(xy(p)+d*56+Z*s*21-Y*1,d,-Y,N(A(-.2,-.2,s*1)),'plat')),both(lambda s:(P-Y*1.5*(1-e)+v*84.2+Z*s*9,N(v*.85-n*.5),-Y,N(v*.5+n*.85))),dict(fess=e),sh=(0,2));tapis(S,-4,100);return S,J
 pulldown_conv=lambda e:mach(e,(-2,-6),lambda p0,p1,T:(p0+D2(74)*61.3,T(10,29)),70,1,(33,24),lambda s,e:N(Z*s+X*.3),lambda s,e:N(X-Y*.2),lambda s,e:N(A(-.2,-1,s*.5)),lambda e:dict(dors=e,biceps=e*.4),((1,4),(-1.8,-1.5)),dos=0,zl=42,px=92,H=190)
+def PM(ax,m,b):
+    m=m-ax*(m@ax);return N(m if np.linalg.norm(m)>.25 else b-ax*(b@ax))
 def lat_uni(e):
     S=Scene();P=A(0,54,0);cp=lerp(-1,-8,e);sh=(lerp(0,-1.8,e),lerp(4,-1.5,sm(0,.5,e)));p=shoulder(P,-2,cp,sh,1);pu=A(p[0]+15,206,17);v=N(pu-p);lo=p+v*61.2;hi=torso(P,-2,cp)(10,33,20);g=lerp(lo,hi,e);q=N(pu-g);ax=N(X+Z*lerp(-.2,-.9,e));ax=N(ax-q*(ax@q))
-    J=body(S,P,-2,cp,0,{1:(g,ax,N(np.cross(Y,ax)*1) if 0 else N(-Z+X*.1+X*-.9*e*0),N(A(.45,-1,.45))),-1:(A(27,65,-12),N(X-Y*.1),-Y,N(A(-1,.1,-.5)),'plat')},ASSIS(40,14),dict(dors=e,biceps=e*.4),sh=sh);etrier(S,g,q,ax,pu);poulie(S,pu+A(6,3,0));S.bx(A(46,212,8),(36,3,4),'cadre',rd=1)
+    J=body(S,P,-2,cp,0,{1:(g,ax,PM(ax,-Z,X),N(A(.45,-1,.45))),-1:(A(27,65,-12),N(X-Y*.1),-Y,N(A(-1,.1,-.5)),'plat')},ASSIS(40,14),dict(dors=e,biceps=e*.4),sh=sh);etrier(S,g,q,ax,pu);poulie(S,pu+A(6,3,0));S.bx(A(46,212,8),(36,3,4),'cadre',rd=1)
     S.bx(A(-1,40.5,0),(17,3.5,16),'coussin',rd=2);S.cy(A(0,2,0),A(0,37,0),2.8,'cadre');S.cy(A(26,70,3),A(26,70,20),4.6,'coussin',1.3);S.cy(A(26,70,-20),A(26,70,3),4.6,'coussin',1.3) if 0 else None;S.bx(A(35,3,0),(46,2.4,3),'cadre',rd=1);S.bx(A(0,1.6,0),(3,1.6,18),'cadre',rd=1);S.cy(A(26,70,3),A(56,58,0),2,'cadre');S.bx(A(56,30,0),(3,30,3),'cadre',rd=1);pile(S,78,208,np.linalg.norm(pu-g)-LU0);return S,J
 LU0=0
 def pullup_aus(e):

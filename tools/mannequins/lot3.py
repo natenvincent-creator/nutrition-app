@@ -92,7 +92,7 @@ def shrug_bar(e):return hinge(A(0,92.3,0),0,26,12.8,DEB(),dict(trap=e),3,sh=(0,l
 # ---- bras
 def incline_curl(e):
     S=Scene();P=A(0,55,0);cp=-40;pp=-46;sh=(-1,-1);h={};axs={};up=np.radians(lerp(0,5,sm(.6,1,e)));a=up+np.radians(lerp(8,132,e));d=A(np.sin(a),-np.cos(a),0);fl=A(np.cos(a),np.sin(a),0)
-    for s in(1,-1):p=shoulder(P,pp,cp,sh,s);el=p+N(A(np.sin(up),-np.cos(up),s*.27))*LU;t=sm(.2,.75,e);c_,k_=np.cos(t*np.pi/2),np.sin(t*np.pi/2);dz=N(d+Z*s*(lerp(.2,.05,e)+.16*np.sin(np.pi*e)));ax=np.cross(d,Z)*c_+Z*s*k_;ax=N(ax-dz*np.dot(ax,dz));pal=N(-Z*s*c_+fl*k_);m=N(np.cross(ax,dz));m=m if m@pal>0 else -m;axs[s]=ax;h[s]=(el+dz*(LF+LG)+m*1.7,ax,pal,N(el-(p+el+dz*LF)/2))
+    for s in(1,-1):p=shoulder(P,pp,cp,sh,s);el=p+N(A(np.sin(up),-np.cos(up),s*.27))*LU;t=sm(.2,.75,e);c_,k_=np.cos(t*np.pi/2),np.sin(t*np.pi/2);dz=N(d+Z*s*(lerp(.2,.05,e)+.16*np.sin(np.pi*e)));ax=-np.cross(d,Z)*c_+Z*s*k_;ax=N(ax-dz*np.dot(ax,dz));pal=N(-Z*s*c_+fl*k_);m=N(np.cross(ax,dz));m=m if m@pal>0 else -m;axs[s]=ax;h[s]=(el+dz*(LF+LG)+m*1.7,ax,pal,N(el-(p+el+dz*LF)/2))
     J=body(S,P,pp,cp,cp+10,h,both(lambda s:(A(42,7.7,s*17),N(A(1,0,s*.3)),N(A(.4,1,s*.2)))),dict(biceps=e),sh=sh);halteres(S,J,lambda s:axs[s]);siege(S,P,cp,L=40,w=12);return S,J
 def hammer_cable(e):
     S=Scene();P=A(0,92.3,0);sh=(-.6,-.6);p=shoulder(P,0,-3,sh,1);up=np.radians(lerp(13,14,sm(.6,1,e)));a=up+np.radians(lerp(20,124,e));h={};ax=A(np.cos(a),np.sin(a),0)

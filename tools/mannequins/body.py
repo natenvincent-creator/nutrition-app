@@ -99,7 +99,7 @@ def body(S,P,pp,cp,hp,hands,feet,act={},sh=(0,0),short=True):
                 o=ax*(i-1.5)*1.95
                 p0=gr+o-m*1.9+d*2.3;p1=gr+o+m*.9+d*3.0;p2=gr+o+m*2.6+d*.6;p3=gr+o+m*1.9-d*1.5
                 S.sp(p0,p1,1.12,0,1.05,'main',k=.35);S.sp(p1,p2,1.05,0,1.0,'main',k=.35);S.sp(p2,p3,1.0,0,.9,'main',k=.35)
-            ts=1 if np.dot(ax,fl if abs(np.dot(ax,fl))>.3 else fb)>0 else -1
+            ts=1 if np.dot(ax,np.cross(d,m))*s>0 else -1   # pouce cote anatomique : pronation = pouces vers l'interieur
             th=ax*ts*4.0
             S.sp(w+d*2.5+ax*ts*2,gr+th-m*1.2-d*1.6,1.5,0,1.25,'main',k=.8);S.sp(gr+th-m*1.2-d*1.6,gr+th*.75+m*2.3-d*1.9,1.2,0,1.0,'main',k=.5)
         # pectoraux

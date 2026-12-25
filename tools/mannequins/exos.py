@@ -22,7 +22,7 @@ def curl(e):
         sh=shoulder(P,0,-1,(-.6,-.6),s);th=np.radians(lerp(6,137,e));up=np.radians(lerp(0,3.5,sm(.6,1,e)));el=sh+N(A(np.sin(up),-np.cos(up),s*.17))*LU
         a=up+th;d=N(A(np.sin(a),-np.cos(a),s*lerp(.13,.04,e)))
         t=sm(0,.56,e);side=N(np.cross(d,Z));flex=A(np.cos(a),np.sin(a),0);c,k=np.cos(t*np.pi/2),np.sin(t*np.pi/2)
-        ax=N(side*c+Z*s*k);ax=N(ax-d*np.dot(ax,d));pal=N(-Z*s*c+flex*k);m=N(np.cross(ax,d));m=m if np.dot(m,pal)>0 else -m
+        ax=N(-side*c+Z*s*k);ax=N(ax-d*np.dot(ax,d));pal=N(-Z*s*c+flex*k);m=N(np.cross(ax,d));m=m if np.dot(m,pal)>0 else -m
         w=el+d*LF;hands[s]=(w+d*LG+m*1.7,ax,pal,N(el-(sh+w)/2))
     J=body(S,P,0,-1,2,hands,FEET(0,11),dict(biceps=e),sh=(-.6,-.6))
     for s in(1,-1):dumbbell(S,J[s]['gr'],hands[s][1])
