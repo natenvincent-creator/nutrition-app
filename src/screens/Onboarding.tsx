@@ -12,23 +12,19 @@ import { GoalKind, canLose, defaultRate, goalIssue, kindOf, kindOfRate, noLossRe
 import { useSignedIn } from '../services/cloud';
 import { setApiKey } from '../services/secrets';
 import { ensurePermission } from '../services/notify';
-import { DIETS, SPORTS } from '../data/sports';
 import { hTap, hWarn } from '../haptics';
 import { About, Sex } from '../types';
-import { Btn, Chip, Input, Label, PressScale, T, c, font } from '../ui';
+import { Btn, Input, Label, PressScale, T, c, font } from '../ui';
 import { Icon } from '../icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Constellation } from '../Constellation';
 import { SeamNumber } from '../serre';
 import { HAS_BACKEND } from '../config';
-import { Mannequin } from '../sport/Mannequin';
 
 const ACT = [['Assis la plupart du temps', 'Études, bureau, peu de marche', 1.35], ['Souvent debout', 'Marche, déplacements, job actif', 1.5], ['Métier physique', 'Chantier, manutention, sport pro', 1.65]] as const;
-const MORPHO = [['ecto', 'Fin', 'Tu as du mal à prendre du poids'], ['meso', 'Athlétique', 'Tu prends du muscle assez facilement'], ['endo', 'Robuste', 'Tu prends vite, muscle comme gras']] as const;
 const fr = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 const num = (v: string) => parseFloat(v.replace(',', '.'));
 const GOALS: [GoalKind, string, string][] = [['loss', 'Perdre du poids', 'Moins de gras, en gardant ton muscle'], ['keep', 'Garder mon poids', 'Rester stable, progresser à l\'entraînement'], ['gain', 'Prendre du poids', 'Construire du muscle']];
-const WHY = ['Prendre du muscle', 'Perdre du gras', 'Être plus fort', 'Mieux performer en sport', 'Me sentir mieux'];
 
 /** Carte d'option sélectionnable : verre, halo violet et pastille cochée quand elle est choisie. */
 function Option({ title, sub, on, onPress }: { title: string; sub?: string; on: boolean; onPress: () => void }) {
@@ -63,9 +59,9 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   const [f, setF] = useState({ age: String(profile.age), weightKg: String(profile.weightKg), heightCm: String(profile.heightCm), targetKg: String(profile.targetKg) });
   const [sex, setSex] = useState<Sex>(profile.sex);
   const [gain, setGain] = useState(profile.gainKgPerWeek), [act, setAct] = useState(profile.activity), [key, setKey] = useState('');
-  const [mq, setMq] = useState<'h' | 'f' | null>(settings.mannequin ?? null);
+  const mq = settings.mannequin ?? null;
   const [ab, setAb] = useState<About>({ sports: [], diet: [], mealsPerDay: 4, sleepH: 8, sessionsPerWeek: 3, ...profile.about });
-  const [homeFull, setHomeFull] = useState(settings.homeFull ?? false);
+  const homeFull = settings.homeFull ?? false;
   const flash = useSharedValue(0);
   useEffect(() => { setRoute('Onboarding'); }, []);
   useEffect(() => { flash.value = withSequence(withTiming(1, { duration: 160 }), withTiming(0, { duration: 700 })); }, [step]);
@@ -82,8 +78,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
     }
     setStep(step + 1);
   };
-  const toggle = (k: 'sports' | 'diet', v: string) => setAb((a) => ({ ...a, [k]: a[k]?.includes(v) ? a[k]!.filter((x) => x !== v) : [...(a[k] ?? []), v] }));
-  const done = async (account?: 'create' | 'login') => {
+    const done = async (account?: 'create' | 'login') => {
     setProfile(p);
     setSettings({ ...settings, onboarded: true, homeFull, mannequin: mq ?? (sex === 'female' ? 'f' : 'h') }); setRoute('Accueil'); energize();
     try { if (key.trim()) await setApiKey(key); } catch { /* clé modifiable dans Profil */ }
@@ -98,35 +93,11 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   const name = ab.name?.trim();
 
   const steps: { olos: string; title: string; body: React.ReactNode; ok?: boolean; bare?: boolean }[] = [
-    { olos: 'Faisons connaissance. Comment je t’appelle ?', title: 'Ton prénom', body: <Input placeholder="Prénom" autoCapitalize="words" value={ab.name ?? ''} onChangeText={(v) => setAb({ ...ab, name: v })} /> },
-    { olos: name ? `Enchanté, ${name}.` : 'Enchanté.', title: 'Toi', body: (<>
+    { olos: 'Faisons connaissance. Comment je t’appelle ?', title: 'Toi', body: (<>
+      <Input placeholder="Prénom" autoCapitalize="words" value={ab.name ?? ''} onChangeText={(v) => setAb({ ...ab, name: v })} />
       <Label>Sexe</Label>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>{([['male', 'Homme'], ['female', 'Femme']] as const).map(([v, l]) => <View key={v} style={{ flex: 1 }}><Option title={l} on={sex === v} onPress={() => setSex(v)} /></View>)}</View>
       <View style={{ flexDirection: 'row', gap: 10 }}>{F('age', 'Âge', 'ans')}{F('heightCm', 'Taille', 'cm')}{F('weightKg', 'Poids', 'kg')}</View>
-    </>) },
-    { olos: 'Chaque corps réagit à sa façon.', title: 'Ta corpulence', body: <>{MORPHO.map(([v, t, d]) => <Option key={v} title={t} sub={d} on={ab.morpho === v} onPress={() => setAb({ ...ab, morpho: v })} />)}</> },
-    { olos: 'Et en dehors du sport ?', title: 'Ton quotidien', body: <>{ACT.map(([t, d, v]) => <Option key={v} title={t} sub={d} on={act === v} onPress={() => setAct(v)} />)}</> },
-    { olos: 'Là, je mets mon bandana.', title: 'Tes sports', body: (<>
-      <Label>Ce que tu pratiques</Label>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{SPORTS.map((x) => <Chip key={x.id} label={x.label} on={ab.sports?.includes(x.id)} onPress={() => toggle('sports', x.id)} />)}</View>
-      <Label>Séances par semaine</Label>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{[1, 2, 3, 4, 5, 6, 7].map((n) => <Chip key={n} label={`${n}`} on={ab.sessionsPerWeek === n} onPress={() => setAb({ ...ab, sessionsPerWeek: n })} />)}</View>
-      <Label>Niveau en musculation</Label>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{([['debutant', 'Débutant'], ['intermediaire', 'Intermédiaire'], ['confirme', 'Confirmé']] as const).map(([v, l]) => <Chip key={v} label={l} on={ab.level === v} onPress={() => setAb({ ...ab, level: v })} />)}</View>
-    </>) },
-    { olos: 'Je te montre chaque mouvement.', title: 'Mannequin des exercices', body: (<>
-      <T mute>Chaque exercice est animé par un mannequin. Choisis le corps qui te ressemble ; le muscle travaillé s'allume.</T>
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-        {(['h', 'f'] as const).map((x) => {
-          const on = (mq ?? (sex === 'female' ? 'f' : 'h')) === x;
-          return (
-            <Pressable key={x} onPress={() => setMq(x)} style={[st.mq, on && st.mqOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
-              <Mannequin id="squat" size={128} sex={x} animate={on} />
-              <Text style={[st.mqT, on && { color: c.text }]}>{x === 'h' ? 'Homme' : 'Femme'}</Text>
-            </Pressable>);
-        })}
-      </View>
-      <T mute size={12}>Modifiable à tout moment dans ton compte et dans la bibliothèque d'exercices.</T>
     </>) },
     { olos: 'On vise où ?', title: 'Ton objectif', body: (<>
       {GOALS.map(([k, t, d]) => { const off = k === 'loss' && !canLose(p); return (
@@ -137,23 +108,6 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
         <Label>Rythme</Label>
         {pacesFor(kind, p.weightKg).map((x) => <Option key={x.rate} title={x.title} sub={x.sub} on={gain === x.rate} onPress={() => setGain(x.rate)} />)}
       </>}
-      <Label>Ta motivation</Label>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{WHY.map((w) => <Chip key={w} label={w} on={ab.why === w} onPress={() => setAb({ ...ab, why: w })} />)}</View>
-    </>) },
-    { olos: 'Tes habitudes m’aident à bien te relancer.', title: 'Ton rythme de vie', body: (<>
-      <Label>Repas par jour</Label>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{[2, 3, 4, 5, 6].map((n) => <Chip key={n} label={`${n}`} on={ab.mealsPerDay === n} onPress={() => setAb({ ...ab, mealsPerDay: n })} />)}</View>
-      <Label>Sommeil par nuit</Label>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{[6, 7, 8, 9].map((n) => <Chip key={n} label={n === 6 ? '6 h ou moins' : n === 9 ? '9 h et plus' : `${n} h`} on={ab.sleepH === n} onPress={() => setAb({ ...ab, sleepH: n })} />)}</View>
-      <Label>Alimentation</Label>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{DIETS.map((d) => <Chip key={d} label={d} on={ab.diet?.includes(d)} onPress={() => toggle('diet', d)} />)}</View>
-      <Label>Tu as déjà compté tes calories ?</Label>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}><Chip label="Oui" on={ab.trackedBefore === true} onPress={() => setAb({ ...ab, trackedBefore: true })} /><Chip label="Jamais" on={ab.trackedBefore === false} onPress={() => setAb({ ...ab, trackedBefore: false })} /></View>
-    </>) },
-    { olos: 'Je t\'affiche tout, ou juste l\'essentiel ?', title: 'Ton accueil', body: (<>
-      <Option title="Simplifié" sub="Une seule chose à faire maintenant, le reste d'un appui" on={!homeFull} onPress={() => setHomeFull(false)} />
-      <Option title="Complet" sub="Plan du jour, semaine, nutriments, eau : tout à la suite" on={homeFull} onPress={() => setHomeFull(true)} />
-      <T mute size={12}>Modifiable à tout moment en bas de l'accueil.</T>
     </>) },
     { olos: name ? `Tout est prêt, ${name}.` : 'Tout est prêt.', title: 'Ton plan', ok: true, bare: true, body: (<>
       <View style={{ alignItems: 'center', marginTop: 4 }}>
@@ -167,6 +121,11 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: col as string }} /><T mute size={12}>{l}</T></View>
           </View>))}
       </View>
+      <View style={st.panel}>
+        <Text style={st.why}>Ton quotidien, hors sport</Text>
+        {ACT.map(([t, d, v]) => <Option key={v} title={t} sub={d} on={act === v} onPress={() => setAct(v)} />)}
+      </View>
+      <View style={{ height: 10 }} />
       <View style={st.panel}>
         <Text style={st.why}>Comment c’est calculé</Text>
         {[[`Ton corps au repos`, `${Math.round(bmr(p)).toLocaleString('fr-FR')} kcal`], [`Avec ton quotidien`, `${Math.round(tdee(p)).toLocaleString('fr-FR')} kcal`], ...(kind === 'keep' ? [] : [[`Pour ${kind === 'loss' ? 'perdre' : 'prendre'} ${signedRate(gain).slice(1)} kg/sem.`, `${gain > 0 ? '+' : '−'}${Math.abs(surplus(p))} kcal`]])].map(([l, v]) => (
@@ -207,7 +166,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
         </View>
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingBottom: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <Animated.View key={`o${step}`} entering={FadeIn.duration(320)} style={st.ask}>
-            <OlosArt size={44} bandana={step === 4} flash={flash} />
+            <OlosArt size={44} bandana={false} flash={flash} />
             <Text style={st.olos}>{cur.olos}</Text>
           </Animated.View>
           <Animated.View key={step} entering={FadeInRight.duration(380).easing(Easing.out(Easing.cubic))} exiting={FadeOutLeft.duration(180)} style={{ marginTop: 18 }}>
