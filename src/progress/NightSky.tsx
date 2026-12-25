@@ -2,13 +2,12 @@ import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient as SvgLinear, Path, Stop } from 'react-native-svg';
+import { Canvas, LinearGradient as SkGradient, Path as SkPath, Skia, vec } from '@shopify/react-native-skia';
 import { dur, hhmm } from '../lib/suivi';
 import { Decor } from './Decor';
 import { perf } from '../perf';
 import { c, font } from '../ui';
 
-const AP = Animated.createAnimatedComponent(Path);
 /** La fenêtre de la serre, la nuit : la lune suit le cintre jusqu'à la durée dormie. Le cintre plein, c'est l'objectif. Un seul passage, puis tout s'immobilise. */
 export function NightSky({ label, hours, goal, bed, wake }: { label: string; hours: number | null; goal: number; bed?: number; wake?: number }) {
   const { width: W } = useWindowDimensions(), k = W / 390;
@@ -16,7 +15,8 @@ export function NightSky({ label, hours, goal, bed, wake }: { label: string; hou
   const R = 148 * k, cx = 195 * k, cy = 186 * k, len = Math.PI * R, pct = hours == null ? 0 : Math.max(0.02, Math.min(1, hours / goal)), M = 60 * k;
   const v = useSharedValue(0);
   useEffect(() => { v.value = withDelay(180, withTiming(pct, { duration: perf.light ? 400 : 1700, easing: Easing.inOut(Easing.cubic) })); }, [pct]);
-  const arc = useAnimatedProps(() => ({ strokeDashoffset: len * (1 - v.value) }));
+  // l'arc se trace sur le GPU (Skia, tracé partiel) : avant, un SVG redessiné par le processeur à chaque image
+  const arcPath = React.useMemo(() => Skia.Path.MakeFromSVGString(`M${cx - R} ${cy} A${R} ${R} 0 0 1 ${cx + R} ${cy}`)!, [cx, cy, R]);
   const run = useAnimatedStyle(() => ({ transform: [{ rotate: `${-90 + 180 * v.value}deg` }] }));
   const back = useAnimatedStyle(() => ({ transform: [{ rotate: `${90 - 180 * v.value}deg` }] })); // la lune reste droite
   const miss = hours == null ? 0 : Math.round((goal - hours) * 60);
@@ -26,10 +26,11 @@ export function NightSky({ label, hours, goal, bed, wake }: { label: string; hou
   return (
     <View accessible accessibilityLabel={`${label} : ${hours == null ? 'pas encore notée' : dur(hours)}. ${sub}`} style={{ height: 372 * k, marginHorizontal: -16 }}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}><Decor name="fenetre" k={k} /></View>
-      {hours != null && <Svg pointerEvents="none" width={W} height={200 * k} style={{ position: 'absolute', top: 0 }}>
-        <Defs><SvgLinear id="narc" gradientUnits="userSpaceOnUse" x1={cx - R} y1="0" x2={cx + R} y2="0"><Stop offset="0" stopColor="#6F5BE0" /><Stop offset="0.6" stopColor="#B9A6FF" /><Stop offset="1" stopColor="#F3EEFF" /></SvgLinear></Defs>
-        <AP animatedProps={arc} d={d} stroke="url(#narc)" strokeWidth={13 * k} fill="none" strokeDasharray={`${len} ${len}`} />
-      </Svg>}
+      {hours != null && <Canvas pointerEvents="none" style={{ position: 'absolute', top: 0, width: W, height: 200 * k }}>
+        <SkPath path={arcPath} style="stroke" strokeWidth={13 * k} start={0} end={v}>
+          <SkGradient start={vec(cx - R, 0)} end={vec(cx + R, 0)} colors={['#6F5BE0', '#B9A6FF', '#F3EEFF']} positions={[0, 0.6, 1]} />
+        </SkPath>
+      </Canvas>}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: cx - R, top: cy - R, width: R * 2, height: R * 2 }, run]}>
         <Animated.View style={[{ position: 'absolute', left: R - M / 2, top: -M / 2, width: M, height: M }, back]}><Decor name="lune" k={k} /></Animated.View>
       </Animated.View>
