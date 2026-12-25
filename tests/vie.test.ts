@@ -3,6 +3,8 @@ vi.mock('react-native-svg', () => ({ default: 'Svg', G: 'G', Path: 'Path' }));
 vi.mock('react-native', () => ({ View: 'View', Text: 'Text', Image: 'Image', StyleSheet: { create: (x: unknown) => x, absoluteFill: {} }, Platform: { OS: 'android', select: (x: any) => x.android } }));
 import { Ch, Lieu, Vie } from '../src/vie/moteur';
 import { ENNUIS, Scene, atGlass, filer, isAsleep, jouer, reveil } from '../src/vie/scenes';
+import { pointe, tracer } from '../src/vie/doigt';
+import { QUESTION } from '../src/vie/scenes';
 import { IDLE, holdAwake, nextMove } from '../src/vie/activite';
 
 const lieu = (W: number, H: number): Lieu => ({ W, H, safeTop: 30, floor: H - 54, lens: H - 66, home: { x: 46, y: H - 88, r: 15.4 } });
@@ -25,6 +27,15 @@ describe('scènes d\'Olos', () => {
   });
   it('un toucher au milieu d\'un jeu le renvoie chez lui en moins d\'une demi-seconde', () => {
     const o = new Vie(lieu(390, 844), 'ok', false, seeded()); o.run(jouer(o, 'luciole')); play(o, 4); o.run(filer(o)); expect(play(o, 3)).toBeLessThan(0.55);
+  });
+});
+
+describe('écriture au doigt', () => {
+  for (const W of [320, 390, 430]) it(`tient dans l'écran, dans l'ordre, jamais deux fois pareille (${W})`, () => {
+    const rnd = seeded(); const a = tracer(QUESTION, W, 200, rnd), b = tracer(QUESTION, W, 200, rnd);
+    for (const e of [a, b]) for (const q of e.bouts) { expect(q.x1).toBeGreaterThan(W * 0.04); expect(q.x1).toBeLessThan(W * 0.96); expect(q.w).toBeGreaterThan(3); }
+    expect(a.bouts.every((q, i) => !i || q.at >= a.bouts[i - 1].at)).toBe(true); expect(a.bouts.at(-1)!.at).toBe(1); expect(a.gouttes.length).toBeGreaterThan(2);
+    expect(a.bouts[40].x1).not.toBe(b.bouts[40].x1); expect(pointe(a, 1)).toEqual({ x: a.bouts.at(-1)!.x1, y: a.bouts.at(-1)!.y1 });
   });
 });
 

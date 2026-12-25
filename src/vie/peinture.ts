@@ -1,4 +1,5 @@
-import { BlendMode, ClipOp, PaintStyle, Skia, SkCanvas, SkColor, SkFont, SkPaint, StrokeCap, StrokeJoin, TileMode, createPicture } from '@shopify/react-native-skia';
+import { BlendMode, ClipOp, PaintStyle, Skia, SkCanvas, SkColor, SkPaint, SkPath, StrokeCap, StrokeJoin, TileMode, createPicture } from '@shopify/react-native-skia';
+import type { Encre } from './doigt';
 import { E, RGB, TAU, Vie, clamp, lerp } from './moteur';
 
 /**
@@ -20,10 +21,10 @@ const col = (a: RGB, al = 1): SkColor => Float32Array.of(a[0] / 255, a[1] / 255,
 const dark = (a: RGB, k: number) => a.map((q) => q * k) as RGB;
 
 /** Outils créés une seule fois, à la première scène. */
-export function makeTools(font: SkFont | null) {
+export function makeTools() {
   const fill = Skia.Paint(), line = Skia.Paint(), out = Skia.Paint(), layer = Skia.Paint(); [fill, line, out].forEach((p) => p.setAntiAlias(true));
   line.setStyle(PaintStyle.Stroke); line.setStrokeCap(StrokeCap.Round); line.setStrokeJoin(StrokeJoin.Round); out.setBlendMode(BlendMode.DstOut);
-  return { fill, line, out, layer, font, band: svg('M52 80 Q100 68 148 80 L151 93 Q100 82 49 93 Z'), stripe: svg('M51 87 Q100 76 149 87'), tail1: svg('M154 84 Q170 82 184 70 L187 80 Q172 90 155 90 Z'), tail2: svg('M154 89 Q168 95 178 110 L170 114 Q163 101 153 93 Z') };
+  return { fill, line, out, layer, band: svg('M52 80 Q100 68 148 80 L151 93 Q100 82 49 93 Z'), stripe: svg('M51 87 Q100 76 149 87'), tail1: svg('M154 84 Q170 82 184 70 L187 80 Q172 90 155 90 Z'), tail2: svg('M154 89 Q168 95 178 110 L170 114 Q163 101 153 93 Z') };
 }
 export type Tools = ReturnType<typeof makeTools>;
 
@@ -94,14 +95,40 @@ function olos(c: SkCanvas, t: Tools, o: Vie) {
   c.restore();
 }
 
+/** Les traits du doigt, rangés par épaisseur (trois chemins au lieu de centaines de traits). Gardés une fois la phrase finie. */
+const LEVELS = 4, finis = new WeakMap<Encre, { p: SkPath; w: number }[]>();
+function traits(e: Encre, k: number) {
+  const ready = finis.get(e); if (ready) return ready;
+  let lo = Infinity, hi = 0; for (const b of e.bouts) { lo = Math.min(lo, b.w); hi = Math.max(hi, b.w); }
+  const step = (hi - lo) / (LEVELS - 1) || 1, bs = Array.from({ length: LEVELS }, () => Skia.PathBuilder.Make());
+  for (const b of e.bouts) { if (b.at > k) break; bs[Math.round((b.w - lo) / step)].moveTo(b.x0, b.y0).lineTo(b.x1, b.y1); }
+  const r = bs.map((b, i) => ({ p: b.build(), w: lo + step * i })); if (k >= 1) finis.set(e, r); return r;
+}
+function ecriture(c: SkCanvas, t: Tools, o: Vie) {
+  const { encre, k, fin } = o.word; if (!encre || k <= 0) return; const ps = traits(encre, k);
+  // l'eau poussée sur les bords du trait, puis la vitre essuyée, un peu voilée sur les bords
+  for (const { p, w } of ps) { t.line.setStrokeWidth(w + 5); c.drawPath(p, flat(t.line, [226, 222, 246], 0.16)); }
+  t.out.setStyle(PaintStyle.Stroke); t.out.setStrokeCap(StrokeCap.Round);
+  t.out.setColor(col(WHITE, 0.5)); for (const { p, w } of ps) { t.out.setStrokeWidth(w + 1.5); c.drawPath(p, t.out); }
+  t.out.setColor(col(WHITE, 0.85)); for (const { p, w } of ps) { t.out.setStrokeWidth(w * 0.72); c.drawPath(p, t.out); }
+  if (fin) for (const g of encre.gouttes) {
+    const q = clamp((o.T - fin - g.at) / g.dur, 0, 1); if (q <= 0) continue;
+    // elle avance par à-coups, comme une vraie goutte sur une vitre
+    const e = clamp(E.out(q) + 0.05 * Math.sin(q * 15) * (1 - q), 0, 1), y1 = g.y + g.len * e, x1 = g.x + g.bend * e;
+    t.out.setColor(col(WHITE, 0.8)); t.out.setStrokeWidth(g.w * 1.5); c.drawPath(Skia.PathBuilder.Make().moveTo(g.x, g.y).quadTo(g.x - g.bend, (g.y + y1) / 2, x1, y1).build(), t.out);
+    t.out.setStyle(PaintStyle.Fill); c.drawCircle(x1, y1, g.w * 1.5, t.out); t.out.setStyle(PaintStyle.Stroke);
+    c.drawCircle(x1 - g.w * 0.3, y1 + g.w * 0.2, g.w * 0.75, flat(t.fill, WHITE, 0.6));
+  }
+  t.out.setColor(col(WHITE));
+}
+
 /** La buée sur la vitre, le mot tracé dedans et les coups de doigt : tout est gommé dans un même calque. */
 function fog(c: SkCanvas, t: Tools, o: Vie, W: number, H: number) {
   const op = clamp(o.v('fog'), 0, 1); if (!o.puffs.length || op < 0.01 || o.clear >= 1) return;
   t.layer.setAlphaf(op); c.saveLayer(t.layer);
   for (const p of o.puffs) { const k = E.out(clamp((o.T - p.at) / 0.8, 0, 1)); blob(c, t, p.x, p.y, p.r * (0.6 + 0.4 * k), [204, 198, 231], p.a * k); }
   t.out.setColor(col(WHITE));
-  const { text, y, k } = o.word;
-  if (t.font && text && k > 0) { const w = t.font.measureText(text).width, x = (W - w) / 2, s = t.font.getSize(); c.save(); c.clipRect(Skia.XYWHRect(x - 6, y - s * 1.2, (w + 12) * k, s * 1.8), ClipOp.Intersect, true); t.out.setStyle(PaintStyle.Fill); c.drawText(text, x, y, t.out, t.font); t.out.setStyle(PaintStyle.Stroke); t.out.setStrokeWidth(2); c.drawText(text, x, y, t.out, t.font); c.restore(); }
+  ecriture(c, t, o);
   if (o.wipes.length) { const b = Skia.PathBuilder.Make(); o.wipes.forEach((q) => b.moveTo(q.x0, q.y0).lineTo(q.x1, q.y1)); t.out.setStyle(PaintStyle.Stroke); t.out.setStrokeWidth(34); t.out.setStrokeCap(StrokeCap.Round); c.drawPath(b.build(), t.out); }
   if (o.clear > 0) { t.out.setStyle(PaintStyle.Fill); c.drawCircle(o.v('x'), o.v('y'), Math.hypot(W, H) * o.clear, t.out); }
   c.restore();

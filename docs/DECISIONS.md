@@ -51,4 +51,5 @@
 - Rythme : un jeu après 20 s sans toucher, la veille après 2 min et une fois par heure au plus. Jamais pendant une séance, une recette en cours, une saisie ou l'intro. Réglage dans Préférences, coupé avec les animations allégées.
 - Canevas : bande du bas à pleine finesse pour les jeux, plein écran à demi-finesse agrandi pour la veille (un plein écran à pleine finesse saccade, voir l'intro). Mesure : Outils développeur > Fluidité des scènes d'Olos.
 - L'écran est retenu allumé seulement jusqu'à ce qu'Olos s'endorme, et seulement si une veille est attendue.
+- La phrase dans la buée est tracée par `src/vie/doigt.ts` (gestes, pas de police, demande de Nathan) : ajouter une lettre à `LETTRES` avant de changer `QUESTION`.
 - `src/lib/gourmand.ts` : jamais un reproche ni un chiffre. Après une douceur, le message de calories dépassées se tait un moment.

@@ -1,3 +1,4 @@
+import { pointe, tracer } from './doigt';
 import { E, Play, TAU, Vie, lerp } from './moteur';
 
 /** Ses petites occupations, quand tu ne touches pas l'écran. Courtes, et rien ne bloque la page. */
@@ -55,7 +56,7 @@ function* gourmand(o: Vie, line: string): Play {
   yield* o.wait(1.5); yield* o.tw(0.4, (k) => { o.belly = 1 - k; });
 }
 
-export const QUESTION = 'Tu es toujours là ?';
+export const QUESTION = ['Tu es', 'toujours là ?'];
 /** Veille : il quitte son coin, saute contre la vitre, toque, souffle de la buée et y écrit sa question. Sans réponse, il s'endort. */
 function* veille(o: Vie): Play {
   const { W, H, floor } = o.lieu, k = Math.min(W / 390, H / 780), cx = W / 2, cy = H * 0.56, wy = H * 0.27;
@@ -70,8 +71,9 @@ function* veille(o: Vie): Play {
   for (let i = 0; i < 2; i++) { o.set({ r: 178 * k }); yield* o.wait(0.1); o.kick('sq', 3.6); o.kick('shake', 60); o.onKnock(); o.ring(cx, cy + 30, 190 * k, 0.6, 3); o.set({ r: 160 * k }); yield* o.wait(0.2); }
   o.set({ roll: 0.16 }); yield* o.wait(0.7); o.set({ roll: 0, r: 146 * k, y: cy + 15, puff: 1 }); o.look(0, -0.5); yield* o.wait(0.7); o.set({ puff: -0.5, low: 0.25 }); o.look(0, 0.1);
   for (const [x, y, r] of [[0, 0, 150], [-0.22, -20, 160], [0.24, 15, 165], [-0.42, 25, 150], [0.44, -20, 150]]) { o.puffs.push({ x: cx + x * W, y: wy + y, r: r * k, a: 0.6, at: o.T }); yield* o.wait(0.2); }
-  yield* o.wait(0.3); o.set({ puff: 0, low: 0 }); o.word = { text: QUESTION, y: wy, k: 0 };
-  yield* o.tw(1.5, (q) => { o.word.k = q; o.lookAt(cx + (q - 0.5) * W * 0.8, wy); }, E.sin);
+  yield* o.wait(0.3); o.set({ puff: 0, low: 0 }); const encre = tracer(QUESTION, W, wy - 22 * k, o.rnd); o.word = { encre, k: 0, fin: 0 };
+  // il suit des yeux la pointe du doigt, lettre après lettre
+  yield* o.tw(3.4, (q) => { o.word.k = q; const p = pointe(encre, q); o.lookAt(p.x, p.y); }, E.sin); o.word.fin = o.T;
   o.look(0, 0); o.set({ open: 1.18, roll: -0.12 }); o.blink(); yield* o.wait(0.9); o.set({ roll: 0.1 }); yield* o.wait(1.4); o.set({ roll: 0, open: 1 }); o.look();
   const from = o.T; while (o.T - Math.max(from, o.ptrAt) < 5) yield;
   // personne : il s'ennuie, puis s'endort

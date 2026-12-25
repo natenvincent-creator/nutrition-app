@@ -1,3 +1,4 @@
+import type { Encre } from './doigt';
 /**
  * Olos vivant : le moteur de ses petites scènes (ennui, veille, gourmandise).
  * Aucun dessin ici, seulement le mouvement : ressorts, élan, regard, braises, buée. `peinture.ts` dessine cet état.
@@ -42,8 +43,8 @@ export class Vie {
   T = 0; pal: RGB[]; private palT: RGB[]; private palK = 4;
   sparks: Spark[] = []; rings: Ring[] = []; flash = 0; talk = 0; blinkP = 1; pvx = 0; pvy = 0;
   puffs: Puff[] = []; wipes: { x0: number; y0: number; x1: number; y1: number }[] = []; clear = -1;
-  /** Mot tracé dans la buée : `k` de 0 à 1. */
-  word = { text: '', y: 0, k: 0 };
+  /** Phrase tracée au doigt dans la buée : `k` de 0 à 1, `fin` quand le doigt s'est levé (l'eau commence à couler). */
+  word: { encre: Encre | null; k: number; fin: number } = { encre: null, k: 0, fin: 0 };
   belly = 0; fly: { x: number; y: number } | null = null;
   ptr: { x: number; y: number } | null = null; ptrAt = -99;
   line: { text: string; x: number; y: number } | null = null;
