@@ -2,7 +2,7 @@ import { PAGE_END } from '../../lib/pageEnd';
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useDerivedValue, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useIsFocused } from '@react-navigation/native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { KScroll as ScrollView } from '../../keyboard';
@@ -11,11 +11,13 @@ import { Card, c, font, s } from '../../ui';
 import { Icon, IconName } from '../../icons';
 import { hTap, hTick } from '../../haptics';
 import { info, liftGroup, liftName } from '../../data/liftInfo';
-import { guide } from '../../data/liftGuide';
+import { TEMPO_LABEL, guide } from '../../data/liftGuide';
 import { e1rm } from '../../lib/nutrition';
 import { etaText, pctColor } from '../../lib/recovery';
 import { fnum, frDate } from '../../lib/suivi';
-import { Mannequin } from '../../sport/Mannequin';
+import { Mannequin, hasPlume } from '../../sport/Mannequin';
+import { useMannequinPrefs } from '../../sport/mannequinPrefs';
+import { RepClock, useRepClock } from '../../sport/PlumeView';
 import { BACK_KEYS, FRONT_KEYS, MUSCLE_LABEL, liftMuscles } from '../../sport/muscles';
 import { BodyMap } from '../../sport/BodyMap';
 import { useRecovery } from '../../sport/recoveryKit';
@@ -50,22 +52,23 @@ const Panel = ({ col, title, children }: { col: string; title: string; children:
   </Card>);
 const Big = ({ v, l }: { v: string; l?: string }) => <Text style={st.big}>{v}{l ? <Text style={st.bigL}>  {l}</Text> : null}</Text>;
 
-/** Rythme d'une répétition : les trois phases se remplissent, trois fois, puis restent pleines. */
-function Tempo({ parts, col }: { parts: number[]; col: string }) {
+/** Rythme d'une répétition : les trois phases se remplissent avec le geste du mannequin, ou trois fois puis restent pleines s'il n'a pas d'horloge. */
+function Tempo({ parts, col, clock }: { parts: number[]; col: string; clock?: RepClock }) {
   const total = parts.reduce((a, b) => a + b, 0) || 1, t = useSharedValue(0), focused = useIsFocused();
   useEffect(() => { t.value = 0; t.value = focused ? withRepeat(withTiming(1, { duration: total * 1000 + 600, easing: Easing.linear }), 3, false) : 1; }, [focused, total]);
+  const sec = useDerivedValue(() => (clock ? clock.t.value : t.value * 1.08 * total), [clock?.t, total]);
   let at = 0;
   return (
     <View style={{ flexDirection: 'row', gap: 6, marginTop: 14 }}>
-      {['Descente', 'Pause', 'Montée'].map((l, i) => { const from = at / total; at += parts[i]; return (
+      {TEMPO_LABEL.map((l, i) => { const from = at; at += parts[i]; return (
         <View key={l} style={{ flex: Math.max(1, parts[i]), minWidth: 58 }}>
-          <Phase t={t} from={from} to={at / total} col={col} />
+          <Phase t={sec} from={from} to={at} col={col} />
           <Text style={st.tempoV}>{parts[i]} s</Text><Text style={st.small}>{l}</Text>
         </View>); })}
     </View>);
 }
 function Phase({ t, from, to, col }: { t: any; from: number; to: number; col: string }) {
-  const a = useAnimatedStyle(() => ({ transform: [{ translateX: `${-100 * (1 - Math.max(0, Math.min(1, (t.value * 1.08 - from) / Math.max(0.001, to - from))))}%` }] }) as any);
+  const a = useAnimatedStyle(() => ({ transform: [{ translateX: `${-100 * (1 - Math.max(0, Math.min(1, (t.value - from) / Math.max(0.001, to - from))))}%` }] }) as any);
   return <View style={{ height: 12, borderRadius: 6, overflow: 'hidden', backgroundColor: `${col}33` }}><Animated.View style={[{ height: 12, borderRadius: 6, backgroundColor: col }, a]} /></View>;
 }
 
@@ -116,6 +119,9 @@ export default function Exercice({ route, navigation }: any) {
   const setText = (t: { weightKg: number; reps: number }) => (t.weightKg > 0 ? `${fnum(t.weightKg)} × ${t.reps}` : `${t.reps} rép.`);
 
   const tempo = gd.tempo.split('-').map(Number), timed = tempo.length === 3 && tempo.every((x) => x >= 0) && tempo[0] > 0;
+  // le mannequin et les barres de rythme suivent la même horloge
+  const look = useMannequinPrefs(), onScreen = useIsFocused(), plume = look.anim && hasPlume(id, look.sex);
+  const clock = useRepClock(timed ? tempo : undefined, plume && onScreen && !paused, slow ? 0.5 : 1);
   const W = width - 64;
   const bodies = useMemo(() => {
     const state = { ...Object.fromEntries(ms.secondary.map((m) => [m, `${COL[2]}66`])), [ms.primary]: COL[2] };
@@ -126,7 +132,7 @@ export default function Exercice({ route, navigation }: any) {
 
   const pages = [
     <>
-      {timed ? <Panel col={COL[0]} title="Le rythme d’une répétition"><Tempo parts={tempo} col={COL[0]} /></Panel> : null}
+      {timed ? <Panel col={COL[0]} title="Le rythme d’une répétition"><Tempo parts={tempo} col={COL[0]} clock={plume ? clock : undefined} /></Panel> : null}
       <Panel col={COL[0]} title="Pas à pas">
         {gd.steps.map((x, i) => (
           <View key={i} style={st.step}>
@@ -210,7 +216,7 @@ export default function Exercice({ route, navigation }: any) {
         <View collapsable={false} style={{ marginHorizontal: -16, paddingHorizontal: 16 }}>
           <CapsuleStage colors={COL} p={p}>
             {(k, Y, SW) => (<>
-              <View pointerEvents="none" style={{ position: 'absolute', left: (SW - 258 * k) / 2, top: Y(146) }}><Mannequin id={id} size={258 * k} animate paused={paused} speed={slow ? 0.5 : 1} /></View>
+              <View pointerEvents="none" style={{ position: 'absolute', left: (SW - 258 * k) / 2, top: Y(146) }}><Mannequin id={id} size={258 * k} animate paused={paused} speed={slow ? 0.5 : 1} clock={plume ? clock : undefined} /></View>
               <Fact v={gd.sets} l="séries" top={Y(128)} /><Fact v={gd.reps} l="répétitions" top={Y(186)} />
               <Fact v={fmt(inf.rest)} l="de repos" top={Y(128)} right /><Fact v={gd.level} l={gd.compound ? 'polyarticulaire' : 'isolation'} top={Y(186)} right />
               <View style={{ position: 'absolute', left: 14, top: Y(388) }}><IconBtn name={paused ? 'play' : 'pause'} size={44} onPress={() => setPaused((v) => !v)} label={paused ? 'Relancer l’animation' : 'Mettre en pause'} /></View>
