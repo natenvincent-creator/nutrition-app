@@ -14,7 +14,7 @@ def one(x):
     # cadrage serre commun a toutes les poses, carre, marge 3 %
     s=min(480,int(max(x1-x0,y1-y0)*1.06));cx,cy=(x0+x1)/2,(y0+y1)/2;L=int(round(min(max(cx-s/2,0),480-s)));T=int(round(min(max(cy-s/2,0),480-s)))
     G=[g.crop((L,T,L+s,T+s)) for g in G];o=f'{REPO}/assets/plume/{id}-{sx}'
-    G[0].save(o+'.webp',save_all=True,append_images=G[1:],duration=33,loop=0,quality=60,alpha_quality=100,method=6)
+    G[0].save(o+'.webp',save_all=True,append_images=G[1:],duration=33,loop=0,quality=52,alpha_quality=90,method=6)
     G[13].resize((min(s,330),)*2,Image.LANCZOS).save(o+'-fixe.webp',quality=78,method=6);return id,s,os.path.getsize(o+'.webp')//1024
 if __name__=='__main__':
     J=[(a.split(':')[0],a.split(':')[-1],'h') for a in sys.argv[2:]]

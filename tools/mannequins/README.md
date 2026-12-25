@@ -4,7 +4,7 @@ Les corps, les gestes et le matériel sont entièrement décrits ici (aucun mod�
 
 - `sdf.c` : rendu du corps. À compiler : `gcc -O3 -march=native -ffast-math -fopenmp sdf.c -lm -o sdf`
 - `body.py` : squelette, muscles, mains calées sur la prise. `SEXE=f` pour le corps de femme.
-- `exos.py`, `lot1.py`, `lot2.py` : un geste par exercice (`e` = 0 au départ, 1 à la contraction), caméra et muscles allumés.
+- `exos.py`, `lot1.py` à `lot6.py` : un geste par exercice (`e` = 0 au départ, 1 à la contraction), caméra et muscles allumés.
 - `plume.py`, `style.py` : dégradé de noir, lignes à la plume, violet sur les muscles qui travaillent.
 - `python3 ctrl1.py <id>` : contrôle d'un geste (angles, écart main/matériel, matériel dans le corps, sol).
 - `python3 make2.py 61 <id>[,<id>] app` : calcule les 31 poses (dossiers `fr/` et `fg/`).

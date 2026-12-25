@@ -143,7 +143,8 @@ def body(S,P,pp,cp,hp,hands,feet,act={},sh=(0,0),short=True):
         S.sp(H(.02,3.2,.8),H(.93,2.2,0),1.6,3.0+.5*cq,1.4,'quad',bow=q*1.7,skew=.9,k=1.3)
         S.sp(H(.08,1.0,3.6),H(.95,1.6,2.4),1.6,3.0+.5*cq,1.2,'quad_l',bow=lt*1.4+q*.6,skew=1.0,k=1.3)
         S.sp(H(.32,1.8,-2.6),H(.99,1.4,-2.5),1.2,2.9+.5*cq,1.4,'quad_m',bow=q*.6-lt*.8,skew=1.7,k=1.3)
-        S.sp(H(.0,.5,-3.2),H(.62,-.5,-2.6),2.4,2.0,1.4,'add',bow=-lt*.6,k=1)
+        fa=g('add1')  # adducteurs muscle principal : ils passent devant le short
+        S.sp(H(.0+.05*fa,.5+3*fa,-3.2-2.2*fa),H(.62+.12*fa,-.5+2.5*fa,-2.6-.6*fa),2.4+.8*fa,2.0+2.0*fa,1.4,'add',bow=-lt*.6,k=1)
         S.sp(H(.08,-3.0,1.6),H(1.03,-2.0,2.4),1.6,2.7,1.0,'isch',bow=-q*1.4,k=1.3)
         S.sp(H(.08,-3.0,-1.4),H(1.03,-2.0,-2.2),1.6,2.6,1.0,'isch_m',bow=-q*1.2,k=1.3)
         S.sp(kn+q*1.6-T_*1.5,kn+q*1.5+Sd*2,2.6,0,2.2,'peau',k=1.6)

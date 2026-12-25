@@ -1,12 +1,12 @@
 import sys,subprocess,os,json,numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from exos import *
-import lot1,lot2
+import lot1,lot2,lot3,lot4,lot5,lot6
 import plume,style
-W=1440
+W=960
 ACT=dict(curl=dict(biceps=1,brach=.5,avbras=.18),bench=dict(pec=1,triceps=.5,triceps_l=.5,delt_a=.5),pulldown=dict(dors=1,grand_rond=.6,biceps=.4,brach=.3,delt_p=.3,trap=.3))
 CTR=dict(curl=(4,0),bench=(-16,0),pulldown=(30,0))
-for L in(lot1,lot2):ACT.update(L.ACT1);CTR.update({n:(L.CEN.get(n,0),0) for n in L.ACT1})
+for L in(lot1,lot2,lot3,lot4,lot5,lot6):ACT.update(L.ACT1);CTR.update({n:(L.CEN.get(n,0),0) for n in L.ACT1})
 def job(a):
     n,i,e=a;sx=os.environ.get('SEXE','h');sexe(sx);S,J=EXO[n](e);c=CAM[n];b=f'tmp/{n}{i}{sx}'
     write(b+'.b',W,W,[(S,c)]);subprocess.check_call(['./sdf',b+'.b',b+'.o'],env={**os.environ,'OMP_NUM_THREADS':'1'})

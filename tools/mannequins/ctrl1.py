@@ -1,4 +1,4 @@
-import sys;from ctrl import *;import lot1,lot2
+import sys;from ctrl import *;import lot1,lot2,lot3,lot4,lot5,lot6
 def ring(p):
     a,b=np.array(p[3:6]),np.array(p[6:9]);u=N(b-a);v1=N(np.cross(u,Y+.13*X));v2=np.cross(u,v1);return [a+(b-a)*t+p[9]*(np.cos(k*.5236)*v1+np.sin(k*.5236)*v2) for t in(0,.25,.5,.75,1) for k in range(12)]
 for n in (sys.argv[1:] or [*lot1.NEW,*lot2.NEW]):
