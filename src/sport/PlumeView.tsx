@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 import { NavigationContext } from '@react-navigation/native';
-import { Canvas, Group, Image as SkiaImage, SkImage, Skia, loadData } from '@shopify/react-native-skia';
+import { Canvas, Image as SkiaImage, SkImage, Skia, loadData } from '@shopify/react-native-skia';
 import { Easing, SharedValue, cancelAnimation, useDerivedValue, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import type { PlumeAnim } from './plumeMap';
 
@@ -62,7 +62,7 @@ function useFrames(source: number): SkImage[] | null {
 
 /**
  * Mannequin à la plume, animé. Les poses vont du départ à la contraction ; le retour rejoue les mêmes poses en sens inverse,
- * plus lentement, avec un fondu entre deux poses voisines. L'image fixe reste affichée tant que les poses ne sont pas prêtes.
+ * plus lentement. Une seule pose à la fois : un fondu entre deux poses dédoublait les bras et le matériel. L'image fixe reste affichée tant que les poses ne sont pas prêtes.
  */
 export function PlumeView({ anim, size, speed = 1, paused, clock }: { anim: PlumeAnim; size: number; speed?: number; paused?: boolean; clock?: RepClock }) {
   const frames = useFrames(anim.film);
@@ -73,15 +73,12 @@ export function PlumeView({ anim, size, speed = 1, paused, clock }: { anim: Plum
   const { t, parts } = clock ?? own;
   const last = (frames?.length ?? 1) - 1;
   const q = useDerivedValue(() => repPose(t.value, parts), [t, parts]);
-  const a = useDerivedValue(() => (frames ? frames[Math.floor(q.value * last)] : null), [frames, last, q]);
-  const b = useDerivedValue(() => (frames ? frames[Math.min(last, Math.floor(q.value * last) + 1)] : null), [frames, last, q]);
-  const mix = useDerivedValue(() => (q.value * last) % 1, [last, q]);
+  const pose = useDerivedValue(() => (frames ? frames[Math.round(q.value * last)] : null), [frames, last, q]);
   if (!frames) return <Image source={anim.still} fadeDuration={0} style={{ width: size, height: size }} />;
   return (
     <View pointerEvents="none">
       <Canvas style={{ width: size, height: size }}>
-        <SkiaImage image={a} x={0} y={0} width={size} height={size} fit="contain" />
-        <Group opacity={mix}><SkiaImage image={b} x={0} y={0} width={size} height={size} fit="contain" /></Group>
+        <SkiaImage image={pose} x={0} y={0} width={size} height={size} fit="contain" />
       </Canvas>
     </View>);
 }
