@@ -2,9 +2,11 @@ import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { NavigationContext } from '@react-navigation/native';
 import { View } from 'react-native';
 import { BlurMask, Canvas, Circle, Group, LinearGradient, Oval, Path, RadialGradient, Skia, usePathInterpolation, vec } from '@shopify/react-native-skia';
-import { Easing, SharedValue, cancelAnimation, interpolateColor, useDerivedValue, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { SharedValue, interpolateColor, useDerivedValue, useFrameCallback, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Mood } from './types';
 import { useIntroDone } from './intro/gate';
+import { cycle, gaze, lids, pose, wave } from './vivant';
+import { perf } from '../perf';
 
 /**
  * Olos, dessin validé (tour 6 « épuré et lumineux ») :
@@ -44,8 +46,6 @@ const EYES = {
 const MAIN = ['#8B5CF6', '#F97316', '#EF4444'], LIGHT = ['#D8B4FE', '#FED7AA', '#FECACA'], DEEP = ['#2A0E5C', '#5A200E', '#5C1414'];
 export const MOOD_IDX: Record<Mood, number> = { ok: 0, late: 1, angry: 2 };
 
-const loop = (v: SharedValue<number>, ms: number, yoyo = false) => { v.value = withRepeat(withTiming(1, { duration: ms, easing: yoyo ? Easing.inOut(Easing.sin) : Easing.linear }), -1, yoyo); };
-
 /** Tache de lumière douce : disque à bord dégradé (rendu bien plus léger qu'un flou). */
 function Blob({ cx, cy, r, color, opacity }: { cx: SharedValue<number>; cy: SharedValue<number>; r: number; color: SharedValue<string> | string; opacity: number }) {
   const c0 = useDerivedValue(() => vec(cx.value, cy.value));
@@ -79,22 +79,21 @@ export function OlosArt({ size, mood = 'ok', bandana = false, hat = false, flash
   const introDone = useIntroDone(); // caché derrière l'intro : il ne bouge pas encore
   paused = paused || !shown || !introDone;
   const m = useSharedValue(MOOD_IDX[mood]);
-  const tF = useSharedValue(0), tB = useSharedValue(0), breath = useSharedValue(0), d1 = useSharedValue(0), d2 = useSharedValue(0), d3 = useSharedValue(0), blink = useSharedValue(0), flap = useSharedValue(0), wisp = useSharedValue(0);
   const fallback = useSharedValue(0);
   const fl = flash ?? fallback;
   useEffect(() => { m.value = withTiming(MOOD_IDX[mood], { duration: 900 }); }, [mood]);
-  useEffect(() => {
-    if (paused) { cancelAnimation(tF); return; }
-    const speed = mood === 'angry' ? 1700 : mood === 'late' ? 2500 : bandana ? 2000 : 3400;
-    loop(tF, speed);
-  }, [mood, bandana, paused]);
-  useEffect(() => {
-    const all = [tB, breath, d1, d2, d3, flap, wisp, blink];
-    if (paused) { all.forEach((v) => cancelAnimation(v)); return; }
-    loop(tB, 6000); loop(breath, 1600, true); loop(d1, 7000); loop(d2, 9000); loop(d3, 11000); loop(flap, 450, true); loop(wisp, 1300, true);
-    // clignement : bref, toutes les ~4,6 s
-    blink.value = withRepeat(withTiming(1, { duration: 4600, easing: Easing.linear }), -1, false);
-  }, [paused]);
+  // Une seule horloge pour tout le dessin. Les boucles d'avant reprenaient chaque pause depuis l'endroit où elles s'étaient
+  // arrêtées : leur course rétrécissait à chaque fois, et il finissait figé. Une horloge n'a pas ce défaut.
+  const T = useSharedValue(0), flame = useSharedValue(0), wait = useSharedValue(0);
+  const speed = mood === 'angry' ? 1.7 : mood === 'late' ? 2.5 : bandana ? 2 : 3.4;
+  const gap = perf.low || perf.light ? 48 : 31; // 30 images par seconde suffisent au repos, 20 sur un téléphone modeste
+  const clock = useFrameCallback((f) => {
+    'worklet';
+    wait.value += Math.min(100, f.timeSincePreviousFrame ?? 0); if (wait.value < gap) return;
+    const dt = wait.value / 1000; wait.value = 0; flame.value = cycle(flame.value + dt / speed, 1); T.value += dt;
+  }, false);
+  useEffect(() => { clock.setActive(!paused); }, [paused]);
+  const tF = flame, tB = useDerivedValue(() => cycle(T.value, 6)), breath = useDerivedValue(() => wave(T.value, 1.6));
 
   const body = usePathInterpolation(tB, [0, 0.33, 0.66, 1], [B[0], B[1], B[2], B[0]]);
   const flameA = usePathInterpolation(tF, [0, 0.33, 0.66, 1], [F[0], F[1], F[2], F[0]]);
@@ -115,17 +114,18 @@ export function OlosArt({ size, mood = 'ok', bandana = false, hat = false, flash
   // jamais plus de 80 : au-delà, le bas du halo est coupé net par le bord du dessin
   const glowR = useDerivedValue(() => 70 + 4 * breath.value + 6 * fl.value);
   const coreO = useDerivedValue(() => 0.65 + 0.35 * breath.value + 0.4 * fl.value);
-  const wispO = useDerivedValue(() => 0.35 + 0.45 * wisp.value);
+  const wispO = useDerivedValue(() => 0.35 + 0.45 * wave(T.value, 1.3));
   // la flamme se tasse et se penche quand on prend du retard
   const flameT = useDerivedValue(() => {
     const k = m.value; const sx = 1 - 0.07 * k, sy = 1 - 0.15 * k + 0.08 * fl.value, rot = -0.1 * k;
     return [{ translateX: 100 }, { translateY: 160 }, { rotate: rot }, { scaleX: sx }, { scaleY: sy }, { translateX: -100 }, { translateY: -160 }];
   });
-  const p1x = useDerivedValue(() => 90 + 10 * Math.sin(d1.value * 2 * Math.PI)), p1y = useDerivedValue(() => 126 - 9 * Math.sin(d1.value * 4 * Math.PI) - 4);
-  const p2x = useDerivedValue(() => 112 - 11 * Math.sin(d2.value * 2 * Math.PI)), p2y = useDerivedValue(() => 112 + 12 * (0.5 - 0.5 * Math.cos(d2.value * 2 * Math.PI)));
-  const p3x = useDerivedValue(() => 104 - 10 * (0.5 - 0.5 * Math.cos(d3.value * 2 * Math.PI))), p3y = useDerivedValue(() => 140 - 10 * (0.5 - 0.5 * Math.cos(d3.value * 2 * Math.PI)));
-  const eyeT = useDerivedValue(() => { const b = blink.value; const s = b > 0.95 ? Math.max(0.1, Math.abs(b - 0.975) / 0.025) : 1; return [{ translateY: 124 }, { scaleY: s }, { translateY: -124 }]; });
-  const tailT = useDerivedValue(() => [{ translateX: 154 }, { translateY: 87 }, { rotate: -0.3 * flap.value }, { translateX: -154 }, { translateY: -87 }]);
+  const p1x = useDerivedValue(() => 90 + 10 * Math.sin(T.value / 7 * 2 * Math.PI)), p1y = useDerivedValue(() => 126 - 9 * Math.sin(T.value / 7 * 4 * Math.PI) - 4);
+  const p2x = useDerivedValue(() => 112 - 11 * Math.sin(T.value / 9 * 2 * Math.PI)), p2y = useDerivedValue(() => 112 + 12 * (0.5 - 0.5 * Math.cos(T.value / 9 * 2 * Math.PI)));
+  const p3x = useDerivedValue(() => 104 - 10 * (0.5 - 0.5 * Math.cos(T.value / 11 * 2 * Math.PI))), p3y = useDerivedValue(() => 140 - 10 * (0.5 - 0.5 * Math.cos(T.value / 11 * 2 * Math.PI)));
+  const eyeT = useDerivedValue(() => { const [x, y] = gaze(T.value); return [{ translateX: x }, { translateY: 124 + y }, { scaleY: lids(T.value) }, { translateY: -124 }]; });
+  const poseT = useDerivedValue(() => { const p = pose(T.value); return [{ translateX: 100 }, { translateY: 158 - p.up }, { rotate: p.rot }, { scaleX: p.sx }, { scaleY: p.sy }, { translateX: -100 }, { translateY: -158 }]; });
+  const tailT = useDerivedValue(() => [{ translateX: 154 }, { translateY: 87 }, { rotate: -0.3 * wave(T.value, 0.45) }, { translateX: -154 }, { translateY: -87 }]);
 
   const eyeMode: 'round' | 'sad' | 'firm' = bandana || mood === 'angry' ? 'firm' : mood === 'late' ? 'sad' : 'round';
   const scale = size / 200;
@@ -137,6 +137,7 @@ export function OlosArt({ size, mood = 'ok', bandana = false, hat = false, flash
         <Circle cx={100} cy={120} r={glowR} opacity={glowO}>
           <RadialGradient c={vec(100, 120)} r={glowR} colors={glowCols} />
         </Circle>
+        <Group transform={poseT}>
         <Group transform={flameT} opacity={dim ? 0.6 : 1}>
           <Path path={WISP_L} opacity={wispO}><LinearGradient start={vec(0, 110)} end={vec(0, 76)} colors={midCols} /></Path>
           <Path path={WISP_R} opacity={wispO}><LinearGradient start={vec(0, 106)} end={vec(0, 78)} colors={midCols} /></Path>
@@ -187,6 +188,7 @@ export function OlosArt({ size, mood = 'ok', bandana = false, hat = false, flash
               <Path path={TAIL2} color="#DDD6FE" />
             </Group>
           </Group>)}
+        </Group>
       </Group>
     </Canvas></View>
   );
