@@ -23,6 +23,7 @@ import { allJson, mealsCsv, saveFile, sessionsCsv, weightCsv } from '../../lib/e
 import { LEGAL, LegalId, SUPPORT_EMAIL } from '../../legal';
 import { linkAccount } from '../../account/linkAccount';
 import { hTap } from '../../haptics';
+import { perf } from '../../perf';
 import { Chip, Input, Label, c, font } from '../../ui';
 import { WeightRule, StatLine } from '../../dome';
 import { EmptyState, Button, ListGroup, ListRow, SectionTitle, alert, space, surface, type } from '../../kit';
@@ -177,7 +178,7 @@ export function ComptePrefs() {
         <View style={{ padding: 14 }}>
           <Text style={{ color: c.text, fontFamily: font.medium, fontSize: 15 }}>Mode économe</Text>
           <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 2, marginBottom: 8 }}>
-            {(settings.perfMode ?? 'auto') === 'auto' ? (settings.perfAutoLow === undefined ? 'Holmos mesure la fluidité de ton téléphone pendant ses premières minutes.' : settings.perfAutoLow ? 'Activé : ton téléphone avait du mal.' : 'Désactivé : ton téléphone est assez rapide.') : 'Mêmes animations, plus légères (fluide, mannequins) : pour les téléphones modestes.'}
+            {(settings.perfMode ?? 'auto') === 'auto' ? (perf.auto === undefined ? 'Holmos mesure la fluidité de ton téléphone pendant ses premières minutes.' : perf.auto ? 'Activé : ton téléphone avait du mal.' : 'Désactivé : ton téléphone est assez rapide.') : 'Mêmes animations, plus légères (fluide, mannequins) : pour les téléphones modestes.'}
           </Text>
           <View style={{ flexDirection: 'row' }}>
             {([['auto', 'Auto'], ['on', 'Oui'], ['off', 'Non']] as const).map(([v, l]) => <Chip key={v} label={l} on={(settings.perfMode ?? 'auto') === v} onPress={() => setSettings({ ...settings, perfMode: v })} />)}

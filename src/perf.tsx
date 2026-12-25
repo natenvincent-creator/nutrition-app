@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFrameCallback, useSharedValue } from 'react-native-reanimated';
@@ -8,7 +9,7 @@ import { useStore } from './store';
  * Réglages de fluidité, lus partout sans re-rendu.
  * `light` = animations allégées : les cartes apparaissent par un simple fondu, pas de fluide d'Olos ni de plantes qui bougent.
  */
-export const perf = { light: false, /** mode économe : mêmes animations, mais plus légères (voir PerfProbe) */ low: false };
+export const perf = { light: false, /** résultat de la sonde, lu une fois au lancement (hors du store : l'écrire dans les réglages redessinait toutes les pages) */ auto: undefined as boolean | undefined, /** mode économe : mêmes animations, mais plus légères (voir PerfProbe) */ low: false };
 
 /** Synchronise les réglages (appelé une fois, dans les services). */
 export function usePerfSettings() {
@@ -17,7 +18,7 @@ export function usePerfSettings() {
   const mode = settings.perfMode ?? 'auto';
   // Auto : mesuré sur ce téléphone (PerfProbe), ou à défaut estimé d'après la version d'Android (10 et avant = téléphone ancien).
   const guess = Platform.OS === 'android' && typeof Platform.Version === 'number' && Platform.Version <= 29;
-  perf.low = mode === 'on' || (mode === 'auto' && (settings.perfAutoLow ?? guess));
+  perf.low = mode === 'on' || (mode === 'auto' && (perf.auto ?? guess));
 }
 
 /**
@@ -25,12 +26,21 @@ export function usePerfSettings() {
  * des onglets) la part d'images affichées en plus de 34 ms. Trop d'à-coups : le mode économe s'active seul et reste
  * (réglable dans Profil > Affichage). Un téléphone fluide est marqué une fois pour toutes, la sonde s'arrête.
  */
+const AUTO_KEY = 'holmos.perfAutoLow';
+AsyncStorage.getItem(AUTO_KEY).then((v) => { if (v != null) { perf.auto = v === '1'; perf.low = perf.low || perf.auto; } }).catch(() => {});
 export function PerfProbe() {
-  const { ready, settings, setSettings } = useStore();
+  const { ready, settings } = useStore();
   const mode = settings.perfMode ?? 'auto';
-  const decided = settings.perfAutoLow !== undefined;
   useEffect(() => {
-    if (!ready || mode !== 'auto' || decided) return;
+    if (!ready || mode !== 'auto') return;
+    let stop = false; let cleanup = () => {};
+    AsyncStorage.getItem(AUTO_KEY).then((v) => { if (!stop && v == null) cleanup = probe(); }).catch(() => {});
+    return () => { stop = true; cleanup(); };
+  }, [ready, mode]);
+  return null;
+}
+function probe() {
+  {
     let id = 0, last = 0, n = 0, slow = 0, active = 0;
     const start = Date.now() + 15000;
     const tick = (t: number) => {
@@ -41,13 +51,13 @@ export function PerfProbe() {
       if (active >= 75000 || n >= 2500) {
         cancelAnimationFrame(id);
         const low = n >= 300 && slow / n > 0.1;
-        setSettings((p) => ({ ...p, perfAutoLow: low }));
+        perf.auto = low; if (low) perf.low = true;
+        AsyncStorage.setItem(AUTO_KEY, low ? '1' : '0').catch(() => {});
       }
     };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [ready, mode, decided]);
-  return null;
+  }
 }
 
 /**
