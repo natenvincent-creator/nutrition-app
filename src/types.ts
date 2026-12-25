@@ -72,6 +72,8 @@ export interface Settings { /** Course entre amis : prénom montré, et compte q
   proteinPrices?: Record<string, number>;
   /** Accueil complet (tout le détail à la suite, par défaut) ou simplifié (false : l'essentiel, le reste d'un appui). */
   homeFull?: boolean;
+  /** Jour du premier lancement (absent chez ceux qui ont déjà fini l'onboarding) ; questions d'Olos déjà traitées (répondue ou passée) et dernier jour où il en a posé une. */
+  onboardedOn?: string; asked?: Record<string, 'done' | 'skip'>; askedOn?: string;
   /** Dernier jour où le point du matin a été ouvert. */
   morningSeen?: string;
   /** Point du matin appliqué aujourd'hui (pour l'afficher tel quel et pouvoir l'annuler). */
