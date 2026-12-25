@@ -7,6 +7,7 @@ import {
   createNavigatorFactory, DefaultNavigatorOptions, ParamListBase, TabActionHelpers, TabNavigationState, TabRouter, TabRouterOptions, useNavigationBuilder,
 } from '@react-navigation/native';
 import { hTick } from '../haptics';
+import { perf } from '../perf';
 
 /**
  * Onglets « pellicule » : les 4 pages (Accueil, Journal, Sport, Progrès) sont posées côte à côte et la bande
@@ -55,7 +56,7 @@ function PagerTabsNavigator({ id, initialRouteName, backBehavior, children, scre
   // sur un onglet ne paie plus sa construction complète pendant le glissement.
   useEffect(() => {
     const ts: ReturnType<typeof setTimeout>[] = [];
-    pages.forEach((name, k) => ts.push(setTimeout(() => setSeen((s) => (s[name] ? s : { ...s, [name]: true })), 3500 + 900 * k)));
+    pages.forEach((name, k) => ts.push(setTimeout(() => setSeen((s) => (s[name] ? s : { ...s, [name]: true })), (perf.low ? 6000 + 1800 * k : 3500 + 900 * k))));
     return () => ts.forEach(clearTimeout);
   }, []);
 

@@ -58,7 +58,7 @@ export function EnergyFX() {
       const from = getPerch() ?? { cx: a.cx, cy: a.cy }; setSrc(from);
       const sx = from.cx + 4, sy = from.cy - 20;
       const list = currentTargets().filter((x: FluidTarget) => x.py > 0 && x.py < a.H)
-        .sort((p, q) => p.delay - q.delay).slice(0, 5);
+        .sort((p, q) => p.delay - q.delay).slice(0, perf.low ? 3 : 5);
       setStreams(list.map((x) => ({ sx, sy, cx: sx + (x.px - sx) * 0.12, cy: x.py + (sy - x.py) * 0.12, ex: x.px, ey: x.py, t0: FLUID.launch - 60, t1: x.delay })));
       clock.value = 0;
       clock.value = withTiming(TOTAL, { duration: TOTAL, easing: Easing.linear });
@@ -67,7 +67,9 @@ export function EnergyFX() {
   }, [energy]);
   // Source : Olos se gonfle de fluide juste avant de le libérer.
   const srcR = useDerivedValue(() => interpolate(clock.value, [0, 260, 520, 900], [0, 20, 16, 0], 'clamp'));
-  const layer = useMemo(() => <Paint><Blur blur={5} /><ColorMatrix matrix={GOO} /></Paint>, []);
+  // mode économe : pas de couche « liquide » plein écran (flou + matrice de couleurs), les gouttes restent nettes
+  const layer = useMemo(() => (perf.low ? undefined : <Paint><Blur blur={5} /><ColorMatrix matrix={GOO} /></Paint>), []);
+  const drops = perf.low ? DROPS.slice(0, 2) : DROPS;
   // Éclat : onde de lumière sur tout l'écran + rayons brefs qui tournent depuis Olos (puis plus rien).
   const maxR = Math.hypot(a.W, a.H) * 1.05;
   const shockR = useDerivedValue(() => 20 + maxR * Math.pow(Math.min(1, clock.value / 1100), 0.7));
@@ -76,16 +78,16 @@ export function EnergyFX() {
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: active ? 1 : 0 }]}>
       <Canvas style={StyleSheet.absoluteFill}>
-        <Circle cx={src.cx} cy={src.cy} r={shockR} opacity={shockO} style="stroke" strokeWidth={1.5} color="#C4B5FD"><BlurMask blur={8} style="normal" /></Circle>
+        <Circle cx={src.cx} cy={src.cy} r={shockR} opacity={shockO} style="stroke" strokeWidth={1.5} color="#C4B5FD">{!perf.low && <BlurMask blur={8} style="normal" />}</Circle>
         {/* halo diffus sous le fluide */}
         <Group opacity={0.3} color={fluidColor}>
-          <BlurMask blur={12} style="normal" />
+          {!perf.low && <BlurMask blur={12} style="normal" />}
           {streams.map((s, j) => <Drop key={`h${j}`} s={s} i={0} scale={1.3} clock={clock} />)}
         </Group>
         {/* corps liquide : les gouttes fusionnent */}
         <Group layer={layer} color={fluidColor}>
           <Circle cx={src.cx + 4} cy={src.cy - 20} r={srcR} />
-          {streams.map((s, j) => DROPS.map((_, i) => <Drop key={`d${j}-${i}`} s={s} i={i} clock={clock} />))}
+          {streams.map((s, j) => drops.map((_, i) => <Drop key={`d${j}-${i}`} s={s} i={i} clock={clock} />))}
         </Group>
         {/* cœur clair de la tête de chaque filet */}
         <Group color="#F3EEFF" opacity={0.55}>

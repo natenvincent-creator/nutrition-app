@@ -174,6 +174,15 @@ export function ComptePrefs() {
       </ListGroup>
       <SectionTitle title="Affichage" />
       <ListGroup>
+        <View style={{ padding: 14 }}>
+          <Text style={{ color: c.text, fontFamily: font.medium, fontSize: 15 }}>Mode économe</Text>
+          <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13, marginTop: 2, marginBottom: 8 }}>
+            {(settings.perfMode ?? 'auto') === 'auto' ? (settings.perfAutoLow === undefined ? 'Holmos mesure la fluidité de ton téléphone pendant ses premières minutes.' : settings.perfAutoLow ? 'Activé : ton téléphone avait du mal.' : 'Désactivé : ton téléphone est assez rapide.') : 'Mêmes animations, plus légères (fluide, mannequins) : pour les téléphones modestes.'}
+          </Text>
+          <View style={{ flexDirection: 'row' }}>
+            {([['auto', 'Auto'], ['on', 'Oui'], ['off', 'Non']] as const).map(([v, l]) => <Chip key={v} label={l} on={(settings.perfMode ?? 'auto') === v} onPress={() => setSettings({ ...settings, perfMode: v })} />)}
+          </View>
+        </View>
         <SwitchRow label="Animations allégées" sub="Fondus simples, sans fluide ni plantes animées" value={!!settings.lightFx} onChange={s('lightFx')} />
         <SwitchRow label="Intro rapide" sub="Version courte de l'intro au lancement" value={!!settings.quickIntro} onChange={s('quickIntro')} />
       </ListGroup>

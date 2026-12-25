@@ -79,7 +79,7 @@ export interface Settings { /** Course entre amis : prénom montré, et compte q
   /** Panneau de raccourcis déjà ouvert une fois : l'indice au-dessus du bouton central disparaît. */
   shortcutsSeen?: boolean;
   /** Fluidité : animations allégées, et mesure affichée à l'écran. */
-  lightFx?: boolean; /** Olos s'occupe et vient voir si tu es là quand tu ne touches pas l'écran (absent = oui). */ olosVie?: boolean; perfHud?: boolean;
+  lightFx?: boolean; /** Olos s'occupe et vient voir si tu es là quand tu ne touches pas l'écran (absent = oui). */ olosVie?: boolean; perfHud?: boolean; /** Mode économe : auto (mesuré), oui, non. */ perfMode?: 'auto' | 'on' | 'off'; perfAutoLow?: boolean;
   /** Mannequin des exercices : corps (h/f, défaut selon le profil), couleur du muscle travaillé, vignettes animées. */
   mannequin?: 'h' | 'f'; muscleColor?: string; animThumbs?: boolean;
   /** Rappels d'Olos : mode, heures choisies (minutes depuis minuit ; absent = heure apprise) et rappels coupés. */
