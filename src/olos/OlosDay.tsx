@@ -1,3 +1,4 @@
+import { ChatBubbles } from './Bubbles';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView as HScroll, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
@@ -99,10 +100,7 @@ export default function OlosDay({ navigation }: any) {
             {rows.map((r, i) => <Line key={r.key} r={r} i={i} />)}
             {adapted && !prop ? <Pressable accessibilityRole="button" onPress={original} style={st_.back}><Icon name="back" size={16} color={c.accentSoft} /><Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 13.5 }}>Revenir au plan d'origine</Text></Pressable> : null}
           </Card>
-        ) : msgs.map((m, i) => (
-          <View key={i} style={{ alignItems: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
-            <Card glow={m.role === 'olos'} style={{ maxWidth: '88%' }}><T color={m.role === 'user' ? c.accentSoft : c.text}>{m.text}</T></Card>
-          </View>))}
+        ) : <ChatBubbles msgs={msgs} />}
         {fail && !busy ? <ErrorState error={fail} actions={err!.kind === 'auth' ? [{ title: 'Se connecter', onPress: () => navigation.navigate('Connexion') }] : err!.kind === 'quota' ? [] : [{ title: 'Réessayer', onPress: retry }]} /> : null}
       </ScrollView>
 
