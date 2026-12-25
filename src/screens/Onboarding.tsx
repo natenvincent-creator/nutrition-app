@@ -7,7 +7,7 @@ import { useStore } from '../store';
 import { useOrbActions } from '../orb/OrbContext';
 import { OlosArt } from '../orb/OlosArt';
 import { Ring } from '../Ring';
-import { bmr, dailyTargets, floored, kcalFloor, proteinPerKg, surplus, tdee } from '../lib/nutrition';
+import { bmr, dailyTargets, today, floored, kcalFloor, proteinPerKg, surplus, tdee } from '../lib/nutrition';
 import { GoalKind, canLose, defaultRate, goalIssue, kindOf, kindOfRate, noLossReason, pacesFor, signedRate, targetFor } from '../lib/goal';
 import { useSignedIn } from '../services/cloud';
 import { setApiKey } from '../services/secrets';
@@ -80,7 +80,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   };
     const done = async (account?: 'create' | 'login') => {
     setProfile(p);
-    setSettings({ ...settings, onboarded: true, homeFull, mannequin: mq ?? (sex === 'female' ? 'f' : 'h') }); setRoute('Accueil'); energize();
+    setSettings({ ...settings, onboarded: true, onboardedOn: today(), homeFull, mannequin: mq ?? (sex === 'female' ? 'f' : 'h') }); setRoute('Accueil'); energize();
     try { if (key.trim()) await setApiKey(key); } catch { /* clé modifiable dans Profil */ }
     ensurePermission().catch(() => {});
     say(`${p.about.name ? `C'est parti, ${p.about.name}. ` : 'C’est parti. '}Objectif du jour : ${tg.kcal} kcal.`, 'ok');

@@ -32,6 +32,7 @@ import { addTitle } from '../lib/photo';
 import { monthLabel, retroMonth } from '../lib/retro';
 import { briefReady } from '../lib/morning';
 import { MorningCard } from '../home/MorningCard';
+import { QuestionCard } from '../home/QuestionCard';
 import { useHome } from '../home/useHome';
 import { DayDetails, DayPart } from './Journee';
 import { Seg } from '../Seg';
@@ -143,6 +144,7 @@ export default function Dashboard({ navigation }: any) {
       <OlosLine text={line} onLayout={(y, hh) => { spot.current.y = y; spot.current.h = hh; place(); }} />
       {added && <AddedBar text={added.text} onUndo={undo} />}
       {!live && moment === 'matin' && settings.morningSeen !== day && briefReady({ meals, checkins, sessions }) ? <MorningCard hours={night ? sleepHours(night) : null} onPress={() => navigation.navigate('Matin')} /> : null}
+      {!live ? <QuestionCard /> : null}
       {live ? <Button title="Reprendre la séance" onPress={() => navigation.navigate('SportLive')} style={{ marginBottom: 12 }} />
         : <FocusCard focus={focus} title={mainTitle} onMain={addFocus} second={second} onSecond={onSecond} footer={focus.kind === 'meal' ? <CookIdea inline navigation={navigation} slotId={focus.slotId} /> : null} />}
 
