@@ -94,7 +94,7 @@ def mollet(e,kind):
     J=body(S,P,0,0,2,h,ft,dict(),sh=sh);S.bx(A(22,h0/2-.6,0),(14,h0/2-.6,24),'semelle',rd=.8)
     if kind=='smith':barbell(S,bar,r=17.5);rails(S,bar[0],bar[1])
     elif kind=='db':halteres(S,J,lambda s:X)
-    else:dumbbell(S,J[1]['gr'],X);S.bx(A(38,75,-20),(2,75,2),'cadre',rd=.8);S.bx(A(38,1.6,-20),(16,1.6,12),'cadre',rd=1)
+    else:S.bx(A(38,75,-20),(2,75,2),'cadre',rd=.8);S.bx(A(38,1.6,-20),(16,1.6,12),'cadre',rd=1)
     return S,J
 def pull_through(e):
     S=Scene();t=1-e;th=lerp(1,66,t);P=A(lerp(0,-25,t),lerp(91.2,83,t**1.3),0);sh=(lerp(0,.5,t),-1);p=shoulder(P,th*.93,th,sh,1);f=lerp(-81,-112,t);z=4.5;g=xy(p)+D2(f)*np.sqrt(60.5**2-(p[2]-z)**2);ax=D2(f+90);pu=A(-96,22,0)
@@ -214,8 +214,8 @@ def torso_rot(e):
     a=A(0,0,0);S.cy(A(0,188,0),A(0,198,0),4.5,'acier',.5);h=tp(A(-22,150,0));S.cy(tp(A(-22,gr[1][1]+6,0)),tp(A(-22,192,0)),2.4,'cadre');S.cy(tp(A(-22,192,0)),A(0,192,0),2.4,'cadre');S.bx(A(-30,201,0),(34,3,5),'cadre',rd=1);S.bx(A(-60,100,0),(3.5,100,5),'cadre',rd=1);S.bx(A(-26,3,0),(38,2.4,3),'cadre',rd=1);S.bx(A(0,1.6,0),(3,1.6,20),'cadre',rd=1);pile(S,-78,160,abs(lerp(-26,26,e)) if 0 else lerp(0,28,e));return S,J
 def russian(e):
     S=Scene();P=A(0,13.5,0);cp=-38;T=torso(P,-44,cp);g=T(27,16);cu=rot(cp)[1];cf=rot(cp)[0]
-    J=body(S,P,-44,cp,cp+22,both(lambda s:(g+Z*s*5.5,cf,N(-Z*s),N(-cu+Z*s*.6))),both(lambda s:(A(56,17,s*7),N(X*.45+Y),N(Y+X*-.1),N(X-Y*.45))),dict(),sh=(2,0));tp,tv=tourne(S,J,P,cu,cu,lerp(-56,56,e));g=tp(g);k=tv(cu)
-    disque(S,g,tv(cf) if 0 else k,9.8,2.2) if 0 else [S.cy(g-tv(Z)*4,g+tv(Z)*4,9.5,'caoutchouc',1.6),S.cy(g-tv(Z)*4.2,g+tv(Z)*4.2,6.4,'accent',.2),S.cy(g-tv(Z)*4.4,g+tv(Z)*4.4,5.6,'caoutchouc',.4)];tapis(S,8,80);return S,J
+    J=body(S,P,-44,cp,cp+22,both(lambda s:(g+Z*s*3.6,cf,N(-Z*s),N(-cu+Z*s*.6))),both(lambda s:(A(56,17,s*7),N(X*.45+Y),N(Y+X*-.1),N(X-Y*.45))),dict(),sh=(2,0));tp,tv=tourne(S,J,P,cu,cu,lerp(-56,56,e));g=tp(g);k=tv(cu)
+    tapis(S,8,80);return S,J
 def bicycle(e):
     S=Scene();P=A(0,12.6,0);cp=-64;hp=-46;hf,hu=rot(hp);T=torso(P,-90,cp);hc=T(.3,46)+hu*10;ft={}
     for s in(1,-1):
@@ -246,7 +246,7 @@ def plank_tap(e):
     S=Scene();an=A(0,17.5,0);u=D2(18.6);P=an+u*84.6;pp=71.4;p=shoulder(P,pp,pp,(1,0),1);k=sm(.05,1,e);cf,cu=rot(pp);q=torso(P,pp,pp)(12.2,35,-13);g0=A(p[0]+3,.8,17);g=lerp(g0,q,k)+(cf*9)*np.sin(np.pi*k)
     ax=N(lerp(X,N(-Z+cu*.5),k));pal=N(lerp(-Y,-cf,k));J=body(S,P,pp,pp,pp-14,{1:(g,ax,pal,N(lerp(N(A(-1,.2,.6)),N(A(-.2,-.8,.8)),k)),'plat'),-1:(A(p[0]+3,.8,-15),X,-Y,N(A(-1,.2,-.6)),'plat')},both(lambda s:(an+Z*s*13,N(A(.22,-1,0)),D2(-71.4),A(-1,-.2,0))),dict(),sh=(1,0));return S,J
 def side_bend(e):
-    S=Scene();P=A(0,92.0,0);sh=(0,-1);aa=np.radians(lerp(24,-9,e)+9);J=body(S,P,0,1,0,{1:(shoulder(P,0,1,sh,1)+N(A(.03,-np.cos(aa),np.sin(aa)))*D0,X,-Z,N(A(-1,0,.2))),-1:(A(-2,151,-26),N(Y+X*.3),N(Z+X*.1),N(A(-.1,.2,-1)))},DEB(0,13),dict(),sh=sh);tourne(S,J,P,Y,X,lerp(24,-9,e),lo=-2,hi=34);dumbbell(S,J[1]['gr'],X);return S,J
+    S=Scene();P=A(0,92.0,0);sh=(0,-1);aa=np.radians(lerp(24,-9,e)+9);J=body(S,P,0,1,0,{1:(shoulder(P,0,1,sh,1)+N(A(.03,-np.cos(aa),np.sin(aa)))*D0,X,-Z,N(A(-1,0,.2))),-1:(torso(P,0,1)(.3,46)+Y*11-X*4-Z*12.5,N(Y+X*.3),Z,N(A(-.35,.2,-1.2)))},DEB(0,13),dict(),sh=sh);tourne(S,J,P,Y,X,lerp(24,-9,e),lo=-2,hi=34);dumbbell(S,J[1]['gr'],X);return S,J
 def pullover_m(e):
     S=Scene();P=A(0,60,0);cp=-10;sh=(lerp(-.5,1,e)*0,lerp(3,-1,sm(0,.6,e)));p=shoulder(P,-6,cp,sh,1);th=lerp(98,-38,e);d=D2(th);o=xy(p);el=p+N(d+Z*.12)*LU;f=th+lerp(38,42,e);fd=D2(f);b=o+d*29+fd*(LF+LG);pal=D2(f-90)
     J=body(S,P,-6,cp,-2,both(lambda s:(b+pal*1.7*0+Z*s*12,Z,pal,N(d+Z*s*.12) if 1 else 0)),ASSIS(),dict(dors=e),sh=sh);siege(S,P,cp,L=33);S.cy(b-Z*38,b+Z*38,1.7,'caoutchouc');o2=o+Y*1

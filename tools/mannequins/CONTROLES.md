@@ -14,4 +14,12 @@ Ajouter un exercice : fonction dans lot1.py + CAM, ACT1, CEN, puis OFF dans vid3
 ## Lots 2 à 6 (181 exercices, homme), 2026-12-25
 Mesures : ctrl1.py sur chaque geste (31 poses) puis relecture d'une planche départ / contraction de chacun.
 Sources relues : NASM (face pull), Breaking Muscle (hip thrust, hack squat), CSCS partie 5 (développés épaules, élévations, extensions triceps), UWO (presse, leg curls, mollets), ACE (crunch, bûcheron à la poulie).
-Non comparés à une source un par un : la plupart des variantes des lots 3 à 6. Elles reprennent un geste déjà vérifié avec un autre matériel, une autre prise ou un autre angle. À montrer en premier au coach : soulevé de terre trap bar, pendulum, hack squat inversé, nordic curl, glute ham raise, pull-over machine, rotation du buste, pompes pike, landmine.
+Relecture du 2026-12-25 (planches départ / contraction des 201) : les 51 exercices de priorité 1 sont tous comparés à une source.
+- ACE : tractions, rowing haltère un bras, shrugs, gainage, squat bulgare, goblet squat (hanches sous les genoux).
+- CSCS partie 2 : curls, mollets debout et assis, développés, écarté ; partie 5 : presse épaules, barre au front (bras verticaux), triceps poulie.
+- NASM : écarté poulie vis-à-vis (poulies à hauteur d'épaule), développé prise serrée.
+- StrengthLog : presse pectorale machine, dips (épaule sous le coude : 155 contre 157 cm), oiseau haltères et machine, fentes (pas en avant puis retour), crunch poulie, relevés de jambes et de genoux, curl poulie, extension corde.
+Corrigés : écarté poulie vis-à-vis (était identique à la poulie haute), fentes haltères (vrai pas en avant), fentes marchées (la jambe arrière passe devant), curl araignée (haltères et non barre), mollets unilatéral et rotations russes (poids du corps, sans charge), curl concentré et flexions latérales (main libre qui flottait).
+Gestes voisins par nature : pull-over poulie / tirage bras tendus, tirage vertical / prise large, extension triceps barre / barre V / prise inversée (seule la prise change).
+
+Non comparés à une source un par un : les variantes de priorité 2 et 3. Elles reprennent un geste déjà vérifié avec un autre matériel, une autre prise ou un autre angle. À montrer en premier au coach : soulevé de terre trap bar, pendulum, hack squat inversé, nordic curl, glute ham raise, pull-over machine, rotation du buste, pompes pike, landmine.

@@ -74,8 +74,8 @@ def y_raise(e):
     for s in(1,-1):p=shoulder(P,cp,cp,sh,s);r=slerp(N(-Y+Z*s*.1),N(cu*.87+Z*s*.5-cf*.05),e);v=N(cu*.87+Z*s*.5+Y*.6);v=N(v-r*(v@r));ax=N(np.cross(r,Z*s));ax=ax if ax@N(cf*-1+X)*1>=0 else -ax;h[s]=(p+r*59-N(Z*s-r*r[2]*s)*1.7,N(ax-N(Z*s-r*r[2]*s)*0),-N(Z*s-r*r[2]*s),N(-v+Z*s*.5))
     J=body(S,P,cp,cp,cp-14,h,_pf(),dict(trap=e,delt=e*.7),sh=sh);halteres(S,J,lambda s:h[s][1]);prone(S,P,cp);return S,J
 def spider(e):
-    S=Scene();cp=50;P=A(-20,72,0);sh=(1.5,0);p=shoulder(P,cp,cp,sh,1);u=D2(-88);el=xy(p)+u*LU;a=lerp(-80,38,e);d=D2(a);fl=D2(a+90);bar=el+d*(LF+LG-.2)+fl*1.7;k=ez(S,bar,d)
-    J=body(S,P,cp,cp,cp-10,both(lambda s:(*k(s,16.5),fl,N(A(-1,-.1,0)))),_pf(),dict(biceps=e),sh=sh);prone(S,P,cp);return S,J
+    S=Scene();cp=50;P=A(-20,72,0);sh=(1.5,0);p=shoulder(P,cp,cp,sh,1);u=D2(-88);el=xy(p)+u*LU;a=lerp(-80,38,e);d=D2(a);fl=D2(a+90);bar=el+d*(LF+LG-.2)+fl*1.7
+    J=body(S,P,cp,cp,cp-10,both(lambda s:(bar+Z*s*19,Z,fl,N(A(-1,-.1,0)))),_pf(),dict(biceps=e),sh=sh);halteres(S,J,lambda s:Z);prone(S,P,cp);return S,J
 row_uni=v5(lot1.row_cable,'row-cable-uni',("both(lambda s:(g+Z*s*5.5,ax,-Z*s,N(A(-1,-.7,s*.12))))","{1:(g+Z*9,ax,-Z,N(A(-1,-.7,.12))),-1:(A(24,63,-11),N(X-Y*.15),-Y,N(A(-1,.1,-.5)),'plat')}"),("for s in(1,-1):S.cy(g+Z*s*5.5-ax*6.5,g+Z*s*5.5+ax*6.5,1.6,'caoutchouc');[S.cy(g+Z*s*5.5+ax*6.5*k,g+q*13,1.0,'acier') for k in(1,-1)]","g=g+Z*9;pu=pu+Z*4;S.cy(g-ax*6.5,g+ax*6.5,1.6,'caoutchouc');[S.cy(g+ax*6.5*k,g+q*11,1.0,'acier') for k in(1,-1)]"),("S.cy(g+q*13,pu","S.cy(g+q*11,pu"))
 def pullover_c(e):
     S=Scene();P=A(-24,88.5,0);cp=lerp(50,24,e);pp=lerp(40,18,e);sh=(lerp(1,-1,e),lerp(3,-1.5,sm(0,.5,e)));p=shoulder(P,pp,cp,sh,1);th=lerp(28,-72,e);d=D2(th);h={}

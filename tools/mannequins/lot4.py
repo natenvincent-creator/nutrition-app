@@ -102,9 +102,10 @@ def pupitre(e,kind):
         if not neu:S.cy(bar-Z*zl,bar+Z*zl,1.5,'caoutchouc')
         pile(S,x+30,140,lerp(0,30,e));S.bx(A(x+15,3,0),(18,2.2,3),'cadre')
     return S,J
+MAIN_CUISSE=(27,56.8,-27)   # main libre posee sur la cuisse
 def conc(e):
     S=Scene();P=A(0,54.5,0);cp=46;pp=34;sh=(1.5,0);p=shoulder(P,pp,cp,sh,1);el=p+N(A(.10,-1,-.12))*LU;a=np.radians(lerp(6,128,e));d=N(A(np.sin(a)*.95,-np.cos(a),-.30*np.sin(a)));fl=N(A(np.cos(a),np.sin(a),0));ax=N(Z-d*d[2]);m=N(np.cross(ax,d));m=m if m@fl>0 else -m;q=shoulder(P,pp,cp,sh,-1)
-    J=body(S,P,pp,cp,58,{1:(el+d*(LF+LG)+m*1.7,ax,fl,lambda a_,t:N(el-(a_+t)/2)),-1:(A(37,68.4,-23),N(X-Z*.2),-Y,N(A(-.3,.2,-1)),'plat')},both(lambda s:(A(40,7.7,s*31),N(A(1,0,s*.5)),N(A(.8,1,s*.7)))),dict(biceps=e),sh=sh);dumbbell(S,J[1]['gr'],ax);banc(S);return S,J
+    J=body(S,P,pp,cp,58,{1:(el+d*(LF+LG)+m*1.7,ax,fl,lambda a_,t:N(el-(a_+t)/2)),-1:(A(*MAIN_CUISSE),N(X*1-Z*.45-Y*.12),-Y,N(A(-.3,.2,-1)),'plat')},both(lambda s:(A(40,7.7,s*31),N(A(1,0,s*.5)),N(A(.8,1,s*.7)))),dict(biceps=e),sh=sh);dumbbell(S,J[1]['gr'],ax);banc(S);return S,J
 def bench_dips(e):
     S=Scene();y=lerp(75.5,101.5,e);cp=lerp(2,-3,e);sh=(lerp(1,-.5,e),lerp(2.5,0,e));p=shoulder(A(0,0,0),cp,cp,sh,1);P=A(lerp(9.5,2,e)-p[0]-7,y-p[1],0)
     J=body(S,P,cp,cp,0,both(lambda s:(A(-10,45.6,s*21),N(X+Z*s*.15),-Y,N(A(-1,.2,s*.15)),'plat')),both(lambda s:(A(70,9.4,s*9),N(A(.45,1,0)),N(A(.3,1,0)),N(A(1,-.45,0)))),dict(triceps=e,pec=e*.4),sh=sh)

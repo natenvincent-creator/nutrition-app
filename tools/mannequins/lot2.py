@@ -27,8 +27,9 @@ def chest_press(e):
 def cable_cross(e):
     S=Scene();P=A(0,90.9,0);cp=lerp(9,13,e);sh=(lerp(-1.5,1.5,e),0);h={};c={}
     for s in(1,-1):
-        p=shoulder(P,4,cp,sh,s);a=N(X*.12+Z*s-Y*.12);b=N(X*.66-Y*.66-Z*s*.17);f=lambda t:N(a*np.sin((1-t)*1.9)+b*np.sin(t*1.9)) ;d=f(e);v=N(b-a);i=N(v-d*np.dot(v,d));g=p+d*59+i*1.7
-        pu=A(-14,196,s*112);q=N(pu-g);ax=N(np.cross(d,i));h[s]=(g,ax,i,N(-i+Y*.25-X*.1));c[s]=(g,q,pu,ax)
+        p=shoulder(P,4,cp,sh,s);a=N(X*.10+Z*s-Y*.06);b=N(X*.97-Y*.16-Z*s*.17)   # vis-a-vis : poulies a hauteur d'epaule
+        f=lambda t:N(a*np.sin((1-t)*1.65)+b*np.sin(t*1.65)) ;d=f(e);v=N(b-a);i=N(v-d*np.dot(v,d));g=p+d*59+i*1.7
+        pu=A(-14,143,s*112);q=N(pu-g);ax=N(np.cross(d,i));h[s]=(g,ax,i,N(-i+Y*.25-X*.1));c[s]=(g,q,pu,ax)
     J=body(S,P,4,cp,6,h,{1:(A(17,7.7,10),N(X+Z*.1),N(X+Z*.15)),-1:(A(-22,9,-10),N(X-Z*.15-Y*.12),N(X-Z*.15))},dict(pec=e),sh=sh)
     for s in(1,-1):
         g,q,pu,ax=c[s];r=g+q*9
@@ -215,8 +216,11 @@ def knee_raise(e):
 def plank(e):
     S=Scene();sy=34.5+.5*np.sin(np.pi*e);an=A(0,17.5,0);a=np.degrees(np.arcsin((sy-17.5)/135.2));u=D2(a);P=an+u*84.6;pp=90-a;p=shoulder(P,pp,pp,(1,0),1);el=A(p[0]+1,p[1]-28.9,0)
     J=body(S,P,pp,pp,pp-12,both(lambda s:(A(p[0]+1+LF+LG,6.4,s*p[2]*.92),N(Y),-Z*s,N(A(-.6,-1,0)))),both(lambda s:(an+Z*s*8,N(A(.22,-1,0)),D2(a-90),A(-1,-.2,0))),dict(),sh=(1,0));tapis(S,75,100);return S,J
+def _fente(e):
+    from lot3 import lunge_move   # pas en avant puis retour debout
+    return lunge_move(e,0)
 NEW={'chest-press':chest_press,'cable-cross':cable_cross,'dips':dips,'close-bench':close_bench,'pullup':pullup,'row-db':row_db,'ohp':ohp,'shoulder-press-m':shoulder_m,'rear-fly':rear_fly,'rear-machine':rear_m,'face-pull':face_pull,'shrug':shrug,'curl-ez':curl_ez,'cable-curl':cable_curl,'rope-ext':rope_ext,'skull':skull,
- 'goblet':goblet,'hack':hack,'leg-press':leg_press,'bulgarian':lambda e:split(e,1),'lunge':lambda e:split(e,0),'leg-curl':leg_curl,'legcurl-seated':legcurl_s,'hip-thrust':hip_thrust,'calf':calf,'seated-calf':seated_calf,'crunch':crunch,'cable-crunch':cable_crunch,'leg-raise':leg_raise,'knee-raise':knee_raise,'plank':plank}
+ 'goblet':goblet,'hack':hack,'leg-press':leg_press,'bulgarian':lambda e:split(e,1),'lunge':lambda e:_fente(e),'leg-curl':leg_curl,'legcurl-seated':legcurl_s,'hip-thrust':hip_thrust,'calf':calf,'seated-calf':seated_calf,'crunch':crunch,'cable-crunch':cable_crunch,'leg-raise':leg_raise,'knee-raise':knee_raise,'plank':plank}
 EXO.update(NEW)
 _f=dict(exos._F);exos._F.clear();exos._F['pullup']=lambda s:free_elbow(s,-Y,40,.05);exos._smooth();exos._F.update(_f)
 for k in(0,1):
@@ -225,7 +229,7 @@ for k in(0,1):
 q4=dict(quad=1,quad_l=1,quad_m=1);tr=dict(triceps=1,triceps_l=1);mo=dict(mollet=1,mollet_l=1);ds_=dict(dors=1,trap=.4,grand_rond=.6,biceps=.4,brach=.3,delt_p=.3)
 c=lambda y,x,yaw,p,d:cam(A(x,y,0),yaw,p,d)
 CAM.update({'chest-press':c(94,2,50,10,570),'cable-cross':c(104,0,72,8,640),'dips':c(108,-2,60,6,610),'close-bench':c(62,-12,48,20,500),'pullup':c(116,-4,-142,2,690),'row-db':c(66,-6,-28,16,440),'ohp':c(116,2,44,7,610),'shoulder-press-m':c(94,-6,52,9,580),'rear-fly':c(74,0,-52,20,460),'rear-machine':c(94,14,-122,14,560),'face-pull':c(104,42,-34,9,580),'shrug':c(92,0,-152,8,460),
- 'curl-ez':c(88,6,42,6,455),'cable-curl':c(98,34,34,7,560),'rope-ext':c(100,34,-28,7,570),'skull':c(62,-16,34,16,470),'goblet':c(84,0,42,7,480),'hack':c(84,-10,34,8,560),'leg-press':c(66,30,22,10,560),'bulgarian':c(76,-22,34,9,500),'lunge':c(78,-4,34,9,470),'leg-curl':c(58,2,-36,22,480),'legcurl-seated':c(70,22,24,2,470),'hip-thrust':c(44,-10,-20,4,460),'calf':c(96,16,-38,6,560),'seated-calf':c(60,30,-36,8,450),'crunch':c(28,-8,30,19,430),'cable-crunch':c(102,18,30,6,590),'leg-raise':c(46,2,26,15,510),'knee-raise':c(118,0,44,2,690),'plank':c(26,88,42,3,450)})
+ 'curl-ez':c(88,6,42,6,455),'cable-curl':c(98,34,34,7,560),'rope-ext':c(100,34,-28,7,570),'skull':c(62,-16,34,16,470),'goblet':c(84,0,42,7,480),'hack':c(84,-10,34,8,560),'leg-press':c(66,30,22,10,560),'bulgarian':c(76,-22,34,9,500),'lunge':c(80,-14,32,8,500),'leg-curl':c(58,2,-36,22,480),'legcurl-seated':c(70,22,24,2,470),'hip-thrust':c(44,-10,-20,4,460),'calf':c(96,16,-38,6,560),'seated-calf':c(60,30,-36,8,450),'crunch':c(28,-8,30,19,430),'cable-crunch':c(102,18,30,6,590),'leg-raise':c(46,2,26,15,510),'knee-raise':c(118,0,44,2,690),'plank':c(26,88,42,3,450)})
 ACT1={'chest-press':dict(pec=1,delt_a=.5,triceps=.4,triceps_l=.4),'cable-cross':dict(pec=1,delt_a=.4),'dips':dict(pec=1,triceps=.6,triceps_l=.6,delt_a=.4),'close-bench':dict(tr,pec=.5,delt_a=.35),'pullup':ds_,'row-db':ds_,'ohp':dict(delt_a=1,delt=1,delt_p=.5,triceps=.28,triceps_l=.28,trap=.3),'shoulder-press-m':dict(delt_a=1,delt=1,delt_p=.5,triceps=.28,triceps_l=.28),
  'rear-fly':dict(delt_p=1,delt=.6,trap=.45),'rear-machine':dict(delt_p=1,delt=.6,trap=.45),'face-pull':dict(delt_p=1,delt=.6,trap=.5),'shrug':dict(trap=1),'curl-ez':dict(biceps=1,brach=.5,avbras=.25),'cable-curl':dict(biceps=1,brach=.5,avbras=.2),'rope-ext':tr,'skull':tr,
  'goblet':dict(q4,fess=.6,add=.4),'hack':dict(q4,fess=.6),'leg-press':dict(q4,fess=.6,add=.4),'bulgarian':dict(q4,fess=.6),'lunge':dict(q4,fess=.6),'leg-curl':dict(isch=1,isch_m=1),'legcurl-seated':dict(isch=1,isch_m=1),'hip-thrust':dict(fess=1,isch=.4,isch_m=.4),'calf':mo,'seated-calf':mo,'crunch':dict(abdo=1),'cable-crunch':dict(abdo=1,obl=.3),'leg-raise':dict(abdo=1),'knee-raise':dict(abdo=1,obl=.3),'plank':dict(abdo=1,obl=.6)}
