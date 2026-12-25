@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView as RNScroll, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused } from '@react-navigation/native';
@@ -31,12 +31,14 @@ export function JarShelf({ total, target, title, jars, sel, onSel, recent, onDro
   const share = target / Math.max(1, jars.length), many = jars.length > 5;
   const cell = many ? 74 : 378 / Math.max(4, jars.length), jw = Math.min(72, cell - 12), x0 = many ? 6 : (390 - cell * jars.length) / 2;
   const left = target - total;
+  // même fonction d'une image à l'autre : les bocaux déjà dessinés ne se redessinent pas quand un autre change
+  const tap = useCallback((id: string, on: boolean) => { if (!on) hTap(); onSel(id); }, [onSel]);
   return (
     <Stage xml={SERRE_JOURNAL_SVG} y0={Y0} band={recent.length ? 480 : 388} full={490} rref={r.ref} sway={GROUND.journal} v={r.v}>
       {(k, Y, W) => {
         const hit = (ax: number, ay: number) => { const x = ax - org.current.x + scrolled.current, y = ay - org.current.y, i = Math.floor((x / k - x0) / cell); return i >= 0 && i < jars.length && y > Y(SHELF - JAR_H - 30) && y < Y(SHELF + 40) ? i : -1; };
         const locate = () => r.ref.current?.measureInWindow?.((x: number, y: number) => { org.current = { x, y }; });
-        const row = jars.map((j, i) => <JarView key={j.id} j={j} i={i} k={k} w={jw} cell={cell} pct={share ? j.kcal / share : 0} on={j.id === sel} hot={hover === i} v={r.v} onPress={() => { if (j.id !== sel) hTap(); onSel(j.id); }} />);
+        const row = jars.map((j, i) => <JarView key={j.id} j={j} i={i} k={k} w={jw} cell={cell} pct={share ? j.kcal / share : 0} on={j.id === sel} hot={hover === i} v={r.v} onTap={tap} />);
         return (<>
           <DayGlow cx={195 * k} cy={Y(160)} pct={target ? total / target : 0} v={r.v} />
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: Y(209), alignItems: 'center' }, text]}>
@@ -59,7 +61,7 @@ export function JarShelf({ total, target, title, jars, sel, onSel, recent, onDro
     </Stage>);
 }
 
-const JarView = React.memo(function JarView({ j, i, k, w: w0, cell, pct, on, hot, v, onPress }: { j: Jar; i: number; k: number; w: number; cell: number; pct: number; on: boolean; hot: boolean; v: SharedValue<number>; onPress: () => void }) {
+const JarView = React.memo(function JarView({ j, i, k, w: w0, cell, pct, on, hot, v, onTap }: { j: Jar; i: number; k: number; w: number; cell: number; pct: number; on: boolean; hot: boolean; v: SharedValue<number>; onTap: (id: string, on: boolean) => void }) {
   const w = w0 * k, h = JAR_H * k, neck = 12 * k, body = h - neck, over = pct > 1.02;
   // un fond de liquide dès le premier aliment, pour qu'il ne flotte jamais dans le vide
   const level = j.foods.length ? Math.max(0.24, Math.min(0.94, pct * 0.9)) : 0;
@@ -79,7 +81,7 @@ const JarView = React.memo(function JarView({ j, i, k, w: w0, cell, pct, on, hot
   const cap = useAnimatedStyle(() => ({ transform: [{ translateY: -3 * k * lid.value }, { rotate: `${5 * lid.value}deg` }] }));
   const g = w * 1.5;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${j.name}, ${n(j.kcal)} kcal`} style={{ width: cell * k, alignItems: 'center' }}>
+    <Pressable onPress={() => onTap(j.id, on)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${j.name}, ${n(j.kcal)} kcal`} style={{ width: cell * k, alignItems: 'center' }}>
       <View style={{ height: 24 * k }} />
       <Animated.View style={[{ width: w, height: h }, up]}>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: (w - g) / 2, top: (h - g) / 2, width: g, height: g }, halo]}>
