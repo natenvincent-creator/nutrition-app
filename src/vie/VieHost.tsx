@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Canvas, Picture, SkPicture, useFont } from '@shopify/react-native-skia';
+import { Canvas, Picture, SkPicture } from '@shopify/react-native-skia';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useOrb } from '../orb/OrbContext';
@@ -43,7 +43,6 @@ export function VieHost() {
   const drop = TAB_ROUTES.includes(route) ? 0 : DOCK_DROP, floor = a.top + a.size + 2 + drop;
   // bande du bas à pleine finesse, plein écran à demi-finesse
   const bandRef = useRef<Fenetre>({ x: 0, y: floor - 250, w: a.W, h: a.H - floor + 250, s: 1 }), band = bandRef.current, full: Fenetre = { x: 0, y: 0, w: a.W, h: a.H, s: 0.5 };
-  const fnt = useFont(require('../../assets/fonts/HolmosDisplay-Light.ttf'), 37 * Math.min(a.W / 390, a.H / 780));
   const at = useRef({ antic: Date.now() - 170000, veille: Date.now(), n: Math.floor(Math.random() * ENNUIS.length), treat: 0, back: 0, leaving: false });
   const on = settings.olosVie !== false && !settings.lightFx;
   // dernière veille, gardée d'une ouverture à l'autre (une par heure au plus)
@@ -56,7 +55,7 @@ export function VieHost() {
     const o = new Vie({ W: a.W, H: a.H, safeTop: a.safeTop, floor, lens: a.H - Math.max(ins.bottom, 8) - 58, home: h }, mood, route === 'Sport');
     // la bande monte jusqu'à l'endroit d'où il part, sinon il serait coupé
     const top = Math.max(0, Math.min(floor - 250, h.y - h.r * 4.5)), band = (bandRef.current = { x: 0, y: top, w: a.W, h: a.H - top, s: 1 });
-    const tl = (tools.current = makeTools(fnt)), empty = VIDE();
+    const tl = (tools.current = makeTools()), empty = VIDE();
     let big = false; near.value = wide.value = empty;
     // contre la vitre : l'autre canevas ; jamais les deux à la fois
     const draw = () => { const r = o.v('r'), b = s === 'veille' && (r > (big ? 30 : 34) || o.v('y') - r * 3.4 < top); if (b !== big) { (b ? near : wide).value = empty; big = b; } (b ? wide : near).value = peindre(o, tl, b ? full : band); veil.value = Math.max(0, Math.min(1, o.v('veil'))); }; o.onLine = setLine; o.onKnock = () => { hTap(); };
