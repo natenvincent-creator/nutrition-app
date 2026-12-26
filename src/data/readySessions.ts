@@ -29,10 +29,10 @@ export const READY: ReadySession[] = [
 ];
 // Abdos : un gainage se compte en secondes (le nombre est alors une durée).
 READY.push(
-  { id: 'salle-abdos', gear: 'salle', zone: 'Abdos', name: 'Abdos à la salle', ex: [['cable-crunch', 3, 12], ['crunch-machine', 3, 12], ['roman-raise', 3, 10], ['torso-rot', 2, 12], ['plank', 3, 30]] },
-  { id: 'halt-abdos', gear: 'halteres', zone: 'Abdos', name: 'Abdos aux haltères', ex: [['crunch', 3, 15], ['russian', 3, 16], ['side-bend', 2, 12], ['plank', 3, 30], ['side-plank', 2, 20]] },
+  { id: 'salle-abdos', gear: 'salle', zone: 'Abdos', name: 'Abdos à la salle', ex: [['cable-crunch', 3, 12], ['roman-raise', 3, 10], ['torso-rot', 2, 12], ['plank', 3, 30], ['side-plank', 2, 20]] },
+  { id: 'halt-abdos', gear: 'halteres', zone: 'Abdos', name: 'Abdos aux haltères', ex: [['crunch', 3, 15], ['russian', 3, 16], ['dead-bug', 2, 10], ['plank', 3, 30], ['side-plank', 2, 20]] },
   { id: 'corps-abdos', gear: 'corps', zone: 'Abdos', name: 'Abdos pour débuter', ex: [['dead-bug', 3, 10], ['crunch', 3, 12], ['bicycle', 2, 16], ['plank', 3, 20], ['side-plank', 2, 20]] },
-  { id: 'corps-abdos-fort', gear: 'corps', zone: 'Abdos', name: 'Abdos solides', ex: [['hollow', 3, 20], ['crunch-rev', 3, 12], ['v-up', 3, 10], ['mountain', 3, 30], ['plank', 3, 40], ['side-plank', 3, 30]] },
+  { id: 'corps-abdos-fort', gear: 'corps', zone: 'Abdos', name: 'Abdos solides', ex: [['hollow', 2, 20], ['crunch-rev', 3, 12], ['v-up', 2, 10], ['mountain', 2, 30], ['plank', 2, 40]] },
 );
 export const readySession = (id?: string) => READY.find((x) => x.id === id);
 export const readyPlan = (r: ReadySession): ProgramExercise[] => r.ex.map(([exerciseId, sets, reps]) => ({ exerciseId, name: liftName(exerciseId), sets, reps, restSec: info(exerciseId).rest }));
