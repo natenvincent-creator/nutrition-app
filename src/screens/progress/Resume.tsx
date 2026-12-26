@@ -15,7 +15,7 @@ import { AddedBar } from '../../home/parts';
 import { BigBtn, Stepper } from '../../sport/kit';
 import { Area } from '../../progress/kit';
 import { trackLook, bmi, bmiZone, dur, fnum, frDate, goalInfo, prevEnd, weekLook, sleepHours, strengthRecords, weekScore, weekStats, weekTips } from '../../lib/suivi';
-import { weightTrend } from '../../lib/progress';
+import { weightTrend, lastDays } from '../../lib/progress';
 import { compositions } from '../../lib/bodyfat';
 import { hSuccess } from '../../haptics';
 import { useOrbActions } from '../../orb/OrbContext';
@@ -103,6 +103,7 @@ export default function Resume({ navigation }: any) {
       <DialScene total={scored ? score.total : null} label={look.label} parts={score.parts} />
       <Sheet>
       <Head title="Score des 7 derniers jours" action="Bilan et conseils" onAction={go('ProgBilan')} />
+      {scored ? <Text style={[h.muted, { marginBottom: 8, lineHeight: 18 }]}>Sur 100 points, du {frDate(lastDays(7, td)[0])} au {frDate(td)}. Chaque ligne montre les points gagnés sur le maximum possible.</Text> : null}
       {scored ? <Card pad={12}>
         {score.parts.map((p) => (
           <View key={p.label} style={st.setRow}>

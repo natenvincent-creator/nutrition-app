@@ -9,13 +9,14 @@ import { Card, PressScale, c, font, s } from '../ui';
 import { Icon } from '../icons';
 import { TimeTravel } from '../progress/TimeTravel';
 import { AdviceCard, Leaves } from '../progress/WeekAdvice';
+import { WeekRings } from '../progress/WeekRings';
 import { leaves, voyage, weekAdvice } from '../lib/voyage';
 import { useStagePerch } from '../orb/StageOlos';
 import { AddedBar } from '../home/parts';
 import { BigBtn, Stepper } from '../sport/kit';
 import { Area } from '../progress/kit';
 import { trackLook, bmi, bmiZone, dur, fnum, frDate, goalInfo, prevEnd, weekLook, sleepHours, strengthRecords, weekScore, weekStats, weekTips } from '../lib/suivi';
-import { weightTrend } from '../lib/progress';
+import { weightTrend, lastDays } from '../lib/progress';
 import { compositions } from '../lib/bodyfat';
 import { hSuccess } from '../haptics';
 import { useOrbActions } from '../orb/OrbContext';
@@ -71,6 +72,16 @@ export default function Progress({ navigation }: any) {
     if (yes) setProfile({ ...profile, kcalAdjust: (profile.kcalAdjust ?? 0) + adv.delta }); hSuccess();
     offer(yes ? `Objectif : ${adv.to.toLocaleString('fr-FR')} kcal par jour` : 'Rythme gardé cette semaine', () => { setAdjustments((p) => p.filter((x) => x.id !== id)); if (yes) setProfile({ ...profile, kcalAdjust: before }); });
   };
+  const rings = useMemo(() => {
+    const days = lastDays(7, td), tgt = dailyTargets(profile).protein;
+    const protDays = days.filter((d) => { const ms = meals.filter((m) => m.date === d); return ms.length > 0 && ms.reduce((t, m) => t + m.protein, 0) >= tgt * 0.9; }).length;
+    const weighs = weighIns.filter((w) => days.includes(w.date)).length;
+    return [
+      { key: 'sessions', label: 'Séances', done: wk.sessions, goal: profile.about?.sessionsPerWeek ?? 4, color: c.accentSoft },
+      { key: 'weigh', label: 'Pesées', done: weighs, goal: 2, color: c.cyan },
+      { key: 'protein', label: 'Jours de protéines', done: protDays, goal: 7, color: c.amber },
+    ];
+  }, [td, meals, weighIns, profile, wk.sessions]);
   const olos = useStagePerch('Progrès'), top = useRef(0);
   const b = bmi(g.nowKg, profile.heightCm), bz = bmiZone(b);
   const recs = strengthRecords(sessions).slice(0, 3);
@@ -97,6 +108,8 @@ export default function Progress({ navigation }: any) {
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: TAB_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={80} onScroll={(e) => olos.scroll(e.nativeEvent.contentOffset.y)}>
       <PageHeader title="Progrès" sub={`Objectif ${fnum(g.targetKg)} kg`} right={<AccountButton />} />
       <View onLayout={(e) => { top.current = e.nativeEvent.layout.y; }}><TimeTravel v={trip} start={g.startKg} target={g.targetKg} onOlos={(x, y) => olos.spot(x, top.current + y)} /></View>
+
+      <WeekRings rings={rings} />
 
       {undo ? <AddedBar text={undo.text} onUndo={() => { clearTimeout(timer.current); undo.back(); setUndo(null); }} /> : null}
       {adv.kind === 'change' && kept ? null : (

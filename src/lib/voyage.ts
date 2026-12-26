@@ -1,3 +1,4 @@
+import { dailyTargets } from './nutrition';
 import { kindOf } from './goal';
 import { CheckIn, MealEntry, Profile, Session, WeighIn, WorkoutEntry } from '../types';
 import { goalInfo, GoalInfo, fnum } from './suivi';
@@ -82,13 +83,14 @@ export function weekAdvice(o: { profile: Profile; meals: MealEntry[]; sessions: 
   if (p.state === 'insufficient') return { kind: 'log', title: 'Note tes repas 4 jours', text: `${paceText(g.rate, want)} Avec 4 journées notées, je saurai te dire quoi changer.` };
   const cur = p.current.kcal, need = cur + rv.workoutKcalPerDay, eta = kind === 'keep' ? null : etaAt(g.nowKg, g.targetKg, g.rate, now);
   const slow = g.onTrack === 'slow' || g.onTrack === 'wrong';
+  const dayLine = ` Ton objectif du jour : ${n0(dailyTargets(o.profile).kcal)} kcal au repos, un peu plus les jours de séance.`;
   if (p.state === 'keep') {
     if (kind === 'loss') {
-      if (slow && rv.avg.kcal - need > 80) return { kind: 'eat', title: `Reste à ${n0(need)} kcal`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne sur les 7 jours écoulés, soit ${n0(rv.avg.kcal - need)} de trop. Ton objectif est bon : tiens-le une semaine avant d'y toucher.` };
-      if (g.onTrack === 'fast' && need - rv.avg.kcal > 80) return { kind: 'eat', title: `Vise ${n0(need)} kcal par jour`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne sur les 7 jours écoulés, c'est trop peu : tu risques de perdre du muscle. Remonte à ton objectif.` };
+      if (slow && rv.avg.kcal - need > 80) return { kind: 'eat', title: `Reste à ${n0(need)} kcal`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne sur les 7 jours écoulés, soit ${n0(rv.avg.kcal - need)} de trop. Ton objectif est bon : tiens-le une semaine avant d'y toucher.${dayLine}` };
+      if (g.onTrack === 'fast' && need - rv.avg.kcal > 80) return { kind: 'eat', title: `Vise ${n0(need)} kcal par jour`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne sur les 7 jours écoulés, c'est trop peu : tu risques de perdre du muscle. Remonte à ton objectif.${dayLine}` };
       if (g.onTrack !== 'ok') return { kind: 'ok', title: 'Garde ton objectif', text: p.reason };
     } else if (kind === 'keep') return { kind: 'ok', title: g.onTrack === 'ok' ? 'Continue comme ça' : 'Garde ton objectif', text: g.onTrack === 'ok' ? 'Ton poids est stable et tes calories le tiennent. Rien à changer.' : p.reason };
-    if (slow && need - rv.avg.kcal > 80) return { kind: 'eat', title: `Vise ${n0(need)} kcal par jour`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne sur les 7 jours écoulés. Ton objectif est bon : il manque ${n0(need - rv.avg.kcal)} kcal par jour pour l'atteindre.` };
+    if (slow && need - rv.avg.kcal > 80) return { kind: 'eat', title: `Vise ${n0(need)} kcal par jour`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne sur les 7 jours écoulés. Ton objectif est bon : il manque ${n0(need - rv.avg.kcal)} kcal par jour pour l'atteindre.${dayLine}` };
     return { kind: 'ok', title: 'Continue comme ça', text: eta ? `Ton rythme est bon. Tu arrives à ${goal} vers ${etaDay(eta, now)}.` : 'Tes calories correspondent à ton objectif. Garde le même cap cette semaine.' };
   }
   if (o.adjustedOn && +new Date(day) - +new Date(o.adjustedOn) < 7 * DAY) return { kind: 'ok', title: `Tiens ${n0(cur)} kcal par jour`, text: 'Ton objectif vient de changer. Garde-le une semaine, pèse-toi, puis on refait le point.' };

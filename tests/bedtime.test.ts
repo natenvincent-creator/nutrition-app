@@ -14,6 +14,10 @@ describe('heure de coucher idéale', () => {
     const r = idealBedtime([ci(18, 1410, 420), ci(19, 1410, 420), ci(20, 1410, 420)], '2026-12-21')!;
     expect(r.debtMin).toBe(30); expect(r.cycles).toBe(5);
   });
+  it('ne conseille jamais de se coucher à 2 h 30', () => {
+    const r = idealBedtime([ci(18, 180, 660), ci(19, 180, 660), ci(20, 180, 660)], '2026-12-21')!;
+    expect(r.capped).toBe(true); expect(r.bed).toBe(0);
+  });
   it('rien sans 3 nuits', () => expect(idealBedtime([ci(20, 1380, 420)], '2026-12-21')).toBeNull());
   it('compte les cycles', () => expect(cyclesBetween(1380, 420)).toBe(5));
 });

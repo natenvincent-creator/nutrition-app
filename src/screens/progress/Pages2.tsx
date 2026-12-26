@@ -16,6 +16,7 @@ import { ScoreScene, Sheet } from '../../progress/scenes';
 import { ForceScene, NutritionScene } from '../../progress/decors';
 import { VolumeBars } from '../../progress/VolumeBars';
 import { LEVELS, STRENGTH_LIFTS, strengthLevel } from '../../lib/strength';
+import { EmptyPreview } from '../../progress/EmptyPreview';
 import { PAGE_END } from '../../lib/pageEnd';
 import { Icon } from '../../icons';
 import { BigBtn, IconBtn, SectionHead, Stepper, Thumb } from '../../sport/kit';
@@ -61,7 +62,7 @@ export function ForcePage({ navigation }: any) {
       <Card pad={14}><Row first title="Niveau de force" sub="Débutant ou élite, à ton poids" color={c.mint} onPress={() => navigation.navigate('NiveauForce')} /></Card>
       <SectionHead title="Mes meilleures charges" />
       {recs.length ? <Text style={[k.mute, { marginTop: -4, marginBottom: 10 }]}>À droite : ta charge maximale estimée pour une seule répétition, et ton gain depuis le début.</Text> : null}
-      {!recs.length && <Card><Sub>Termine des séances avec charges pour voir tes records apparaître ici.</Sub><View style={{ height: 12 }} /><BigBtn title="Lancer une séance" icon="dumbbell" onPress={() => navigation.popTo('Tabs', { screen: 'Sport' })} /></Card>}
+      {!recs.length && <EmptyPreview title="Ton premier record" body="Note une série avec une charge : Holmos estime ta charge maximale pour une seule répétition, et suit ta progression." action="Lancer une séance" onAction={() => navigation.popTo('Tabs', { screen: 'Sport' })} preview={[{ label: 'Développé couché', pct: 0.45 }, { label: 'Squat', pct: 0.7 }, { label: 'Rowing barre', pct: 0.55 }]} />}
       {recs.slice(0, 12).map((r) => (
         <Card key={r.id} pad={12}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
