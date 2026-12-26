@@ -4,7 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequ
 import Svg, { Circle as SvgCircle } from 'react-native-svg';
 import { SvgImage } from './SvgImage';
 import { onEnergy } from './orb/OrbContext';
-import { diag, perf } from './perf';
+import { diag, perf, useDiag } from './perf';
 import { useOlosAnchor } from './orb/fluid';
 import { GYM_SVG } from './sport/gymDecor';
 import { KITCHEN_SVG } from './kitchenDecor';
@@ -58,6 +58,7 @@ function bakeBackdrop(key: string, W: number, H: number, d: Daylight, k: number)
 }
 
 export function Backdrop({ intensity = 1 }: { intensity?: number }) {
+  useDiag();
   const { width: W, height: H } = useWindowDimensions();
   const d = useDaylight();
   const { progress } = useDay();
@@ -87,7 +88,7 @@ const DecorSvg = React.memo(({ xml, W, H }: { xml: string | null; W: number; H: 
 
 export function Decor({ route }: { route?: string }) {
   const { width: W, height: H } = useWindowDimensions();
-  if (diag.decor) return null;
+  useDiag();
   const nav = useContext(NavigationContext);
   const a = useOlosAnchor();
   const lit = useSharedValue(0.45);
@@ -100,6 +101,7 @@ export function Decor({ route }: { route?: string }) {
   const leaves = useAnimatedStyle(() => ({ opacity: 0.55 + 0.5 * lit.value }));
   const sport = ['Sport', 'Séance', 'SeanceIA', 'Carnet', 'Cardio'].includes(route ?? '');
   const xml = useMemo(() => (sport ? GYM_SVG : route === 'Journal' ? KITCHEN_SVG : route === 'Progrès' ? LAB_SVG : null), [sport, route]);
+  if (diag.decor) return null;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, st]}>

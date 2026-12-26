@@ -5,7 +5,7 @@ import { BlurMask, Canvas, Circle, Group, LinearGradient, Rect, Skia, vec } from
 import { SharedValue } from 'react-native-reanimated';
 import Animated, { Easing, interpolate, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { onEnergy, useFluidColor } from './OrbContext';
-import { diag, perf } from '../perf';
+import { diag, perf, useDiag } from '../perf';
 import { useOlosAnchor } from './fluid';
 import { useDay } from '../lib/day';
 import { c, font } from '../ui';
@@ -17,6 +17,7 @@ import { c, font } from '../ui';
  */
 export function SourcePool({ top }: { top: number }) {
   const fluidColor = useFluidColor();
+  useDiag();
   const { eaten, target } = useDay();
   const nav = useContext(NavigationContext);
   const a = useOlosAnchor();

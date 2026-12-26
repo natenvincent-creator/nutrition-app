@@ -16,13 +16,22 @@ export const perf = { light: false, /** résultat de la sonde, lu une fois au la
  * `olos` est lu en direct par l'horloge d'Olos ; `decor` et `fx` s'appliquent à la page suivante.
  */
 export const diagOlos = makeMutable(0);
-export const diag = { decor: false, fx: false, images: false, toiles: false };
+export const diag = { decor: false, fx: false, images: false, toiles: false, jars: false };
+const watching = new Set<() => void>();
+export function setDiag(v: Partial<typeof diag>) { Object.assign(diag, v); watching.forEach((f) => f()); }
+/** Redessine le composant quand une couche est coupée ou remise. */
+export function useDiag() {
+  const [, set] = useState(0);
+  useEffect(() => { const f = () => set((x) => x + 1); watching.add(f); return () => { watching.delete(f); }; }, []);
+  return diag;
+}
 
 /** Synchronise les réglages (appelé une fois, dans les services). */
 export function usePerfSettings() {
   const { settings } = useStore();
   perf.light = !!settings.lightFx;
-  diagOlos.value = settings.diagOlos ? 1 : 0; diag.decor = !!settings.diagDecor; diag.fx = !!settings.diagFx; diag.images = !!settings.diagImages; diag.toiles = !!settings.diagToiles;
+  const { diagOlos: still, diagDecor, diagFx, diagImages, diagToiles } = settings;
+  useEffect(() => { diagOlos.value = still ? 1 : 0; setDiag({ decor: !!diagDecor, fx: !!diagFx, images: !!diagImages, toiles: !!diagToiles }); }, [still, diagDecor, diagFx, diagImages, diagToiles]);
   const mode = settings.perfMode ?? 'auto';
   // Auto : mesuré sur ce téléphone (PerfProbe), ou à défaut estimé d'après la version d'Android (10 et avant = téléphone ancien).
   const guess = Platform.OS === 'android' && typeof Platform.Version === 'number' && Platform.Version <= 29;

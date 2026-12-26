@@ -1,3 +1,4 @@
+import { startBench } from '../../bench';
 import { playScene, vieReport } from '../../vie/activite';
 import type { Scene } from '../../vie/scenes';
 import type { Args } from '../../vie/moments';
@@ -393,6 +394,7 @@ export function CompteDev({ navigation }: any) {
           <SwitchRow label="Test : sans images de fond" sub="Retire fond, décors et grandes images (relance l'app)" value={!!settings.diagImages} onChange={(v) => setSettings({ ...settings, diagImages: v })} />
           <SwitchRow label="Test : sans halo plein écran" sub="Retire le fluide posé derrière la page (relance l'app)" value={!!settings.diagToiles} onChange={(v) => setSettings({ ...settings, diagToiles: v })} />
         </> : null}
+        <ListRow label="Test de défilement automatique" sub="Le Journal défile tout seul pendant 45 s, puis les résultats s'affichent : envoie la capture" onPress={() => { navigation.navigate('Tabs', { screen: 'Journal', params: { view: 'journal', at: Date.now() } }); startBench(); }} />
         <ListRow label="Fluidité de l'intro" sub={introReport()} />
         {SCENES.map(([id, l]) => <ListRow key={id} label={`Olos : ${l}`} onPress={() => playScene(id, EXEMPLE[id] ?? (id === 'gourmand' ? { text: treatLine(Date.now() % 6, false) } : {}))} />)}
         <ListRow label="Fluidité des scènes d'Olos" sub={vieReport()} />
