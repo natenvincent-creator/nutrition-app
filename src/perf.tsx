@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFrameCallback, useSharedValue } from 'react-native-reanimated';
+import { makeMutable, useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { useStore } from './store';
 
 /**
@@ -11,10 +11,18 @@ import { useStore } from './store';
  */
 export const perf = { light: false, /** résultat de la sonde, lu une fois au lancement (hors du store : l'écrire dans les réglages redessinait toutes les pages) */ auto: undefined as boolean | undefined, /** mode économe : mêmes animations, mais plus légères (voir PerfProbe) */ low: false };
 
+/**
+ * Diagnostic de fluidité (Profil > Fluidité, avec la mesure affichée) : coupe une couche à la fois pour voir laquelle coûte.
+ * `olos` est lu en direct par l'horloge d'Olos ; `decor` et `fx` s'appliquent à la page suivante.
+ */
+export const diagOlos = makeMutable(0);
+export const diag = { decor: false, fx: false };
+
 /** Synchronise les réglages (appelé une fois, dans les services). */
 export function usePerfSettings() {
   const { settings } = useStore();
   perf.light = !!settings.lightFx;
+  diagOlos.value = settings.diagOlos ? 1 : 0; diag.decor = !!settings.diagDecor; diag.fx = !!settings.diagFx;
   const mode = settings.perfMode ?? 'auto';
   // Auto : mesuré sur ce téléphone (PerfProbe), ou à défaut estimé d'après la version d'Android (10 et avant = téléphone ancien).
   const guess = Platform.OS === 'android' && typeof Platform.Version === 'number' && Platform.Version <= 29;

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Blur, BlurMask, Canvas, Circle, ColorMatrix, Group, Paint, vec } from '@shopify/react-native-skia';
 import { Easing, SharedValue, interpolate, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useEnergy, useFluidColor } from './OrbContext';
-import { perf } from '../perf';
+import { diag, perf } from '../perf';
 import { getPerch } from './perch';
 import { FLUID, FluidTarget, currentTargets, useOlosAnchor } from './fluid';
 
@@ -50,7 +50,7 @@ export function EnergyFX() {
   // le canevas est créé une fois puis gardé, caché entre deux effets : le recréer à chaque changement de page (surface + shaders) faisait saccader l'arrivée
   const [made, setMade] = useState(false);
   useEffect(() => {
-    if (!energy || perf.light) return;
+    if (!energy || perf.light || diag.fx) return;
     setActive(true); setMade(true);
     const off = setTimeout(() => { setActive(false); setStreams([]); }, TOTAL + 200);
     // Les éléments de l'écran s'inscrivent ~40 ms après l'énergie : on attend qu'ils soient mesurés.

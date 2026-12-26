@@ -6,7 +6,7 @@ import { SharedValue, interpolateColor, useDerivedValue, useFrameCallback, useSh
 import { Mood } from './types';
 import { useIntroDone } from './intro/gate';
 import { cycle, gaze, lids, pose, wave } from './vivant';
-import { perf } from '../perf';
+import { diagOlos, perf } from '../perf';
 
 /**
  * Olos, dessin validé (tour 6 « épuré et lumineux ») :
@@ -86,10 +86,18 @@ export function OlosArt({ size, mood = 'ok', bandana = false, hat = false, flash
   // arrêtées : leur course rétrécissait à chaque fois, et il finissait figé. Une horloge n'a pas ce défaut.
   const T = useSharedValue(0), flame = useSharedValue(0), wait = useSharedValue(0);
   const speed = mood === 'angry' ? 1.7 : mood === 'late' ? 2.5 : bandana ? 2 : 3.4;
-  const gap = perf.low || perf.light ? 48 : 31; // 30 images par seconde suffisent au repos, 20 sur un téléphone modeste
+  const base = perf.low || perf.light ? 48 : 31; // 30 images par seconde suffisent au repos, 20 sur un téléphone modeste
+  // Adaptatif : si le fil d'interface tient mal la cadence (écran qui saccade, économie d'énergie, téléphone chargé), Olos
+  // ralentit son horloge (12 images par seconde) pendant 15 s, puis réessaie. Il reste vivant, mais ne pèse plus sur le reste.
+  const ema = useSharedValue(16), slowUntil = useSharedValue(0);
   const clock = useFrameCallback((f) => {
     'worklet';
-    wait.value += Math.min(100, f.timeSincePreviousFrame ?? 0); if (wait.value < gap) return;
+    if (diagOlos.value) return;
+    const dtf = Math.min(100, f.timeSincePreviousFrame ?? 0);
+    ema.value = ema.value * 0.9 + dtf * 0.1;
+    if (ema.value > 27 && f.timestamp > slowUntil.value) slowUntil.value = f.timestamp + 15000;
+    const gap = f.timestamp < slowUntil.value ? 85 : base;
+    wait.value += dtf; if (wait.value < gap) return;
     const dt = wait.value / 1000; wait.value = 0; flame.value = cycle(flame.value + dt / speed, 1); T.value += dt;
   }, false);
   useEffect(() => { clock.setActive(!paused); }, [paused]);
