@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView, KeyboardLift } from '../keyboard';
-import Animated, { Easing, FadeIn, FadeInRight, FadeOutLeft, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeInDown, FadeInRight, FadeOutLeft, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../store';
 import { useOrbActions } from '../orb/OrbContext';
@@ -64,9 +64,9 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   const homeFull = settings.homeFull ?? false;
   const flash = useSharedValue(0);
   useEffect(() => { setRoute('Onboarding'); }, []);
-  useEffect(() => { flash.value = withSequence(withTiming(1, { duration: 160 }), withTiming(0, { duration: 700 })); }, [step]);
   const p = { ...profile, sex, age: Math.round(num(f.age)) || profile.age, weightKg: num(f.weightKg) || profile.weightKg, heightCm: num(f.heightCm) || profile.heightCm, targetKg: kindOfRate(gain) === 'keep' ? num(f.weightKg) || profile.weightKg : num(f.targetKg) || profile.targetKg, gainKgPerWeek: gain, activity: act, about: { ...ab, name: ab.name?.trim() || undefined } };
   const tg = dailyTargets(p), kind = kindOf(p), issue = goalIssue(p);
+  useEffect(() => { flash.value = withSequence(withTiming(1, { duration: 160 }), withTiming(0, { duration: 700 })); }, [step, kind, gain, act, ab.sessionsPerWeek, ab.diet?.length]);
   const pickGoal = (k: GoalKind) => { if (k !== kind) { setGain(defaultRate(k, p.weightKg)); setF((x) => ({ ...x, targetKg: fr(targetFor(k, { ...p, targetKg: num(x.targetKg) || p.targetKg })) })); } };
   /** En arrivant sur l'objectif, le poids visé suit le poids qui vient d'être saisi. */
   const forward = () => {
@@ -80,7 +80,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   };
     const done = async (account?: 'create' | 'login') => {
     setProfile(p);
-    setSettings({ ...settings, onboarded: true, onboardedOn: today(), homeFull, mannequin: mq ?? (sex === 'female' ? 'f' : 'h') }); setRoute('Accueil'); energize();
+    setSettings({ ...settings, onboarded: true, onboardedOn: today(), asked: { ...settings.asked, sessions: 'done', diet: 'done' }, homeFull, mannequin: mq ?? (sex === 'female' ? 'f' : 'h') }); setRoute('Accueil'); energize();
     try { if (key.trim()) await setApiKey(key); } catch { /* clé modifiable dans Profil */ }
     ensurePermission().catch(() => {});
     say(`${p.about.name ? `C'est parti, ${p.about.name}. ` : 'C’est parti. '}Objectif du jour : ${tg.kcal} kcal.`, 'ok');
@@ -92,24 +92,38 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
     </View>);
   const name = ab.name?.trim();
 
-  const steps: { olos: string; title: string; body: React.ReactNode; ok?: boolean; bare?: boolean }[] = [
-    { olos: 'Faisons connaissance. Comment je t’appelle ?', title: 'Toi', body: (<>
+  const steps: { k: string; olos: string; title: string; body: React.ReactNode; ok?: boolean; bare?: boolean }[] = [
+    { k: 'toi', olos: name ? `Enchanté, ${name}.` : 'Faisons connaissance. Comment je t’appelle ?', title: 'Toi', body: (<>
       <Input placeholder="Prénom" autoCapitalize="words" value={ab.name ?? ''} onChangeText={(v) => setAb({ ...ab, name: v })} />
       <Label>Sexe</Label>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>{([['male', 'Homme'], ['female', 'Femme']] as const).map(([v, l]) => <View key={v} style={{ flex: 1 }}><Option title={l} on={sex === v} onPress={() => setSex(v)} /></View>)}</View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>{F('age', 'Âge', 'ans')}{F('heightCm', 'Taille', 'cm')}{F('weightKg', 'Poids', 'kg')}</View>
     </>) },
-    { olos: 'On vise où ?', title: 'Ton objectif', body: (<>
+    { k: 'corps', olos: 'Âge, taille, poids : c’est ce qui fixe ce que ton corps brûle au repos.', title: 'Ton corps', body: (
+      <View style={{ flexDirection: 'row', gap: 10 }}>{F('age', 'Âge', 'ans')}{F('heightCm', 'Taille', 'cm')}{F('weightKg', 'Poids', 'kg')}</View>) },
+    { k: 'obj', olos: kind === 'gain' ? 'On construit, repas après repas.' : kind === 'loss' ? 'Doucement, sans te priver.' : 'On garde ce qui marche.', title: 'Ton objectif', body: (<>
       {GOALS.map(([k, t, d]) => { const off = k === 'loss' && !canLose(p); return (
         <View key={k} style={off && { opacity: 0.5 }} pointerEvents={off ? 'none' : 'auto'}><Option title={t} sub={off ? noLossReason(p) : d} on={kind === k} onPress={() => pickGoal(k)} /></View>); })}
       {kind !== 'keep' && <>
         <View style={{ flexDirection: 'row', gap: 10 }}>{F('targetKg', 'Poids visé', 'kg')}<View style={{ flex: 1 }} /></View>
         {issue ? <T color={c.amber} size={13}>{issue}</T> : null}
-        <Label>Rythme</Label>
-        {pacesFor(kind, p.weightKg).map((x) => <Option key={x.rate} title={x.title} sub={x.sub} on={gain === x.rate} onPress={() => setGain(x.rate)} />)}
       </>}
     </>) },
-    { olos: name ? `Tout est prêt, ${name}.` : 'Tout est prêt.', title: 'Ton plan', ok: true, bare: true, body: (<>
+    ...(kind === 'keep' ? [] : [{ k: 'rythme', olos: gain === pacesFor(kind, p.weightKg)[0].rate ? 'Sans pression, ça se tient longtemps.' : gain === pacesFor(kind, p.weightKg)[1].rate ? 'Le bon compromis.' : 'Ça demande de la rigueur. Je serai là.', title: 'Ton rythme', body: (<>
+      {pacesFor(kind, p.weightKg).map((x) => <Option key={x.rate} title={x.title} sub={x.sub} on={gain === x.rate} onPress={() => setGain(x.rate)} />)}
+    </>) }]),
+    { k: 'quot', olos: act <= 1.35 ? 'Je note : peu de dépense dans la journée.' : act <= 1.5 ? 'Je compte tes déplacements dans ta dépense.' : 'Beaucoup de dépense : je mets du carburant.', title: 'Ton quotidien', body: (<>
+      <T mute size={13}>Hors sport, tu bouges comment dans la journée ?</T><View style={{ height: 8 }} />
+      {ACT.map(([t, d, v]) => <Option key={v} title={t} sub={d} on={act === v} onPress={() => setAct(v)} />)}
+    </>) },
+    { k: 'seances', olos: `${ab.sessionsPerWeek ?? 3} séances : je prévois la récupération.`, title: 'Tes séances', body: (<>
+      <T mute size={13}>Combien de séances de sport par semaine, en visant ?</T><View style={{ height: 8 }} />
+      {[2, 3, 4, 5].map((n) => <Option key={n} title={n === 5 ? '5 ou plus' : `${n} séances`} on={(ab.sessionsPerWeek ?? 3) === n} onPress={() => setAb({ ...ab, sessionsPerWeek: n })} />)}
+    </>) },
+    { k: 'alim', olos: (ab.diet?.length ?? 0) ? 'Noté : je ne te proposerai que ça.' : 'Une façon de manger à respecter ?', title: 'Ton assiette', body: (<>
+      <Option title="Je mange de tout" on={!ab.diet?.length} onPress={() => setAb({ ...ab, diet: [] })} />
+      {['Végétarien', 'Sans lactose', 'Halal'].map((d) => <Option key={d} title={d} on={!!ab.diet?.includes(d)} onPress={() => setAb({ ...ab, diet: ab.diet?.includes(d) ? ab.diet.filter((x) => x !== d) : [...(ab.diet ?? []), d] })} />)}
+    </>) },
+    { k: 'plan', olos: name ? `Voilà comment je calcule ton plan, ${name}.` : 'Voilà comment je calcule ton plan.', title: 'Ton plan', ok: true, bare: true, body: (<>
       <View style={{ alignItems: 'center', marginTop: 4 }}>
         <Text style={{ color: '#CFC9DE', fontFamily: font.regular, fontSize: 13.5 }}>Calories par jour</Text>
         <SeamNumber value={tg.kcal.toLocaleString('fr-FR')} size={72} />
@@ -122,14 +136,15 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
           </View>))}
       </View>
       <View style={st.panel}>
-        <Text style={st.why}>Ton quotidien, hors sport</Text>
-        {ACT.map(([t, d, v]) => <Option key={v} title={t} sub={d} on={act === v} onPress={() => setAct(v)} />)}
-      </View>
-      <View style={{ height: 10 }} />
-      <View style={st.panel}>
         <Text style={st.why}>Comment c’est calculé</Text>
-        {[[`Ton corps au repos`, `${Math.round(bmr(p)).toLocaleString('fr-FR')} kcal`], [`Avec ton quotidien`, `${Math.round(tdee(p)).toLocaleString('fr-FR')} kcal`], ...(kind === 'keep' ? [] : [[`Pour ${kind === 'loss' ? 'perdre' : 'prendre'} ${signedRate(gain).slice(1)} kg/sem.`, `${gain > 0 ? '+' : '−'}${Math.abs(surplus(p))} kcal`]])].map(([l, v]) => (
-          <View key={l} style={st.calcRow}><T mute size={13.5}>{l}</T><Text style={st.calcV}>{v}</Text></View>))}
+        {([[`Ton corps au repos`, `${p.age} ans · ${p.heightCm} cm · ${fr(p.weightKg)} kg`, `${Math.round(bmr(p)).toLocaleString('fr-FR')} kcal`],
+          [`Ton quotidien`, ACT.find((x) => x[2] === act)?.[0] ?? '', `+ ${Math.round(tdee(p) - bmr(p)).toLocaleString('fr-FR')}`],
+          ...(kind === 'keep' ? [] : [[kind === 'loss' ? 'Ton objectif : perdre' : 'Ton objectif : prendre', `${signedRate(gain).slice(1)} kg par semaine`, `${gain > 0 ? '+' : '−'} ${Math.abs(surplus(p))}`]]),
+          [`Tes séances`, `${ab.sessionsPerWeek ?? 3} par semaine`, 'les jours d’entraînement']] as string[][]).map(([l, sub, v], i) => (
+          <Animated.View key={l} entering={FadeInDown.delay(250 + i * 380).duration(420)} style={st.calcRow}>
+            <View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.medium, fontSize: 14.5 }}>{l}</Text><T mute size={12.5}>{sub}</T></View>
+            <Text style={st.calcV}>{v}</Text>
+          </Animated.View>))}
         <T mute size={12.5}>Formule de Mifflin-St Jeor : c'est une estimation, pas un avis médical. Les jours d'entraînement, la dépense de ta séance s'ajoute. Protéines : {String(proteinPerKg(p)).replace('.', ',')} g par kg de poids{kind === 'loss' ? ', pour protéger ton muscle' : ''}.</T>
         {floored(p) && <T mute size={12.5}>On ne descend pas sous {kcalFloor(p).toLocaleString('fr-FR')} kcal, le minimum conseillé pour ton corps : la perte sera un peu plus lente.</T>}
         {kind !== 'keep' && !issue && !floored(p) && <T size={13.5}>{`${String(p.weightKg).replace('.', ',')} → ${String(p.targetKg).replace('.', ',')} kg : environ ${Math.max(1, Math.ceil((p.targetKg - p.weightKg) / gain))} semaines.`}</T>}
@@ -141,7 +156,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
         <T mute size={12}>Pour l'analyse photo. Elle reste sur ton téléphone, modifiable dans Mon compte.</T>
       </>}
     </>) },
-    ...(HAS_BACKEND && signedIn === false ? [{ olos: 'Garde ton plan en sécurité.', title: 'Ton compte', bare: true, body: (<>
+    ...(HAS_BACKEND && signedIn === false ? [{ k: 'compte', olos: 'Garde ton plan en sécurité.', title: 'Ton compte', bare: true, body: (<>
       <View style={st.panel}>
         {[['cloud', 'Tes données sauvegardées et retrouvées sur un autre téléphone'], ['sparkle', 'Olos répond à tes questions'], ['camera', 'L’analyse de tes repas en photo']].map(([ic, t]) => (
           <View key={t} style={st.perk}><Icon name={ic as any} size={18} color={c.accentSoft} /><T size={14}>{t}</T></View>))}
@@ -185,7 +200,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
 }
 const st = StyleSheet.create({
   why: { color: c.text, fontFamily: font.semi, fontSize: 14.5, marginBottom: 6 },
-  calcRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
+  calcRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
   calcV: { color: c.text, fontFamily: font.num, fontSize: 16 },
   perk: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   ghost: { height: 50, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
