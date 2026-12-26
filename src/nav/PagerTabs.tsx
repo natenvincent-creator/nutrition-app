@@ -1,3 +1,4 @@
+import { afterIntro } from '../orb/intro/gate';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -56,9 +57,10 @@ function PagerTabsNavigator({ id, initialRouteName, backBehavior, children, scre
   // Les autres onglets se construisent en arrière-plan peu après le lancement, un par un : la première arrivée
   // sur un onglet ne paie plus sa construction complète pendant le glissement.
   useEffect(() => {
+    // jamais pendant l'intro : construire une page bloque le fil JavaScript, et c'est ce qui faisait saccader le texte HOLMOS
     const ts: ReturnType<typeof setTimeout>[] = [];
-    pages.forEach((name, k) => ts.push(setTimeout(() => setSeen((s) => (s[name] ? s : { ...s, [name]: true })), (perf.low ? 6000 + 1800 * k : 3500 + 900 * k))));
-    return () => ts.forEach(clearTimeout);
+    const off = afterIntro(() => pages.forEach((name, k) => ts.push(setTimeout(() => setSeen((s) => (s[name] ? s : { ...s, [name]: true })), (perf.low ? 3000 + 1800 * k : 900 + 900 * k)))));
+    return () => { off(); ts.forEach(clearTimeout); };
   }, []);
 
   const go = (i: number) => {

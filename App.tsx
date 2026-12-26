@@ -32,7 +32,7 @@ import { Olos } from './src/orb/Orb';
 import { VieHost } from './src/vie/VieHost';
 import { noteActivity } from './src/vie/activite';
 import { SplashSerre } from './src/orb/SplashSerre';
-import { useIntroDone } from './src/orb/intro/gate';
+import { afterIntro, useIntroDone } from './src/orb/intro/gate';
 import { AbsorbFX } from './src/orb/AbsorbFX';
 import { EnergyFX } from './src/orb/EnergyFX';
 import { SourcePool } from './src/orb/SourcePool';
@@ -190,7 +190,7 @@ function Services() {
   const { ready, settings, addMeal } = useStore();
   React.useEffect(() => { startNetMonitor(); }, []);
   // l'index de recherche d'aliments se prépare au repos (voir warmFoodIndex), pas à la première recherche
-  React.useEffect(() => { const t = setTimeout(warmFoodIndex, perf.low ? 12000 : 9000); return () => clearTimeout(t); }, []);
+  React.useEffect(() => { let t: ReturnType<typeof setTimeout>; const off = afterIntro(() => { t = setTimeout(warmFoodIndex, perf.low ? 8000 : 5000); }); return () => { off(); clearTimeout(t); }; }, []);
   const hooks = React.useRef({ addMeal, say }); hooks.current = { addMeal, say };
   React.useEffect(() => (ready ? watchQueue({ addMeal: (m) => hooks.current.addMeal(m), say: (t, k) => hooks.current.say(t, k) }) : undefined), [ready]);
   useSmartNotifications();
