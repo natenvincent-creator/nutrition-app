@@ -71,6 +71,7 @@ export function Backdrop({ intensity = 1 }: { intensity?: number }) {
     bakeBackdrop(key, W, H, d, k).then((u) => { if (live && u) setUri(u); });
     return () => { live = false; };
   }, [key]);
+  if (diag.images) return null;
   if (uri) return <Image pointerEvents="none" source={{ uri }} fadeDuration={0} resizeMode="stretch" style={StyleSheet.absoluteFill} />;
   // premier affichage (une fraction de seconde, une seule fois) : le canevas direct
   return <View pointerEvents="none" style={StyleSheet.absoluteFill}><Canvas style={StyleSheet.absoluteFill}><BackdropArt W={W} H={H} d={d} k={k} /></Canvas></View>;

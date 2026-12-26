@@ -5,7 +5,7 @@ import { BlurMask, Canvas, Circle, Group, LinearGradient, Rect, Skia, vec } from
 import { SharedValue } from 'react-native-reanimated';
 import Animated, { Easing, interpolate, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { onEnergy, useFluidColor } from './OrbContext';
-import { perf } from '../perf';
+import { diag, perf } from '../perf';
 import { useOlosAnchor } from './fluid';
 import { useDay } from '../lib/day';
 import { c, font } from '../ui';
@@ -39,6 +39,7 @@ export function SourcePool({ top }: { top: number }) {
   const lab = useSharedValue(1);
   useEffect(() => onEnergy(() => { if (!nav || nav.isFocused()) { lab.value = 0; lab.value = withDelay(1000, withTiming(1, { duration: 420 })); } }), [nav]);
   const labSt = useAnimatedStyle(() => ({ opacity: lab.value, transform: [{ translateY: (1 - lab.value) * 6 }] }));
+  if (diag.toiles) return null;
   if (p <= 0) return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}><Canvas style={StyleSheet.absoluteFill}>
       <Circle cx={a.cx} cy={a.cy} r={glowR} color={fluidColor} opacity={glowO}><BlurMask blur={40} style="normal" /></Circle>

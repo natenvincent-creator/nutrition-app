@@ -390,6 +390,8 @@ export function CompteDev({ navigation }: any) {
           <SwitchRow label="Test : Olos immobile" sub="Coupe son animation. Regarde si la mesure monte." value={!!settings.diagOlos} onChange={(v) => setSettings({ ...settings, diagOlos: v })} />
           <SwitchRow label="Test : sans décors de fond" sub="Retire feuillages et décors (change de page pour voir)" value={!!settings.diagDecor} onChange={(v) => setSettings({ ...settings, diagDecor: v })} />
           <SwitchRow label="Test : sans effet de lumière" sub="Coupe le fluide d'énergie au changement de page" value={!!settings.diagFx} onChange={(v) => setSettings({ ...settings, diagFx: v })} />
+          <SwitchRow label="Test : sans images de fond" sub="Retire fond, décors et grandes images (relance l'app)" value={!!settings.diagImages} onChange={(v) => setSettings({ ...settings, diagImages: v })} />
+          <SwitchRow label="Test : sans halo plein écran" sub="Retire le fluide posé derrière la page (relance l'app)" value={!!settings.diagToiles} onChange={(v) => setSettings({ ...settings, diagToiles: v })} />
         </> : null}
         <ListRow label="Fluidité de l'intro" sub={introReport()} />
         {SCENES.map(([id, l]) => <ListRow key={id} label={`Olos : ${l}`} onPress={() => playScene(id, EXEMPLE[id] ?? (id === 'gourmand' ? { text: treatLine(Date.now() % 6, false) } : {}))} />)}

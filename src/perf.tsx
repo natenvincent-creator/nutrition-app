@@ -16,13 +16,13 @@ export const perf = { light: false, /** résultat de la sonde, lu une fois au la
  * `olos` est lu en direct par l'horloge d'Olos ; `decor` et `fx` s'appliquent à la page suivante.
  */
 export const diagOlos = makeMutable(0);
-export const diag = { decor: false, fx: false };
+export const diag = { decor: false, fx: false, images: false, toiles: false };
 
 /** Synchronise les réglages (appelé une fois, dans les services). */
 export function usePerfSettings() {
   const { settings } = useStore();
   perf.light = !!settings.lightFx;
-  diagOlos.value = settings.diagOlos ? 1 : 0; diag.decor = !!settings.diagDecor; diag.fx = !!settings.diagFx;
+  diagOlos.value = settings.diagOlos ? 1 : 0; diag.decor = !!settings.diagDecor; diag.fx = !!settings.diagFx; diag.images = !!settings.diagImages; diag.toiles = !!settings.diagToiles;
   const mode = settings.perfMode ?? 'auto';
   // Auto : mesuré sur ce téléphone (PerfProbe), ou à défaut estimé d'après la version d'Android (10 et avant = téléphone ancien).
   const guess = Platform.OS === 'android' && typeof Platform.Version === 'number' && Platform.Version <= 29;
@@ -90,6 +90,8 @@ function Hud() {
   const js = useRef({ n: 0, jank: 0, t: 0 });
   const [txt, setTxt] = useState('…');
   const hist = useRef<number[]>([]);
+  // les valeurs les plus basses des 15 dernières secondes : un défilement saccadé reste lisible une fois le doigt levé
+  const low = useRef<{ ui: number; js: number }[]>([]);
   useEffect(() => {
     let id = 0;
     const tick = (t: number) => {
@@ -105,7 +107,9 @@ function Hud() {
       hist.current.push(uiJank.value + js.current.jank); if (hist.current.length > 10) hist.current.shift();
       const jank = hist.current.reduce((a, b) => a + b, 0);
       uiFrames.value = 0; uiJank.value = 0; js.current.n = 0; js.current.jank = 0;
-      setTxt(`UI ${ui} · JS ${jsf} · à-coups ${jank}`);
+      low.current.push({ ui, js: jsf }); if (low.current.length > 30) low.current.shift();
+      const minUi = Math.min(...low.current.map((x) => x.ui)), minJs = Math.min(...low.current.map((x) => x.js));
+      setTxt(`UI ${ui} · JS ${jsf} · à-coups ${jank} · mini ${minUi}/${minJs}`);
     }, 500);
     return () => { cancelAnimationFrame(id); clearInterval(iv); };
   }, []);

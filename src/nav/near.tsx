@@ -1,3 +1,4 @@
+import { diag } from '../perf';
 import React, { createContext, useContext } from 'react';
 import { Image, ImageProps, View } from 'react-native';
 
@@ -14,5 +15,5 @@ export const useNear = () => useContext(Near);
 /** Image lourde d'un onglet : absente de la mémoire tant que l'onglet est à plus d'une page de celui qu'on regarde. */
 export function BigImage(props: ImageProps) {
   const near = useNear();
-  return near ? <Image {...props} /> : <View pointerEvents="none" style={props.style as any} />;
+  return near && !diag.images ? <Image {...props} /> : <View pointerEvents="none" style={props.style as any} />;
 }
