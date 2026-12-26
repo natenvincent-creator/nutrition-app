@@ -17,6 +17,7 @@ import { ForceScene, NutritionScene } from '../../progress/decors';
 import { VolumeBars } from '../../progress/VolumeBars';
 import { LEVELS, STRENGTH_LIFTS, strengthLevel } from '../../lib/strength';
 import { EmptyPreview } from '../../progress/EmptyPreview';
+import { targetAvg } from '../../lib/targets';
 import { PAGE_END } from '../../lib/pageEnd';
 import { Icon } from '../../icons';
 import { BigBtn, IconBtn, SectionHead, Stepper, Thumb } from '../../sport/kit';
@@ -29,8 +30,8 @@ const Scr = ({ children }: { children: React.ReactNode }) => <ScrollView style={
 
 /** Page Nutrition : calories, macros et hydratation de la semaine. */
 export function NutritionPage() {
-  const { meals, profile, water, settings } = useStore();
-  const days = lastDays(7), t = dailyTargets(profile), a = macroAvg(meals, days);
+  const { meals, profile, water, settings, sessions, workouts } = useStore();
+  const days = lastDays(7), t = targetAvg(profile, days, sessions, workouts), a = macroAvg(meals, days);
   const kcals = kcalByDay(meals, days);
   const lab = days.map((d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'narrow' }));
   const now = waterOn(water) + foodWaterOn(meals), L = (ml: number) => `${fnum(ml / 1000, 1)} L`;
@@ -83,7 +84,8 @@ export function BilanPage({ navigation }: any) {
   const g = useMemo(() => goalInfo(profile, weighIns), [profile, weighIns]);
   const w = useMemo(() => weekStats(today(), meals, sessions, checkins), [meals, sessions, checkins]);
   const p = useMemo(() => weekStats(prevEnd(), meals, sessions, checkins), [meals, sessions, checkins]);
-  const sc = weekScore(w, profile, g), look = weekLook(sc), tips = weekTips(w, p, profile, g);
+  const tw = useMemo(() => targetAvg(profile, lastDays(7), sessions, workouts), [profile, sessions, workouts]);
+  const sc = weekScore(w, profile, g, tw), look = weekLook(sc), tips = weekTips(w, p, profile, g, tw);
   const [plan, setPlan] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const wPrev = weighIns.filter((x) => x.date <= prevEnd()).sort((a, b) => b.date.localeCompare(a.date))[0]?.weightKg ?? null;
   const askPlan = async () => {

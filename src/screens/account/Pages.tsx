@@ -15,6 +15,7 @@ import { useStore } from '../../store';
 import { bmr, dailyTargets, floored, kcalFloor, surplus, tdee } from '../../lib/nutrition';
 import { weightTrend } from '../../lib/progress';
 import { estSessionKcal } from '../../lib/plan';
+import { planTargets } from '../../lib/targets';
 import { HealthCard } from '../../services/useHealthSync';
 import { deleteAccount, saveConfig, syncNow, useAccountInfo, useLastSync, usePendingSync } from '../../services/cloud';
 import { getApiKey, setApiKey } from '../../services/secrets';
@@ -58,8 +59,7 @@ export function ComptePlan() {
   const [act, setAct] = useState(profile.activity);
   const [gain, setGain] = useState(profile.gainKgPerWeek);
   useEffect(() => { if (!editing) { setF(init()); setSex(profile.sex); setAct(profile.activity); setGain(profile.gainKgPerWeek); } }, [editing, profile]);
-  const t = dailyTargets(profile);
-  const est = estSessionKcal(sessions), tt = dailyTargets(profile, est);
+  const { rest: t, training: tt0 } = planTargets(profile, sessions), est = estSessionKcal(sessions), tt = tt0 ?? dailyTargets(profile, est);
   const tr = useMemo(() => weightTrend(weighIns), [weighIns]);
   const cur = tr.latest ?? profile.weightKg;
   const start = tr.series.length ? tr.series[0].w : profile.weightKg;

@@ -8,7 +8,7 @@ import { KScroll as ScrollView } from '../keyboard';
 import { checkForUpdate, updateLine, useUpdateState } from '../updates';
 import { flushPending, signOut, useAccountInfo, useSignedIn, usePendingSync } from '../services/cloud';
 import { useStore } from '../store';
-import { dailyTargets } from '../lib/nutrition';
+import { planTargets } from '../lib/targets';
 import { weightTrend } from '../lib/progress';
 import { HAS_BACKEND } from '../config';
 import { c } from '../ui';
@@ -32,7 +32,7 @@ export default function ProfileScreen() {
   const upd = useUpdateState();
   const taps = useRef(0);
   const [, force] = useState(0);
-  const t = dailyTargets(profile);
+  const { rest: t, training: tTrain } = planTargets(profile, sessions, settings.adaptiveTargets !== false);
   const tr = useMemo(() => weightTrend(weighIns), [weighIns]);
   const cur = tr.latest ?? profile.weightKg;
   const name = account?.username || profile.about?.name || account?.email.split('@')[0] || '';
@@ -78,7 +78,7 @@ export default function ProfileScreen() {
         <ListRow icon="logout" label={leaving ? 'Déconnexion…' : 'Se déconnecter'} onPress={logout} />
       </ListGroup>}
 
-      <PlanCard profile={profile} kg={cur} rest={t} training={settings.adaptiveTargets !== false && sessions.length ? dailyTargets(profile, estSessionKcal(sessions)) : null} onEdit={() => go('ComptePlan')} />
+      <PlanCard profile={profile} kg={cur} rest={t} training={tTrain} onEdit={() => go('ComptePlan')} />
 
       <SectionTitle title="Objectifs" />
       <ListGroup>

@@ -1,3 +1,4 @@
+import { targetAvg } from './targets';
 import { MealEntry, Macros, Profile, Session, Settings, WeighIn, WorkoutEntry, CheckIn } from '../types';
 import { dailyTargets, kcalFloor, today } from './nutrition';
 import { kindOf, signedRate } from './goal';
@@ -52,7 +53,7 @@ export function buildReview(weekEnd: string, d: { profile: Profile; meals: MealE
   const upto = weighIns.filter((w) => w.date <= weekEnd);
   const goal = goalInfo(profile, upto);
   const week = weekStats(weekEnd, meals, sessions, checkins), prev = weekStats(dayShift(weekEnd, -7), meals, sessions, checkins);
-  const sc = weekScore(week, profile, goal);
+  const sc = weekScore(week, profile, goal, targetAvg(profile, days, sessions, workouts));
   const tr = weightTrend(upto);
   const inWeek = tr.series.filter((p) => days.includes(p.date));
   const before = tr.series.filter((p) => p.date < days[0]).pop();

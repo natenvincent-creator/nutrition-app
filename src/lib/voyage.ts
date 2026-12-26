@@ -1,4 +1,4 @@
-import { dailyTargets } from './nutrition';
+import { planTargets } from './targets';
 import { kindOf } from './goal';
 import { CheckIn, MealEntry, Profile, Session, WeighIn, WorkoutEntry } from '../types';
 import { goalInfo, GoalInfo, fnum } from './suivi';
@@ -83,7 +83,7 @@ export function weekAdvice(o: { profile: Profile; meals: MealEntry[]; sessions: 
   if (p.state === 'insufficient') return { kind: 'log', title: 'Note tes repas 4 jours', text: `${paceText(g.rate, want)} Avec 4 journées notées, je saurai te dire quoi changer.` };
   const cur = p.current.kcal, need = cur + rv.workoutKcalPerDay, eta = kind === 'keep' ? null : etaAt(g.nowKg, g.targetKg, g.rate, now);
   const slow = g.onTrack === 'slow' || g.onTrack === 'wrong';
-  const dayLine = ` Ton objectif du jour : ${n0(dailyTargets(o.profile).kcal)} kcal au repos, un peu plus les jours de séance.`;
+  const pt = planTargets(o.profile, o.sessions), dayLine = pt.training ? ` Ton objectif du jour : ${n0(pt.rest.kcal)} kcal au repos, ${n0(pt.training.kcal)} un jour de séance (${n0(need)} en moyenne sur la semaine).` : ` Ton objectif du jour : ${n0(pt.rest.kcal)} kcal.`;
   if (p.state === 'keep') {
     if (kind === 'loss') {
       if (slow && rv.avg.kcal - need > 80) return { kind: 'eat', title: `Reste à ${n0(need)} kcal`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne sur les 7 jours écoulés, soit ${n0(rv.avg.kcal - need)} de trop. Ton objectif est bon : tiens-le une semaine avant d'y toucher.${dayLine}` };
@@ -105,7 +105,7 @@ export function weekAdvice(o: { profile: Profile; meals: MealEntry[]; sessions: 
 
 export type Leaf = 'full' | 'near' | 'far' | 'none' | 'future';
 /** Régularité : 5 semaines pleines (lundi à dimanche), la taille de la feuille dit à quel point le jour était proche de l'objectif. */
-export function leaves(meals: Pick<MealEntry, 'date' | 'kcal'>[], targetKcal: number, day: string): { days: { d: string; k: Leaf }[]; full: number; past: number } {
+export function leaves(meals: Pick<MealEntry, 'date' | 'kcal'>[], targetKcal: number | ((d: string) => number), day: string): { days: { d: string; k: Leaf }[]; full: number; past: number } {
   const by = new Map<string, number>(); let first = day;
   meals.forEach((m) => { by.set(m.date, (by.get(m.date) ?? 0) + m.kcal); if (m.date < first) first = m.date; });
   const t = new Date(day + 'T12:00:00'), dow = (t.getDay() + 6) % 7;
@@ -113,7 +113,7 @@ export function leaves(meals: Pick<MealEntry, 'date' | 'kcal'>[], targetKcal: nu
     const x = new Date(t); x.setDate(x.getDate() - dow - 28 + i);
     const d = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
     if (d > day) return { d, k: 'future' as Leaf };
-    const off = Math.abs(1 - (by.get(d) ?? 0) / targetKcal);
+    const off = Math.abs(1 - (by.get(d) ?? 0) / (typeof targetKcal === 'function' ? targetKcal(d) : targetKcal));
     return { d, k: (!by.get(d) ? 'none' : off <= 0.1 ? 'full' : off <= 0.2 ? 'near' : 'far') as Leaf };
   });
   const past = days.filter((x) => x.k !== 'future' && x.d >= first && (x.d < day || x.k === 'full'));

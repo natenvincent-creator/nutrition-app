@@ -16,6 +16,7 @@ import { AddedBar } from '../home/parts';
 import { BigBtn, Stepper } from '../sport/kit';
 import { Area } from '../progress/kit';
 import { trackLook, bmi, bmiZone, dur, fnum, frDate, goalInfo, prevEnd, weekLook, sleepHours, strengthRecords, weekScore, weekStats, weekTips } from '../lib/suivi';
+import { targetAvg, targetOn } from '../lib/targets';
 import { weightTrend, lastDays } from '../lib/progress';
 import { compositions } from '../lib/bodyfat';
 import { hSuccess } from '../haptics';
@@ -53,9 +54,10 @@ export default function Progress({ navigation }: any) {
   const compFrom = comp.filter((x) => x.date <= from).pop() ?? comp[0];
   const wk = useMemo(() => weekStats(td, meals, sessions, checkins), [meals, sessions, checkins, td]);
   const pw = useMemo(() => weekStats(prevEnd(), meals, sessions, checkins), [meals, sessions, checkins]);
-  const score = weekScore(wk, profile, g), prevScore = weekScore(pw, profile, g), look = weekLook(score), tr = trackLook(g);
+  const tw = useMemo(() => targetAvg(profile, lastDays(7, td), sessions, workouts), [profile, sessions, workouts, td]), tpw = useMemo(() => targetAvg(profile, lastDays(7, prevEnd()), sessions, workouts), [profile, sessions, workouts]);
+  const score = weekScore(wk, profile, g, tw), prevScore = weekScore(pw, profile, g, tpw), look = weekLook(score), tr = trackLook(g);
   const scored = wk.days >= 3 || sessions.length > 0 || weighIns.length > 1;
-  const tip = weekTips(wk, pw, profile, g).find((t) => !t.good && !/kcal/.test(t.text)); // les calories ont déjà leur conseil, plus haut
+  const tip = weekTips(wk, pw, profile, g, tw).find((t) => !t.good && !/kcal/.test(t.text)); // les calories ont déjà leur conseil, plus haut
   const rm = useMemo(() => retroMonth(td, { meals, sessions, weighIns, profile }), [meals.length, sessions.length, weighIns.length]);
   const trip = useMemo(() => voyage(profile, g), [profile, g]);
   const lastYes = adjustments.filter((x) => x.accepted).map((x) => x.weekStart).sort().pop();
@@ -90,7 +92,7 @@ export default function Progress({ navigation }: any) {
   const photos = measures.filter((m) => m.photoUri).length;
 
   // régularité : chaque jour des 5 dernières semaines, plus ou moins proche de l'objectif calorique
-  const reg = useMemo(() => leaves(meals, dailyTargets(profile).kcal, td), [meals, profile, td]);
+  const reg = useMemo(() => leaves(meals, (d) => targetOn(profile, d, sessions, workouts).kcal, td), [meals, profile, sessions, workouts, td]);
 
   // mensurations : dernière mesure comparée au début de la période
   const ms = measures.slice().sort((a, z) => a.date.localeCompare(z.date));
