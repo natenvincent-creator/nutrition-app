@@ -43,12 +43,13 @@ export const MOOD_IDX: Record<Mood, number> = { ok: 0, late: 1, angry: 2 };
 
 /** Tache de lumière douce : disque à bord dégradé (rendu bien plus léger qu'un flou). */
 function Blob({ cx, cy, r, color, opacity }: { cx: SharedValue<number>; cy: SharedValue<number>; r: number; color: SharedValue<string> | string; opacity: number }) {
-  const c0 = useDerivedValue(() => vec(cx.value, cy.value));
+  // le dégradé est dessiné une fois à l'origine, seul le groupe se déplace : plus de nouveau dégradé à chaque image
+  const at = useDerivedValue(() => [{ translateX: cx.value }, { translateY: cy.value }]);
   const cols = useDerivedValue(() => {
     const k: string = typeof color === 'string' ? color : color.value;
     return [k, k.startsWith('rgba') ? k.replace(/,\s*[\d.]+\)$/, ', 0)') : k + '00'];
   });
-  return <Circle c={c0} r={r} opacity={opacity}><RadialGradient c={c0} r={r} colors={cols} /></Circle>;
+  return <Group transform={at}><Circle cx={0} cy={0} r={r} opacity={opacity}><RadialGradient c={vec(0, 0)} r={r} colors={cols} /></Circle></Group>;
 }
 
 export interface OlosArtProps {
@@ -119,6 +120,8 @@ export function OlosArt({ size, mood = 'ok', bandana = false, hat = false, flash
   const glowO = useDerivedValue(() => (dim ? 0.55 : 0.85) + 0.15 * breath.value + 0.6 * fl.value);
   // jamais plus de 80 : au-delà, le bas du halo est coupé net par le bord du dessin
   const glowR = useDerivedValue(() => 70 + 4 * breath.value + 6 * fl.value);
+  // le halo est un disque de rayon 70 mis à l'échelle : son dégradé n'est pas recréé à chaque image
+  const glowT = useDerivedValue(() => { const k = glowR.value / 70; return [{ translateX: 100 }, { translateY: 120 }, { scale: k }, { translateX: -100 }, { translateY: -120 }]; });
   const coreO = useDerivedValue(() => 0.65 + 0.35 * breath.value + 0.4 * fl.value);
   const wispO = useDerivedValue(() => 0.35 + 0.45 * wave(T.value, 1.3));
   // la flamme se tasse et se penche quand on prend du retard
@@ -140,9 +143,11 @@ export function OlosArt({ size, mood = 'ok', bandana = false, hat = false, flash
   return (
     <View pointerEvents="none" style={{ width: size, height: size }}><Canvas style={{ width: size, height: size }}>
       <Group transform={transform}>
-        <Circle cx={100} cy={120} r={glowR} opacity={glowO}>
-          <RadialGradient c={vec(100, 120)} r={glowR} colors={glowCols} />
-        </Circle>
+        <Group transform={glowT}>
+          <Circle cx={100} cy={120} r={70} opacity={glowO}>
+            <RadialGradient c={vec(100, 120)} r={70} colors={glowCols} />
+          </Circle>
+        </Group>
         <Group transform={poseT}>
         <Group transform={flameT} opacity={dim ? 0.6 : 1}>
           <Path path={WISP_L} opacity={wispO}><LinearGradient start={vec(0, 110)} end={vec(0, 76)} colors={midCols} /></Path>
