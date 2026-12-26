@@ -53,4 +53,5 @@
 - L'écran est retenu allumé seulement jusqu'à ce qu'Olos s'endorme, et seulement si une veille est attendue.
 - La phrase dans la buée est tracée par `src/vie/doigt.ts` (gestes, pas de police, demande de Nathan) : ajouter une lettre à `LETTRES` avant de changer `QUESTION`.
 - `src/lib/gourmand.ts` : jamais un reproche ni un chiffre. Après une douceur, le message de calories dépassées se tait un moment.
+- Relais entre repos et scène : deux dessins (`OlosArt` et `src/vie/peinture.ts`) qui se superposent dans la même pose, grâce à la même heure (`horloge`) et à `Vie.repos`, puis un fondu (`src/vie/relais.ts`). Changer une forme, une couleur ou un mouvement de l'un oblige à changer l'autre, sinon la coupure revient.
 - Au repos (`src/orb/vivant.ts`) : une seule horloge par Olos (30 images par seconde, 20 en mode économe), dont tout se déduit. Ne pas revenir à `withRepeat` pour lui : après une pause, une boucle repart de la valeur où elle s'est arrêtée, sa course rétrécit à chaque fois et il finit figé.

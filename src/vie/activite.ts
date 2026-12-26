@@ -2,15 +2,17 @@ import { useSyncExternalStore } from 'react';
 import type { Scene } from './scenes';
 
 /** Dernier toucher de l'écran, et ce qui occupe Olos. Rien ici ne redessine l'appli à chaque toucher. */
-let last = Date.now(), playing = false, abort: (() => void) | null = null, request: ((s: Scene, line?: string) => void) | null = null, treatAt = 0;
+let last = Date.now(), stage = 0, abort: (() => void) | null = null, request: ((s: Scene, line?: string) => void) | null = null, treatAt = 0;
 const subs = new Set<() => void>();
 export const lastTouch = () => last;
 /** Un toucher, un changement de page, un retour dans l'appli : il arrête ce qu'il fait et rentre. */
 export const noteActivity = () => { last = Date.now(); abort?.(); };
-export const setPlaying = (v: boolean) => { if (v !== playing) { playing = v; subs.forEach((f) => f()); } };
-export const viePlaying = () => playing;
-/** Olos est en scène : son dessin habituel se cache pendant ce temps. */
-export const useViePlaying = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, viePlaying, viePlaying);
+/** 0 : au repos dans la page ; 1 : passage de relais, les deux dessins se superposent ; 2 : en scène. */
+export const setStage = (v: 0 | 1 | 2) => { if (v !== stage) { stage = v; subs.forEach((f) => f()); } };
+export const viePlaying = () => stage > 0;
+const away = () => stage === 2;
+/** Olos est en scène : son dessin habituel est caché et figé pendant ce temps. */
+export const useViePlaying = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, away, away);
 export const wire = (a: typeof abort, r: typeof request) => { abort = a; request = r; };
 /** Lance une scène tout de suite (outils développeur, gourmandise). */
 export const playScene = (s: Scene, line?: string) => request?.(s, line);
