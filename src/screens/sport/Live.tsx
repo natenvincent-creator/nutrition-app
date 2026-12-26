@@ -16,7 +16,7 @@ import { isHold, repsText } from '../../data/holds';
 import { info, liftName } from '../../data/liftInfo';
 import { gearCat } from '../../data/liftGuide';
 import { IconBtn, Stepper, Thumb, adjustRest, groupColor, startRest, stopRest } from '../../sport/kit';
-import { Block, Live as LiveT, LiveItem, LiveSet, SetType, countedSet, fmt, live, makeItem, useLive } from '../../sport/live';
+import { Block, Live as LiveT, LiveItem, LiveSet, SetType, countedSet, fmt, applyScheme, live, makeItem, rememberStep, stepFor, useLive } from '../../sport/live';
 import { uid } from '../../store';
 import { FinisherPlan, FinisherResult } from '../../types';
 import { bestScore, better, finisher, scoreText, suggestFinisher } from '../../data/finishers';
@@ -484,6 +484,7 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
   onList: () => void; onAdd: () => void; onAddEx: () => void; onFinish: () => void; navigation: any; onSkipBlock: (b: Block) => void; onGuide: (i: number) => void; onSwap: (i: number) => void; onPain: () => void;
 }) {
   const [selSet, setSelSet] = useState<number | null>(null);
+  const [schemeOpen, setSchemeOpen] = useState(false); // puces de schéma repliées par défaut
   const [byHand, setByHand] = useState(false); // finisher noté à la main, sans le guide
   useEffect(() => { setSelSet(null); setByHand(false); }, [exIdx]);
   const it = l.items[exIdx];
@@ -505,7 +506,8 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
   const normalIdx = (k: number) => it.sets.slice(0, k + 1).filter((t) => (t.type ?? 'n') !== 'w').length;
   const resting = !!l.restEnd;
   const prevDone = (() => { for (let k = it.sets.length - 1; k >= 0; k--) if (it.sets[k].done) return { k, t: it.sets[k] }; return null; })();
-  const kgStep = set && set.kg >= 20 ? 2.5 : 1;
+  const kgStep = set ? stepFor(it, set.kg) : 1;
+  const editItem = (f: (x: LiveItem) => LiveItem) => live.set((x) => ({ ...x, items: x.items.map((y, k) => (k === exIdx ? f(y) : y)) }));
   const inBlock = l.items.map((x, k) => ({ x, k })).filter((y) => blockOf(y.x) === bk);
   const posInBlock = inBlock.findIndex((y) => y.k === exIdx);
   const blockText = bk === 'main' ? `Exercice ${posInBlock + 1} sur ${inBlock.length}` : bk === 'finisher' ? 'Finisher' : `${BLOCK_NAME[bk]} · ${posInBlock + 1} sur ${inBlock.length}`;
@@ -623,6 +625,28 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
                 <Pressable accessibilityRole="button" accessibilityLabel={`Lancer le chrono de ${set.reps} secondes`} onPress={() => { hTap(); startRest(set.reps, it.exerciseId, 'timer'); }} style={st.holdBtn}>
                   <Icon name="timer" size={18} color={c.accentSoft} /><Text style={st.fLink}>Lancer le chrono de {set.reps} s</Text>
                 </Pressable>)}
+              {!chrono && !it.drill && !it.fin && !set.done && set.unit !== 's' && (set.type ?? 'n') !== 'w' && (
+                !schemeOpen ? (
+                  <Pressable onPress={() => { hTap(); setSchemeOpen(true); }} hitSlop={8} accessibilityLabel="Changer le schéma des charges" style={{ alignSelf: 'center', marginTop: 4 }}>
+                    <Text style={st.fMeta}>Charges : {({ n: 'normales', up: 'croissantes', down: 'dégressives' } as const)[it.scheme ?? 'n']} · <Text style={st.fLink}>Changer</Text></Text>
+                  </Pressable>
+                ) : <View style={{ gap: 8, marginTop: 4 }}>
+                  <View style={st.chipRow}>
+                    {([['n', 'Normal'], ['up', 'Croissant'], ['down', 'Dégressif']] as const).map(([id, lb]) => {
+                      const on = (it.scheme ?? 'n') === id;
+                      return <Pressable key={id} accessibilityLabel={`Séries ${lb}`} onPress={() => { hTap(); editItem((x) => applyScheme(x, id, j)); if (id === 'n') setSchemeOpen(false); }} style={[st.chip, on && { borderColor: col, backgroundColor: `${col}26` }]}><Text style={[st.chipT, on && { color: c.text }]}>{lb}</Text></Pressable>;
+                    })}
+                  </View>
+                  <View style={st.chipRow}>
+                    <Text style={st.fMeta}>Pas</Text>
+                    {[1, 2, 2.5, 5].map((v) => {
+                      const on = kgStep === v;
+                      return <Pressable key={v} accessibilityLabel={`Pas de ${v} kg`} onPress={() => { hTap(); rememberStep(it.exerciseId, v); editItem((x) => { const y = { ...x, step: v }; return x.scheme && x.scheme !== 'n' ? applyScheme(y, x.scheme, j) : y; }); }} style={[st.chip, on && { borderColor: col, backgroundColor: `${col}26` }]}><Text style={[st.chipT, on && { color: c.text }]}>{String(v).replace('.', ',')}</Text></Pressable>;
+                    })}
+                    <Text style={st.fMeta}>kg</Text>
+                    <Pressable onPress={() => { hTap(); setSchemeOpen(false); }} hitSlop={8} accessibilityLabel="Replier"><Icon name="close" size={16} color={c.mute} /></Pressable>
+                  </View>
+                </View>)}
               {!it.drill && !chrono && gearCat(it.exerciseId) === 'Barre' && set.kg > 0 && <Text style={st.plates}>{platesText(set.kg)}</Text>}
               {!it.drill && !chrono && <Text style={st.fLast}>{set.prevKg != null ? (set.unit === 's' ? `Dernière fois : ${set.prevReps} s` : `Dernière fois : ${set.prevKg.toLocaleString('fr-FR')} kg × ${set.prevReps}`) : 'Première fois sur cet exercice'} · {(set.rest ?? it.restSec) ? `repos ${fmt(set.rest ?? it.restSec)}` : 'on enchaîne'}</Text>}
               {!it.drill && !chrono && !set.done && (set.type ?? 'n') === 'n' && set.prevKg != null && set.kg > set.prevKg && (
@@ -669,7 +693,7 @@ function BigStepper({ label, unit, value, step, decimals, onChange }: { label: s
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch' }}>
         <Pressable onPress={() => bump(-step)} onLongPress={() => bump(-step * 4)} accessibilityLabel={`Moins ${label}`} style={st.stepBtn}><Icon name="minus" size={20} color={c.text} /></Pressable>
         <View style={{ alignItems: 'center', flex: 1 }}>
-          <BigNum value={value} decimals={decimals} onChange={onChange} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><BigNum value={value} decimals={decimals} onChange={onChange} />{!!unit && <Icon name="edit" size={13} color={c.mute} />}</View>
           {!!unit && <Text style={st.fUnit}>{unit}</Text>}
         </View>
         <Pressable onPress={() => bump(step)} onLongPress={() => bump(step * 4)} accessibilityLabel={`Plus ${label}`} style={st.stepBtn}><Icon name="plus" size={20} color={c.text} /></Pressable>
@@ -851,6 +875,9 @@ const st = StyleSheet.create({
   fCardT: { color: c.text, fontFamily: font.semi, fontSize: 16 },
   recChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: 'rgba(233,184,114,0.12)' },
   recT: { color: '#E9B872', fontFamily: font.medium, fontSize: 12.5 },
+  chipRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(255,255,255,0.04)' },
+  chipT: { color: c.mute, fontFamily: font.semi, fontSize: 13 },
   stepBtn: { width: 40, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   bigNum: { color: c.text, fontFamily: font.num, fontSize: 34, textAlign: 'center', padding: 0, alignSelf: 'stretch', fontVariant: ['tabular-nums'] },
   fUnit: { color: c.mute, fontFamily: font.regular, fontSize: 12.5, marginTop: -2 },
