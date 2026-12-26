@@ -26,6 +26,10 @@ export interface LiveItem {
   exerciseId: string; name: string; reps: number; restSec: number; sets: LiveSet[]; note?: string;
   block?: Block; added?: boolean; /** charge déjà réduite pour une douleur */ eased?: boolean; superset?: string; drill?: Drill;
   fin?: { id: string; startedAt?: number; score?: number };
+  /** Pas de la charge (kg) choisi pour cet exercice, retenu d'une séance à l'autre. */
+  step?: number;
+  /** Schéma des séries restantes : n identiques, up croissant, down dégressif. */
+  scheme?: 'n' | 'up' | 'down';
 }
 export interface Live {
   title: string; programId?: string; startedAt: number;
@@ -35,6 +39,32 @@ export interface Live {
   note?: string;
   /** Séance type telle qu'elle était au lancement, pour lister les changements à la fin. */
   base?: { exercises: ProgramExercise[]; finisher?: FinisherPlan | null };
+}
+
+/** Pas de charge retenu par exercice (kg). */
+const STEP_KEY = 'kg-step-v1';
+let steps: Record<string, number> = {};
+AsyncStorage.getItem(STEP_KEY).then((s) => { if (s) { try { steps = JSON.parse(s); } catch {} } }).catch(() => {});
+export const rememberStep = (id: string, step: number) => { steps[id] = step; AsyncStorage.setItem(STEP_KEY, JSON.stringify(steps)).catch(() => {}); };
+/** Pas par défaut : 2,5 kg dès 20 kg, 1 kg en dessous. */
+export const defaultStep = (kg: number) => (kg >= 20 ? 2.5 : 1);
+export const stepFor = (it: LiveItem, kg: number) => it.step ?? defaultStep(kg);
+
+/**
+ * Applique un schéma aux séries pas encore faites, à partir de la série `from` (qui sert de référence) :
+ * croissant = +pas à chaque série, dégressif = −pas et séries marquées dégressives, normal = charge identique.
+ */
+export function applyScheme(it: LiveItem, scheme: 'n' | 'up' | 'down', from: number): LiveItem {
+  const anchor = it.sets[from]; if (!anchor) return it;
+  const step = stepFor(it, anchor.kg); let k = 0;
+  const sets = it.sets.map((t, i) => {
+    if (i < from || t.done || (t.type ?? 'n') === 'w' || t.unit === 's') return t;
+    const n = i === from ? 0 : ++k;
+    const kg = Math.max(0, Math.round((anchor.kg + (scheme === 'up' ? n : scheme === 'down' ? -n : 0) * step) * 100) / 100);
+    const type: SetType = scheme === 'down' && n > 0 ? 'd' : (t.type === 'd' ? 'n' : t.type ?? 'n');
+    return { ...t, kg, type };
+  });
+  return { ...it, scheme, sets };
 }
 
 let cur: Live | null = null;
@@ -71,6 +101,7 @@ export function makeItem(p: ProgramExercise, sessions: Session[]): LiveItem {
   const ease = (v: number) => (k < 1 && v > 0 ? (v * k >= 20 ? Math.round((v * k) / 2.5) * 2.5 : Math.max(1, Math.round(v * k))) : v);
   const kg = k < 1 ? ease(base) : p.startKg ? p.startKg : prev ? nextKg(base, !!allHit, feelOf(sessions, p.exerciseId)) : base;
   return {
+    ...(steps[p.exerciseId] ? { step: steps[p.exerciseId] } : {}),
     exerciseId: p.exerciseId, name: p.name, reps: p.reps, ...(k < 1 ? { eased: true } : {}), restSec: p.restSec ?? info(p.exerciseId).rest ?? restFor(p.reps),
     sets: Array.from({ length: Math.max(1, p.sets) }, (_, i) => ({ kg: p.weightKg && !prev ? ease(p.weightKg) : kg, reps: p.reps, done: false, prevKg: prev?.[i]?.weightKg, prevReps: prev?.[i]?.reps })),
   };
