@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FinisherPlan, Program, ProgramExercise, Session } from '../types';
 import { info } from '../data/liftInfo';
 import { restFor } from '../lib/nutrition';
+import { feelOf, nextKg } from '../lib/feel';
 import { WarmMode, cooldownItems, finisherItem, warmupItems } from './blocks';
 
 /**
@@ -63,12 +64,12 @@ export function lastSets(sessions: Session[], id: string) {
 
 export function makeItem(p: ProgramExercise, sessions: Session[]): LiveItem {
   const prev = lastSets(sessions, p.exerciseId), k = Math.min(p.lighter ?? 1, p.deload ?? 1);
-  // Progression : si toutes les reps visées étaient faites la dernière fois, on propose +2,5 kg.
+  // Progression : si toutes les reps visées étaient faites la dernière fois, on propose +2,5 kg. Le ressenti donné à Olos la corrige.
   const allHit = prev && prev.length >= p.sets && prev.every((t) => t.reps >= p.reps);
   const base = prev ? prev[prev.length - 1].weightKg : p.weightKg ?? 0;
   // zone douloureuse ou semaine légère : charge réduite, sans progression
   const ease = (v: number) => (k < 1 && v > 0 ? (v * k >= 20 ? Math.round((v * k) / 2.5) * 2.5 : Math.max(1, Math.round(v * k))) : v);
-  const kg = k < 1 ? ease(base) : p.startKg ? p.startKg : prev && allHit && base > 0 ? base + 2.5 : base;
+  const kg = k < 1 ? ease(base) : p.startKg ? p.startKg : prev ? nextKg(base, !!allHit, feelOf(sessions, p.exerciseId)) : base;
   return {
     exerciseId: p.exerciseId, name: p.name, reps: p.reps, ...(k < 1 ? { eased: true } : {}), restSec: p.restSec ?? info(p.exerciseId).rest ?? restFor(p.reps),
     sets: Array.from({ length: Math.max(1, p.sets) }, (_, i) => ({ kg: p.weightKg && !prev ? ease(p.weightKg) : kg, reps: p.reps, done: false, prevKg: prev?.[i]?.weightKg, prevReps: prev?.[i]?.reps })),

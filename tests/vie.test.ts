@@ -14,7 +14,7 @@ const play = (o: Vie, max: number, stop = () => false) => { let t = 0; while (o.
 describe('scènes d\'Olos', () => {
   for (const [W, H] of [[360, 640], [390, 844], [430, 932]]) for (const s of [...ENNUIS, 'gourmand'] as Scene[])
     it(`${s} finit chez lui, en moins de 16 s (${W} × ${H})`, () => {
-      const o = new Vie(lieu(W, H), 'ok', false, seeded()); o.run(jouer(o, s, 'Gourmand aujourd\'hui…')); let out = 0;
+      const o = new Vie(lieu(W, H), 'ok', false, seeded()); o.run(jouer(o, s, { text: 'Gourmand aujourd\'hui…' })); let out = 0;
       const t = play(o, 30, () => { if (o.v('x') < 0 || o.v('x') > W) out++; return false; });
       expect(t).toBeLessThan(16); expect(out).toBe(0);
       expect(Math.hypot(o.v('x') - 46, o.v('y') - (H - 88))).toBeLessThan(3); expect(Math.abs(o.v('r') - 15.4)).toBeLessThan(1.5); expect(o.fly).toBeNull(); expect(o.line).toBeNull();

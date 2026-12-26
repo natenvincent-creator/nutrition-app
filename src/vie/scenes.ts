@@ -1,10 +1,13 @@
 import { pointe, tracer } from './doigt';
 import { E, Play, TAU, Vie, lerp } from './moteur';
+import { Args, MOMENTS_GRANDS, Moment, moments } from './moments';
 
 /** Ses petites occupations, quand tu ne touches pas l'écran. Courtes, et rien ne bloque la page. */
-export type Ennui = 'luciole' | 'eternue' | 'equilibre' | 'flamme';
-export const ENNUIS: Ennui[] = ['luciole', 'eternue', 'equilibre', 'flamme'];
-export type Scene = Ennui | 'veille' | 'gourmand';
+export type Ennui = 'luciole' | 'eternue' | 'equilibre' | 'flamme' | 'reflet';
+export const ENNUIS: Ennui[] = ['luciole', 'eternue', 'equilibre', 'flamme', 'reflet'];
+export type Scene = Ennui | 'veille' | 'gourmand' | Moment;
+/** Celles qui prennent tout l'écran : un toucher hors des boutons les ferme. */
+export const GRANDES: ReadonlySet<Scene> = new Set<Scene>(['veille', ...MOMENTS_GRANDS]);
 
 /** Une luciole passe : il la suit, saute, la rate deux fois, puis elle se pose sur lui. */
 function* luciole(o: Vie): Play {
@@ -45,6 +48,15 @@ function* flamme(o: Vie): Play {
   yield* o.spin(1, 0.75); yield* o.wait(0.15); yield* o.spin(2, 0.95); const x = o.v('x'); o.fork(o.tw(1.6, (k) => o.set({ x: x + Math.sin(k * TAU * 1.5) * 34 }), E.lin)); yield* o.spin(5, 1.6);
   o.set({ x, open: 1.15, lidA: 0, lidH: 0 }); yield* o.tw(1.7, (k) => { const a = k * TAU * 3, m = 1 - k * 0.7; o.look(Math.cos(a) * 0.8 * m, Math.sin(a) * 0.7 * m); o.set({ roll: Math.sin(a * 0.6) * 0.3 * m }); }, E.lin);
   o.set({ roll: 0, sq: 0.25, open: 0.05 }); yield* o.wait(0.6); o.set({ sq: 0, open: 1 }); o.look(0, 0); yield* o.talkFor('Je l\'ai presque eue.');
+}
+
+/** Il se découvre dans la vitre, fait des mimiques à son double, puis comprend. */
+function* reflet(o: Vie): Play {
+  const { W, floor } = o.lieu, x = W * 0.36; yield* o.hop(x, floor - 30, 60, 0.5, { r: 30 }); o.set({ yaw: 0.4 }); o.look(0.7, 0);
+  const g = (o.deco.reflet = { x: W * 0.52, k: 0 }); o.fork(o.tw(0.8, (k) => { g.k = k; })); yield* o.wait(0.9);
+  for (const s of [-1, 1, -1]) { o.set({ roll: s * 0.3 }); yield* o.wait(0.36); } o.set({ roll: 0, x: x + 14 }); yield* o.wait(0.5); o.blink(); yield* o.wait(0.4);
+  o.set({ puff: 0.9, pitch: -0.3, flame: 1.3 }); yield* o.wait(0.8); o.set({ puff: 0, pitch: 0, flame: 1, winkR: 1 }); yield* o.wait(0.8); o.set({ winkR: 0, yaw: 0 }); o.look(0, 0); yield* o.wait(0.25);
+  o.set({ open: 1.4 }); yield* o.wait(0.5); o.set({ open: 1, smile: 1, roll: 0.2 }); yield* o.wait(0.8); yield* o.tw(0.4, (k) => { g.k = 1 - k; }); o.set({ smile: 0, roll: 0 });
 }
 
 /** Un plaisir sucré noté : il le savoure avec toi et te taquine. Jamais un reproche. */
@@ -99,8 +111,12 @@ export function* reveil(o: Vie, line: string): Play {
   yield* o.spin(1, 0.7); o.kick('sq', 4); yield* o.wait(0.6); o.set({ smile: 0 });
 }
 
-export function* jouer(o: Vie, s: Scene, line = ''): Play {
-  o.look(); o.fork(o.tw(0.45, (k) => { o.repos = 1 - k; })); yield* ({ luciole, eternue, equilibre, flamme, veille, gourmand: (x: Vie) => gourmand(x, line) }[s])(o); yield* o.goHome();
+const JEUX = { luciole, eternue, equilibre, flamme, reflet, veille };
+export function* jouer(o: Vie, s: Scene, args: Args = {}): Play {
+  o.look(); o.fork(o.tw(0.45, (k) => { o.repos = 1 - k; }));
+  // un moment partagé n'est jamais un rappel à l'ordre : il quitte l'orange ou le rouge le temps de la scène
+  if (s in moments) o.tint('ok', 3);
+  yield* s === 'gourmand' ? gourmand(o, args.text ?? '') : s in JEUX ? JEUX[s as keyof typeof JEUX](o) : moments[s as Moment](o, args); yield* o.goHome();
 }
 /** Tu touches l'écran : il file chez lui sans te faire attendre. */
-export function* filer(o: Vie): Play { o.fly = null; o.belly = 0; o.puffs = []; yield* o.goHome(true); }
+export function* filer(o: Vie): Play { yield* o.goHome(true); }

@@ -1,7 +1,11 @@
-import { BlendMode, ClipOp, PaintStyle, Skia, SkCanvas, SkColor, SkPaint, SkPath, StrokeCap, StrokeJoin, TileMode, createPicture } from '@shopify/react-native-skia';
+import { BlendMode, ClipOp, PaintStyle, Skia, SkCanvas, SkPath, StrokeCap, createPicture } from '@shopify/react-native-skia';
 import type { Encre } from './doigt';
-import { MECHES, YEUX, allure, cycle, gaze, horloge, lids as paupieres, pose, wave, yeux } from '../orb/vivant';
+import { allure, cycle, gaze, horloge, lids as paupieres, pose, wave, yeux } from '../orb/vivant';
 import { E, RGB, TAU, Vie, clamp, lerp } from './moteur';
+import { Tools, WHITE, blob, col, flat, linear, radial, shade } from './pinceaux';
+import { bonnet, derriere, devant } from './accessoires';
+export { makeTools } from './pinceaux';
+export type { Tools } from './pinceaux';
 
 /**
  * Une fenêtre de dessin : coin haut gauche à l'écran, taille, et finesse. Un canevas plein écran redessiné à chaque image
@@ -15,26 +19,8 @@ const num = (s: string) => s.match(/-?[\d.]+/g)!.map(Number);
 const FL = ['M100 34 C114 60 148 86 148 122 C52 94 72 80 82 60 C88 70 94 74 98 72 C96 58 96 46 100 34', 'M106 31 C117 62 145 88 148 122 C52 97 70 82 80 65 C86 72 92 76 98 74 C100 60 101 45 106 31', 'M95 37 C112 58 150 84 148 122 C52 92 74 78 85 57 C90 68 96 72 100 70 C97 57 92 48 95 37'].map(num);
 const BO = ['M100 87 C121 86 135 102 135 122 C135 142 120 157 100 157 C80 157 65 142 65 122 C65 102 79 88 100 87', 'M101 86 C123 88 136 104 134 123 C132 143 119 156 99 157 C79 156 64 141 66 121 C68 102 80 85 101 86', 'M99 88 C120 85 134 101 136 121 C137 142 121 158 101 156 C81 158 64 143 64 123 C64 103 78 90 99 88'].map(num);
 const mix3 = (S: number[][], q: number) => { const p = (((q % 1) + 1) % 1) * 3, i = Math.floor(p), k = p - i, a = S[i % 3], b = S[(i + 1) % 3]; return a.map((n, j) => lerp(n, b[j], k)); };
-const svg = (d: string) => Skia.Path.MakeFromSVGString(d)!;
-const WHITE: RGB = [255, 255, 255];
 const TREAT: RGB[] = [[255, 176, 92], [232, 96, 138], [122, 66, 40], [255, 214, 150]];
-const col = (a: RGB, al = 1): SkColor => Float32Array.of(a[0] / 255, a[1] / 255, a[2] / 255, clamp(al, 0, 1)) as SkColor;
 const dark = (a: RGB, k: number) => a.map((q) => q * k) as RGB;
-
-/** Outils créés une seule fois, à la première scène. */
-export function makeTools() {
-  const fill = Skia.Paint(), line = Skia.Paint(), out = Skia.Paint(), layer = Skia.Paint(); [fill, line, out].forEach((p) => p.setAntiAlias(true));
-  line.setStyle(PaintStyle.Stroke); line.setStrokeCap(StrokeCap.Round); line.setStrokeJoin(StrokeJoin.Round); out.setBlendMode(BlendMode.DstOut);
-  return { fill, line, out, layer, meches: MECHES.map(svg), yeux: { sad: YEUX.sad.map(svg), firm: YEUX.firm.map(svg) }, band: svg('M52 80 Q100 68 148 80 L151 93 Q100 82 49 93 Z'), stripe: svg('M51 87 Q100 76 149 87'), tail1: svg('M154 84 Q170 82 184 70 L187 80 Q172 90 155 90 Z'), tail2: svg('M154 89 Q168 95 178 110 L170 114 Q163 101 153 93 Z') };
-}
-export type Tools = ReturnType<typeof makeTools>;
-
-const radial = (x: number, y: number, r: number, cs: SkColor[], pos: number[] | null = null) => Skia.Shader.MakeRadialGradient({ x, y }, r, cs, pos, TileMode.Clamp);
-const linear = (y0: number, y1: number, cs: SkColor[]) => Skia.Shader.MakeLinearGradient({ x: 0, y: y0 }, { x: 0, y: y1 }, cs, null, TileMode.Clamp);
-/** Peinture pleine, remise à neuf à chaque usage. */
-function flat(p: SkPaint, a: RGB, al = 1, mode = BlendMode.SrcOver) { p.setShader(null); p.setColor(col(a, al)); p.setBlendMode(mode); return p; }
-function shade(p: SkPaint, s: ReturnType<typeof radial>, al = 1, mode = BlendMode.SrcOver) { p.setColor(col(WHITE, al)); p.setShader(s); p.setBlendMode(mode); return p; }
-const blob = (c: SkCanvas, t: Tools, x: number, y: number, r: number, a: RGB, al: number, mode = BlendMode.SrcOver) => { if (r > 0.5) c.drawCircle(x, y, r, shade(t.fill, radial(x, y, r, [col(a, al), col(a, 0)]), 1, mode)); };
 
 function flame(o: Vie, ph: number, ns: number, h: number) {
   const n = mix3(FL, ph), act = 1 - o.repos, lx = o.v('lx') * 30 * act, ly = 1 + o.v('ly') * 0.3 * act, b = Skia.PathBuilder.Make();
@@ -47,7 +33,7 @@ function flame(o: Vie, ph: number, ns: number, h: number) {
 function eye(c: SkCanvas, t: Tools, o: Vie, side: number, Tw: number, fade: number) {
   const rp = o.repos, act = 1 - rp, [gx, gy] = gaze(Tw), a = (o.v('yaw') + o.v('ex') * 0.42) * act + side * 0.29, z = Math.cos(a); if (z < 0.08) return; // tourné de l'autre côté
   const pitch = (o.v('pitch') + o.v('ey') * 0.42) * act, cx = 100 + Math.sin(a) * 34.8 + gx * rp, cy = 124 + Math.sin(pitch) * 22 + (1 - z) * 1.5 * act + gy * rp;
-  const sm = clamp(Math.max(o.v('smile'), side > 0 ? o.v('winkR') : 0), 0, 1.1), op = lerp(Math.max(0.05, o.v('open') * (o.blinkP < 1 ? Math.abs(o.blinkP * 2 - 1) : 1)), paupieres(Tw), rp);
+  const sm = clamp(Math.max(o.v('smile'), o.v(side > 0 ? 'winkR' : 'winkL')), 0, 1.1), op = lerp(Math.max(0.05, o.v('open') * (o.blinkP < 1 ? Math.abs(o.blinkP * 2 - 1) : 1)), paupieres(Tw), rp);
   const w = 5.5 * (0.35 + 0.65 * z) * (1 + (o.v('open') - 1) * 0.35), h = 8 * lerp(op, 1, Math.min(1, sm)), low = clamp(o.v('low'), 0, 1), lH = clamp(o.v('lidH'), 0, 1), lA = o.v('lidA'), N = 12;
   const shut = clamp(1 - op * 2.2, 0, 1) * (1 - Math.min(1, sm)), lids = Math.abs(lA) > 0.02 || lH > 0.01, top: [number, number][] = [], bot: [number, number][] = [];
   for (let i = 0; i <= N; i++) {
@@ -87,7 +73,7 @@ function olos(c: SkCanvas, t: Tools, o: Vie) {
   c.drawCircle(hx, 112, 38, shade(t.fill, radial(hx, 112, 38, [col(WHITE, 0.6 * co), col(WHITE, 0.13 * co), col(WHITE, 0)], [0, 0.45, 1])));
   const s11 = 0.5 - 0.5 * Math.cos(q(11));
   blob(c, t, 104 - 10 * s11 + turn, 140 - 10 * s11, 19, main, 0.8 * d1); blob(c, t, 90 + 10 * Math.sin(q(7)) + turn, 122 - 9 * Math.sin(2 * q(7)), 18, light, 0.55 * d1); blob(c, t, 112 - 11 * Math.sin(q(9)) + turn, 112 + 12 * (0.5 - 0.5 * Math.cos(q(9))), 14, WHITE, 0.4 * d1);
-  if (o.belly > 0.01) TREAT.forEach((k, i) => { const a = T * 1.6 + (i / TREAT.length) * TAU; blob(c, t, 100 + Math.cos(a) * 15, 128 + Math.sin(a) * 13, 21, k, 0.72 * o.belly); });
+  if (o.belly > 0.01) (o.deco.gouts ?? TREAT).forEach((k, i, all) => { const a = T * 1.6 + (i / all.length) * TAU; blob(c, t, 100 + Math.cos(a) * 15, 128 + Math.sin(a) * 13, 21, k, 0.72 * o.belly); });
   c.restore();
   t.line.setStrokeWidth(1.6); c.drawPath(body, shade(t.line, linear(86, 158, [col(WHITE, 0.95 * dk), col(light, 0.15), col(light, 0.33)])));
   c.save(); c.translate(86, 101); c.rotate(-32, 0, 0); c.scale(8, 3.8); c.drawCircle(0, 0, 1, flat(t.fill, WHITE, 0.55 * dk)); c.restore();
@@ -147,7 +133,7 @@ export function peindre(o: Vie, t: Tools, f: Fenetre) {
     for (const q of o.rings) { const k = q.l / q.m, e = E.out(k); t.line.setStrokeWidth(q.w * (1 - k * 0.6)); const R = Math.max(0.5, q.r * e); c.save(); c.translate(q.x, q.y); c.scale(1, q.fy); c.drawCircle(0, 0, R, flat(t.line, o.pal[2], q.a * (1 - k))); c.restore(); }
     // étincelles derrière lui : devant, elles passaient pour un troisième œil
     for (const p of o.sparks) { const a = 1 - p.l / p.m; c.drawCircle(p.x, p.y, p.r * (0.5 + 0.5 * a), flat(t.fill, p.col ?? o.pal[2], a * 0.9 * o.halo, BlendMode.Plus)); }
-    olos(c, t, o);
+    derriere(c, t, o); olos(c, t, o); bonnet(c, t, o); devant(c, t, o);
     if (o.fly) { const a = 0.6 + 0.4 * Math.sin(o.T * 7); blob(c, t, o.fly.x, o.fly.y, 26, [190, 255, 190], 0.5 * a, BlendMode.Plus); blob(c, t, o.fly.x, o.fly.y, 5, WHITE, 1, BlendMode.Plus); }
     if (o.flash > 0) c.drawRect(Skia.XYWHRect(-30, -30, W + 60, H + 60), flat(t.fill, o.pal[2], o.flash * 0.5));
     c.restore(); fog(c, t, o, W, H);
