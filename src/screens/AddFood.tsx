@@ -193,6 +193,7 @@ export default function AddFood({ route, navigation }: any) {
       else { setBasket((b) => [...b, ...ok.map((i, k) => ({ key: `c-${Date.now()}-${k}`, food: i.food as Food, grams: i.grams }))]); setQ(''); hSuccess(); }
     } catch (e: any) { alert('Combo impossible', e?.message ?? 'Réessaie.'); } finally { setBusy(false); }
   };
+  const sc = useRef<any>(null);
   const micRef = useRef(''); 
   const mic = async () => {
     hTap(); if (rec) { stopDictation(); setRec(false); return; }
@@ -221,7 +222,7 @@ export default function AddFood({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: basket.length ? (kbOpen ? 96 : 260) : PAGE_END }} keyboardShouldPersistTaps="handled" stickyHeaderIndices={[1]}>
+      <ScrollView ref={sc} style={s.screen} contentContainerStyle={{ paddingBottom: basket.length ? (kbOpen ? 96 : 260) : PAGE_END }} keyboardShouldPersistTaps="handled" stickyHeaderIndices={[1]}>
         <View>{!compact && <SerreBench band={236}><Dish basket={basket} total={total} drop={drop} /></SerreBench>}</View>
         {/* champ de recherche et repas : collés en haut pendant tout le défilement (fond opaque) */}
         <View style={{ backgroundColor: c.bg, marginHorizontal: -16, paddingHorizontal: 16, paddingTop: 4, paddingBottom: compact ? 4 : 0 }}>
@@ -248,10 +249,11 @@ export default function AddFood({ route, navigation }: any) {
             <Pressable key={pl.id} onPress={() => runPlat(pl.name)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, paddingLeft: 4, height: 40, borderRadius: 12, marginRight: 8, backgroundColor: 'rgba(255,255,255,0.05)' }}><FoodBadge name={pl.name} size={32} /><T size={13}>{pl.name}</T></Pressable>))}
         </RNScroll>
         {platOpen && (
-          <View style={{ backgroundColor: c.card, borderWidth: 1, borderColor: 'rgba(201,184,255,0.4)', borderRadius: 18, padding: 12, marginBottom: 10 }}>
+          // À l'ouverture, la zone de saisie monte en haut de l'écran et le clavier s'ouvre dessus : elle ne reste plus cachée derrière lui ou derrière le panier.
+          <View onLayout={(e) => { const y = e.nativeEvent.layout.y; setTimeout(() => sc.current?.scrollTo?.({ y: Math.max(0, y - 12), animated: true }), 60); }} style={{ backgroundColor: c.card, borderWidth: 1, borderColor: 'rgba(201,184,255,0.4)', borderRadius: 18, padding: 12, marginBottom: 10 }}>
             <T bold>Qu'as-tu mangé ?</T>
             <T mute size={12}>Ex. « raclette : 6 fromages, 4 patates, 3 œufs, du pain, charcuterie »</T>
-            <Input multiline value={platText} onChangeText={setPlatText} placeholder="Dis-le comme tu veux…" style={{ minHeight: 70, marginTop: 8 }} />
+            <Input multiline autoFocus value={platText} onChangeText={setPlatText} placeholder="Dis-le comme tu veux…" style={{ minHeight: 70, marginTop: 8 }} />
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
               {dictationAvailable() && <View style={{ flex: 1 }}><Btn title={rec ? 'Stop' : 'Dicter'} onPress={mic} ghost /></View>}
               <View style={{ flex: 1 }}><Btn title="Calculer" onPress={() => runPlat(platText)} /></View>
