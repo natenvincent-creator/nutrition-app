@@ -35,7 +35,7 @@ function text(l: Live) {
   const done = l.items.reduce((t, x) => t + x.sets.filter((s) => s.done).length, 0), all = l.items.reduce((t, x) => t + x.sets.length, 0);
   const rest = l.restEnd && l.restEnd > Date.now() ? ` · repos jusqu'à ${new Date(l.restEnd).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : '';
   const title = it ? `${it.name}${i >= 0 ? ` · série ${i + 1}/${it.sets.length}` : ' · terminé'}` : l.title;
-  const body = it && i >= 0 ? `${it.sets[i].kg ? `${String(it.sets[i].kg).replace('.', ',')} kg × ` : ''}${it.sets[i].reps} reps${rest}` : `${done}/${all} séries${rest}`;
+  const body = it && i >= 0 ? `${it.sets[i].kg && it.sets[i].unit !== 's' ? `${String(it.sets[i].kg).replace('.', ',')} kg × ` : ''}${it.sets[i].reps}${it.sets[i].unit === 's' ? ' s' : ' reps'}${rest}` : `${done}/${all} séries${rest}`;
   return { title, body: `${body} · ${Math.floor((Date.now() - l.startedAt) / 60000)} min`, key: title + body };
 }
 

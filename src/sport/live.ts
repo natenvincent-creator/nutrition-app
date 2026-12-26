@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FinisherPlan, Program, ProgramExercise, Session } from '../types';
 import { info } from '../data/liftInfo';
+import { holdValue, isHold } from '../data/holds';
 import { restFor } from '../lib/nutrition';
 import { feelOf, nextKg } from '../lib/feel';
 import { WarmMode, cooldownItems, finisherItem, warmupItems } from './blocks';
@@ -70,6 +71,14 @@ export function makeItem(p: ProgramExercise, sessions: Session[]): LiveItem {
   // zone douloureuse ou semaine légère : charge réduite, sans progression
   const ease = (v: number) => (k < 1 && v > 0 ? (v * k >= 20 ? Math.round((v * k) / 2.5) * 2.5 : Math.max(1, Math.round(v * k))) : v);
   const kg = k < 1 ? ease(base) : p.startKg ? p.startKg : prev ? nextKg(base, !!allHit, feelOf(sessions, p.exerciseId)) : base;
+  // Tenue (gainage…) : des secondes, sans charge, et on ne reprend pas un ancien « 10 reps » comme repère.
+  if (isHold(p.exerciseId)) {
+    const secs = holdValue(p.exerciseId, p.reps), pv = prev?.filter((t) => t.reps >= 15);
+    return {
+      exerciseId: p.exerciseId, name: p.name, reps: secs, restSec: p.restSec ?? info(p.exerciseId).rest ?? 45,
+      sets: Array.from({ length: Math.max(1, p.sets) }, (_, i) => ({ kg: 0, reps: secs, done: false, unit: 's' as const, prevKg: pv?.[i] ? 0 : undefined, prevReps: pv?.[i]?.reps })),
+    };
+  }
   return {
     exerciseId: p.exerciseId, name: p.name, reps: p.reps, ...(k < 1 ? { eased: true } : {}), restSec: p.restSec ?? info(p.exerciseId).rest ?? restFor(p.reps),
     sets: Array.from({ length: Math.max(1, p.sets) }, (_, i) => ({ kg: p.weightKg && !prev ? ease(p.weightKg) : kg, reps: p.reps, done: false, prevKg: prev?.[i]?.weightKg, prevReps: prev?.[i]?.reps })),

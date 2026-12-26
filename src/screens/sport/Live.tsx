@@ -12,6 +12,7 @@ import { hSuccess, hTap } from '../../haptics';
 import { Icon } from '../../icons';
 import { c, font } from '../../ui';
 import { e1rm, today, workoutKcal } from '../../lib/nutrition';
+import { isHold, repsText } from '../../data/holds';
 import { info, liftName } from '../../data/liftInfo';
 import { gearCat } from '../../data/liftGuide';
 import { IconBtn, Stepper, Thumb, adjustRest, groupColor, startRest, stopRest } from '../../sport/kit';
@@ -325,8 +326,9 @@ export default function Live({ navigation }: any) {
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text style={st.exName} numberOfLines={1}>{it.name}</Text>
                   <Tags it={it} items={l.items} i={i} />
-                  <Text style={[st.exSub, done && { color: c.mint }]}>{it.drill ? (done ? 'Fait' : it.sets[0]?.unit === 's' ? fmt(it.sets[0].reps) : `${it.sets.length > 1 ? `${it.sets.length} × ` : ''}${it.reps} reps`) : done ? `Terminé · ${shown} série${shown > 1 ? 's' : ''}` : `${it.sets.length} × ${it.reps}${it.fin ? '' : ` · repos ${fmt(it.restSec)}`}`}{shown ? ` · ≈ ${exKcal} kcal` : ''}</Text>
+                  <Text style={[st.exSub, done && { color: c.mint }]}>{it.drill ? (done ? 'Fait' : it.sets[0]?.unit === 's' ? fmt(it.sets[0].reps) : `${it.sets.length > 1 ? `${it.sets.length} × ` : ''}${it.reps} reps`) : done ? `Terminé · ${shown} série${shown > 1 ? 's' : ''}` : `${it.sets.length} × ${isHold(it.exerciseId) ? repsText(it.exerciseId, it.reps) : it.reps}${it.fin ? '' : ` · repos ${fmt(it.restSec)}`}`}{shown ? ` · ≈ ${exKcal} kcal` : ''}</Text>
                 </View>
+                {!it.drill && !it.fin ? <IconBtn name="book" size={36} onPress={() => navigation.navigate('SportExercice', { id: it.exerciseId })} label={`Fiche de l'exercice : ${it.name}`} tint={col} /> : null}
                 <IconBtn name="list" size={36} onPress={() => setMenu(menu === i ? null : i)} label="Options de l'exercice" tint={menu === i ? col : undefined} />
               </Pressable>
               {menu === i && (
@@ -366,8 +368,8 @@ export default function Live({ navigation }: any) {
                         <View style={[st.badge, { borderColor: `${ty.color}66`, backgroundColor: `${ty.color}18` }]}><Text style={[st.badgeT, { color: ty.color }]}>{ty.short || n}</Text></View>
                         {t.added && <View style={st.addedDot} />}
                       </Pressable>
-                      <Text style={[st.prev]}>{t.prevKg != null ? `${t.prevKg} × ${t.prevReps}` : '—'}</Text>
-                      <View style={st.cell}><NumInput decimals value={t.kg} done={t.done} color={col} onChange={(v) => patchSet(i, j, { kg: v }, true)} /></View>
+                      <Text style={[st.prev]}>{t.prevReps != null ? (t.unit === 's' ? `${t.prevReps} s` : `${t.prevKg} × ${t.prevReps}`) : '—'}</Text>
+                      <View style={st.cell}>{t.unit === 's' && !t.kg ? <Text style={st.prev}>—</Text> : <NumInput decimals value={t.kg} done={t.done} color={col} onChange={(v) => patchSet(i, j, { kg: v }, true)} />}</View>
                       <View style={st.cell}><NumInput value={t.reps} done={t.done} color={col} onChange={(v) => patchSet(i, j, { reps: Math.round(v) })} /></View>
                       <Pressable hitSlop={8} onPress={() => toggle(i, j)} style={{ flex: 0.8, alignItems: 'center' }}>
                         <View style={[st.check, t.done && { backgroundColor: c.mint, borderColor: c.mint }]}>{t.done && <Icon name="check" size={16} color="#05130D" stroke={2.6} />}</View>
@@ -536,6 +538,7 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
           {!swapOn && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: BLOCK_COLOR[bk] }} />}
           <Text accessibilityLabel={blockText} style={[st.fMeta, { flex: 1 }]} numberOfLines={1}>{swapOn ? `${posInBlock + 1} sur ${inBlock.length}` : blockText}</Text>
           {swapOn && <Pressable onPress={() => { hTap(); onSwap(exIdx); }} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="swap" size={16} color={c.accentSoft} /><Text style={st.fLink}>Machine prise</Text></Pressable>}
+          {!it.drill && !it.fin && <Pressable accessibilityRole="button" accessibilityLabel="Fiche de l'exercice" onPress={() => { hTap(); navigation.navigate('SportExercice', { id: it.exerciseId }); }} hitSlop={8} style={st.ficheBtn}><Icon name="book" size={16} color={c.accentSoft} /><Text style={st.fLink}>Fiche</Text></Pressable>}
           <Pressable onPress={onAdd} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="plus" size={16} color={c.accentSoft} /><Text style={st.fLink}>Ajouter</Text></Pressable>
           <Pressable onPress={onList} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="list" size={16} color={c.accentSoft} /><Text style={st.fLink}>Séance</Text></Pressable>
         </View>
@@ -612,12 +615,16 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
                 </View>
               ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 10 }}>
-                  <BigStepper label="Charge" unit="kg" value={set.kg} decimals step={kgStep} onChange={(v) => patchSet(exIdx, j, { kg: v }, true)} />
-                  <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.08)' }} />
-                  <BigStepper label={set.unit === 's' ? 'Tenue (s)' : 'Répétitions'} value={set.reps} step={set.unit === 's' ? 5 : 1} onChange={(v) => patchSet(exIdx, j, { reps: Math.round(v) })} />
+                  {!(set.unit === 's' && !set.kg) && <><BigStepper label="Charge" unit="kg" value={set.kg} decimals step={kgStep} onChange={(v) => patchSet(exIdx, j, { kg: v }, true)} />
+                  <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.08)' }} /></>}
+                  <BigStepper label={set.unit === 's' ? 'Tenue' : 'Répétitions'} unit={set.unit === 's' ? 'secondes' : undefined} value={set.reps} step={set.unit === 's' ? 5 : 1} onChange={(v) => patchSet(exIdx, j, { reps: Math.round(v) })} />
                 </View>)}
+              {set.unit === 's' && !it.drill && !set.done && !resting && (
+                <Pressable accessibilityRole="button" accessibilityLabel={`Lancer le chrono de ${set.reps} secondes`} onPress={() => { hTap(); startRest(set.reps, it.exerciseId, 'timer'); }} style={st.holdBtn}>
+                  <Icon name="timer" size={18} color={c.accentSoft} /><Text style={st.fLink}>Lancer le chrono de {set.reps} s</Text>
+                </Pressable>)}
               {!it.drill && !chrono && gearCat(it.exerciseId) === 'Barre' && set.kg > 0 && <Text style={st.plates}>{platesText(set.kg)}</Text>}
-              {!it.drill && !chrono && <Text style={st.fLast}>{set.prevKg != null ? `Dernière fois : ${set.prevKg.toLocaleString('fr-FR')} kg × ${set.prevReps}` : 'Première fois sur cet exercice'} · {(set.rest ?? it.restSec) ? `repos ${fmt(set.rest ?? it.restSec)}` : 'on enchaîne'}</Text>}
+              {!it.drill && !chrono && <Text style={st.fLast}>{set.prevKg != null ? (set.unit === 's' ? `Dernière fois : ${set.prevReps} s` : `Dernière fois : ${set.prevKg.toLocaleString('fr-FR')} kg × ${set.prevReps}`) : 'Première fois sur cet exercice'} · {(set.rest ?? it.restSec) ? `repos ${fmt(set.rest ?? it.restSec)}` : 'on enchaîne'}</Text>}
               {!it.drill && !chrono && !set.done && (set.type ?? 'n') === 'n' && set.prevKg != null && set.kg > set.prevKg && (
                 <Pressable hitSlop={8} onPress={() => { hTap(); alert('Pourquoi cette charge ?', `La dernière fois tu as réussi toutes tes répétitions (${set.prevKg!.toLocaleString('fr-FR')} kg × ${set.prevReps}). Quand toutes les séries sont réussies, on ajoute ${(set.kg - set.prevKg!).toLocaleString('fr-FR')} kg : c'est la double progression, la façon la plus simple de continuer à progresser. Si c'est trop lourd aujourd'hui (nuit courte, fatigue), baisse la charge : ce n'est pas un échec. Conseil, pas un avis médical.`); }} style={{ alignSelf: 'center', marginTop: 6, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(185,163,255,0.5)' }}>
                   <Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 13 }}>Charge conseillée : +{(set.kg - set.prevKg).toLocaleString('fr-FR')} kg · Pourquoi ?</Text>
@@ -830,6 +837,8 @@ const st = StyleSheet.create({
   segFill: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '100%', borderRadius: 3 },
   segCur: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: '#fff', opacity: 0.6 },
   fMeta: { color: c.mute, fontFamily: font.medium, fontSize: 13 },
+  ficheBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(201,184,255,0.35)', backgroundColor: 'rgba(201,184,255,0.1)' },
+  holdBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(201,184,255,0.35)', backgroundColor: 'rgba(201,184,255,0.08)' },
   fLink: { color: c.accentSoft, fontFamily: font.semi, fontSize: 13.5 },
   fName: { color: c.text, fontFamily: font.display, fontSize: 26, textAlign: 'center', letterSpacing: -0.3 },
   fSub: { color: c.mute, fontFamily: font.regular, fontSize: 13, textAlign: 'center', marginTop: 2 },
