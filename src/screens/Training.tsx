@@ -172,9 +172,9 @@ export default function Training({ navigation }: any) {
           </View>
         </Card>) : (
         <Card glow accent={c.amber} pad={16}>
-          <Text style={st.heroLabel}>Commence ici</Text>
-          <Text style={st.heroTitle}>Ta première séance</Text>
-          <Text style={h.muted}>Prends un programme pour toute la semaine, ou une séance prête. Pour créer la tienne, c'est juste en dessous.</Text>
+          <Text style={st.heroLabel}>{sessions.length ? 'À lancer' : 'Commence ici'}</Text>
+          <Text style={st.heroTitle}>{sessions.length ? 'Ta prochaine séance' : 'Ta première séance'}</Text>
+          <Text style={h.muted}>{sessions.length ? 'Choisis un programme pour toute la semaine, ou une séance prête. Pour créer la tienne, c\'est juste en dessous.' : 'Prends un programme pour toute la semaine, ou une séance prête. Pour créer la tienne, c\'est juste en dessous.'}</Text>
           <BigBtn style={{ marginTop: 14 }} color="#FFF1DE" title="Choisir un programme" onPress={nav('SportComplet')} />
           <BigBtn style={{ marginTop: 10 }} ghost title="Une seule séance prête" onPress={nav('SportPretes')} />
         </Card>))}
