@@ -1,6 +1,7 @@
 import { MealEntry } from '../types';
 import { describeQty, foodById, qtyFromGrams, unitsFor } from './portions';
 import { sum } from './nutrition';
+import { isDryDrink } from './foodSearch';
 
 /** Aliments habituels d'un repas : on retient la quantité médiane de tes ajouts passés, pas une portion standard. */
 export interface Habit { key: string; name: string; label: string; grams: number; kcal: number; count: number; entry: Omit<MealEntry, 'id' | 'date'> }
@@ -24,7 +25,7 @@ export function habitsFor(meals: MealEntry[], slotId: string, limit = 5, skip: S
   const build = (src: MealEntry[]) => {
     const by = new Map<string, MealEntry[]>();
     src.forEach((m) => { const k = keyOf(m); by.set(k, [...(by.get(k) ?? []), m]); });
-    return [...by.entries()].filter(([, l]) => l.length >= 2 && !skip.has(l[0].name.toLowerCase())).sort((a, b) => b[1].length - a[1].length).slice(0, limit).map(([k, l]) => {
+    return [...by.entries()].filter(([, l]) => l.length >= 2 && !skip.has(l[0].name.toLowerCase()) && !(isDryDrink(l[0].name) && median(l.map((x) => x.grams)) >= 30)).sort((a, b) => b[1].length - a[1].length).slice(0, limit).map(([k, l]) => {
       const med = median(l.map((x) => x.grams));
       const pick = l.reduce((best, x) => (Math.abs(x.grams - med) < Math.abs(best.grams - med) ? x : best), l[0]);
       const { id, date, ...entry } = pick;

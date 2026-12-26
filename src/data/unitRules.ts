@@ -7,6 +7,8 @@ import type { Unit } from '../lib/portions';
  * Format d'une unité : `libellé[/pluriel]:grammes[:pas][*quantité par défaut]`. Le pas par défaut est 0,5 au-dessus de 60 g (demi-unités) et 1 en dessous.
  */
 const RULES_SRC: [string, string][] = [
+  // Café, thé, chicorée en poudre ou en feuilles : une cuillère, jamais une tasse de 100 g (la tasse = la boisson prête à boire)
+  ['^(cafe|the|chicoree|tisane|infusion)\\b.*(moulu|poudre|soluble|feuille)', 'c. à café/c. à café:2:1'],
   // ───── Fruits secs / séchés (avant les fruits frais)
   ['^datte', 'datte:10:1*3; poignée/poignées:40:0.5'],
   ['^pruneau', 'pruneau/pruneaux:10:1*3; poignée/poignées:40:0.5'],
