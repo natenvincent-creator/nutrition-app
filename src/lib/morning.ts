@@ -84,6 +84,7 @@ export function morningBrief(o: DayInput, checkins: CheckIn[]): Brief {
   } else out.nodes.push(plan.sessionDone
     ? { key: 'session', label: 'Ta séance', value: 'Faite', head: 'Place à la récupération.', text: 'Assez de protéines et une bonne nuit font le reste.' }
     : o.programs.length ? { key: 'session', label: 'Ta séance', value: 'Repos', head: 'Pas de séance prévue aujourd\'hui.', why: plan.why }
+      : o.sessions.length ? { key: 'session', label: 'Ta séance', value: 'À choisir', head: 'Aucune séance type n\'est enregistrée.', text: 'Refais une de tes séances depuis l\'historique, ou prends un programme pour la semaine.', go: { title: 'Choisir un programme', page: 'SportComplet' } }
       : { key: 'session', label: 'Ta séance', value: 'À créer', head: 'Je ne connais pas encore tes séances.', text: 'Enregistre une séance type, ou prends un programme pour la semaine.', go: { title: 'Choisir un programme', page: 'SportComplet' } });
 
   // ── L'assiette : le prochain repas, avec ce qui a manqué hier
