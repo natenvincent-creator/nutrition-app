@@ -5,7 +5,7 @@ import { BlurMask, Canvas, Circle, Group, LinearGradient, Oval, Path, RadialGrad
 import { SharedValue, interpolateColor, useDerivedValue, useFrameCallback, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Mood } from './types';
 import { useIntroDone } from './intro/gate';
-import { cycle, gaze, lids, pose, wave } from './vivant';
+import { MECHES, YEUX, allure, cycle, gaze, horloge, lids, pose, wave, yeux } from './vivant';
 import { perf } from '../perf';
 
 /**
@@ -28,8 +28,7 @@ const F = [
   'M106 31 C117 62 145 88 148 122 A48 48 0 0 1 52 122 C52 97 70 82 80 65 C86 72 92 76 98 74 C100 60 101 45 106 31 Z',
   'M95 37 C112 58 150 84 148 122 A48 48 0 0 1 52 122 C52 92 74 78 85 57 C90 68 96 72 100 70 C97 57 92 48 95 37 Z',
 ].map(P);
-const WISP_L = P('M64 108 C57 96 61 84 68 77 C68 88 74 94 72 104 Z');
-const WISP_R = P('M136 106 C143 95 140 84 133 78 C133 88 128 94 130 102 Z');
+const [WISP_L, WISP_R] = MECHES.map(P);
 const BAND = P('M52 80 Q100 68 148 80 L151 93 Q100 82 49 93 Z');
 const HAT_CROWN = P('M80 88 L84 62 Q100 55 116 62 L120 88 Z');
 const HAT_BRIM = P('M66 88 Q100 98 134 88 Q100 82 66 88 Z');
@@ -38,11 +37,7 @@ const STRIPE = P('M51 87 Q100 76 149 87');
 const TAIL1 = P('M154 84 Q170 82 184 70 L187 80 Q172 90 155 90 Z');
 const TAIL2 = P('M154 89 Q168 95 178 110 L170 114 Q163 101 153 93 Z');
 
-const lid = (x1: number, y1: number, x2: number, y2: number) => { const cx = (x1 + x2) / 2; return P(`M${x1} ${y1} L${x2} ${y2} L${x2} 126 Q${x2} 132 ${cx} 132 Q${x1} 132 ${x1} 126 Z`); };
-const EYES = {
-  sad: [lid(84.5, 121, 95.5, 117), lid(115.5, 121, 104.5, 117)],
-  firm: [lid(84.5, 117, 95.5, 121.5), lid(115.5, 117, 104.5, 121.5)],
-};
+const EYES = { sad: YEUX.sad.map(P), firm: YEUX.firm.map(P) };
 const MAIN = ['#8B5CF6', '#F97316', '#EF4444'], LIGHT = ['#D8B4FE', '#FED7AA', '#FECACA'], DEEP = ['#2A0E5C', '#5A200E', '#5C1414'];
 export const MOOD_IDX: Record<Mood, number> = { ok: 0, late: 1, angry: 2 };
 
@@ -84,13 +79,16 @@ export function OlosArt({ size, mood = 'ok', bandana = false, hat = false, flash
   useEffect(() => { m.value = withTiming(MOOD_IDX[mood], { duration: 900 }); }, [mood]);
   // Une seule horloge pour tout le dessin. Les boucles d'avant reprenaient chaque pause depuis l'endroit où elles s'étaient
   // arrêtées : leur course rétrécissait à chaque fois, et il finissait figé. Une horloge n'a pas ce défaut.
-  const T = useSharedValue(0), flame = useSharedValue(0), wait = useSharedValue(0);
-  const speed = mood === 'angry' ? 1.7 : mood === 'late' ? 2.5 : bandana ? 2 : 3.4;
+  const T = useSharedValue(horloge()), flame = useSharedValue(cycle(horloge(), allure(mood, bandana))), wait = useSharedValue(0), was = useSharedValue(0), lag = useSharedValue(0);
+  const speed = allure(mood, bandana);
   const gap = perf.low || perf.light ? 48 : 31; // 30 images par seconde suffisent au repos, 20 sur un téléphone modeste
   const clock = useFrameCallback((f) => {
     'worklet';
     wait.value += Math.min(100, f.timeSincePreviousFrame ?? 0); if (wait.value < gap) return;
-    const dt = wait.value / 1000; wait.value = 0; flame.value = cycle(flame.value + dt / speed, 1); T.value += dt;
+    wait.value = 0; const t = horloge();
+    // changement d'humeur : la flamme garde sa forme et rattrape doucement son nouveau rythme, sans saut
+    if (was.value !== speed) { if (was.value) { const d = flame.value - cycle(t, speed); lag.value = d - Math.round(d); } was.value = speed; }
+    lag.value *= 0.94; flame.value = cycle(t / speed + lag.value, 1); T.value = t;
   }, false);
   useEffect(() => { clock.setActive(!paused); }, [paused]);
   const tF = flame, tB = useDerivedValue(() => cycle(T.value, 6)), breath = useDerivedValue(() => wave(T.value, 1.6));
@@ -127,7 +125,7 @@ export function OlosArt({ size, mood = 'ok', bandana = false, hat = false, flash
   const poseT = useDerivedValue(() => { const p = pose(T.value); return [{ translateX: 100 }, { translateY: 158 - p.up }, { rotate: p.rot }, { scaleX: p.sx }, { scaleY: p.sy }, { translateX: -100 }, { translateY: -158 }]; });
   const tailT = useDerivedValue(() => [{ translateX: 154 }, { translateY: 87 }, { rotate: -0.3 * wave(T.value, 0.45) }, { translateX: -154 }, { translateY: -87 }]);
 
-  const eyeMode: 'round' | 'sad' | 'firm' = bandana || mood === 'angry' ? 'firm' : mood === 'late' ? 'sad' : 'round';
+  const eyeMode = yeux(mood, bandana);
   const scale = size / 200;
   const transform = useMemo(() => [{ scale }], [scale]);
 

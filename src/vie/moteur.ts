@@ -45,6 +45,10 @@ export class Vie {
   puffs: Puff[] = []; wipes: { x0: number; y0: number; x1: number; y1: number }[] = []; clear = -1;
   /** Phrase tracée au doigt dans la buée : `k` de 0 à 1, `fin` quand le doigt s'est levé (l'eau commence à couler). */
   word: { encre: Encre | null; k: number; fin: number } = { encre: null, k: 0, fin: 0 };
+  /** 1 : la pose de repos exacte de OlosArt (départ et retour) ; 0 : en scène. */
+  repos = 1;
+  /** Flamme et lumière, baissées pendant le fondu avec l'autre dessin pour ne pas les compter deux fois. */
+  halo = 1;
   belly = 0; fly: { x: number; y: number } | null = null;
   ptr: { x: number; y: number } | null = null; ptrAt = -99;
   line: { text: string; x: number; y: number } | null = null;
@@ -52,7 +56,7 @@ export class Vie {
   private runs: { g: Play; go: boolean }[] = []; private held = false; private last = { x: 0, y: 0 };
   private fix: [number, number] | null = null; private wander: [number, number] = [0, 0]; private wanderAt = 0; private blinkAt = 2; private talkEnd = 0;
 
-  constructor(public lieu: Lieu, public base: Tint, bandana = false, public rnd: () => number = Math.random) {
+  constructor(public lieu: Lieu, public base: 'ok' | 'late' | 'angry', public bandana = false, public rnd: () => number = Math.random) {
     (Object.keys(REST) as Ch[]).forEach((n) => { const [v, k, z] = REST[n]; this.ch[n] = { v, d: 0, t: v, k, z }; });
     this.pal = PAL[base].map(hex); this.palT = PAL[base].map(hex);
     this.snap({ ...lieu.home, band: bandana ? 1 : 0 }); this.last = { x: lieu.home.x, y: lieu.home.y };
@@ -109,9 +113,12 @@ export class Vie {
   /** Il rentre chez lui ; la scène s'arrête une fois posé. */
   *goHome(quick = false): Play {
     const h = this.lieu.home; this.say(''); this.look(-0.4, 0.6); this.face(); this.tint(this.base, 8); this.set({ veil: 0 });
-    const d = Math.hypot(h.x - this.v('x'), h.y - this.v('y'));
+    const d = Math.hypot(h.x - this.v('x'), h.y - this.v('y')), settle = (q: number) => { this.repos = Math.max(this.repos, q); };
+    if (quick) this.fork(this.tw(0.45, settle));
     yield* this.flyTo(h.x, h.y, quick ? 0.35 : clamp(d / 700, 0.4, 0.75), -Math.min(70, d * 0.2), h.r);
-    this.kick('sq', 5); this.look(0, 0); yield* this.wait(quick ? 0.12 : 0.4);
+    this.kick('sq', 5); this.look(0, 0);
+    if (quick) yield* this.wait(0.12); else { yield* this.wait(0.2); yield* this.tw(0.75, settle); }
+    this.repos = 1;
   }
 
   // ───────── une image ─────────
@@ -131,7 +138,7 @@ export class Vie {
     const r = Math.max(4, c.r.v); this.pvx = lerp(this.pvx, (c.x.v - this.last.x) / dt, 0.45); this.pvy = lerp(this.pvy, (c.y.v - this.last.y) / dt, 0.45); this.last = { x: c.x.v, y: c.y.v };
     c.lx.t = clamp((-this.pvx / r) * 0.11 - c.roll.v * 0.6, -1.7, 1.7); c.ly.t = clamp((this.pvy / r) * 0.07, -0.9, 1.3);
     const pk = 1 - Math.exp(-dt * this.palK); this.pal = this.pal.map((p, i) => p.map((q, j) => lerp(q, this.palT[i][j], pk)) as RGB);
-    if (c.flame.v > 0.7 && this.rnd() < dt * (1.2 + Math.max(0, c.flame.v - 1) * 14)) this.spark(c.x.v + this.range(-0.35, 0.35) * r, c.y.v - r * 1.5 * c.flame.v, -Math.PI / 2 + this.range(-0.4, 0.4), this.range(0.5, 1.4) * r, { g: -20, r: clamp(r / 26, 0.7, 2.4) });
+    if (this.repos < 0.5 && c.flame.v > 0.7 && this.rnd() < dt * (1.2 + Math.max(0, c.flame.v - 1) * 14)) this.spark(c.x.v + this.range(-0.35, 0.35) * r, c.y.v - r * 1.5 * c.flame.v, -Math.PI / 2 + this.range(-0.4, 0.4), this.range(0.5, 1.4) * r, { g: -20, r: clamp(r / 26, 0.7, 2.4) });
     this.sparks = this.sparks.filter((p) => { p.l += dt; const f = Math.exp(-p.dr * dt); p.vx *= f; p.vy = p.vy * f + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.l < p.m; });
     this.rings = this.rings.filter((q) => (q.l += dt) < q.m); this.flash = Math.max(0, this.flash - dt * 2.6);
   }

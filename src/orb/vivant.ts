@@ -34,3 +34,17 @@ export const pose = (t: number) => {
   }
   return { up, sy: 1 + sq, sx: 1 - sq * 0.8, rot: 0.035 * Math.sin(t * 0.83) + 0.018 * Math.sin(t * 1.9) };
 };
+
+const DEPART = Date.now();
+/**
+ * L'heure d'Olos, en secondes. La même pour tous ses dessins, sur les deux fils (interface et JavaScript) : quand il part en scène
+ * ou en revient (src/vie), le dessin qui prend le relais est exactement dans la même pose.
+ */
+export const horloge = () => { 'worklet'; return (Date.now() - DEPART) / 1000; };
+/** Secondes par tour de flamme, selon l'humeur. */
+export const allure = (mood: 'ok' | 'late' | 'angry', bandana: boolean) => (mood === 'angry' ? 1.7 : mood === 'late' ? 2.5 : bandana ? 2 : 3.4);
+/** Yeux mi-clos des humeurs « en retard » et « déterminé » (repère 200 × 200). */
+const lid = (x1: number, y1: number, x2: number, y2: number) => { const cx = (x1 + x2) / 2; return `M${x1} ${y1} L${x2} ${y2} L${x2} 126 Q${x2} 132 ${cx} 132 Q${x1} 132 ${x1} 126 Z`; };
+export const YEUX = { sad: [lid(84.5, 121, 95.5, 117), lid(115.5, 121, 104.5, 117)], firm: [lid(84.5, 117, 95.5, 121.5), lid(115.5, 117, 104.5, 121.5)] };
+export const yeux = (mood: 'ok' | 'late' | 'angry', bandana: boolean): 'round' | 'sad' | 'firm' => (bandana || mood === 'angry' ? 'firm' : mood === 'late' ? 'sad' : 'round');
+export const MECHES = ['M64 108 C57 96 61 84 68 77 C68 88 74 94 72 104 Z', 'M136 106 C143 95 140 84 133 78 C133 88 128 94 130 102 Z'];

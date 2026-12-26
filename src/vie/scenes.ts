@@ -100,7 +100,7 @@ export function* reveil(o: Vie, line: string): Play {
 }
 
 export function* jouer(o: Vie, s: Scene, line = ''): Play {
-  o.look(); yield* ({ luciole, eternue, equilibre, flamme, veille, gourmand: (x: Vie) => gourmand(x, line) }[s])(o); yield* o.goHome();
+  o.look(); o.fork(o.tw(0.45, (k) => { o.repos = 1 - k; })); yield* ({ luciole, eternue, equilibre, flamme, veille, gourmand: (x: Vie) => gourmand(x, line) }[s])(o); yield* o.goHome();
 }
 /** Tu touches l'écran : il file chez lui sans te faire attendre. */
 export function* filer(o: Vie): Play { o.fly = null; o.belly = 0; o.puffs = []; yield* o.goHome(true); }

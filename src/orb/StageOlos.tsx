@@ -7,6 +7,7 @@ import { OlosArt } from './OlosArt';
 import { useOrb } from './OrbContext';
 import { leavePerch, setPerch, usePerched } from './perch';
 import { useViePlaying } from '../vie/activite';
+import { useOlosPlace, usePresence } from '../vie/relais';
 import { talk } from './talk';
 import { hTap } from '../haptics';
 
@@ -28,7 +29,8 @@ export function useStagePerch(route: string) {
 /** Olos dessiné dans le décor d'une page. S'il a un message à dire, il retourne parler dans son coin (`rest` prend sa place). */
 export function StageOlos({ route, size, bandana, rest, touch = true }: { route: string; size: number; bandana?: boolean; rest?: React.ReactNode; touch?: boolean }) {
   const { mood, message } = useOrb();
-  const acting = useViePlaying(), here = usePerched() === route && !message && !acting;
+  const acting = useViePlaying(), here = usePerched() === route && !message, box = useRef<any>(null), shown = usePresence();
+  useOlosPlace(route, box, size);
   // Olos reste monté une fois la page vue : caché et figé quand il n'est pas là (pas de canevas recréé à chaque arrivée)
   const [seen, setSeen] = useState(here);
   useEffect(() => { if (here) setSeen(true); }, [here]);
@@ -36,11 +38,11 @@ export function StageOlos({ route, size, bandana, rest, touch = true }: { route:
   useEffect(() => { op.value = withTiming(here ? 1 : 0, { duration: here ? 260 : 120 }); }, [here]);
   const fade = useAnimatedStyle(() => ({ opacity: op.value }));
   return (
-    <View pointerEvents={touch ? 'box-none' : 'none'} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      {!here && !acting && rest}
+    <View ref={box} collapsable={false} pointerEvents={touch ? 'box-none' : 'none'} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      {!here && rest}
       {seen && (
         <Animated.View pointerEvents={here && touch ? 'auto' : 'none'} style={[{ position: 'absolute' }, fade]}>
-          <Pressable disabled={!touch || !here} accessibilityRole="button" accessibilityLabel="Parler à Olos" onPress={() => { hTap(); talk.open(); }}><OlosArt size={size} mood={mood} bandana={bandana} paused={!here} /></Pressable>
+          <Pressable disabled={!touch || !here} accessibilityRole="button" accessibilityLabel="Parler à Olos" onPress={() => { hTap(); talk.open(); }}><Animated.View style={shown}><OlosArt size={size} mood={mood} bandana={bandana} paused={!here || acting} /></Animated.View></Pressable>
         </Animated.View>)}
     </View>);
 }
