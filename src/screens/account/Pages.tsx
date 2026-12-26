@@ -1,8 +1,10 @@
 import { playScene, vieReport } from '../../vie/activite';
 import type { Scene } from '../../vie/scenes';
+import type { Args } from '../../vie/moments';
 import { treatLine } from '../../lib/gourmand';
 import { VolumeSlider } from '../../orb/VolumeSlider';
 import { DEFAULT_AMBIANCE } from '../../orb/ambiance';
+import { birthOf, birthText } from '../../lib/birthday';
 import { GOAL_NAME, GoalKind, canLose, defaultRate, goalIssue, kindOf, kindOfRate, noLossReason, pacesFor, signedRate, targetFor } from '../../lib/goal';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, Switch, Text, TextInput, View } from 'react-native';
@@ -50,7 +52,7 @@ export function ComptePlan() {
   const { profile, setProfile, weighIns, sessions, settings, setSettings } = useStore();
   const [editing, setEditing] = useState(false);
   const [more, setMore] = useState(false);
-  const init = () => ({ age: String(profile.age), weightKg: String(profile.weightKg), heightCm: String(profile.heightCm), targetKg: String(profile.targetKg) });
+  const init = () => ({ age: String(profile.age), weightKg: String(profile.weightKg), heightCm: String(profile.heightCm), targetKg: String(profile.targetKg), birth: birthText(profile.about?.birth) });
   const [f, setF] = useState(init);
   const [sex, setSex] = useState(profile.sex);
   const [act, setAct] = useState(profile.activity);
@@ -73,9 +75,10 @@ export function ComptePlan() {
     if (!(w >= 30 && w <= 250)) return alert('Poids invalide', 'Entre un poids entre 30 et 250 kg.');
     if (!(h >= 120 && h <= 230)) return alert('Taille invalide', 'Entre une taille entre 120 et 230 cm.');
     if (!(tg >= 30 && tg <= 250)) return alert('Objectif invalide', 'Entre un objectif entre 30 et 250 kg.');
+    const birth = birthOf(f.birth); if (f.birth.trim() && !birth) return alert('Anniversaire invalide', 'Écris le jour et le mois, par exemple 14/07.');
     const issue = goalIssue({ age, weightKg: w, heightCm: h, targetKg: tg, gainKgPerWeek: gain });
     if (issue) return alert('Objectif à revoir', issue);
-    setProfile({ ...profile, sex, age, weightKg: w, heightCm: h, targetKg: tg, activity: act, gainKgPerWeek: gain });
+    setProfile({ ...profile, sex, age, weightKg: w, heightCm: h, targetKg: tg, activity: act, gainKgPerWeek: gain, about: { ...profile.about, birth } });
     setEditing(false);
   };
   return (
@@ -117,6 +120,7 @@ export function ComptePlan() {
         <ListGroup>
           <ListRow label="Sexe" value={profile.sex === 'male' ? 'Homme' : 'Femme'} />
           <ListRow label="Âge" value={`${profile.age} ans`} />
+          <ListRow label="Anniversaire" value={birthText(profile.about?.birth) || 'Non renseigné'} />
           <ListRow label="Taille" value={`${profile.heightCm} cm`} />
           <ListRow label="Poids actuel" value={`${fr(profile.weightKg)} kg`} />
           <ListRow label="Objectif" value={`${fr(profile.targetKg)} kg`} />
@@ -130,6 +134,7 @@ export function ComptePlan() {
           <View style={{ flexDirection: 'row' }}><Chip label="Homme" on={sex === 'male'} onPress={() => setSex('male')} /><Chip label="Femme" on={sex === 'female'} onPress={() => setSex('female')} /></View>
           {([['age', 'Âge'], ['weightKg', 'Poids (kg)'], ['heightCm', 'Taille (cm)']] as [keyof typeof f, string][]).map(([k, label]) => (
             <View key={k}><Label>{label}</Label><Input keyboardType="decimal-pad" value={f[k]} onChangeText={(v) => setF({ ...f, [k]: v })} /></View>))}
+          <Label>Anniversaire (facultatif)</Label><Input keyboardType="numbers-and-punctuation" placeholder="JJ/MM" maxLength={5} value={f.birth} onChangeText={(v) => setF({ ...f, birth: v })} />
           <Label>Niveau d'activité (hors sport)</Label>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{ACTIVITY.map(([v, l]) => <Chip key={v} label={l} on={act === v} onPress={() => setAct(v)} />)}</View>
           <Label>Direction</Label>
@@ -362,7 +367,15 @@ export function CompteDoc({ route }: any) {
 }
 
 // ───────────────────────── Outils développeur (cachés) ─────────────────────────
-const SCENES: [Scene, string][] = [['veille', 'tu es toujours là ?'], ['luciole', 'la luciole'], ['eternue', "l'éternuement"], ['equilibre', "l'équilibre"], ['flamme', 'il court après sa flamme'], ['gourmand', 'gourmand']];
+const SCENES: [Scene, string][] = [['veille', 'tu es toujours là ?'], ['luciole', 'la luciole'], ['eternue', "l'éternuement"], ['equilibre', "l'équilibre"], ['flamme', 'il court après sa flamme'], ['gourmand', 'gourmand'], ['reflet', 'son reflet'], ['record', 'record battu'], ['serie', 'sept jours de suite'], ['retour', 'retour après une pause'], ['souvenir', 'un souvenir'], ['noel', 'Noël'], ['anniversaire', 'anniversaire'], ['mois', 'un mois ensemble'], ['soir', 'rituel du soir'], ['seance', 'question sur la séance'], ['mot', 'mot de la semaine'],
+  ['lever', 'réveil'], ['matin', 'bonjour'], ['midi', 'midi'], ['pause', "pause de l'après-midi"], ['determine', 'déterminé, avant la séance'], ['fatigue', 'fatigué, le soir'], ['nuit', 'la nuit'], ['fier', 'fier'], ['inquiet', 'inquiet'], ['detendu', 'détendu'], ['complice', 'complice'], ['plat', 'assiette colorée'], ['boude', 'petit-déjeuner sauté'], ['derniere', '« dernière série »']];
+/** Textes d'exemple pour voir chaque scène sans attendre le bon jour. */
+const EXEMPLE: Partial<Record<Scene, Args>> = {
+  record: { kg: 80, was: 77.5, name: 'Développé couché' }, souvenir: { icone: 'barre', text: 'Développé couché : tu te rappelles tes 60 kg ? Tu en es à 80 kg.' }, seance: { kg: 77.5, name: 'Développé couché', suites: [{ kg: 80, text: 'Alors on monte. 80 kg la prochaine fois.' }, { kg: null, text: 'Parfait, on continue sur cette lancée.' }, { kg: 75, text: '75 kg la prochaine fois. On assure la technique, le reste revient vite.' }] },
+  mot: { lignes: ['Ta semaine, en deux mots :', 'Quatre séances, le compte y est.', 'Tes protéines sont bien tenues.', 'Ton poids monte, au bon rythme.', 'La semaine prochaine,', 'on soigne le sommeil.'] },
+  lever: { text: 'Bonjour. Deux minutes, je m\'allume.' }, matin: { text: 'Bonjour. Le petit-déjeuner nous attend.' }, midi: { text: 'Midi. Il te reste 90 g de protéines, on s\'en occupe.' }, pause: { text: 'Un verre d\'eau, et je te laisse tranquille.' }, determine: { text: 'Bientôt la séance. Je m\'échauffe déjà.' }, fatigue: { text: 'Je baisse la lumière. Tu devrais aussi.' }, nuit: { text: 'Hm, il est tard. Tu dors, je dors, et on progresse tous les deux.' },
+  fier: { text: 'Ta semaine de séances est complète.' }, inquiet: { text: 'Trois nuits courtes de suite. On garde la séance, on baisse un peu les charges ?' }, detendu: { text: 'Jour de repos. C\'est aussi là que le muscle se construit.' }, complice: { text: 'Encore des œufs ? Je n\'ai rien vu.' }, derniere: { text: 'Vingt-deux séries aujourd\'hui.' },
+};
 export function CompteDev({ navigation }: any) {
   const { settings, setSettings } = useStore();
   const [key, setKey] = useState('');
@@ -379,7 +392,7 @@ export function CompteDev({ navigation }: any) {
           <SwitchRow label="Test : sans effet de lumière" sub="Coupe le fluide d'énergie au changement de page" value={!!settings.diagFx} onChange={(v) => setSettings({ ...settings, diagFx: v })} />
         </> : null}
         <ListRow label="Fluidité de l'intro" sub={introReport()} />
-        {SCENES.map(([id, l]) => <ListRow key={id} label={`Olos : ${l}`} onPress={() => playScene(id, treatLine(Date.now() % 6, false))} />)}
+        {SCENES.map(([id, l]) => <ListRow key={id} label={`Olos : ${l}`} onPress={() => playScene(id, EXEMPLE[id] ?? (id === 'gourmand' ? { text: treatLine(Date.now() % 6, false) } : {}))} />)}
         <ListRow label="Fluidité des scènes d'Olos" sub={vieReport()} />
         <ListRow label="Tester le bilan hebdo" sub="Aperçu sur les 7 derniers jours" onPress={() => navigation.navigate('BilanHebdo', { test: true })} />
         <ListRow label="Refaire le questionnaire de départ" onPress={() => alert('Refaire le questionnaire ?', 'Tes données sont conservées.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Continuer', onPress: () => setSettings({ ...settings, onboarded: false }) }])} />

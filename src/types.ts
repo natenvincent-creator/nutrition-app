@@ -21,6 +21,7 @@ export interface About {
   diet?: string[];                             // végétarien, halal, sans lactose…
   trackedBefore?: boolean;
   why?: string;                                // motivation principale
+  birth?: string;                              // anniversaire, MM-JJ (facultatif)
 }
 export type Micros = Partial<Record<MicroKey, number>>; // valeurs pour 100 g (Food) ou pour la portion (MealEntry)
 export type MicroKey = 'fiber' | 'sugar' | 'sodium' | 'calcium' | 'iron' | 'magnesium' | 'zinc' | 'potassium' | 'vitD' | 'b12';
@@ -39,7 +40,7 @@ export interface SetLog { reps: number; weightKg: number }
 export interface ExerciseLog { exerciseId: string; name: string; sets: SetLog[]; /** fait exprès plus léger (douleur, semaine légère) : ne sert pas de référence pour la fois suivante */ eased?: boolean }
 /** Programme de six semaines : lundi de départ, et exercices en cours de déblocage. */
 export interface Cycle { /** absent : programme pas démarré, seuls les déblocages comptent */ start?: string; boosts?: Record<string, { from: string; kg: number }> }
-export interface Session { id: string; date: string; title: string; minutes: number; kcal: number; exercises: ExerciseLog[]; finisher?: FinisherResult; warmup?: boolean; cooldown?: boolean; note?: string; /** heure de début, en minutes depuis minuit (séances lancées dans l'appli) */ start?: number }
+export interface Session { id: string; date: string; title: string; minutes: number; kcal: number; exercises: ExerciseLog[]; finisher?: FinisherResult; warmup?: boolean; cooldown?: boolean; note?: string; /** ressenti donné à Olos le lendemain : 1 facile, 0 juste bien, -1 trop dure */ feel?: -1 | 0 | 1; /** heure de début, en minutes depuis minuit (séances lancées dans l'appli) */ start?: number }
 
 // ───── Modèles préparés pour la suite (écrans à construire par étapes) ─────
 export interface Recipe { id: string; name: string; servings: number; ingredients: { foodId: string; name: string; grams: number }[]; favorite?: boolean }

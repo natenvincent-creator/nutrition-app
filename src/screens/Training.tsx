@@ -24,6 +24,7 @@ import { Bar, Delta, Head, QuickRow, Row, Seg, h } from '../hubKit';
 import { RecLegend, scoreColor, useRecovery } from '../sport/recoveryKit';
 import { MuscleKey, liftMuscles } from '../sport/muscles';
 import { ProgramExercise } from '../types';
+import { feelOf, nextKg } from '../lib/feel';
 import { lastPerf, programTrend, recentRecords, setsByGroup, totals, weekDays, weekStart, weekStreak } from '../lib/training';
 import { fnum, frDate } from '../lib/suivi';
 import { MarcheCard } from './sport/Marche';
@@ -44,7 +45,9 @@ function nextTarget(sessions: any[], e: ProgramExercise) {
   if (e.instead) return { main: e.weightKg || lp?.kg ? `${fnum(lp?.kg || e.weightKg!)} kg` : `${e.reps} rép.`, delta: 'Remplacé', up: false };
   if (e.startKg) return { main: `${fnum(e.startKg)} kg`, delta: 'Déblocage', up: true };
   if (!lp) return { main: e.weightKg ? `${fnum(e.weightKg)} kg` : `${e.reps} rép.`, delta: 'Première fois', up: false };
-  if (lp.kg > 0 && lp.reps >= e.reps) return { main: `${fnum(lp.kg + 2.5)} kg`, delta: '+2,5 kg', up: true };
+  const feel = feelOf(sessions, e.exerciseId);
+  if (lp.kg > 0 && feel === -1) { const kg = nextKg(lp.kg, lp.reps >= e.reps, feel); return { main: `${fnum(kg)} kg`, delta: kg < lp.kg ? '-2,5 kg' : 'Stable', up: false }; }
+  if (lp.kg > 0 && (lp.reps >= e.reps || feel === 1)) return { main: `${fnum(lp.kg + 2.5)} kg`, delta: '+2,5 kg', up: true };
   if (lp.kg > 0) return { main: `${fnum(lp.kg)} kg × ${lp.reps + 1}`, delta: '+1 rép.', up: true };
   return { main: `${lp.reps + 1} rép.`, delta: '+1 rép.', up: true };
 }

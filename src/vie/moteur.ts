@@ -25,18 +25,34 @@ const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2),
 const PAL = {
   ok: ['#2A0E5C', '#8B5CF6', '#D8B4FE'], late: ['#5A200E', '#F97316', '#FED7AA'], angry: ['#5C1414', '#EF4444', '#FECACA'],
   eteint: ['#150E28', '#4C3C80', '#8F84BE'], doux: ['#4A1A52', '#C070DC', '#FFD3EC'],
+  fier: ['#4A2470', '#A274F7', '#FFE9BD'], inquiet: ['#141C5E', '#6A78F0', '#C6CEFF'], effort: ['#5A200E', '#F07A3A', '#FFE0C2'], givre: ['#16305E', '#7FA6F2', '#E8F2FF'],
 };
 export type Tint = keyof typeof PAL;
+
+/** Ce qui entoure Olos pendant une scène. Chaque élément n'existe que le temps où il sert ; `accessoires.ts` le dessine. */
+export interface Deco {
+  barre?: { x: number; y: number; bend: number; glow: number; prise: number };
+  lueurs?: { pts: { x: number; y: number; on: boolean }[]; k: number; fin: number; t0: number };
+  icone?: { id: Icone; x: number; y: number; k: number; fin: number };
+  grains?: { x: number; y: number; at: number; b: number }[];
+  mois?: { x: number; y: number; r: number; n: number };
+  neige?: { x: number; y: number; s: number; r: number; p: number }[]; bonnet?: number; gateau?: { x: number; y: number; k: number };
+  souffle?: { x: number; y: number; k: number }; reflet?: { x: number; k: number };
+  assiette?: { x: number; y: number; k: number; mets: { col: RGB; a: number; k: number }[] }; gouts?: RGB[];
+}
+export type Icone = 'haltere' | 'bol' | 'barre' | 'lune';
+/** Textes et boutons posés par-dessus la scène (vues natives, pas du dessin). */
+export interface Panneau { big?: string; small?: string; y: number; lignes?: string[]; /** taille des lignes, la même du début à la fin */ taille?: number; choix?: string[] }
 
 /** Ressorts : valeur au repos, raideur, amortissement (1 = sans rebond). */
 const REST = {
   x: [0, 130, 0.8], y: [0, 130, 0.8], r: [15, 110, 0.72], roll: [0, 90, 0.45], sq: [0, 260, 0.28], puff: [0, 70, 0.6],
   yaw: [0, 70, 0.75], pitch: [0, 70, 0.8], ex: [0, 420, 0.95], ey: [0, 420, 0.95],
-  open: [1, 260, 0.7], smile: [0, 200, 0.8], lidA: [0, 160, 0.8], lidH: [0, 160, 0.85], low: [0, 160, 0.85], winkR: [0, 300, 0.8],
+  open: [1, 260, 0.7], smile: [0, 200, 0.8], lidA: [0, 160, 0.8], lidH: [0, 160, 0.85], low: [0, 160, 0.85], winkR: [0, 300, 0.8], winkL: [0, 300, 0.8],
   flame: [1, 60, 0.4], lx: [0, 70, 0.22], ly: [0, 90, 0.3], dim: [1, 40, 1], glow: [1, 60, 0.7], veil: [0, 30, 1], shake: [0, 60, 1], band: [0, 120, 0.7], trem: [0, 80, 1], fog: [1, 30, 1],
 } as const;
 export type Ch = keyof typeof REST;
-const FACE = { open: 1, smile: 0, lidA: 0, lidH: 0, low: 0, winkR: 0, flame: 1, dim: 1, glow: 1, roll: 0, puff: 0, yaw: 0, pitch: 0, trem: 0, sq: 0 };
+const FACE = { open: 1, smile: 0, lidA: 0, lidH: 0, low: 0, winkR: 0, winkL: 0, flame: 1, dim: 1, glow: 1, roll: 0, puff: 0, yaw: 0, pitch: 0, trem: 0, sq: 0 };
 
 export class Vie {
   ch = {} as Record<Ch, Spring>;
@@ -50,6 +66,12 @@ export class Vie {
   /** Flamme et lumière, baissées pendant le fondu avec l'autre dessin pour ne pas les compter deux fois. */
   halo = 1;
   belly = 0; fly: { x: number; y: number } | null = null;
+  deco: Deco = {};
+  /** La scène occupe tout l'écran (et non la bande du bas). */
+  large = false;
+  /** Attend un toucher (`toucher`) ou une réponse (`demander`). */
+  waiting = false; tapped = false; answer = -1;
+  panneau: Panneau | null = null; onPanneau: (p: Panneau | null) => void = () => {}; onAnswer: (i: number) => void = () => {};
   ptr: { x: number; y: number } | null = null; ptrAt = -99;
   line: { text: string; x: number; y: number } | null = null;
   onLine: (l: Vie['line']) => void = () => {}; onKnock: () => void = () => {};
@@ -110,9 +132,18 @@ export class Vie {
   }
   *spin(n = 1, d = 0.6): Play { yield* this.tw(d, (k) => this.snap({ yaw: k * TAU * n })); this.snap({ yaw: 0 }); }
   *talkFor(text: string, more = 1.4, x?: number, y?: number): Play { this.say(text, x, y); yield* this.wait(Math.max(0.9, text.length / 26) + more); }
+  *nod(n = 2, a = 0.42): Play { for (let i = 0; i < n; i++) { this.set({ pitch: a }); yield* this.wait(0.15); this.set({ pitch: -a * 0.3 }); yield* this.wait(0.15); } this.set({ pitch: 0 }); }
+  *shakeHead(n = 2, a = 0.5): Play { for (let i = 0; i < n * 2; i++) { this.set({ yaw: i % 2 ? -a : a }); yield* this.wait(0.12); } this.set({ yaw: 0 }); }
+  show(p: Panneau | null) { this.panneau = p; this.onPanneau(p); }
+  /** Attend un toucher, au plus `s` secondes. */
+  *toucher(s: number): Play { this.waiting = true; this.tapped = false; const from = this.T; while (!this.tapped && this.T - from < s) yield; this.waiting = false; }
+  /** Pose des boutons et attend la réponse. Sans réponse, `answer` reste à -1 et la scène continue. */
+  *demander(choix: string[], y: number, s = 25): Play { this.answer = -1; this.show({ choix, y }); const from = this.T; while (this.answer < 0 && this.T - from < s) yield; this.show(null); if (this.answer >= 0) this.onAnswer(this.answer); }
+  /** Range tout ce qui l'entoure. */
+  ranger() { this.deco = {}; this.fly = null; this.belly = 0; this.puffs = []; this.waiting = false; if (this.panneau) this.show(null); }
   /** Il rentre chez lui ; la scène s'arrête une fois posé. */
   *goHome(quick = false): Play {
-    const h = this.lieu.home; this.say(''); this.look(-0.4, 0.6); this.face(); this.tint(this.base, 8); this.set({ veil: 0 });
+    const h = this.lieu.home; this.ranger(); this.large = false; this.say(''); this.look(-0.4, 0.6); this.face(); this.tint(this.base, 8); this.set({ veil: 0, band: this.bandana ? 1 : 0 });
     const d = Math.hypot(h.x - this.v('x'), h.y - this.v('y')), settle = (q: number) => { this.repos = Math.max(this.repos, q); };
     if (quick) this.fork(this.tw(0.45, settle));
     yield* this.flyTo(h.x, h.y, quick ? 0.35 : clamp(d / 700, 0.4, 0.75), -Math.min(70, d * 0.2), h.r);
@@ -141,5 +172,6 @@ export class Vie {
     if (this.repos < 0.5 && c.flame.v > 0.7 && this.rnd() < dt * (1.2 + Math.max(0, c.flame.v - 1) * 14)) this.spark(c.x.v + this.range(-0.35, 0.35) * r, c.y.v - r * 1.5 * c.flame.v, -Math.PI / 2 + this.range(-0.4, 0.4), this.range(0.5, 1.4) * r, { g: -20, r: clamp(r / 26, 0.7, 2.4) });
     this.sparks = this.sparks.filter((p) => { p.l += dt; const f = Math.exp(-p.dr * dt); p.vx *= f; p.vy = p.vy * f + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.l < p.m; });
     this.rings = this.rings.filter((q) => (q.l += dt) < q.m); this.flash = Math.max(0, this.flash - dt * 2.6);
+    const { W, H } = this.lieu; this.deco.neige?.forEach((q) => { q.y += q.s * dt; q.x += Math.sin(T + q.p) * 9 * dt; if (q.y > H + 10) { q.y = -10; q.x = this.range(0, W); } });
   }
 }
