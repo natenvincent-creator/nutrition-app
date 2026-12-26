@@ -36,3 +36,17 @@ describe('glance', () => {
   });
   it('rien à dire', () => expect(glance([], [])).toEqual([]));
 });
+import { altReason, missing } from '../src/lib/produitJour';
+describe('missing / altReason', () => {
+  it('part des protéines restantes couverte', () => {
+    const m = missing(dayImpact({ kcal: 100, protein: 20, carbs: 0, fat: 0 }, 100, [{ kcal: 500, protein: 110, carbs: 0, fat: 0 }], t))!;
+    expect(m.left).toBe(40); expect(m.pct).toBe(50);
+  });
+  it('cible atteinte : rien', () => expect(missing(dayImpact(food, 30, [{ kcal: 1, protein: 160, carbs: 0, fat: 0 }], t))).toBeNull());
+  it('raison selon l\'objectif', () => {
+    const a = { kcal: 540, protein: 6, sugars: 56 }, b = { kcal: 400, protein: 12, sugars: 20 };
+    expect(altReason(a, b, 'gain')).toMatch(/protéines/);
+    expect(altReason(a, b, 'loss')).toMatch(/kcal/);
+    expect(altReason(a, a, 'gain')).toBeNull();
+  });
+});

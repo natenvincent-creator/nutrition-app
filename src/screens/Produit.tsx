@@ -10,7 +10,7 @@ import { ProductAnalysis, Candidate, betterThan, fetchAnalysis, gradeColor, iden
 import { RISK_LABEL } from '../data/additives';
 import { BandKey, bandFor, scoreSentence, tierFor } from '../lib/productScore';
 import { dailyTargets, entryFor, scale, today } from '../lib/nutrition';
-import { dayImpact, glance, type DayLine } from '../lib/produitJour';
+import { altReason, dayImpact, glance, missing, type DayLine } from '../lib/produitJour';
 import { basePortion, portionText, usualGrams } from '../lib/scans';
 import { PointsBar, ProductPic, ScoreCloche } from '../scan/ScoreCloche';
 import { Ladder } from '../scan/Ladder';
@@ -107,6 +107,7 @@ export default function Produit({ route, navigation }: any) {
   };
   const dayMeals = meals.filter((x) => x.date === (date ?? today()));
   const imp = dayImpact(a.food, grams, dayMeals, target, a.per100.sugars);
+  const miss = missing(imp), goalK = kindOf(profile);
   const gl = glance(a.positives, a.negatives);
   const p = a.per100, bands: [BandKey, string, number | undefined][] = [['sugars', 'Sucres', p.sugars], ['satFat', 'Graisses saturées', p.satFat], ['salt', 'Sel', p.salt]];
   const known = bands.filter((x) => x[2] != null);
@@ -156,7 +157,7 @@ export default function Produit({ route, navigation }: any) {
             {better.map((x, i) => (
               <Pressable key={x.code} accessibilityRole="button" accessibilityLabel={`${x.food.name}, ${x.score} sur 100`} onPress={() => { hTap(); navigation.push('Produit', { code: x.code, date }); }} style={[st.line, { gap: 12, minHeight: 64 }, !i && { borderTopWidth: 0 }]}>
                 <ProductPic uri={x.image} name={x.food.name} size={46} />
-                <View style={{ flex: 1 }}><Text numberOfLines={2} style={st.row}>{x.food.name.split(' · ')[0]}</Text>{x.brand ? <Text style={type.footnote}>{x.brand}</Text> : null}</View>
+                <View style={{ flex: 1 }}><Text numberOfLines={2} style={st.row}>{x.food.name.split(' · ')[0]}</Text>{x.brand ? <Text style={type.footnote}>{x.brand}</Text> : null}{(() => { const w = altReason({ ...a.food, sugars: a.per100.sugars }, { ...x.food, sugars: x.per100.sugars }, goalK); return w ? <Text style={{ color: c.mint, fontFamily: font.medium, fontSize: 12.5, marginTop: 2 }}>{w}</Text> : null; })()}</View>
                 <Text style={{ color: x.color, fontFamily: font.num, fontSize: 27 }}>{x.score}</Text>
               </Pressable>))}
           </Card></Animated.View>)}
@@ -168,6 +169,7 @@ export default function Produit({ route, navigation }: any) {
           <View style={[st.verdict, { backgroundColor: imp.verdict.tone === 'ok' ? 'rgba(143,217,182,0.1)' : imp.verdict.tone === 'bad' ? 'rgba(240,138,108,0.13)' : 'rgba(233,184,114,0.1)' }]}>
             <Text style={{ color: '#E6E2F0', fontFamily: font.medium, fontSize: 14, lineHeight: 20 }}>{imp.verdict.text}</Text>
           </View>
+          {miss && <Text style={[st.body, { marginTop: 10 }]}>Il te reste <Text style={{ color: c.text, fontFamily: font.semi }}>{miss.left} g de protéines</Text> aujourd'hui : cette portion en couvre {f1(miss.covers)} g ({miss.pct} %).</Text>}
           <Text style={st.body}>{a.bulk.text}</Text>
           <View style={[st.line, { marginTop: 12, alignItems: 'flex-start', paddingTop: 12, minHeight: 0 }]}><View style={{ flex: 1 }}><Text style={st.row}>{a.maxDaily.text.replace(' · ', ', ')}</Text><Text style={[type.footnote, { marginTop: 3 }]}>{a.maxDaily.why}</Text></View></View>
         </Card>

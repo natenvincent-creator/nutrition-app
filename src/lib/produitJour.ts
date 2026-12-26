@@ -35,3 +35,22 @@ export function glance<T extends { level: 'good' | 'ok' | 'bad' | 'warn' }>(pos:
   const out = [...bad.slice(0, nb).map((p) => ({ good: false, p })), ...pos.slice(0, n - nb).map((p) => ({ good: true, p }))];
   return out.slice(0, n);
 }
+
+/** Ce qu'il te manque : protéines restantes avant ce produit, et part que la portion en couvre. null si la cible est déjà atteinte. */
+export function missing(imp: DayImpact): { left: number; covers: number; pct: number } | null {
+  const p = imp.lines.find((l) => l.key === 'protein');
+  if (!p) return null;
+  const left = Math.round(p.target - p.eaten);
+  if (left <= 0 || p.add <= 0) return null;
+  return { left, covers: Math.round(p.add * 10) / 10, pct: Math.min(100, Math.round((p.add / left) * 100)) };
+}
+
+type Alt = { kcal: number; protein: number; micros?: { sugar?: number } };
+/** Pourquoi une alternative est meilleure POUR TOI, en une ligne (selon ton objectif), ou null si rien de net. Valeurs pour 100 g. */
+export function altReason(a: Alt & { sugars?: number }, b: Alt & { sugars?: number }, goal: 'gain' | 'keep' | 'loss'): string | null {
+  const dp = Math.round(b.protein - a.protein), dk = Math.round(a.kcal - b.kcal), ds = a.sugars != null && b.sugars != null ? Math.round(a.sugars - b.sugars) : 0;
+  const prot = dp >= 3 ? `${dp} g de protéines en plus pour 100 g` : null;
+  const light = dk >= 40 && b.kcal <= a.kcal * 0.8 ? `${dk} kcal en moins pour 100 g` : null;
+  const sug = ds >= 5 ? `${ds} g de sucres en moins pour 100 g` : null;
+  return (goal === 'loss' ? light ?? prot ?? sug : goal === 'gain' ? prot ?? sug ?? null : prot ?? sug ?? light) ?? null;
+}
