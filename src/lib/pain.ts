@@ -1,3 +1,4 @@
+import { swapReps } from '../data/holds';
 import { cyclePrograms } from './cycle';
 import { DayEdits, Pain, PainZone, Program, ProgramExercise, Session, Settings } from '../types';
 import { info, liftName as liftNameOf } from '../data/liftInfo';
@@ -95,7 +96,7 @@ export function painExercises(ex: ProgramExercise[], pains: Pain[], sessions: Se
     if (m.act === 'keep') { out.push(e.lighter ? { ...e, lighter: undefined } : e); return; }
     changes.push({ from: e.name, act: m.act, to: m.to?.name, k: m.k });
     if (m.act === 'light') out.push({ ...e, lighter: m.k });
-    else if (m.act === 'swap') { used.push(m.to!.id); out.push({ ...e, exerciseId: m.to!.id, name: m.to!.name, weightKg: m.to!.kg, restSec: undefined, lighter: undefined, instead: e.name }); }
+    else if (m.act === 'swap') { used.push(m.to!.id); out.push({ ...e, exerciseId: m.to!.id, name: m.to!.name, reps: swapReps(e.exerciseId, m.to!.id, e.reps), weightKg: m.to!.kg, restSec: undefined, lighter: undefined, instead: e.name }); }
   });
   return { exercises: out.map((e) => (e.superset && out.filter((x) => x.superset === e.superset).length < 2 ? { ...e, superset: undefined } : e)), changes };
 }

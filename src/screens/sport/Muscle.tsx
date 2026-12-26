@@ -1,3 +1,5 @@
+import { zoneOfMuscle } from '../../data/readySessions';
+import { ReadyLink } from '../../sport/ReadyLink';
 import { PupitreScene } from '../../sport/decors';
 import { PAGE_END } from '../../lib/pageEnd';
 import React, { useLayoutEffect, useMemo } from 'react';
@@ -82,6 +84,7 @@ export default function Muscle({ route, navigation }: any) {
           </Pressable>))}
       </View>
 
+      {x.pct >= 0.9 ? <View style={{ marginBottom: 12 }}><ReadyLink zone={zoneOfMuscle(m)} navigation={navigation} /></View> : null}
       <Pressable onPress={() => { hTap(); navigation.navigate('SportRoutine', { id: routine.id }); }} style={st.routine}>
         <Icon name="stretch" size={20} color={c.accentSoft} />
         <View style={{ flex: 1 }}><Text style={h.rowT}>{routine.title}</Text><Text style={h.rowS}>{Math.round(routineSecs(routine) / 60)} min, récupération active</Text></View>

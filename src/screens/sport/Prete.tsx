@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useState } from 'react';
-import { aimText, holdSecs, isHold } from '../../data/holds';
+import { aimText, isHold, swapReps } from '../../data/holds';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useIsFocused } from '@react-navigation/native';
@@ -56,7 +56,7 @@ export default function Prete({ route, navigation }: any) {
   };
   const launch = () => { if (l) { navigation.navigate('SportLive'); return; } navigation.navigate('SportAvant', { id: keep() }); };
   const add = () => { if (mine) { navigation.navigate('SportEditeur', { id: mine.id }); return; } keep(); hSuccess(); say(`« ${r.name} » est dans tes séances.`, 'ok'); };
-  const swap = (i: number, to: string) => { hTap(); setPlan((x) => x.map((e, j) => (j === i ? { ...e, exerciseId: to, name: liftName(to), restSec: info(to).rest, reps: holdSecs(to) ?? (isHold(e.exerciseId) ? 10 : e.reps) } : e))); };
+  const swap = (i: number, to: string) => { hTap(); setPlan((x) => x.map((e, j) => (j === i ? { ...e, exerciseId: to, name: liftName(to), restSec: info(to).rest, reps: to === r.ex[i][0] ? r.ex[i][2] : swapReps(e.exerciseId, to, e.reps) } : e))); };
 
   const pages = plan.map((e, i) => {
     const first = r.ex[i][0], alt = r.gear === 'corps' ? null : e.exerciseId !== first ? first : otherGear(first, plan.map((x) => x.exerciseId));

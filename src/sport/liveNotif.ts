@@ -75,7 +75,7 @@ export function startLiveNotif() {
     Notifications.addNotificationResponseReceivedListener((r) => {
       if (r.notification.request.identifier !== ID) return;
       if (r.actionIdentifier === 'done') doneFromNotif();
-      else if (r.actionIdentifier === 'skip') live.set((x) => ({ ...x, restEnd: null }));
+      else if (r.actionIdentifier === 'skip') live.set((x) => ({ ...x, restEnd: null, hold: null }));
     });
   } catch {}
   if (sessionNative) { startNativeSession(); watchAway(); return; }
@@ -108,7 +108,7 @@ function startNativeSession() {
   const act: Record<SessionAction, () => void> = {
     done: doneFromNotif, skip: stopRest, plus: () => adjustRest(30),
     // hors de l'app, les minuteurs JavaScript sont en pause : c'est le service qui annonce la fin du repos
-    end: () => { if (AppState.currentState !== 'active') live.set((x) => ({ ...x, restEnd: null })); },
+    end: () => { if (AppState.currentState !== 'active') live.set((x) => ({ ...x, restEnd: null, hold: null })); },
   };
   onSessionAction((a) => { if (live.get()) act[a]?.(); });
   live.subscribe(sync);

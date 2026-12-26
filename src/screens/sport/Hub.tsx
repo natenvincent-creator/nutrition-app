@@ -1,3 +1,4 @@
+import { repLabel } from '../../data/holds';
 import { PAGE_END } from '../../lib/pageEnd';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -126,7 +127,7 @@ export function Semaine({ navigation }: any) {
         <Head title="Records récents" action="Historique" onAction={nav('SportHistorique')} />
         <Card pad={14}>
           {records.map((r, i) => (
-            <Row key={r.id} first={i === 0} color={c.amber} title={r.name} sub={`${r.reps} rép., ${frDate(r.date)}`} onPress={nav('SportExercice', { id: r.id })}
+            <Row key={r.id} first={i === 0} color={c.amber} title={r.name} sub={`${repLabel(r.id, r.reps)}, ${frDate(r.date)}`} onPress={nav('SportExercice', { id: r.id })}
               right={`${fnum(r.kg)} kg`} rightSub={<Delta v={r.gain} unit=" kg" />} />))}
         </Card></>) : null}
       </Sheet>

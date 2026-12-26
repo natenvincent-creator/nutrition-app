@@ -12,16 +12,19 @@ import { hSuccess, hTap } from '../../haptics';
 import { Icon } from '../../icons';
 import { c, font } from '../../ui';
 import { e1rm, today, workoutKcal } from '../../lib/nutrition';
-import { isHold, repsText } from '../../data/holds';
+import { doneText, eachSide, isHold, loadedHold, repsText, swapReps } from '../../data/holds';
 import { info, liftName } from '../../data/liftInfo';
 import { gearCat } from '../../data/liftGuide';
 import { IconBtn, Stepper, Thumb, adjustRest, groupColor, startRest, stopRest } from '../../sport/kit';
-import { Block, Live as LiveT, LiveItem, LiveSet, SetType, countedSet, fmt, applyScheme, live, makeItem, rememberStep, stepFor, useLive } from '../../sport/live';
+import { Block, Live as LiveT, LiveItem, LiveSet, SetType, countedSet, fmt, applyScheme, live, makeItem, rememberStep, setVolume, stepFor, useLive } from '../../sport/live';
 import { uid } from '../../store';
 import { FinisherPlan, FinisherResult } from '../../types';
 import { bestScore, better, finisher, scoreText, suggestFinisher } from '../../data/finishers';
 import { cooldownItems, finisherItem, secondLightSet, warmupItems } from '../../sport/blocks';
 import { Guide } from '../../sport/Guide';
+import { FirstTime, HowWasIt } from '../../sport/Debut';
+import { firstTime } from '../../sport/felt';
+import { nextHold, startHold } from '../../sport/hold';
 import { sheetOf } from '../../sport/guideSteps';
 import { drillDef } from '../../data/drills';
 import { ADDED, BLOCK_COLOR, BLOCK_NAME, Flames } from '../../sport/blockKit';
@@ -122,7 +125,7 @@ export default function Live({ navigation }: any) {
 
   const allSets = l.items.flatMap((it) => it.sets);
   const doneN = allSets.filter((t) => t.done).length;
-  const volume = Math.round(l.items.reduce((v, it) => v + it.sets.filter((t) => countedSet(it, t)).reduce((a, t) => a + t.kg * t.reps, 0), 0));
+  const volume = Math.round(l.items.reduce((v, it) => v + it.sets.filter((t) => countedSet(it, t)).reduce((a, t) => a + setVolume(t), 0), 0));
   const allDone = l.items.length > 0 && allSets.every((t) => t.done);
   const elapsed = (Date.now() - l.startedAt) / 1000;
   const minutes = Math.max(1, Math.round(elapsed / 60));
@@ -188,16 +191,16 @@ export default function Live({ navigation }: any) {
     const it = l.items[i]; if (!it) return;
     setSwapIdx(null); setClosed({});
     const left = it.sets.filter((t) => !t.done);
-    const fresh = makeItem({ exerciseId: e.id, name: liftName(e.id), sets: Math.max(1, left.length), reps: it.reps, restSec: info(e.id).rest, weightKg: e.kg || undefined }, sessions);
+    const fresh = makeItem({ exerciseId: e.id, name: liftName(e.id), sets: Math.max(1, left.length), reps: swapReps(it.exerciseId, e.id, it.reps), restSec: info(e.id).rest, weightKg: e.kg || undefined }, sessions);
     const ni: LiveItem = { ...fresh, block: it.block ?? 'main', added: !forever, superset: it.superset };
     if (e.kg && !e.fromHistory) ni.sets = ni.sets.map((t) => ({ ...t, kg: e.kg }));
     live.set((x) => {
       const items = [...x.items]; const done = it.sets.filter((t) => t.done);
       if (done.length) { items[i] = { ...it, sets: done }; items.splice(i + 1, 0, ni); } else items[i] = ni;
-      const swapEx = (p: any) => (p.exerciseId === it.exerciseId ? { ...p, exerciseId: e.id, name: liftName(e.id) } : p);
+      const swapEx = (p: any) => (p.exerciseId === it.exerciseId ? { ...p, exerciseId: e.id, name: liftName(e.id), reps: swapReps(it.exerciseId, e.id, p.reps) } : p);
       return { ...x, items, base: forever && x.base ? { ...x.base, exercises: x.base.exercises.map(swapEx) } : x.base };
     });
-    if (forever && live.get()?.programId) setPrograms((p) => p.map((g) => (g.id === live.get()?.programId ? { ...g, exercises: g.exercises.map((x) => (x.exerciseId === it.exerciseId ? { ...x, exerciseId: e.id, name: liftName(e.id) } : x)) } : g)));
+    if (forever && live.get()?.programId) setPrograms((p) => p.map((g) => (g.id === live.get()?.programId ? { ...g, exercises: g.exercises.map((x) => (x.exerciseId === it.exerciseId ? { ...x, exerciseId: e.id, name: liftName(e.id), reps: swapReps(it.exerciseId, e.id, x.reps) } : x)) } : g)));
     say(`${liftName(e.id)} à la place de ${it.name}${forever ? ', dans ta séance type aussi' : ''}.`, 'ok');
   };
   const addExercises = () => {
@@ -250,7 +253,7 @@ export default function Live({ navigation }: any) {
 
   const save = (x: LiveT) => {
     stopRest(); unpinScreen();
-    const exercises = x.items.filter((it) => !it.drill).map((it) => ({ exerciseId: it.exerciseId, name: it.name, ...(it.eased ? { eased: true } : {}), sets: it.sets.filter((t) => countedSet(it, t)).map((t) => ({ reps: t.reps, weightKg: t.kg })) })).filter((e) => e.sets.length);
+    const exercises = x.items.filter((it) => !it.drill).map((it) => ({ exerciseId: it.exerciseId, name: it.name, ...(it.eased ? { eased: true } : {}), sets: it.sets.filter((t) => countedSet(it, t)).map((t) => ({ reps: t.reps, weightKg: t.kg, ...(t.unit ? { unit: t.unit } : {}) })) })).filter((e) => e.sets.length);
     const mins = Math.max(1, Math.round((Date.now() - x.startedAt) / 60000));
     const records = exercises.filter((e) => {
       const prev = Math.max(0, ...sessions.flatMap((s) => s.exercises.filter((y) => y.exerciseId === e.exerciseId).flatMap((y) => y.sets.map((t) => e1rm(t.weightKg, t.reps)))));
@@ -324,7 +327,7 @@ export default function Live({ navigation }: any) {
               <Pressable onPress={() => { hTap(); setClosed((x) => ({ ...x, [i]: open })); }} style={st.cardHead}>
                 <Pressable disabled={!!it.drill} onPress={() => navigation.navigate('SportExercice', { id: it.exerciseId })}><Thumb {...thumbOf(it)} size={isActive ? 78 : 54} animate={isActive} /></Pressable>
                 <View style={{ flex: 1, marginLeft: 12 }}>
-                  <Text style={st.exName} numberOfLines={1}>{it.name}</Text>
+                  <Text style={st.exName} numberOfLines={2}>{it.name}</Text>
                   <Tags it={it} items={l.items} i={i} />
                   <Text style={[st.exSub, done && { color: c.mint }]}>{it.drill ? (done ? 'Fait' : it.sets[0]?.unit === 's' ? fmt(it.sets[0].reps) : `${it.sets.length > 1 ? `${it.sets.length} × ` : ''}${it.reps} reps`) : done ? `Terminé · ${shown} série${shown > 1 ? 's' : ''}` : `${it.sets.length} × ${isHold(it.exerciseId) ? repsText(it.exerciseId, it.reps) : it.reps}${it.fin ? '' : ` · repos ${fmt(it.restSec)}`}`}{shown ? ` · ≈ ${exKcal} kcal` : ''}</Text>
                 </View>
@@ -369,7 +372,7 @@ export default function Live({ navigation }: any) {
                         {t.added && <View style={st.addedDot} />}
                       </Pressable>
                       <Text style={[st.prev]}>{t.prevReps != null ? (t.unit === 's' ? `${t.prevReps} s` : `${t.prevKg} × ${t.prevReps}`) : '—'}</Text>
-                      <View style={st.cell}>{t.unit === 's' && !t.kg ? <Text style={st.prev}>—</Text> : <NumInput decimals value={t.kg} done={t.done} color={col} onChange={(v) => patchSet(i, j, { kg: v }, true)} />}</View>
+                      <View style={st.cell}>{t.unit === 's' && !loadedHold(it.exerciseId) ? <Text style={st.prev}>—</Text> : <NumInput decimals value={t.kg} done={t.done} color={col} onChange={(v) => patchSet(i, j, { kg: v }, true)} />}</View>
                       <View style={st.cell}><NumInput value={t.reps} done={t.done} color={col} onChange={(v) => patchSet(i, j, { reps: Math.round(v) })} /></View>
                       <Pressable hitSlop={8} onPress={() => toggle(i, j)} style={{ flex: 0.8, alignItems: 'center' }}>
                         <View style={[st.check, t.done && { backgroundColor: c.mint, borderColor: c.mint }]}>{t.done && <Icon name="check" size={16} color="#05130D" stroke={2.6} />}</View>
@@ -483,6 +486,7 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
   patchSet: (i: number, j: number, p: Partial<LiveSet>, spread?: boolean) => void; validate: (i: number, j: number) => number | null | undefined;
   onList: () => void; onAdd: () => void; onAddEx: () => void; onFinish: () => void; navigation: any; onSkipBlock: (b: Block) => void; onGuide: (i: number) => void; onSwap: (i: number) => void; onPain: () => void;
 }) {
+  const { say } = useOrbActions();
   const [selSet, setSelSet] = useState<number | null>(null);
   const [schemeOpen, setSchemeOpen] = useState(false); // puces de schéma repliées par défaut
   const [byHand, setByHand] = useState(false); // finisher noté à la main, sans le guide
@@ -511,11 +515,12 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
   const inBlock = l.items.map((x, k) => ({ x, k })).filter((y) => blockOf(y.x) === bk);
   const posInBlock = inBlock.findIndex((y) => y.k === exIdx);
   const blockText = bk === 'main' ? `Exercice ${posInBlock + 1} sur ${inBlock.length}` : bk === 'finisher' ? 'Finisher' : `${BLOCK_NAME[bk]} · ${posInBlock + 1} sur ${inBlock.length}`;
-  const swapOn = !it.drill && !it.fin && !exDone; // « Machine prise » prend la place : la position s'écrit en court
+  const swapOn = !it.drill && !it.fin && !exDone && gearCat(it.exerciseId) !== 'Poids du corps'; // « Machine prise » prend la place : la position s'écrit en court
   const fin = it.fin ? finisher(it.fin.id) : null;
   const finBest = it.fin ? bestScore(sessions, it.fin.id, it.exerciseId) : null;
   const chrono = fin?.score === 'time';
-  const timer = l.restKind === 'timer';
+  const timer = l.restKind === 'timer', hold = resting && timer ? l.hold : null;
+  const holdSet = !!set && set.unit === 's' && !it.drill && !it.fin;
   const def = it.drill ? drillDef(it.exerciseId) : null, tips = it.drill || fin ? sheetOf(it) : null;
   // Le guide est proposé tant que rien n'est fini ; un finisher peut aussi se noter à la main.
   const guideOn = !exDone && (!!it.drill || (!!fin && !byHand));
@@ -540,7 +545,6 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
           {!swapOn && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: BLOCK_COLOR[bk] }} />}
           <Text accessibilityLabel={blockText} style={[st.fMeta, { flex: 1 }]} numberOfLines={1}>{swapOn ? `${posInBlock + 1} sur ${inBlock.length}` : blockText}</Text>
           {swapOn && <Pressable onPress={() => { hTap(); onSwap(exIdx); }} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="swap" size={16} color={c.accentSoft} /><Text style={st.fLink}>Machine prise</Text></Pressable>}
-          {!it.drill && !it.fin && <Pressable accessibilityRole="button" accessibilityLabel="Fiche de l'exercice" onPress={() => { hTap(); navigation.navigate('SportExercice', { id: it.exerciseId }); }} hitSlop={8} style={st.ficheBtn}><Icon name="book" size={16} color={c.accentSoft} /><Text style={st.fLink}>Fiche</Text></Pressable>}
           <Pressable onPress={onAdd} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="plus" size={16} color={c.accentSoft} /><Text style={st.fLink}>Ajouter</Text></Pressable>
           <Pressable onPress={onList} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="list" size={16} color={c.accentSoft} /><Text style={st.fLink}>Séance</Text></Pressable>
         </View>
@@ -551,24 +555,31 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
           {prevDone && !timer && (
             <View style={st.doneChip}>
               <Icon name="check" size={15} color={OK} stroke={2.4} />
-              <Text style={st.doneChipT}>Série validée · {prevDone.t.kg.toLocaleString('fr-FR')} kg × {prevDone.t.reps}</Text>
+              <Text style={st.doneChipT}>Série validée · {it.fin ? `${prevDone.t.kg.toLocaleString('fr-FR')} kg × ${prevDone.t.reps}` : doneText({ reps: prevDone.t.reps, weightKg: prevDone.t.kg, unit: prevDone.t.unit })}</Text>
               {prevDone.t.prevKg != null && prevDone.t.kg > prevDone.t.prevKg && <Text style={[st.doneChipT, { color: OK }]}>+{(prevDone.t.kg - prevDone.t.prevKg).toLocaleString('fr-FR')} kg</Text>}
             </View>)}
           {timer && <Text style={[st.fName, { marginTop: 10 }]} numberOfLines={2}>{l.items.find((x) => x.exerciseId === l.restFor)?.name ?? ''}</Text>}
-          <Tick>{(now) => <BigRest left={l.restEnd ? Math.max(0, (l.restEnd - now) / 1000) : 0} total={l.restTotal} label={timer ? 'En cours' : 'Repos'} color={timer ? BLOCK_COLOR[blockOf(l.items.find((x) => x.exerciseId === l.restFor))] : undefined} />}</Tick>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          {hold && <Text style={st.fSub}>{hold.phase === 'ready' ? (eachSide(hold.exerciseId) ? (hold.side ? 'Change de côté' : 'Premier côté, mets-toi en place') : 'Mets-toi en place') : `${eachSide(hold.exerciseId) ? (hold.side ? 'Deuxième côté. ' : 'Premier côté. ') : ''}Respire, ne bloque pas ton souffle.`}</Text>}
+          <Tick>{(now) => <BigRest left={l.restEnd ? Math.max(0, (l.restEnd - now) / 1000) : 0} total={l.restTotal} label={hold ? (hold.phase === 'ready' ? 'Prépare-toi' : 'Tiens bon') : timer ? 'En cours' : 'Repos'} color={timer ? BLOCK_COLOR[blockOf(l.items.find((x) => x.exerciseId === l.restFor))] : undefined} />}</Tick>
+          {hold ? (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable accessibilityRole="button" onPress={() => { hTap(); stopRest(); }} style={st.rBtn}><Text style={st.rBtnT}>Annuler</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => { hTap(); const t = nextHold(hold.phase === 'go' ? l.restTotal - ((l.restEnd ?? 0) - Date.now()) / 1000 : undefined); if (t) say(t, 'ok'); }} style={[st.rBtn, { flex: 2, borderColor: 'rgba(201,184,255,0.5)' }]}><Text style={[st.rBtnT, { color: c.accentSoft }]}>{hold.phase === 'ready' ? 'Je suis en place' : 'J’arrête là'}</Text></Pressable>
+            </View>) : <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={() => { hTap(); adjustRest(-15); }} style={st.rBtn}><Text style={st.rBtnT}>−15 s</Text></Pressable>
             <Pressable onPress={() => { hTap(); adjustRest(15); }} style={st.rBtn}><Text style={st.rBtnT}>+15 s</Text></Pressable>
             <Pressable onPress={() => { hTap(); stopRest(); }} style={[st.rBtn, { borderColor: 'rgba(201,184,255,0.5)' }]}><Text style={[st.rBtnT, { color: c.accentSoft }]}>{timer ? 'Terminer' : 'Passer'}</Text></Pressable>
-          </View>
-          {!!nextSet && (
+          </View>}
+          {prevDone && !timer && <HowWasIt it={it} index={exIdx} set={prevDone.k} />}
+          {!!nextSet && !hold && (
             <View style={st.nextCard}>
               {(() => { const nx = l.items[l.items.findIndex((x) => x.sets.some((t) => !t.done))] ?? it; return <Thumb {...thumbOf(nx)} size={52} />; })()}
               <View style={{ flex: 1 }}><Text style={st.fMeta}>Ensuite</Text><Text style={st.nextT} numberOfLines={1}>{nextSet}</Text></View>
             </View>)}
         </>) : (<>
           <Pressable disabled={!!it.drill} onPress={() => navigation.navigate('SportExercice', { id: it.exerciseId })} style={{ alignItems: 'center', marginTop: 6 }}>
-            <Thumb {...thumbOf(it)} size={150} animate />
+            <Thumb {...thumbOf(it)} size={firstTime(it) && !it.sets.some((t) => t.done) ? 118 : 150} animate />
+            {!it.drill ? <Pressable accessibilityRole="button" accessibilityLabel="Fiche de l'exercice" hitSlop={8} onPress={() => { hTap(); navigation.navigate('SportExercice', { id: it.exerciseId }); }} style={st.ficheBtn}><Icon name="book" size={17} color={c.accentSoft} /><Text style={{ color: '#D9CCFF', fontFamily: font.semi, fontSize: 13 }}>Fiche</Text></Pressable> : null}
             {!it.drill && !exDone ? <Pressable accessibilityRole="button" accessibilityLabel="J'ai mal" hitSlop={8} onPress={() => { hTap(); onPain(); }} style={st.painBtn}><View style={st.painDot} /><Text style={{ color: '#F6C9BA', fontFamily: font.semi, fontSize: 13 }}>J'ai mal</Text></Pressable> : null}
           </Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -580,6 +591,7 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
             </View>
             <Pressable disabled={exIdx >= l.items.length - 1} onPress={() => { hTap(); setExIdx(exIdx + 1); }} hitSlop={10} style={[st.arrow, exIdx >= l.items.length - 1 && { opacity: 0.25 }]}><Icon name="chevron" size={18} color={c.text} /></Pressable>
           </View>
+          {!it.drill && !it.fin && <FirstTime key={it.exerciseId} it={it} col={col} />}
           {fin && (
             <View style={st.finCard}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Flames n={fin.flames} /><Text style={st.finT}>{fin.short}</Text></View>
@@ -617,14 +629,10 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
                 </View>
               ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 10 }}>
-                  {!(set.unit === 's' && !set.kg) && <><BigStepper label="Charge" unit="kg" value={set.kg} decimals step={kgStep} onChange={(v) => patchSet(exIdx, j, { kg: v }, true)} />
+                  {(set.unit !== 's' || !!it.fin || loadedHold(it.exerciseId)) && <><BigStepper label="Charge" unit="kg" value={set.kg} decimals step={kgStep} onChange={(v) => patchSet(exIdx, j, { kg: v }, true)} />
                   <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.08)' }} /></>}
-                  <BigStepper label={set.unit === 's' ? 'Tenue' : 'Répétitions'} unit={set.unit === 's' ? 'secondes' : undefined} value={set.reps} step={set.unit === 's' ? 5 : 1} onChange={(v) => patchSet(exIdx, j, { reps: Math.round(v) })} />
+                  <BigStepper label={set.unit === 's' ? 'Tenue (secondes)' : 'Répétitions'} value={set.reps} step={set.unit === 's' ? 5 : 1} onChange={(v) => patchSet(exIdx, j, { reps: Math.round(v) })} />
                 </View>)}
-              {set.unit === 's' && !it.drill && !set.done && !resting && (
-                <Pressable accessibilityRole="button" accessibilityLabel={`Lancer le chrono de ${set.reps} secondes`} onPress={() => { hTap(); startRest(set.reps, it.exerciseId, 'timer'); }} style={st.holdBtn}>
-                  <Icon name="timer" size={18} color={c.accentSoft} /><Text style={st.fLink}>Lancer le chrono de {set.reps} s</Text>
-                </Pressable>)}
               {!chrono && !it.drill && !it.fin && !set.done && set.unit !== 's' && (set.type ?? 'n') !== 'w' && (
                 !schemeOpen ? (
                   <Pressable onPress={() => { hTap(); setSchemeOpen(true); }} hitSlop={8} accessibilityLabel="Changer le schéma des charges" style={{ alignSelf: 'center', marginTop: 4 }}>
@@ -648,7 +656,7 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
                   </View>
                 </View>)}
               {!it.drill && !chrono && gearCat(it.exerciseId) === 'Barre' && set.kg > 0 && <Text style={st.plates}>{platesText(set.kg)}</Text>}
-              {!it.drill && !chrono && <Text style={st.fLast}>{set.prevKg != null ? (set.unit === 's' ? `Dernière fois : ${set.prevReps} s` : `Dernière fois : ${set.prevKg.toLocaleString('fr-FR')} kg × ${set.prevReps}`) : 'Première fois sur cet exercice'} · {(set.rest ?? it.restSec) ? `repos ${fmt(set.rest ?? it.restSec)}` : 'on enchaîne'}</Text>}
+              {!it.drill && !chrono && <Text style={st.fLast}>{set.prevKg != null ? (set.unit === 's' ? `Dernière fois : ${doneText({ reps: set.prevReps ?? 0, weightKg: set.prevKg, unit: 's' })}` : `Dernière fois : ${set.prevKg.toLocaleString('fr-FR')} kg × ${set.prevReps}`) : 'Première fois sur cet exercice'} · {(set.rest ?? it.restSec) ? `repos ${fmt(set.rest ?? it.restSec)}` : 'on enchaîne'}</Text>}
               {!it.drill && !chrono && !set.done && (set.type ?? 'n') === 'n' && set.prevKg != null && set.kg > set.prevKg && (
                 <Pressable hitSlop={8} onPress={() => { hTap(); alert('Pourquoi cette charge ?', `La dernière fois tu as réussi toutes tes répétitions (${set.prevKg!.toLocaleString('fr-FR')} kg × ${set.prevReps}). Quand toutes les séries sont réussies, on ajoute ${(set.kg - set.prevKg!).toLocaleString('fr-FR')} kg : c'est la double progression, la façon la plus simple de continuer à progresser. Si c'est trop lourd aujourd'hui (nuit courte, fatigue), baisse la charge : ce n'est pas un échec. Conseil, pas un avis médical.`); }} style={{ alignSelf: 'center', marginTop: 6, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(185,163,255,0.5)' }}>
                   <Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 13 }}>Charge conseillée : +{(set.kg - set.prevKg).toLocaleString('fr-FR')} kg · Pourquoi ?</Text>
@@ -662,7 +670,13 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
               <Icon name="play" size={22} color="#1A1205" stroke={2.6} />
               <Text style={st.validateT}>{it.drill ? (def?.breath ? 'Respirer avec Olos' : posInBlock > 0 ? 'Continuer avec le guide' : 'Démarrer, je te guide') : 'Démarrer le finisher guidé'}</Text>
             </Pressable>
-          ) : set && !set.done ? (
+          ) : set && !set.done && holdSet ? (<>
+            <Pressable accessibilityRole="button" onPress={() => { hTap(); setSelSet(null); startHold(it.exerciseId, j); }} style={st.validate}>
+              <Icon name="timer" size={22} color="#1A1205" stroke={2.4} />
+              <Text style={st.validateT}>{eachSide(it.exerciseId) ? `Tenir ${set.reps} s de chaque côté` : `Tenir ${set.reps} s`}</Text>
+            </Pressable>
+            <Pressable onPress={go} hitSlop={8} style={{ alignSelf: 'center' }}><Text style={st.fLink}>Déjà fait, valider sans chrono</Text></Pressable>
+          </>) : set && !set.done ? (
             <Pressable onPress={go} style={st.validate}>
               <Icon name={chrono && !it.fin?.startedAt ? 'timer' : 'check'} size={22} color="#1A1205" stroke={2.6} />
               <Text style={st.validateT}>{chrono ? (it.fin?.startedAt ? 'Terminé · 100 reps' : 'Démarrer le chrono') : 'Valider la série'}</Text>
@@ -861,8 +875,7 @@ const st = StyleSheet.create({
   segFill: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '100%', borderRadius: 3 },
   segCur: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: '#fff', opacity: 0.6 },
   fMeta: { color: c.mute, fontFamily: font.medium, fontSize: 13 },
-  ficheBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(201,184,255,0.35)', backgroundColor: 'rgba(201,184,255,0.1)' },
-  holdBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(201,184,255,0.35)', backgroundColor: 'rgba(201,184,255,0.08)' },
+  ficheBtn: { position: 'absolute', left: 0, top: 4, flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingHorizontal: 12, borderRadius: 19, borderWidth: 1, borderColor: 'rgba(201,184,255,0.45)', backgroundColor: 'rgba(201,184,255,0.1)' },
   fLink: { color: c.accentSoft, fontFamily: font.semi, fontSize: 13.5 },
   fName: { color: c.text, fontFamily: font.display, fontSize: 26, textAlign: 'center', letterSpacing: -0.3 },
   fSub: { color: c.mute, fontFamily: font.regular, fontSize: 13, textAlign: 'center', marginTop: 2 },

@@ -1,4 +1,5 @@
 import { ProgramExercise } from '../types';
+import type { MuscleKey } from '../sport/muscles';
 import { info, liftName } from './liftInfo';
 
 /** Séances toutes prêtes pour débuter : par lieu ou matériel, puis par zone du corps. Mouvements simples, 2 à 3 séries, gros mouvements d'abord. */
@@ -26,13 +27,13 @@ export const READY: ReadySession[] = [
   { id: 'corps-entier', gear: 'corps', zone: 'Corps entier', name: 'Corps entier à la maison', ex: [['pushup', 3, 10], ['lunge-rev', 3, 10], ['glute-bridge', 3, 15], ['crunch', 2, 15], ['dead-bug', 2, 10]] },
   { id: 'corps-haut', gear: 'corps', zone: 'Haut du corps', name: 'Pompes et abdos', ex: [['pushup', 3, 10], ['pushup-close', 2, 8], ['crunch', 3, 15], ['bicycle', 2, 20]] },
   { id: 'corps-jambes', gear: 'corps', zone: 'Jambes', name: 'Jambes à la maison', ex: [['lunge-rev', 3, 10], ['glute-bridge', 3, 15], ['lunge-side', 2, 10], ['calf-uni', 3, 15]] },
-];
-// Abdos : un gainage se compte en secondes (le nombre est alors une durée).
-READY.push(
+  // Abdos : un gainage se compte en secondes (le nombre est alors une durée).
   { id: 'salle-abdos', gear: 'salle', zone: 'Abdos', name: 'Abdos à la salle', ex: [['cable-crunch', 3, 12], ['roman-raise', 3, 10], ['torso-rot', 2, 12], ['plank', 3, 30], ['side-plank', 2, 20]] },
   { id: 'halt-abdos', gear: 'halteres', zone: 'Abdos', name: 'Abdos aux haltères', ex: [['crunch', 3, 15], ['russian', 3, 16], ['dead-bug', 2, 10], ['plank', 3, 30], ['side-plank', 2, 20]] },
   { id: 'corps-abdos', gear: 'corps', zone: 'Abdos', name: 'Abdos pour débuter', ex: [['dead-bug', 3, 10], ['crunch', 3, 12], ['bicycle', 2, 16], ['plank', 3, 20], ['side-plank', 2, 20]] },
   { id: 'corps-abdos-fort', gear: 'corps', zone: 'Abdos', name: 'Abdos solides', ex: [['hollow', 2, 20], ['crunch-rev', 3, 12], ['v-up', 2, 10], ['mountain', 2, 30], ['plank', 2, 40]] },
-);
+];
+/** Zone des séances prêtes qui correspond à un muscle. */
+export const zoneOfMuscle = (m: MuscleKey): ReadyZone => (m === 'pecs' ? 'Pectoraux' : m === 'delts' ? 'Épaules' : ['biceps', 'triceps', 'forearms'].includes(m) ? 'Bras' : ['abs', 'obliques'].includes(m) ? 'Abdos' : ['lats', 'traps', 'lombaires'].includes(m) ? 'Dos' : 'Jambes');
 export const readySession = (id?: string) => READY.find((x) => x.id === id);
 export const readyPlan = (r: ReadySession): ProgramExercise[] => r.ex.map(([exerciseId, sets, reps]) => ({ exerciseId, name: liftName(exerciseId), sets, reps, restSec: info(exerciseId).rest }));

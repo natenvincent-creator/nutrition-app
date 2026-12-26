@@ -62,7 +62,7 @@ export const sumMicros = (xs: (Micros | undefined)[]): Micros => {
 };
 /** Estimation 1RM (Epley) pour suivre la progression d'un exercice. */
 export const e1rm = (weightKg: number, reps: number) => Math.round(weightKg * (1 + reps / 30));
-export const volume = (s: Session) => s.exercises.reduce((a, e) => a + e.sets.reduce((b, x) => b + x.reps * x.weightKg, 0), 0);
+export const volume = (s: Session) => s.exercises.reduce((a, e) => a + e.sets.reduce((b, x) => b + (x.unit === 's' ? 0 : x.reps * x.weightKg), 0), 0);
 
 /** Pas du curseur de grammes proportionnel à la portion : 200 g -> 10 g, 50 g -> 2 g (~5 %). */
 export const gramStep = (g: number) => (g < 100 ? Math.max(1, Math.floor(g * 0.05)) : Math.max(5, Math.round((g * 0.05) / 5) * 5));
