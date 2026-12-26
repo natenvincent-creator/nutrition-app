@@ -41,7 +41,7 @@ describe('conseil de la semaine', () => {
   });
   it('mange moins que son objectif : le conseil dit de l\'atteindre, pas de le monter', () => {
     const w = weigh(0.25), r = goalInfo(P, w).rate!;
-    const a = adv(w, eat(Math.round(T - ((0.5 - r) * 7700) / 7))); expect(a.kind).toBe('eat'); expect(a.title).toContain('Mange tes');
+    const a = adv(w, eat(Math.round(T - ((0.5 - r) * 7700) / 7))); expect(a.kind).toBe('eat'); expect(a.title).toContain('Vise');
   });
   it('laisse une semaine après un ajustement', () => {
     const a = weekAdvice({ profile: P, weighIns: weigh(0.25), meals: eat(T), sessions: [], workouts: [], checkins: [], adjustedOn: dayShift(DAY, -2) }, DAY, NOW); expect(a.kind).toBe('ok'); expect(a.title).toContain('Tiens');

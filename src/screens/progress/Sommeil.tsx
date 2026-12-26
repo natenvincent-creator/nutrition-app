@@ -111,7 +111,7 @@ export default function SommeilPage() {
         <Card accent={c.accentSoft}>
           <Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 12.5 }}>Ce soir</Text>
           <Text style={{ color: c.text, fontFamily: font.display, fontSize: 22, marginTop: 2 }}>Couche-toi vers {hhmm(ideal.bed)}</Text>
-          <Text style={{ color: '#DAD6E6', fontFamily: font.regular, fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 14 }}>Pour te lever vers {hhmm(ideal.wake)} après {ideal.cycles} cycles de 90 minutes, avec 15 minutes pour t'endormir{ideal.debtMin >= 30 ? `. Tu rattrapes une partie des ${dur(ideal.debtMin / 60)} qui te manquent par nuit` : ''}.</Text>
+          <Text style={{ color: '#DAD6E6', fontFamily: font.regular, fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 14 }}>Pour te lever vers {hhmm(ideal.wake)} après {ideal.cycles} cycles de 90 minutes, avec 15 minutes pour t'endormir{ideal.debtMin >= 30 && ideal.cycles >= 6 ? `. Tu rattrapes une partie des ${dur(ideal.debtMin / 60)} qui te manquent par nuit` : ''}.</Text>
           <BigBtn icon={asked ? 'check' : 'bell'} title={asked ? 'Rappel prévu ce soir' : 'Me le rappeler'} ghost={asked} onPress={() => { if (!asked) remind(); }} />
         </Card>)}
 

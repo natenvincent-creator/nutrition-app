@@ -102,7 +102,7 @@ export default function Resume({ navigation }: any) {
     <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <DialScene total={scored ? score.total : null} label={look.label} parts={score.parts} />
       <Sheet>
-      <Head title="Score de la semaine" action="Bilan et conseils" onAction={go('ProgBilan')} />
+      <Head title="Score des 7 derniers jours" action="Bilan et conseils" onAction={go('ProgBilan')} />
       {scored ? <Card pad={12}>
         {score.parts.map((p) => (
           <View key={p.label} style={st.setRow}>

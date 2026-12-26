@@ -83,7 +83,7 @@ export function DialScene({ total, label, parts }: { total: number | null; label
   let at = 135;
   const segs = parts.map((p) => { const w = (270 * p.max) / sum, a = at + gap / 2, b = at + w - gap / 2; at += w; return { a, b, f: a + (b - a) * cl(p.got / p.max) }; });
   return (
-    <Stand img="cadran" label={total == null ? 'Score pas encore calculé' : `Score de la semaine : ${total} sur 100, ${label}`}
+    <Stand img="cadran" label={total == null ? 'Score pas encore calculé' : `Score des 7 derniers jours : ${total} sur 100, ${label}`}
       plants={(v, k) => <><Tuft v={v} kind="a" cx={26 * k} h={100 * k} /><Tuft v={v} kind="b" cx={366 * k} h={112 * k} flip /></>}
       over={(v, k) => (<>
         <Fade v={v} from={0.1} style={StyleSheet.absoluteFill}>
@@ -141,8 +141,8 @@ export function NutritionScene({ days, target, avg, waterGoal, macros, waterText
     <Stand img="armoire" shelf={false} label={`Moyenne de ${nf(avg)} kilocalories par jour noté`}
       head={() => (
         <View style={{ paddingHorizontal: 20, paddingTop: 2, marginBottom: -66, height: 122 }}>
-          <Text style={st.soft}>{one ? one.long : days.some((d) => d.kcal > 0) ? 'Moyenne par jour noté' : 'Aucun repas noté cette semaine'}</Text>
-          <Text allowFontScaling={false} style={{ color: c.text, fontFamily: font.num, fontSize: 44, lineHeight: 52 }}>{one ? (one.kcal ? nf(one.kcal) : '–') : days.some((d) => d.kcal > 0) ? nf(avg) : '–'}<Text style={{ fontFamily: font.regular, fontSize: 14, color: SOFT }}>  kcal, objectif {nf(target)}{one ? `, eau ${fnum(one.water / 1000, 1)} L` : ''}</Text></Text>
+          <Text style={st.soft}>{one ? one.long : days.some((d) => d.kcal > 0) ? 'Moyenne par jour noté, 7 derniers jours' : 'Aucun repas noté ces 7 derniers jours'}</Text>
+          <Text allowFontScaling={false} style={{ color: c.text, fontFamily: font.num, fontSize: 44, lineHeight: 52 }}>{one ? (one.kcal ? nf(one.kcal) : '–') : days.some((d) => d.kcal > 0) ? nf(avg) : '–'}<Text style={{ fontFamily: font.regular, fontSize: 14, color: SOFT }}>  kcal par jour, objectif {nf(target)}{one ? `, eau ${fnum(one.water / 1000, 1)} L` : ''}</Text></Text>
         </View>)}
       under={(v, k) => (<>
         {days.map((d, i) => <React.Fragment key={d.key}>

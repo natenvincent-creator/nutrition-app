@@ -108,7 +108,7 @@ export function morningBrief(o: DayInput, checkins: CheckIn[]): Brief {
     const moved = usual != null && circ(usual, b.bed) >= 10;
     out.bed = { bed: b.bed, wake: b.wake };
     out.nodes.push({ key: 'bed', label: 'Ton coucher ce soir', value: hhmm(b.bed), unit: moved ? `d'habitude ${hhmm(usual!)}` : undefined, head: `Donc ${clockText(b.cycles * 1.5)} de sommeil devant toi.`, text: `Avant ton réveil habituel de ${hhmm(b.wake)}.`,
-      why: `15 minutes pour t'endormir, puis ${b.cycles} cycles d'environ 1 h 30.${b.debtMin >= 30 ? ' Tes dernières nuits étaient sous 8 h : tu en rattrapes une partie.' : ''}`, change: 'bed' });
+      why: `15 minutes pour t'endormir, puis ${b.cycles} cycles d'environ 1 h 30.${b.debtMin >= 30 && b.cycles >= 6 ? ' Tes dernières nuits étaient sous 8 h : tu en rattrapes une partie.' : ''}`, change: 'bed' });
   } else out.nodes.push({ key: 'bed', label: 'Ton coucher ce soir', value: 'Bientôt', head: 'Il me faut trois nuits notées.', text: 'Je pourrai alors calculer ton heure de coucher.' });
 
   const n = (out.trim ? 1 : 0) + (out.boost ? 1 : 0);

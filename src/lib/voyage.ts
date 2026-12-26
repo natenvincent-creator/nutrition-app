@@ -84,11 +84,11 @@ export function weekAdvice(o: { profile: Profile; meals: MealEntry[]; sessions: 
   const slow = g.onTrack === 'slow' || g.onTrack === 'wrong';
   if (p.state === 'keep') {
     if (kind === 'loss') {
-      if (slow && rv.avg.kcal - need > 80) return { kind: 'eat', title: `Reste à ${n0(need)} kcal`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne, soit ${n0(rv.avg.kcal - need)} de trop. Ton objectif est bon : tiens-le une semaine avant d'y toucher.` };
-      if (g.onTrack === 'fast' && need - rv.avg.kcal > 80) return { kind: 'eat', title: `Mange tes ${n0(need)} kcal`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne, c'est trop peu : tu risques de perdre du muscle. Remonte à ton objectif.` };
+      if (slow && rv.avg.kcal - need > 80) return { kind: 'eat', title: `Reste à ${n0(need)} kcal`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne sur les 7 jours écoulés, soit ${n0(rv.avg.kcal - need)} de trop. Ton objectif est bon : tiens-le une semaine avant d'y toucher.` };
+      if (g.onTrack === 'fast' && need - rv.avg.kcal > 80) return { kind: 'eat', title: `Vise ${n0(need)} kcal par jour`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne sur les 7 jours écoulés, c'est trop peu : tu risques de perdre du muscle. Remonte à ton objectif.` };
       if (g.onTrack !== 'ok') return { kind: 'ok', title: 'Garde ton objectif', text: p.reason };
     } else if (kind === 'keep') return { kind: 'ok', title: g.onTrack === 'ok' ? 'Continue comme ça' : 'Garde ton objectif', text: g.onTrack === 'ok' ? 'Ton poids est stable et tes calories le tiennent. Rien à changer.' : p.reason };
-    if (slow && need - rv.avg.kcal > 80) return { kind: 'eat', title: `Mange tes ${n0(need)} kcal`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne. Ton objectif est bon : il manque ${n0(need - rv.avg.kcal)} kcal par jour pour l'atteindre.` };
+    if (slow && need - rv.avg.kcal > 80) return { kind: 'eat', title: `Vise ${n0(need)} kcal par jour`, text: `Tu es à ${n0(rv.avg.kcal)} kcal par jour en moyenne sur les 7 jours écoulés. Ton objectif est bon : il manque ${n0(need - rv.avg.kcal)} kcal par jour pour l'atteindre.` };
     return { kind: 'ok', title: 'Continue comme ça', text: eta ? `Ton rythme est bon. Tu arrives à ${goal} vers ${etaDay(eta, now)}.` : 'Tes calories correspondent à ton objectif. Garde le même cap cette semaine.' };
   }
   if (o.adjustedOn && +new Date(day) - +new Date(o.adjustedOn) < 7 * DAY) return { kind: 'ok', title: `Tiens ${n0(cur)} kcal par jour`, text: 'Ton objectif vient de changer. Garde-le une semaine, pèse-toi, puis on refait le point.' };
@@ -98,7 +98,7 @@ export function weekAdvice(o: { profile: Profile; meals: MealEntry[]; sessions: 
   const when = !after ? '' : !eta ? ` En mangeant ça, tu arrives à ${goal} en ${etaMonth(after, now)}.`
     : etaMonth(after, now) === etaMonth(eta, now) ? ` Tu arrives à ${goal} en ${etaMonth(after, now)}.`
       : ` Avec ce changement, tu arrives à ${goal} en ${etaMonth(after, now)} au lieu ${/^[aeiou]/.test(etaMonth(eta, now)) ? 'd\'' : 'de '}${etaMonth(eta, now)}.`;
-  return { kind: 'change', delta: p.deltaKcal, from: cur, to, title: near ? `${n0(Math.abs(p.deltaKcal))} kcal de ${p.deltaKcal > 0 ? 'plus' : 'moins'} par jour` : `Vise ${n0(to)} kcal par jour`, text: `${paceText(g.rate, want)}${near ? '' : ` Tu manges ${n0(rv.avg.kcal)} kcal par jour en moyenne.`}${when}` };
+  return { kind: 'change', delta: p.deltaKcal, from: cur, to, title: near ? `${n0(Math.abs(p.deltaKcal))} kcal de ${p.deltaKcal > 0 ? 'plus' : 'moins'} par jour` : `Vise ${n0(to)} kcal par jour`, text: `${paceText(g.rate, want)}${near ? '' : ` Tu manges ${n0(rv.avg.kcal)} kcal par jour en moyenne sur les 7 jours écoulés.`}${when}` };
 }
 
 export type Leaf = 'full' | 'near' | 'far' | 'none' | 'future';

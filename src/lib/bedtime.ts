@@ -16,7 +16,8 @@ export function idealBedtime(checkins: CheckIn[], end: string, fallbackWake = 42
   const avg = hrs.reduce((a, b) => a + b, 0) / hrs.length;
   const debtMin = Math.max(0, Math.round((8 - avg) * 60));
   const needMin = 480 + Math.min(45, Math.round(debtMin / 2));
-  const cycles = Math.min(6, Math.max(4, Math.round(needMin / CYCLE)));
+  // En cas d'égalité on garde le cycle en moins : 5 cycles + 15 min d'endormissement valent mieux que 9 h au lit pour 30 min de dette.
+  const cycles = Math.min(6, Math.max(4, Math.round(needMin / CYCLE - 0.1)));
   const bed = (((wake - cycles * CYCLE - FALL) % DAY) + DAY) % DAY;
   return { bed, wake, cycles, needMin, debtMin };
 }
