@@ -1,6 +1,6 @@
 import { PAGE_END } from '../lib/pageEnd';
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import {Pressable, ScrollView as RNScroll, Text, View} from 'react-native';
+import {Keyboard, Pressable, ScrollView as RNScroll, Text, View} from 'react-native';
 import { KScroll as ScrollView, useKeyboardOpen } from '../keyboard';
 import { CIQUAL_ATTRIBUTION } from '../data/ciqual';
 import { FOODS } from '../data/foods';
@@ -197,6 +197,7 @@ export default function AddFood({ route, navigation }: any) {
   const micRef = useRef(''); 
   const mic = async () => {
     hTap(); if (rec) { stopDictation(); setRec(false); return; }
+    Keyboard.dismiss(); // la dictée n'a pas besoin du clavier : il se battait avec le micro pour le focus
     const toPlat = platOpen;
     const ok = await startDictation((t) => { micRef.current = t; if (toPlat) setPlatText(t); else setQ(t); }, () => { setRec(false); const t = micRef.current; micRef.current = ''; if (!t.trim()) return; if (toPlat) runPlat(t); else combo(t); });
     if (ok) setRec(true); else alert('Dictée indisponible', 'Utilise le micro du clavier, puis « Combo ».');
@@ -249,11 +250,10 @@ export default function AddFood({ route, navigation }: any) {
             <Pressable key={pl.id} onPress={() => runPlat(pl.name)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, paddingLeft: 4, height: 40, borderRadius: 12, marginRight: 8, backgroundColor: 'rgba(255,255,255,0.05)' }}><FoodBadge name={pl.name} size={32} /><T size={13}>{pl.name}</T></Pressable>))}
         </RNScroll>
         {platOpen && (
-          // À l'ouverture, la zone de saisie monte en haut de l'écran et le clavier s'ouvre dessus : elle ne reste plus cachée derrière lui ou derrière le panier.
-          <View onLayout={(e) => { const y = e.nativeEvent.layout.y; setTimeout(() => sc.current?.scrollTo?.({ y: Math.max(0, y - 12), animated: true }), 60); }} style={{ backgroundColor: c.card, borderWidth: 1, borderColor: 'rgba(201,184,255,0.4)', borderRadius: 18, padding: 12, marginBottom: 10 }}>
+          <View style={{ backgroundColor: c.card, borderWidth: 1, borderColor: 'rgba(201,184,255,0.4)', borderRadius: 18, padding: 12, marginBottom: 10 }}>
             <T bold>Qu'as-tu mangé ?</T>
             <T mute size={12}>Ex. « raclette : 6 fromages, 4 patates, 3 œufs, du pain, charcuterie »</T>
-            <Input multiline autoFocus value={platText} onChangeText={setPlatText} placeholder="Dis-le comme tu veux…" style={{ minHeight: 70, marginTop: 8 }} />
+            <Input multiline value={platText} onChangeText={setPlatText} placeholder="Dis-le comme tu veux…" style={{ minHeight: 70, marginTop: 8 }} />
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
               {dictationAvailable() && <View style={{ flex: 1 }}><Btn title={rec ? 'Stop' : 'Dicter'} onPress={mic} ghost /></View>}
               <View style={{ flex: 1 }}><Btn title="Calculer" onPress={() => runPlat(platText)} /></View>
