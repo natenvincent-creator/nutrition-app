@@ -1,3 +1,4 @@
+import { aimText, repLabel } from '../../data/holds';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -94,8 +95,8 @@ export default function Complet({ navigation }: any) {
               <Text style={st.soft}>{x.min} min</Text><Icon name={on ? 'up' : 'down'} size={16} color={c.mute} />
             </Pressable>
             {on ? <Animated.View entering={FadeIn.duration(200)} style={{ paddingLeft: 44, paddingBottom: 10 }}>{x.ex.map((e) => (
-              <Pressable key={e.exerciseId} accessibilityRole="button" accessibilityLabel={`${e.name}, ${e.sets} séries de ${e.reps}`} onPress={() => { hTap(); navigation.navigate('SportExercice', { id: e.exerciseId }); }} style={st.ex}>
-                <Text style={{ flex: 1, color: '#DAD6E6', fontFamily: font.regular, fontSize: 14.5 }}>{e.name}</Text><Text allowFontScaling={false} style={{ color: '#DAD6E6', fontFamily: font.num, fontSize: 18 }}>{e.sets} × {e.reps}{e.exerciseId === 'side-plank' ? ' s' : ''}</Text>
+              <Pressable key={e.exerciseId} accessibilityRole="button" accessibilityLabel={`${e.name}, ${e.sets} séries de ${repLabel(e.exerciseId, e.reps)}`} onPress={() => { hTap(); navigation.navigate('SportExercice', { id: e.exerciseId }); }} style={st.ex}>
+                <Text style={{ flex: 1, color: '#DAD6E6', fontFamily: font.regular, fontSize: 14.5 }}>{e.name}</Text><Text allowFontScaling={false} style={{ color: '#DAD6E6', fontFamily: font.num, fontSize: 18 }}>{aimText(e.exerciseId, e.sets, e.reps)}{e.exerciseId === 'side-plank' ? ' s' : ''}</Text>
               </Pressable>))}</Animated.View> : null}
           </Animated.View>); })}
         <Text style={[st.soft, { lineHeight: 20, marginTop: 14 }]}>Une séance manquée glisse au jour suivant. Les charges et les séries montent sur cinq semaines, puis la sixième est plus légère. Tu peux modifier chaque séance dans « Mes séances ».</Text>

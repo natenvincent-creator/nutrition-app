@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FinisherPlan, Program, ProgramExercise, Session } from '../types';
 import { info } from '../data/liftInfo';
+import { holdValue, isHold, loadedHold } from '../data/holds';
 import { restFor } from '../lib/nutrition';
 import { feelOf, nextKg } from '../lib/feel';
 import { WarmMode, cooldownItems, finisherItem, warmupItems } from './blocks';
@@ -26,6 +27,8 @@ export interface LiveItem {
   exerciseId: string; name: string; reps: number; restSec: number; sets: LiveSet[]; note?: string;
   block?: Block; added?: boolean; /** charge déjà réduite pour une douleur */ eased?: boolean; superset?: string; drill?: Drill;
   fin?: { id: string; startedAt?: number; score?: number };
+  /** Première fois sur cet exercice : dernière série dont on a donné le ressenti, et ce qui a changé ensuite. */
+  felt?: { set: number; text: string };
   /** Pas de la charge (kg) choisi pour cet exercice, retenu d'une séance à l'autre. */
   step?: number;
   /** Schéma des séries restantes : n identiques, up croissant, down dégressif. */
@@ -36,6 +39,8 @@ export interface Live {
   items: LiveItem[]; idx: number;
   restEnd: number | null; restTotal: number; restFor?: string; // exercice dont on attend la série suivante
   restKind?: 'rest' | 'timer'; // timer : minuteur d'un mouvement guidé (cardio, tenue), pas un repos
+  /** Tenue chronométrée en cours : on se place, on tient, puis l'autre côté si besoin (voir hold.ts). */
+  hold?: { exerciseId: string; set: number; side: 0 | 1; phase: 'ready' | 'go' } | null;
   note?: string;
   /** Séance type telle qu'elle était au lancement, pour lister les changements à la fin. */
   base?: { exercises: ProgramExercise[]; finisher?: FinisherPlan | null };
@@ -100,6 +105,14 @@ export function makeItem(p: ProgramExercise, sessions: Session[]): LiveItem {
   // zone douloureuse ou semaine légère : charge réduite, sans progression
   const ease = (v: number) => (k < 1 && v > 0 ? (v * k >= 20 ? Math.round((v * k) / 2.5) * 2.5 : Math.max(1, Math.round(v * k))) : v);
   const kg = k < 1 ? ease(base) : p.startKg ? p.startKg : prev ? nextKg(base, !!allHit, feelOf(sessions, p.exerciseId)) : base;
+  // Tenue (gainage…) : des secondes, et on ne reprend pas un ancien « 10 reps » comme repère. Charge seulement pour une marche chargée.
+  if (isHold(p.exerciseId)) {
+    const secs = holdValue(p.exerciseId, p.reps), pv = prev?.filter((t) => t.unit === 's' || t.reps >= 15), load = loadedHold(p.exerciseId) ? ease(base) : 0;
+    return {
+      exerciseId: p.exerciseId, name: p.name, reps: secs, ...(k < 1 ? { eased: true } : {}), restSec: p.restSec ?? info(p.exerciseId).rest,
+      sets: Array.from({ length: Math.max(1, p.sets) }, (_, i) => ({ kg: load, reps: secs, done: false, unit: 's' as const, prevKg: pv?.[i]?.weightKg, prevReps: pv?.[i]?.reps })),
+    };
+  }
   return {
     ...(steps[p.exerciseId] ? { step: steps[p.exerciseId] } : {}),
     exerciseId: p.exerciseId, name: p.name, reps: p.reps, ...(k < 1 ? { eased: true } : {}), restSec: p.restSec ?? info(p.exerciseId).rest ?? restFor(p.reps),
@@ -122,6 +135,8 @@ export function startLive(title: string, plan: ProgramExercise[], sessions: Sess
 }
 
 export const fmt = (sec: number) => `${Math.floor(Math.max(0, sec) / 60)}:${String(Math.max(0, Math.floor(sec)) % 60).padStart(2, '0')}`;
-/** Série comptée dans le volume, les records et la récupération (ni approche, ni mouvement guidé, ni tenue). */
-export const countedSet = (it: LiveItem, t: LiveSet) => t.done && (t.type ?? 'n') !== 'w' && !it.drill && t.unit !== 's';
+/** Série enregistrée et comptée dans la récupération : ni approche, ni mouvement guidé, ni tenue d'un finisher (son score suffit). */
+export const countedSet = (it: LiveItem, t: LiveSet) => t.done && (t.type ?? 'n') !== 'w' && !it.drill && (t.unit !== 's' || !it.fin);
+/** Kilos soulevés sur une série : une tenue n'a pas de volume. */
+export const setVolume = (t: LiveSet) => (t.unit === 's' ? 0 : t.kg * t.reps);
 export const estMinutes = (plan: ProgramExercise[]) => Math.round(plan.reduce((t, p) => t + p.sets * (45 + (p.restSec ?? info(p.exerciseId).rest)), 0) / 60);

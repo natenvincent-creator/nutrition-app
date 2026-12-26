@@ -1,3 +1,4 @@
+import { eachSide, holdSecs } from './holds';
 import { info, Pose } from './liftInfo';
 import { LIFTS } from './exercises';
 import { liftMuscles } from '../sport/muscles';
@@ -140,18 +141,26 @@ export function guide(id: string): Guide {
   const tempo = p.tempo.split('-');
   const steps = [{ t: 'Installation', d: p.setup }, ...inf.tips.map((d, i) => ({ t: i === 0 ? 'Le geste' : i === inf.tips.length - 1 ? 'Le détail qui change tout' : `Repère ${i}`, d }))];
   if (tempo.length === 3) steps.splice(2, 0, { t: 'Rythme', d: tempo.map((s, i) => `${TEMPO_LABEL[i]} ${s} s`).join(' · ') });
-  const [lo, hi] = p.reps;
+  const [lo, hi] = p.reps, secs = holdSecs(id), side = eachSide(id) ? ' par côté' : '';
   const ms = liftMuscles(id);
   const alternatives = LIFTS.filter((l) => l.id !== id && liftMuscles(l.id).primary === ms.primary).sort((a, b) => Number(gearCat(a.id) === cat) - Number(gearCat(b.id) === cat)).slice(0, 3).map((l) => l.id);
   return {
-    pattern: pt, compound: p.compound, level, sets: p.compound ? '3 à 5' : '3 à 4', reps: `${lo} à ${hi}`, tempo: p.tempo, rpe: p.rpe,
+    pattern: pt, compound: p.compound, level, sets: p.compound ? '3 à 5' : '3 à 4', reps: secs ? `${secs} à ${secs + 25} s` : `${lo} à ${hi}`, tempo: secs ? 'tenu' : p.tempo, rpe: p.rpe,
     steps, errors: p.errors, breath: p.breath, safety: p.safety, feel: p.feel, wrongFeel: p.wrongFeel, doms: p.doms,
-    goals: [
+    goals: secs ? [
+      { goal: 'Débuter', reps: `${secs} s`, rest: '1 min' },
+      { goal: 'Tenir plus', reps: `${secs + 10} à ${secs + 25} s`, rest: '1 min' },
+      { goal: 'Endurance', reps: `${secs + 30} s et plus`, rest: '45 s' },
+    ] : [
       { goal: 'Force', reps: p.compound ? '3 à 6 rép.' : '6 à 8 rép.', rest: p.compound ? '3 min' : '2 min' },
       { goal: 'Masse musculaire', reps: `${lo} à ${hi} rép.`, rest: `${Math.floor(inf.rest / 60)} min${inf.rest % 60 ? ` ${inf.rest % 60}` : ''}` },
       { goal: 'Endurance', reps: `${hi + 2} à ${hi + 10} rép.`, rest: '1 min' },
     ],
-    progress: [
+    progress: secs ? [
+      `Trop facile : la durée prévue${side} sans que la position bouge, ajoute 5 s la fois suivante.`,
+      'Trop dur : arrête dès que le bassin tombe, même après 10 s. Une série courte et propre compte.',
+      'Deux séances sans progrès : une série de plus, un peu plus courte.',
+    ] : [
       `Trop facile : ${hi} répétitions propres sur toutes les séries, ajoute ${cat === 'Haltères' ? '1 à 2 kg par haltère' : cat === 'Poids du corps' ? 'une répétition ou un lest' : '2,5 kg'} la fois suivante.`,
       `Trop dur : moins de ${lo} répétitions, garde la charge et prends 30 s de repos en plus.`,
       'Deux séances sans progrès : baisse de 10 % et remonte en 3 semaines.',

@@ -36,7 +36,8 @@ export interface Exercise { id: string; name: string; met: number }
 export interface WorkoutEntry { id: string; date: string; exerciseId: string; name: string; minutes: number; kcal: number }
 
 // Carnet d'entraînement : séances > exercices > séries (charge x reps), + calories estimées par MET.
-export interface SetLog { reps: number; weightKg: number }
+/** unit 's' : `reps` est une durée en secondes (gainage, marche chargée). */
+export interface SetLog { reps: number; weightKg: number; unit?: 's' }
 export interface ExerciseLog { exerciseId: string; name: string; sets: SetLog[]; /** fait exprès plus léger (douleur, semaine légère) : ne sert pas de référence pour la fois suivante */ eased?: boolean }
 /** Programme de six semaines : lundi de départ, et exercices en cours de déblocage. */
 export interface Cycle { /** absent : programme pas démarré, seuls les déblocages comptent */ start?: string; boosts?: Record<string, { from: string; kg: number }> }

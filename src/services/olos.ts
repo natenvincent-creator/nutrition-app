@@ -1,3 +1,4 @@
+import { holdValue, isHold } from '../data/holds';
 import { claudeJson, claudeText } from './vision';
 import { LIFTS } from '../data/exercises';
 import { GoalKind } from '../lib/goal';
@@ -23,10 +24,11 @@ export async function generateWorkout(request: string, weightKg: number, level?:
   const j = await claudeJson([{ type: 'text', text: `Tu crées une séance de musculation en français pour un utilisateur de ${weightKg} kg, niveau ${level ?? 'intermédiaire'}. Demande : « ${request} ».${recent ? ` Séances récentes : ${recent}.` : ''}
 Privilégie les exercices de cette bibliothèque (noms exacts) : ${lib}. Si la demande impose du poids de corps / sans matériel, utilise des exercices au poids du corps (tu peux en ajouter hors bibliothèque, ex. pompes diamant).
 Respecte la durée demandée (défaut 60 min) : ~4 min par série de travail repos compris, donc 5 à 8 exercices.
+Pour un gainage ou une tenue, « reps » est une durée en secondes (20 à 45).
 Réponds UNIQUEMENT en JSON : {"title":"titre court","minutes":durée,"kcalMet":MET moyen estimé (3 à 6),"note":"une phrase de conseil","exercises":[{"name":"...","sets":n,"reps":n,"weightKg":charge de départ suggérée ou 0,"restSec":n}]}` }], 1500);
   const exercises: ProgramExercise[] = (j.exercises ?? []).filter((e: any) => e.name).map((e: any) => {
     const l = matchFood(e.name, LIFTS);
-    return { exerciseId: l?.id ?? `custom-${String(e.name).toLowerCase().replace(/\W+/g, '-')}`, name: l?.name ?? e.name, sets: Math.min(8, Math.max(1, Math.round(+e.sets || 3))), reps: Math.min(30, Math.max(1, Math.round(+e.reps || 10))), weightKg: +e.weightKg > 0 ? +e.weightKg : undefined, restSec: +e.restSec > 0 ? Math.round(+e.restSec) : undefined };
+    return { exerciseId: l?.id ?? `custom-${String(e.name).toLowerCase().replace(/\W+/g, '-')}`, name: l?.name ?? e.name, sets: Math.min(8, Math.max(1, Math.round(+e.sets || 3))), reps: l && isHold(l.id) ? Math.min(120, holdValue(l.id, Math.round(+e.reps || 0))) : Math.min(30, Math.max(1, Math.round(+e.reps || 10))), weightKg: +e.weightKg > 0 ? +e.weightKg : undefined, restSec: +e.restSec > 0 ? Math.round(+e.restSec) : undefined };
   });
   const minutes = Math.max(10, Math.round(+j.minutes || 60));
   return { title: j.title || 'Séance Olos', minutes, kcal: Math.round((+j.kcalMet || 4.5) * weightKg * (minutes / 60)), note: j.note ?? '', exercises };

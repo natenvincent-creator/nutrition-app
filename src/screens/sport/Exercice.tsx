@@ -1,3 +1,4 @@
+import { doneText, eachSide, holdValue, isHold } from '../../data/holds';
 import { PAGE_END } from '../../lib/pageEnd';
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -113,13 +114,12 @@ export default function Exercice({ route, navigation }: any) {
   const loaded = hist.filter((h) => h.kg > 0), byKg = loaded.length > 0, track = byKg ? loaded : hist;
   const val = (h: (typeof hist)[number]) => (byKg ? h.kg : h.reps);
   const first = track[0], last = hist[hist.length - 1], gain = track.length > 1 ? val(track[track.length - 1]) - val(first) : 0;
-  const unit = byKg ? 'kg' : 'rép.';
+  const hold = isHold(id), unit = byKg ? 'kg' : hold ? 's' : 'rép.';
   const record = byKg ? Math.max(...loaded.map((h) => h.best)) : 0;
   const top = last ? last.sets.reduce((b, x) => (x.weightKg > b.weightKg || (x.weightKg === b.weightKg && x.reps > b.reps) ? x : b), last.sets[0]) : null;
   const [loReps, hiReps] = gd.reps.split(' à ').map(Number);
-  const target = top ? (top.weightKg > 0 && top.reps >= hiReps ? { t: `${fnum(top.weightKg + 2.5)} kg × ${loReps}`, d: '+2,5 kg' } : top.weightKg > 0 ? { t: `${fnum(top.weightKg)} kg × ${top.reps + 1}`, d: '+1 rép.' } : { t: `${top.reps + 1} répétitions`, d: '+1 rép.' }) : null;
+  const target = top ? hold ? { t: `${holdValue(id, top.reps) + 5} secondes`, d: '+5 s' } : (top.weightKg > 0 && top.reps >= hiReps ? { t: `${fnum(top.weightKg + 2.5)} kg × ${loReps}`, d: '+2,5 kg' } : top.weightKg > 0 ? { t: `${fnum(top.weightKg)} kg × ${top.reps + 1}`, d: '+1 rép.' } : { t: `${top.reps + 1} répétitions`, d: '+1 rép.' }) : null;
   const mRec = rec.muscles.find((x) => x.m === ms.primary)!;
-  const setText = (t: { weightKg: number; reps: number }) => (t.weightKg > 0 ? `${fnum(t.weightKg)} × ${t.reps}` : `${t.reps} rép.`);
 
   const tempo = gd.tempo.split('-').map(Number), timed = tempo.length === 3 && tempo.every((x) => x >= 0) && tempo[0] > 0;
   // le mannequin et les barres de rythme suivent la même horloge
@@ -149,7 +149,7 @@ export default function Exercice({ route, navigation }: any) {
     </>,
     <>
       <Panel col={COL[1]} title="Intensité visée">
-        <Big v={reserve} l="répétitions en réserve" />
+        <Big v={hold ? '5 à 10' : reserve} l={hold ? 'secondes en réserve' : 'répétitions en réserve'} />
         <View style={st.rpe}>
           {[6, 7, 8, 9, 10].map((r) => <View key={r} style={{ flex: 1, alignItems: 'center' }}><View style={{ alignSelf: 'stretch', height: 18 + (r - 6) * 13, borderRadius: 8, backgroundColor: r >= gd.rpe[0] && r <= gd.rpe[1] ? COL[1] : 'rgba(255,255,255,0.1)' }} /><Text style={st.small}>{r}</Text></View>)}
         </View>
@@ -189,18 +189,18 @@ export default function Exercice({ route, navigation }: any) {
         {hist.length ? (<>
           <Big v={gain ? `${gain > 0 ? '+' : ''}${fnum(gain)} ${unit}` : `${fnum(val(track[track.length - 1]))} ${unit}`} l={track.length > 1 ? `depuis le ${frDate(first.date)}` : `le ${frDate(first.date)}`} />
           {track.length > 1 ? <Curve pts={track.slice(-10).map(val)} col={COL[3]} /> : null}
-          <Text style={[st.small, { marginTop: 8 }]}>{byKg ? `Record estimé sur une répétition : ${fnum(record)} kg` : 'Suivi en répétitions, sans charge notée'}</Text>
+          <Text style={[st.small, { marginTop: 8 }]}>{hold ? 'Suivi en secondes tenues' : byKg ? `Record estimé sur une répétition : ${fnum(record)} kg` : 'Suivi en répétitions, sans charge notée'}</Text>
         </>) : <Text style={[st.body, { marginTop: 8 }]}>Fais cet exercice une fois : ta courbe, ton record et ta prochaine cible apparaîtront ici.</Text>}
       </Panel>
       {target ? (
         <Panel col={COL[3]} title="Prochaine cible">
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Big v={target.t} /><Pill text={target.d} color={LIGHT.mint} /></View>
-          <Text style={st.small}>Dernière fois : {last.sets.map(setText).join(', ')}</Text>
+          <Text style={st.small}>Dernière fois : {last.sets.map(doneText).join(', ')}</Text>
         </Panel>) : null}
       {hist.length ? (
         <Acc title="Historique" sub={`${hist.length} séance${hist.length > 1 ? 's' : ''}`} icon="list" col={COL[3]}>
           {hist.slice(-6).reverse().map((x, i) => (
-            <View key={i} style={[st.row, i > 0 && st.sep]}><Text style={[st.stepT, { width: 74 }]}>{frDate(x.date)}</Text><Text style={[st.small, { flex: 1 }]}>{x.sets.map(setText).join(', ')}</Text></View>))}
+            <View key={i} style={[st.row, i > 0 && st.sep]}><Text style={[st.stepT, { width: 74 }]}>{frDate(x.date)}</Text><Text style={[st.small, { flex: 1 }]}>{x.sets.map(doneText).join(', ')}</Text></View>))}
         </Acc>) : null}
       <Acc title="Alternatives" sub={`${gd.alternatives.length} exercices pour le même muscle`} icon="swap" col={LIGHT.violet}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -220,7 +220,7 @@ export default function Exercice({ route, navigation }: any) {
           <CapsuleStage colors={COL} p={p}>
             {(k, Y, SW) => (<>
               <View pointerEvents="none" style={{ position: 'absolute', left: (SW - 258 * k) / 2, top: Y(146) }}><Mannequin id={id} size={258 * k} animate paused={paused} speed={slow ? 0.5 : 1} clock={plume ? clock : undefined} /></View>
-              <Fact v={gd.sets} l="séries" top={Y(128)} /><Fact v={gd.reps} l="répétitions" top={Y(186)} />
+              <Fact v={gd.sets} l="séries" top={Y(128)} /><Fact v={gd.reps} l={hold ? (eachSide(id) ? 'par côté' : 'à tenir') : 'répétitions'} top={Y(186)} />
               <Fact v={fmt(inf.rest)} l="de repos" top={Y(128)} right /><Fact v={gd.level} flames={LEVEL_N[gd.level]} l={gd.compound ? 'polyarticulaire' : 'isolation'} top={Y(186)} right />
               <View style={{ position: 'absolute', left: 14, top: Y(388) }}><IconBtn name={paused ? 'play' : 'pause'} size={44} onPress={() => setPaused((v) => !v)} label={paused ? 'Relancer l’animation' : 'Mettre en pause'} /></View>
               <View style={{ position: 'absolute', right: 14, top: Y(388) }}><IconBtn name="speed" size={44} tint={slow ? c.accentSoft : undefined} onPress={() => setSlow((v) => !v)} label={slow ? 'Vitesse normale' : 'Ralentir'} /></View>

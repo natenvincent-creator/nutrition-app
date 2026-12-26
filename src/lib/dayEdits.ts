@@ -1,3 +1,4 @@
+import { swapReps } from '../data/holds';
 import { DayEdits, MealEntry, MealSlot, Profile, Program, ProgramExercise, Session, Settings, WorkoutEntry } from '../types';
 import { dailyTargets, sum, today } from './nutrition';
 import { DayPlan, dayPlan, estSessionKcal, freshest, likelyTrainingDay } from './plan';
@@ -93,7 +94,7 @@ export function propose(o: DayInput, acts: Act[]): Proposal {
       if (i < 0 || p.exercises.some((e) => e.exerciseId === a.to.id)) { why.push(i < 0 ? `Cet exercice n'est pas dans ${p.name}.` : `${a.to.name} est déjà dans ta séance.`); continue; }
       const { sets, reps, superset } = p.exercises[i];
       swapped.push(a.to.name);
-      patch({ programId: p.id, train: true, skip: false, exercises: p.exercises.map((e, k) => (k === i ? { exerciseId: a.to.id, name: a.to.name, sets, reps, superset } : e)) });
+      patch({ programId: p.id, train: true, skip: false, exercises: p.exercises.map((e, k) => (k === i ? { exerciseId: a.to.id, name: a.to.name, sets, reps: swapReps(a.from, a.to.id, reps), superset } : e)) });
       why.push(`${a.to.name} remplace ${p.exercises[i].name}, pour aujourd'hui seulement.`);
     } else if (a.type === 'hour') {
       const p = session(); if (!p) { noSession(); continue; }

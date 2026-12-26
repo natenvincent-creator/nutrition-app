@@ -7,7 +7,7 @@ import { KScroll as ScrollView } from '../../keyboard';
 import { hTick } from '../../haptics';
 import { useStore } from '../../store';
 import { Card, PressScale, c, font, s } from '../../ui';
-import { READY, READY_GEAR, ReadyGear, ReadySession, readyPlan } from '../../data/readySessions';
+import { READY, READY_GEAR, ReadyGear, ReadySession, ReadyZone, readyPlan } from '../../data/readySessions';
 import { BodyMap } from '../../sport/BodyMap';
 import { StageTitle } from '../../sport/capsule';
 import { BigBtn, Thumb } from '../../sport/kit';
@@ -21,28 +21,34 @@ import { ZONE_LIGHT } from '../../sport/zones';
 const FIRST: Record<ReadyGear, string> = { salle: 'salle-entier', halteres: 'halt-haut', corps: 'corps-entier' };
 export const readyMeta = (r: ReadySession) => `${estMinutes(readyPlan(r))} min, ${r.ex.length} exercices`;
 
-const Tile = React.memo(function Tile({ r, width, onPress }: { r: ReadySession; width: number; onPress: () => void }) {
+const Tile = React.memo(function Tile({ r, width, gear, onPress }: { r: ReadySession; width: number; gear?: boolean; onPress: () => void }) {
   const col = ZONE_LIGHT[r.zone], plan = useMemo(() => readyPlan(r), [r]);
   return (
     <PressScale morph={col} scale={0.96} onPress={onPress} outer={{ width }}>
       <Card pad={14} accent={col} style={{ minHeight: 232 }}>
         <View style={{ alignItems: 'center', marginBottom: 10 }}><BodyMap side={bestSide(plan)} state={litMuscles(plan, col)} width={58} /></View>
-        <Text style={st.name}>{r.name}</Text><Text style={st.small}>{readyMeta(r)}</Text>
+        <Text style={st.name}>{r.name}</Text><Text style={st.small}>{readyMeta(r)}</Text>{gear ? <Text style={st.small}>{READY_GEAR.find((g) => g.id === r.gear)!.label}</Text> : null}
       </Card>
     </PressScale>);
 });
 
 /** Séances prêtes : on choisit son matériel, une séance conseillée en grand, puis une tuile par zone du corps. */
-export default function Pretes({ navigation }: any) {
+export default function Pretes({ route, navigation }: any) {
   const { width: W } = useWindowDimensions(), focused = useIsFocused();
   const { programs } = useStore();
   const [gear, setGear] = useState<ReadyGear>('salle');
   const list = READY.filter((r) => r.gear === gear), hero = list.find((r) => r.id === FIRST[gear])!, col = ZONE_LIGHT[hero.zone];
   useLayoutEffect(() => { navigation.setOptions({ headerTitleAlign: 'left', headerTitle: () => <StageTitle title="Séances prêtes" sub={`${READY.length} séances pour débuter`} /> }); }, []);
   const open = (r: ReadySession) => navigation.navigate('SportPrete', { id: r.id });
+  const zone: ReadyZone | undefined = route.params?.zone, wanted = zone ? READY.filter((r) => r.zone === zone) : [];
   const tw = (W - 32 - 10) / 2, own = programs.length;
   return (
     <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
+      {wanted.length ? (<>
+        <Text accessibilityRole="header" style={st.sec}>{zone}, avec ou sans matériel</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 22 }}>{wanted.map((r) => <Tile key={r.id} r={r} gear width={tw} onPress={() => open(r)} />)}</View>
+        <Text accessibilityRole="header" style={st.sec}>Toutes les séances prêtes</Text>
+      </>) : null}
       <ShelfScene total={list.length} cards={list.slice(0, 5).map((r) => ({ id: r.id, zone: r.zone, sub: `${r.ex.length} exos` }))} onOpen={(id) => navigation.navigate('SportPrete', { id })} />
       <View style={st.seg}>
         {READY_GEAR.map((g) => <Pressable key={g.id} accessibilityRole="tab" accessibilityState={{ selected: gear === g.id }} onPress={() => { hTick(); setGear(g.id); }} style={[st.segB, gear === g.id && { backgroundColor: c.light }]}><Text style={[st.segT, gear === g.id && { color: c.ink }]}>{g.label}</Text></Pressable>)}

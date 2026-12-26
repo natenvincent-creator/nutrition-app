@@ -1,3 +1,4 @@
+import { swapReps } from '../data/holds';
 import { LIFTS } from '../data/exercises';
 import { info, liftGroup, liftName } from '../data/liftInfo';
 import { gearCat, guide } from '../data/liftGuide';
@@ -147,7 +148,7 @@ export function applyReview(ex: ProgramExercise[], picked: Advice[]): ProgramExe
     for (const a of picked) {
       if (a.index !== k) continue;
       if (a.sets) n.sets = a.sets;
-      if (a.to) { n.exerciseId = a.to; n.name = liftName(a.to); n.weightKg = undefined; n.restSec = info(a.to).rest; }
+      if (a.to) { n.reps = swapReps(e.exerciseId, a.to, n.reps); n.exerciseId = a.to; n.name = liftName(a.to); n.weightKg = undefined; n.restSec = info(a.to).rest; }
     }
     return { e: n, k };
   });

@@ -1,3 +1,4 @@
+import { nextHold } from './hold';
 import React, { useEffect, useRef } from 'react';
 import { AppState, Image, Pressable, StyleSheet, Text, Vibration, View, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -71,7 +72,7 @@ export function startRest(sec: number, exerciseId?: string, kind: 'rest' | 'time
   const at = Date.now() + sec * 1000;
   const cur = live.get(), it = cur?.items.find((x) => x.exerciseId === exerciseId);
   armRest(at, kind, kind === 'rest' ? `Ensuite : ${it?.name ?? 'série suivante'}` : 'En cours', it?.name);
-  live.set((l) => ({ ...l, restEnd: at, restTotal: sec, restFor: exerciseId, restKind: kind }));
+  live.set((l) => ({ ...l, restEnd: at, restTotal: sec, restFor: exerciseId, restKind: kind, hold: kind === 'timer' ? l.hold : null }));
 }
 export function adjustRest(d: number) {
   const l = live.get(); if (!l?.restEnd) return;
@@ -79,7 +80,7 @@ export function adjustRest(d: number) {
   armRest(end, l.restKind ?? 'rest', 'Temps ajusté');
   live.set((x) => ({ ...x, restEnd: end, restTotal: Math.max(1, x.restTotal + d) }));
 }
-export function stopRest() { cancel(notifId); notifId = null; if (!sessionNative) clearChrono(); live.set((l) => ({ ...l, restEnd: null })); }
+export function stopRest() { cancel(notifId); notifId = null; if (!sessionNative) clearChrono(); live.set((l) => ({ ...l, restEnd: null, hold: null })); }
 /** Ancien APK : notification planifiée + chrono simple. Avec le service de séance, c'est lui qui suit `restEnd` et qui sonne. */
 function armRest(at: number, kind: 'rest' | 'timer', sub: string, name?: string) {
   cancel(notifId); notifId = null;
@@ -107,9 +108,11 @@ export function LiveTicker() {
         // App ouverte : l'alarme d'Holmos sonne et remplace la notification. App en arrière-plan : on laisse la
         // notification système sonner (l'annuler ici, au même instant, l'empêchait parfois de s'afficher).
         // De retour dans l'app bien après la fin : le repos a déjà sonné, on ne le refait pas.
-        if (left < -2) { cancel(notifId); notifId = null; live.set((x) => (x.restEnd === end ? { ...x, restEnd: null } : x)); return; }
+        if (left < -2) { cancel(notifId); notifId = null; live.set((x) => (x.restEnd === end ? { ...x, restEnd: null, hold: null } : x)); return; }
         if (AppState.currentState === 'active') { play('alarm', true); hSuccess(); Vibration.vibrate([0, 350, 180, 350]); cancel(notifId); }
         notifId = null;
+        const held = live.get()?.hold ? nextHold() : null;
+        if (held) { say(held, 'ok'); return; }
         say(live.get()?.restKind === 'timer' ? 'Temps écoulé. On enchaîne.' : 'Repos terminé. Série suivante.', 'ok');
         live.set((x) => (x.restEnd === end ? { ...x, restEnd: null } : x));
       }

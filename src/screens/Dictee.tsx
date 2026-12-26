@@ -1,3 +1,4 @@
+import { doneText } from '../data/holds';
 import { PAGE_END } from '../lib/pageEnd';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -79,7 +80,7 @@ export default function Dictee({ route, navigation }: any) {
       </Card>)}
       {wk && (<Card>
         <H>{wk.title}</H><T mute>{wk.kind === 'activity' ? `${wk.activityName}, ${wk.minutes} min` : `Musculation, ${wk.minutes} min`}</T>
-        {wk.exercises.map((e, k) => <T key={k}>{e.name} : {e.sets.map((x) => `${x.weightKg}×${x.reps}`).join(' ')}</T>)}
+        {wk.exercises.map((e, k) => <T key={k}>{e.name} : {e.sets.map(doneText).join(', ')}</T>)}
         <Btn title="Valider" onPress={commitWorkout} />
       </Card>)}
     </ScrollView>

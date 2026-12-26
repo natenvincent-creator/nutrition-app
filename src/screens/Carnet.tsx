@@ -1,3 +1,4 @@
+import { aimText, holdValue, isHold } from '../data/holds';
 import { PAGE_END } from '../lib/pageEnd';
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -27,7 +28,7 @@ export default function Carnet({ navigation }: any) {
   const [lines, setLines] = useState<Line[]>([]), [open, setOpen] = useState<number | null>(null);
   const line = (id: string, name: string, d?: { sets?: number; reps?: number; kg?: number }): Line => {
     const p = lastPerf(sessions, id);
-    return { exerciseId: id, name, sets: p?.sets ?? d?.sets ?? 3, reps: p?.reps ?? d?.reps ?? 10, kg: p?.kg ?? d?.kg ?? 0 };
+    return { exerciseId: id, name, sets: p?.sets ?? d?.sets ?? 3, reps: holdValue(id, p?.reps ?? d?.reps ?? 10), kg: p?.kg ?? d?.kg ?? 0 };
   };
   const hits = useMemo(() => (q.trim().length > 1 ? LIFTS.filter((l) => matchesLift(l, q.trim())).slice(0, 6) : []), [q]);
   const from = (id: string) => {
@@ -37,7 +38,7 @@ export default function Carnet({ navigation }: any) {
   const set = (i: number, d: Partial<Line>) => setLines((p) => p.map((x, j) => (j === i ? { ...x, ...d } : x)));
   const save = () => {
     if (!lines.length) return;
-    const exercises: ExerciseLog[] = lines.map((l) => ({ exerciseId: l.exerciseId, name: l.name, sets: Array.from({ length: l.sets }, () => ({ reps: l.reps, weightKg: l.kg })) }));
+    const exercises: ExerciseLog[] = lines.map((l) => ({ exerciseId: l.exerciseId, name: l.name, sets: Array.from({ length: l.sets }, () => ({ reps: l.reps, weightKg: l.kg, ...(isHold(l.exerciseId) ? { unit: 's' as const } : {}) })) }));
     addSession({ date: today(), title: title.trim() || 'Séance', minutes: min, kcal: workoutKcal(5, profile.weightKg, min), exercises });
     hSuccess(); say('Séance enregistrée.', 'ok'); navigation.goBack();
   };
@@ -57,7 +58,7 @@ export default function Carnet({ navigation }: any) {
             <Thumb id={l.exerciseId} size={48} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>{l.name}</Text>
-              <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13.5, marginTop: 2 }}>{l.sets} × {l.reps}, {kgf(l.kg).toLowerCase()}</Text>
+              <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 13.5, marginTop: 2 }}>{aimText(l.exerciseId, l.sets, l.reps)}, {kgf(l.kg).toLowerCase()}</Text>
             </View>
             <Text style={{ color: c.accentSoft, fontFamily: font.medium, fontSize: 14 }}>{open === i ? 'Fermer' : 'Ajuster'}</Text>
           </Pressable>
@@ -65,7 +66,7 @@ export default function Carnet({ navigation }: any) {
             <View style={{ gap: 12, marginTop: 10 }}>
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <Stepper label="Séries" value={l.sets} min={1} max={12} onChange={(v) => set(i, { sets: v })} />
-                <Stepper label="Répétitions" value={l.reps} min={1} max={50} onChange={(v) => set(i, { reps: v })} />
+                {isHold(l.exerciseId) ? <Stepper label="Durée" value={l.reps} step={5} min={15} max={180} format={(v) => `${v} s`} onChange={(v) => set(i, { reps: v })} /> : <Stepper label="Répétitions" value={l.reps} min={1} max={50} onChange={(v) => set(i, { reps: v })} />}
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
                 <Stepper label="Charge" value={l.kg} step={2.5} max={500} format={kgf} onChange={(v) => set(i, { kg: v })} />
