@@ -16,7 +16,7 @@ export interface Factor { key: 'sleep' | 'protein' | 'kcal' | 'water'; label: st
 export interface RecoveryReport {
   muscles: MuscleRec[]; score: number; headline: string; sub: string; factors: Factor[];
   load: { ratio: number | null; label: string; days: number[] }; advice: { icon: 'moon' | 'leaf' | 'drop' | 'stretch' | 'flame'; text: string }[];
-  ready: string[]; trained: boolean;
+  ready: string[]; trained: boolean; /** Faux tant que rien n'est noté (séance, nuit, repas ou eau de la veille) : le score n'est alors qu'une valeur par défaut. */ hasData: boolean;
 }
 
 /** Couleur d'un état de récupération : prêt (sève), en cours (ambre), fatigué (braise). */
@@ -104,7 +104,7 @@ export function recoveryReport(o: { sessions: Session[]; meals: MealEntry[]; che
   const ready = zones.filter(([, ks]) => zone(ks) >= 0.9).map(([l]) => l);
   const tired = muscles.filter((x) => x.pct < 0.9).sort((a, b) => a.pct - b.pct);
   const headline = !trainedMs.length ? 'Tous tes muscles sont reposés' : ready.length === 3 ? 'Prêt pour tout le corps' : ready.length ? `Prêt pour ${ready.join(' et ')}` : 'Journée de récupération conseillée';
-  const sub = tired.length ? `${tired.slice(0, 2).map((x) => MUSCLE_SHORT[x.m]).join(', ')} : ${etaText(Math.max(...tired.slice(0, 2).map((x) => x.hoursLeft)), now).replace('Prêt', 'prêts')}` : trainedMs.length ? 'Tous les muscles travaillés sont récupérés.' : 'Fais une séance : Holmos suivra chaque muscle.';
+  const sub = tired.length ? `${tired.slice(0, 2).map((x) => MUSCLE_SHORT[x.m]).join(', ')} : ${etaText(Math.max(...tired.slice(0, 2).map((x) => x.hoursLeft)), now).replace('Prêt', 'prêts')}` : trainedMs.length ? 'Tous les muscles travaillés sont récupérés.' : 'Note ta nuit et ta première séance : Holmos calculera ta forme du jour.';
 
   const factors: Factor[] = [
     { key: 'sleep', label: 'Sommeil', value: sleepH != null ? `${Math.floor(sleepH)} h ${String(Math.round((sleepH % 1) * 60)).padStart(2, '0')}` : '–', sub: sleepH != null ? 'Objectif 8 h' : 'Non renseigné', pct: sleepH != null ? Math.min(1, sleepH / 8) : null },
@@ -121,5 +121,5 @@ export function recoveryReport(o: { sessions: Session[]; meals: MealEntry[]; che
   if (muscles.some((x) => ['quads', 'ischios', 'glutes'].includes(x.m) && x.pct < 0.9)) advice.push({ icon: 'stretch', text: '10 min de marche ou de vélo léger accélèrent la récupération des jambes.' });
   if (ratio != null && ratio > 1.3) advice.push({ icon: 'flame', text: 'Ta charge monte vite : prévois une séance plus légère cette semaine.' });
 
-  return { muscles, score, headline, sub, factors, load, advice: advice.slice(0, 4), ready, trained: !!trainedMs.length };
+  return { muscles, score, headline, sub, factors, load, advice: advice.slice(0, 4), ready, trained: !!trainedMs.length, hasData: !!trainedMs.length || sleepS != null || yMeals.length > 0 || wMl > 0 };
 }

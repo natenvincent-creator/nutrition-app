@@ -17,7 +17,7 @@ export function FormeDuJour({ rec, onPress }: { rec: RecoveryReport; onPress: ()
     <PressScale onPress={onPress}>
       <Card pad={14}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <ScoreRing value={rec.score / 100} size={64} stroke={6} color={col}><Text style={{ color: c.text, fontFamily: font.num, fontSize: 20 }}>{rec.score}</Text></ScoreRing>
+          <ScoreRing value={rec.hasData ? rec.score / 100 : 0} size={64} stroke={6} color={col}><Text style={{ color: c.text, fontFamily: font.num, fontSize: 20 }}>{rec.hasData ? rec.score : '–'}</Text></ScoreRing>
           <View style={{ flex: 1 }}>
             <Text style={{ color: col, fontFamily: font.semi, fontSize: 13 }}>Forme du jour</Text>
             <Text style={{ color: c.text, fontFamily: font.medium, fontSize: 14.5, marginTop: 2 }}>{rec.headline}</Text>

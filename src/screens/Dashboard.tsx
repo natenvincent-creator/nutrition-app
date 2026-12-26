@@ -97,7 +97,7 @@ export default function Dashboard({ navigation }: any) {
   const rows = useMemo<FoldRow[]>(() => {
     const go = (name: string, params?: object) => () => navigation.navigate(name, params);
     const hs = night ? sleepHours(night) : null;
-    const forme: FoldRow = { key: 'forme', icon: 'heart', label: 'Forme du jour', value: `${rec.score} sur 100`, color: scoreColor(rec.score), detail: `${rec.headline}. ${rec.sub}`.replace(/\.\s*$/, '') + '.', action: { title: 'Voir ma récupération', go: go('SportRecup') } };
+    const forme: FoldRow = { key: 'forme', icon: 'heart', label: 'Forme du jour', value: rec.hasData ? `${rec.score} sur 100` : 'À suivre', color: scoreColor(rec.score), detail: `${rec.headline}. ${rec.sub}`.replace(/\.\s*$/, '') + '.', action: { title: 'Voir ma récupération', go: go('SportRecup') } };
     const nuit: FoldRow = { key: 'nuit', icon: 'moon', label: 'Ta nuit', value: hs != null ? clockText(hs) : 'À noter', color: c.cyan, detail: hs != null ? `Couché à ${hhmm(night!.bed!)}, levé à ${hhmm(night!.wake!)}.` : 'Note ta nuit pour que la forme du jour et tes conseils soient justes.', action: { title: hs != null ? 'Voir mon sommeil' : 'Noter ma nuit', go: go('ProgSommeil') } };
     const pace = paceMl(settings.waterGoalMl, clock), late = pace - ml;
     const eau: FoldRow = { key: 'eau', icon: 'drop', label: 'Hydratation', value: `${litres(ml)} L sur ${litres(settings.waterGoalMl)}`, color: c.cyan,
