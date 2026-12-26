@@ -141,8 +141,8 @@ export function NutritionScene({ days, target, avg, waterGoal, macros, waterText
     <Stand img="armoire" shelf={false} label={`Moyenne de ${nf(avg)} kilocalories par jour noté`}
       head={() => (
         <View style={{ paddingHorizontal: 20, paddingTop: 2, marginBottom: -66, height: 122 }}>
-          <Text style={st.soft}>{one ? one.long : 'Moyenne par jour noté'}</Text>
-          <Text allowFontScaling={false} style={{ color: c.text, fontFamily: font.num, fontSize: 44, lineHeight: 52 }}>{one ? (one.kcal ? nf(one.kcal) : '–') : nf(avg)}<Text style={{ fontFamily: font.regular, fontSize: 14, color: SOFT }}>  kcal, objectif {nf(target)}{one ? `, eau ${fnum(one.water / 1000, 1)} L` : ''}</Text></Text>
+          <Text style={st.soft}>{one ? one.long : days.some((d) => d.kcal > 0) ? 'Moyenne par jour noté' : 'Aucun repas noté cette semaine'}</Text>
+          <Text allowFontScaling={false} style={{ color: c.text, fontFamily: font.num, fontSize: 44, lineHeight: 52 }}>{one ? (one.kcal ? nf(one.kcal) : '–') : days.some((d) => d.kcal > 0) ? nf(avg) : '–'}<Text style={{ fontFamily: font.regular, fontSize: 14, color: SOFT }}>  kcal, objectif {nf(target)}{one ? `, eau ${fnum(one.water / 1000, 1)} L` : ''}</Text></Text>
         </View>)}
       under={(v, k) => (<>
         {days.map((d, i) => <React.Fragment key={d.key}>
@@ -202,7 +202,7 @@ export function ForceScene({ name, kg, level }: { name?: string; kg?: number; le
       over={(v, k) => (<>
         <Plates side={-1} v={v} k={k} list={list} /><Plates side={1} v={v} k={k} list={list} />
         <View pointerEvents="none" style={{ position: 'absolute', left: 126 * k, width: 138 * k, top: 220 * k, height: 36 * k, alignItems: 'center', justifyContent: 'center' }}>
-          <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#E6E1F6', fontFamily: font.display, fontSize: 14.5 * k }}>{level ? `Niveau ${level}` : kg ? 'Record du moment' : 'En attente'}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#E6E1F6', fontFamily: font.display, fontSize: 14.5 * k }}>{level ? `Niveau ${level}` : kg ? 'Record du moment' : 'Aucun record'}</Text>
         </View>
       </>)} />);
 }

@@ -92,7 +92,7 @@ export default function Simulateur({ navigation }: any) {
           </View>
           <Round icon="plus" label="Plus 100 kcal" off={delta >= SIM_MAX} onPress={() => change(100)} />
         </View>
-        <Text style={[g.body, st.total]}>Soit {(spend + delta).toLocaleString('fr-FR')} kcal par jour, plus ce que tu brûles à l'entraînement.</Text>
+        <Text style={[g.body, st.total]}>Soit {(spend + delta).toLocaleString('fr-FR')} kcal par jour. Les jours de séance, Holmos ajoute ce que tu brûles en plus.</Text>
       </Card>
 
       <View onLayout={(e) => { at.current = e.nativeEvent.layout.y; spot(); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: OLOS, marginBottom: 12 }}>

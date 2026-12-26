@@ -81,7 +81,7 @@ export function PoidsPage({ route }: any) {
       </Card>
 
       <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 16 }}>Rythme</Text><Pill text={tk.label} color={tk.color} /></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 16 }}>Rythme</Text>{g.rate != null ? <Pill text={tk.label} color={tk.color} /> : null}</View>
         <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 26, marginTop: 6 }}>{g.rate != null ? `${g.rate >= 0 ? '+' : ''}${fnum(g.rate, 2)} kg / sem.` : '–'}</Text>
         <Sub>Visé : {signedRate(profile.gainKgPerWeek)} kg / semaine. {tk.text}</Sub>
       </Card>

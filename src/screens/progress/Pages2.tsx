@@ -61,7 +61,7 @@ export function ForcePage({ navigation }: any) {
       <Card pad={14}><Row first title="Niveau de force" sub="Débutant ou élite, à ton poids" color={c.mint} onPress={() => navigation.navigate('NiveauForce')} /></Card>
       <SectionHead title="Mes meilleures charges" />
       {recs.length ? <Text style={[k.mute, { marginTop: -4, marginBottom: 10 }]}>À droite : ta charge maximale estimée pour une seule répétition, et ton gain depuis le début.</Text> : null}
-      {!recs.length && <Card><Sub>Termine des séances avec charges pour voir tes records apparaître ici.</Sub></Card>}
+      {!recs.length && <Card><Sub>Termine des séances avec charges pour voir tes records apparaître ici.</Sub><View style={{ height: 12 }} /><BigBtn title="Lancer une séance" icon="dumbbell" onPress={() => navigation.popTo('Tabs', { screen: 'Sport' })} /></Card>}
       {recs.slice(0, 12).map((r) => (
         <Card key={r.id} pad={12}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
