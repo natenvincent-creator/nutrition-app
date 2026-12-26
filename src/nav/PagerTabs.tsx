@@ -105,7 +105,7 @@ function PagerTabsNavigator({ id, initialRouteName, backBehavior, children, scre
               // pages lointaines gelées (ne se redessinent pas) ; voisines actives pour le glissement
               return (
                 <View key={route.key} style={{ width: W, flex: 1 }}>
-                  {mount && <Warm>{(warm) => <NearProvider value={Math.abs(i - cur) <= 1}><Freeze freeze={warm && Math.abs(i - cur) > 1}>{d.render()}</Freeze></NearProvider>}</Warm>}
+                  {mount && <Warm>{(warm) => <NearProvider value={!perf.low || Math.abs(i - cur) <= 1}><Freeze freeze={warm && Math.abs(i - cur) > 1}>{d.render()}</Freeze></NearProvider>}</Warm>}
                 </View>);
             })}
           </Animated.View>

@@ -373,6 +373,11 @@ export function CompteDev({ navigation }: any) {
     <Page>
       <ListGroup>
         <SwitchRow label="Mesure de fluidité" sub="Images par seconde et à-coups en haut de l'écran" value={!!settings.perfHud} onChange={(v) => setSettings({ ...settings, perfHud: v })} />
+        {settings.perfHud ? <>
+          <SwitchRow label="Test : Olos immobile" sub="Coupe son animation. Regarde si la mesure monte." value={!!settings.diagOlos} onChange={(v) => setSettings({ ...settings, diagOlos: v })} />
+          <SwitchRow label="Test : sans décors de fond" sub="Retire feuillages et décors (change de page pour voir)" value={!!settings.diagDecor} onChange={(v) => setSettings({ ...settings, diagDecor: v })} />
+          <SwitchRow label="Test : sans effet de lumière" sub="Coupe le fluide d'énergie au changement de page" value={!!settings.diagFx} onChange={(v) => setSettings({ ...settings, diagFx: v })} />
+        </> : null}
         <ListRow label="Fluidité de l'intro" sub={introReport()} />
         {SCENES.map(([id, l]) => <ListRow key={id} label={`Olos : ${l}`} onPress={() => playScene(id, treatLine(Date.now() % 6, false))} />)}
         <ListRow label="Fluidité des scènes d'Olos" sub={vieReport()} />

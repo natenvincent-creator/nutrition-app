@@ -4,7 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequ
 import Svg, { Circle as SvgCircle } from 'react-native-svg';
 import { SvgImage } from './SvgImage';
 import { onEnergy } from './orb/OrbContext';
-import { perf } from './perf';
+import { diag, perf } from './perf';
 import { useOlosAnchor } from './orb/fluid';
 import { GYM_SVG } from './sport/gymDecor';
 import { KITCHEN_SVG } from './kitchenDecor';
@@ -86,6 +86,7 @@ const DecorSvg = React.memo(({ xml, W, H }: { xml: string | null; W: number; H: 
 
 export function Decor({ route }: { route?: string }) {
   const { width: W, height: H } = useWindowDimensions();
+  if (diag.decor) return null;
   const nav = useContext(NavigationContext);
   const a = useOlosAnchor();
   const lit = useSharedValue(0.45);
