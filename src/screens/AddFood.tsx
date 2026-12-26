@@ -4,7 +4,7 @@ import {Pressable, ScrollView as RNScroll, Text, View} from 'react-native';
 import { KScroll as ScrollView, useKeyboardOpen } from '../keyboard';
 import { CIQUAL_ATTRIBUTION } from '../data/ciqual';
 import { FOODS } from '../data/foods';
-import { allFoods, loadFoodCache, matchesQuery, rememberFoods, searchFoods, splitCommon } from '../lib/foodSearch';
+import { allFoods, isDryDrink, loadFoodCache, matchesQuery, rememberFoods, searchFoods, splitCommon } from '../lib/foodSearch';
 import { entryFor, slotForHour, today } from '../lib/nutrition';
 import { gramsOf, unitsFor, describeQty } from '../lib/portions';
 import { estimateFood } from '../services/olos';
@@ -101,7 +101,7 @@ export default function AddFood({ route, navigation }: any) {
   const frequent = useMemo(() => {
     const by = new Map<string, { n: number; m: typeof meals[number] }>();
     const atSlot = meals.filter((m) => m.meal === meal); const src = atSlot.length >= 3 ? atSlot : meals;
-    src.forEach((m) => { if (m.foodId) { const b = by.get(m.foodId); by.set(m.foodId, { n: (b?.n ?? 0) + 1, m }); } });
+    src.forEach((m) => { if (m.foodId && !(isDryDrink(m.name) && m.grams >= 30)) { const b = by.get(m.foodId); by.set(m.foodId, { n: (b?.n ?? 0) + 1, m }); } });
     return [...by.values()].sort((a, b) => b.n - a.n).slice(0, 10).map((x) => x.m);
   }, [meals, meal]);
 

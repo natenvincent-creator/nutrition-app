@@ -45,6 +45,9 @@ export function dedupeFoods(list: Food[]): Food[] {
   });
 }
 
+/** Café moulu, thé en feuilles, poudre de chicorée ou lait en poudre : des aliments secs, pas la boisson qu'on boit (341 kcal/100 g contre 2). */
+export const isDryDrink = (name: string) => /^(cafe|the|chicoree|tisane|infusion|lait)\b/.test(norm(name)) && /\b(moulu|poudre|soluble|feuille)/.test(norm(name));
+
 /** Les aliments du quotidien (bases locales et chaînes), à l'opposé du détail de la table Ciqual. */
 let everyday: Map<string, number> | null = null;
 function everydayRank(f: Food): number {
@@ -92,6 +95,7 @@ export function matchesQuery(query: string, name: string): boolean {
 export function searchFoods(query: string, limit = 60): Food[] {
   const qw = words(query);
   if (!qw.length) return [];
+  const dryQ = /moulu|poudre|soluble|feuille|sec\b/.test(norm(query));
   const res: { f: Food; s: number }[] = [];
   for (const x of index ?? build()) {
     let s = 0, hit = 0;
@@ -103,6 +107,7 @@ export function searchFoods(query: string, limit = 60): Food[] {
     if (x.n === norm(query)) s += 5;
     if (x.n.startsWith(norm(query))) s += 1.5;
     if (x.f.source === 'ciqual') s += 0.2;
+    if (!dryQ && isDryDrink(x.f.name)) s -= 4; // « café » doit donner la boisson avant le café moulu
     res.push({ f: x.f, s });
   }
   return res.sort((a, b) => b.s - a.s).slice(0, limit).map((r) => r.f);
