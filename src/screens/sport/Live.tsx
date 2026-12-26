@@ -482,6 +482,7 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
   onList: () => void; onAdd: () => void; onAddEx: () => void; onFinish: () => void; navigation: any; onSkipBlock: (b: Block) => void; onGuide: (i: number) => void; onSwap: (i: number) => void; onPain: () => void;
 }) {
   const [selSet, setSelSet] = useState<number | null>(null);
+  const [schemeOpen, setSchemeOpen] = useState(false); // puces de schéma repliées par défaut
   const [byHand, setByHand] = useState(false); // finisher noté à la main, sans le guide
   useEffect(() => { setSelSet(null); setByHand(false); }, [exIdx]);
   const it = l.items[exIdx];
@@ -618,11 +619,15 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
                   <BigStepper label={set.unit === 's' ? 'Tenue (s)' : 'Répétitions'} value={set.reps} step={set.unit === 's' ? 5 : 1} onChange={(v) => patchSet(exIdx, j, { reps: Math.round(v) })} />
                 </View>)}
               {!chrono && !it.drill && !it.fin && !set.done && set.unit !== 's' && (set.type ?? 'n') !== 'w' && (
-                <View style={{ gap: 8, marginTop: 4 }}>
+                !schemeOpen ? (
+                  <Pressable onPress={() => { hTap(); setSchemeOpen(true); }} hitSlop={8} accessibilityLabel="Changer le schéma des charges" style={{ alignSelf: 'center', marginTop: 4 }}>
+                    <Text style={st.fMeta}>Charges : {({ n: 'normales', up: 'croissantes', down: 'dégressives' } as const)[it.scheme ?? 'n']} · <Text style={st.fLink}>Changer</Text></Text>
+                  </Pressable>
+                ) : <View style={{ gap: 8, marginTop: 4 }}>
                   <View style={st.chipRow}>
                     {([['n', 'Normal'], ['up', 'Croissant'], ['down', 'Dégressif']] as const).map(([id, lb]) => {
                       const on = (it.scheme ?? 'n') === id;
-                      return <Pressable key={id} accessibilityLabel={`Séries ${lb}`} onPress={() => { hTap(); editItem((x) => applyScheme(x, id, j)); }} style={[st.chip, on && { borderColor: col, backgroundColor: `${col}26` }]}><Text style={[st.chipT, on && { color: c.text }]}>{lb}</Text></Pressable>;
+                      return <Pressable key={id} accessibilityLabel={`Séries ${lb}`} onPress={() => { hTap(); editItem((x) => applyScheme(x, id, j)); if (id === 'n') setSchemeOpen(false); }} style={[st.chip, on && { borderColor: col, backgroundColor: `${col}26` }]}><Text style={[st.chipT, on && { color: c.text }]}>{lb}</Text></Pressable>;
                     })}
                   </View>
                   <View style={st.chipRow}>
@@ -632,6 +637,7 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
                       return <Pressable key={v} accessibilityLabel={`Pas de ${v} kg`} onPress={() => { hTap(); rememberStep(it.exerciseId, v); editItem((x) => { const y = { ...x, step: v }; return x.scheme && x.scheme !== 'n' ? applyScheme(y, x.scheme, j) : y; }); }} style={[st.chip, on && { borderColor: col, backgroundColor: `${col}26` }]}><Text style={[st.chipT, on && { color: c.text }]}>{String(v).replace('.', ',')}</Text></Pressable>;
                     })}
                     <Text style={st.fMeta}>kg</Text>
+                    <Pressable onPress={() => { hTap(); setSchemeOpen(false); }} hitSlop={8} accessibilityLabel="Replier"><Icon name="close" size={16} color={c.mute} /></Pressable>
                   </View>
                 </View>)}
               {!it.drill && !chrono && gearCat(it.exerciseId) === 'Barre' && set.kg > 0 && <Text style={st.plates}>{platesText(set.kg)}</Text>}
