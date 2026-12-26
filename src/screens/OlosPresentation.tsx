@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeInDown, FadeInRight, FadeOutLeft, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, BounceInUp, FadeIn, FadeInDown, FadeInRight, FadeOutLeft, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Constellation } from '../Constellation';
@@ -28,6 +28,19 @@ const SOURCES: [string, string][] = [
  * Premier lancement : quatre écrans sobres (ce qu'est Holmos, ce qu'on y fait, d'où viennent les chiffres,
  * pas une application médicale), puis le questionnaire. Fond uni, cartes pleines : même langage que les pages de l'app.
  */
+/** Un petit Olos qui descend le long des lignes : il se pose sur chacune quand elle arrive. */
+function Follower({ rows, ready }: { rows: React.MutableRefObject<number[]>; ready: boolean }) {
+  const y = useSharedValue(-30), o = useSharedValue(0);
+  useEffect(() => {
+    const ys = rows.current; if (!ready || ys.length < DO.length) return;
+    y.value = ys[0]; o.value = withDelay(150, withTiming(1, { duration: 250 }));
+    y.value = withDelay(260, withSequence(...ys.map((v, k) => withDelay(k ? 200 : 0, withSpring(v, { damping: 9, stiffness: 160 })))));
+    o.value = withDelay(260 + DO.length * 520 + 400, withTiming(0, { duration: 400 }));
+  }, [ready]);
+  const a = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ translateY: y.value - 14 }] }));
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: -6, top: 8, zIndex: 3 }, a]}><OlosArt size={30} /></Animated.View>;
+}
+
 /** Un trait de lumière qui descend la liste des sources une fois, au moment où elles s'affichent. */
 function Beam() {
   const y = useSharedValue(0), o = useSharedValue(0);
@@ -41,6 +54,7 @@ export default function OlosPresentation({ onDone }: { onDone: () => void }) {
   const [i, setI] = useState(0);
   const olos = useRef<any>(null);
   useEffect(() => { welcomeOlos.measure = (cb) => olos.current?.measureInWindow((x: number, y: number, w: number) => { if (w > 0) cb(x, y, w); }); return () => { welcomeOlos.measure = undefined; }; }, []);
+  const rows = useRef<number[]>([]), [ready, setReady] = useState(false);
   const last = i === 3;
   const next = () => { hTap(); last ? onDone() : setI(i + 1); };
   const legal = () => { if (LEGAL_WEB) Linking.openURL(LEGAL_WEB).catch(() => {}); };
@@ -49,7 +63,7 @@ export default function OlosPresentation({ onDone }: { onDone: () => void }) {
       <View style={st.dots}>{[0, 1, 2, 3].map((k) => <View key={k} style={[st.dot, k <= i && st.dotOn]} />)}</View>
       <Animated.View key={i} entering={FadeInRight.duration(340).easing(Easing.out(Easing.cubic))} exiting={FadeOutLeft.duration(160)} style={{ flex: 1 }}>
         {i === 0 && <View style={{ flex: 1, justifyContent: 'center' }}>
-          <View style={{ alignItems: 'center', marginBottom: 18 }}><View ref={olos} collapsable={false}><OlosArt size={120} /></View></View>
+          <View style={{ alignItems: 'center', marginBottom: 18 }}><View ref={olos} collapsable={false}><Animated.View entering={BounceInUp.delay(120).duration(900)}><OlosArt size={120} /></Animated.View></View></View>
           <Animated.View entering={FadeInDown.delay(500).duration(420)} style={st.bubble}><Text style={st.bubbleT}>Moi, c’est Olos. Je t’accompagne.</Text></Animated.View>
           <Text style={st.title}>Bienvenue dans Holmos</Text>
           <Text style={st.sub}>Une application pour suivre ton alimentation, tes séances et ton poids, que tu veuilles prendre, perdre ou garder du poids.</Text>
@@ -57,8 +71,9 @@ export default function OlosPresentation({ onDone }: { onDone: () => void }) {
         {i === 1 && <View style={{ flex: 1 }}>
           <Text style={[st.title, { marginTop: 18 }]}>Ce que tu peux faire</Text>
           <View style={[st.card, { marginTop: 20 }]}>
+            <Follower rows={rows} ready={ready} />
             {DO.map(([ic, t, d], k) => (
-              <Animated.View key={t} entering={FadeInRight.delay(260 + k * 320).duration(380)} style={[st.li, k > 0 && st.liLine]}>
+              <Animated.View key={t} onLayout={(e) => { rows.current[k] = e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2; if (rows.current.filter((q) => q != null).length === DO.length) setReady(true); }} entering={FadeInRight.delay(260 + k * 320).duration(380)} style={[st.li, k > 0 && st.liLine]}>
                 <View style={st.ic}>
                   <Animated.View entering={FadeIn.delay(420 + k * 320).duration(500)} style={[StyleSheet.absoluteFill, st.icLit]} />
                   <Icon name={ic} size={19} color={c.accentSoft} />
