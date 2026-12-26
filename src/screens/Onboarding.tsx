@@ -5,7 +5,7 @@ import Animated, { Easing, FadeIn, FadeInDown, FadeInRight, FadeOutLeft, useShar
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../store';
 import { useOrbActions } from '../orb/OrbContext';
-import { OlosArt } from '../orb/OlosArt';
+import { OlosGuide } from '../olos/OlosGuide';
 import { Ring } from '../Ring';
 import { bmr, dailyTargets, today, floored, kcalFloor, proteinPerKg, surplus, tdee } from '../lib/nutrition';
 import { GoalKind, canLose, defaultRate, goalIssue, kindOf, kindOfRate, noLossReason, pacesFor, signedRate, targetFor } from '../lib/goal';
@@ -50,6 +50,9 @@ function Segments({ n, at }: { n: number; at: number }) {
  * Onboarding premium : décor d'aurore, Olos qui accompagne chaque question, transitions.
  * Questions plus poussées (corpulence, sports, niveau, habitudes) pour qu'Olos personnalise ses messages.
  */
+/** Clé de l'étape courante, sans attendre la liste des étapes (qui dépend de l'objectif). */
+function steps_k(step: number, kind: GoalKind) { const ks = ['toi', 'corps', 'obj', ...(kind === 'keep' ? [] : ['rythme']), 'quot', 'seances', 'alim', 'plan', 'compte']; return ks[step]; }
+
 export default function Onboarding({ onAccount }: { onAccount?: (create: boolean) => void }) {
   const { profile, setProfile, settings, setSettings } = useStore();
   const { setRoute, say, energize } = useOrbActions();
@@ -63,10 +66,17 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   const [ab, setAb] = useState<About>({ sports: [], diet: [], mealsPerDay: 4, sleepH: 8, sessionsPerWeek: 3, ...profile.about });
   const homeFull = settings.homeFull ?? false;
   const flash = useSharedValue(0);
+  const [pulse, setPulse] = useState(0);
   useEffect(() => { setRoute('Onboarding'); }, []);
   const p = { ...profile, sex, age: Math.round(num(f.age)) || profile.age, weightKg: num(f.weightKg) || profile.weightKg, heightCm: num(f.heightCm) || profile.heightCm, targetKg: kindOfRate(gain) === 'keep' ? num(f.weightKg) || profile.weightKg : num(f.targetKg) || profile.targetKg, gainKgPerWeek: gain, activity: act, about: { ...ab, name: ab.name?.trim() || undefined } };
   const tg = dailyTargets(p), kind = kindOf(p), issue = goalIssue(p);
   useEffect(() => { flash.value = withSequence(withTiming(1, { duration: 160 }), withTiming(0, { duration: 700 })); }, [step, kind, gain, act, ab.sessionsPerWeek, ab.diet?.length]);
+  useEffect(() => { setPulse((x) => x + 1); }, [step, kind, gain, act, ab.sessionsPerWeek, ab.diet?.length, sex]);
+  /** Sur le plan, Olos rebondit à chaque ligne qui arrive, puis une dernière fois pour le total. */
+  const onPlan = steps_k(step, kind) === 'plan';
+  const [shown, setShown] = useState<number | null>(null);
+  useEffect(() => { if (!onPlan) { setShown(null); return; } let i = 0; setShown(0); const t = setInterval(() => { i++; setShown(Math.round(tg.kcal * (1 - (1 - i / 16) ** 3))); if (i >= 16) clearInterval(t); }, 100); return () => clearInterval(t); }, [onPlan]);
+  useEffect(() => { if (!onPlan) return; const ts = [0, 1, 2, 3, 4].map((i) => setTimeout(() => setPulse((x) => x + 1), 250 + i * 380 + (i === 4 ? 200 : 0))); return () => ts.forEach(clearTimeout); }, [onPlan]);
   const pickGoal = (k: GoalKind) => { if (k !== kind) { setGain(defaultRate(k, p.weightKg)); setF((x) => ({ ...x, targetKg: fr(targetFor(k, { ...p, targetKg: num(x.targetKg) || p.targetKg })) })); } };
   /** En arrivant sur l'objectif, le poids visé suit le poids qui vient d'être saisi. */
   const forward = () => {
@@ -126,7 +136,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
     { k: 'plan', olos: name ? `Voilà comment je calcule ton plan, ${name}.` : 'Voilà comment je calcule ton plan.', title: 'Ton plan', ok: true, bare: true, body: (<>
       <View style={{ alignItems: 'center', marginTop: 4 }}>
         <Text style={{ color: '#CFC9DE', fontFamily: font.regular, fontSize: 13.5 }}>Calories par jour</Text>
-        <SeamNumber value={tg.kcal.toLocaleString('fr-FR')} size={72} />
+        <SeamNumber value={(shown ?? tg.kcal).toLocaleString('fr-FR')} size={72} />
       </View>
       <View style={{ flexDirection: 'row', marginVertical: 14 }}>
         {[['Protéines', tg.protein, c.p], ['Glucides', tg.carbs, c.g], ['Lipides', tg.fat, c.l]].map(([l, v, col], i) => (
@@ -180,10 +190,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
           <Text style={st.count}>{step + 1}<Text style={{ color: c.mute }}>/{steps.length}</Text></Text>
         </View>
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingBottom: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <Animated.View key={`o${step}`} entering={FadeIn.duration(320)} style={st.ask}>
-            <OlosArt size={44} bandana={false} flash={flash} />
-            <Text style={st.olos}>{cur.olos}</Text>
-          </Animated.View>
+          <View style={st.ask}><OlosGuide size={62} line={cur.olos} pulse={pulse} flash={flash} /></View>
           <Animated.View key={step} entering={FadeInRight.duration(380).easing(Easing.out(Easing.cubic))} exiting={FadeOutLeft.duration(180)} style={{ marginTop: 18 }}>
             <Text style={st.title}>{cur.title}</Text>
             {cur.bare ? cur.body : <View style={st.panel}>{cur.body}</View>}
@@ -214,7 +221,7 @@ const st = StyleSheet.create({
   segOn: { backgroundColor: 'rgba(201,184,255,0.55)' },
   segNow: { backgroundColor: c.accentSoft, shadowColor: c.accent, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
   count: { color: c.text, fontFamily: font.num, fontSize: 14, minWidth: 38, textAlign: 'right' },
-  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, minHeight: 52 },
+  ask: { marginTop: 6, minHeight: 72 },
   olos: { flex: 1, color: c.mute, fontFamily: font.regular, fontSize: 14.5, lineHeight: 20 },
   title: { color: c.text, fontFamily: font.display, fontSize: 32, marginBottom: 16, letterSpacing: -0.3 },
   panel: { padding: 14, paddingBottom: 6, borderRadius: 22, backgroundColor: '#15131B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
