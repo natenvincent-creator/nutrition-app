@@ -27,7 +27,7 @@ import { Args } from './moments';
 import { ENNUIS, GRANDES, RETOURS, Scene, atGlass, filer, isAsleep, jouer, reveil } from './scenes';
 import { Fenetre, Tools, VIDE, makeTools, peindre } from './peinture';
 import { holdAwake, lastTouch, noteFrames, nextMove, noteActivity, noteTreat, setStage, viePlaying, wire } from './activite';
-import { placeOf, presence } from './relais';
+import { isFlying, placeOf, presence } from './relais';
 
 const TABS = ['Accueil', 'Journal', 'Sport', 'Progrès'];
 /** Fondu entre son dessin de la page et celui de la scène (ms). `WAKE` : le temps que le canevas qui prend le relais ait dessiné. */
@@ -54,16 +54,19 @@ export function VieHost() {
   useEffect(() => { AsyncStorage.getItem(SEEN).then((v) => { at.current.veille = v ? Math.min(Date.now(), +v) : 0; }).catch(() => { at.current.veille = 0; }); }, []);
 
   const stop = useCallback(() => { cancelAnimationFrame(raf.current); vie.current = null; near.value = VIDE(); setScene(null); setLine(null); setPanneau(null); setStage(0); presence.value = 1; at.current.leaving = false; }, []);
+  const startRef = useRef<(s: Scene, args?: Args) => void>(() => {});
   const start = (s: Scene, args: Args = {}) => {
     if (vie.current) return;
+    if (isFlying()) { setTimeout(() => startRef.current(s, args), 250); return; } // il change de place : il se pose d'abord
     // sa place exacte dans la page, relue pendant la scène : la page a pu bouger
-    const small = !TABS.includes(route) ? 0.72 : 1, h = { x: a.left + (a.size * small) / 2, y: a.top + a.size * (1 - 0.39 * small) + drop, r: a.size * 0.175 * small };
+    const h = { x: a.left + a.size / 2, y: a.top + a.size * 0.61 + drop, r: a.size * 0.175 };
     const locate = (done?: () => void) => {
       const p = getPerch(), q = p && p.route === route ? placeOf(route) : undefined; if (!p || !q?.ref.current) { done?.(); return; }
       q.ref.current.measureInWindow((_x: number, y: number) => { if (Number.isFinite(y)) { h.x = p.cx; h.y = y + q.size * 0.61; h.r = q.size * 0.175; } done?.(); });
     };
     locate(() => { if (!vie.current) begin(s, args, h, locate); });
   };
+  startRef.current = start;
   const begin = (s: Scene, args: Args, h: { x: number; y: number; r: number }, locate: () => void) => {
     const o = new Vie({ W: a.W, H: a.H, safeTop: a.safeTop, floor, lens: a.H - Math.max(ins.bottom, 8) - 58, home: h }, mood, route === 'Sport');
     // la bande monte jusqu'à l'endroit d'où il part, sinon il serait coupé

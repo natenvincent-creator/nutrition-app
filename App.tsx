@@ -231,7 +231,7 @@ function StackFrame({ children, route, dockH, headerH }: any) {
       {/* Le halo de lumière reste aux onglets ; les sous-pages ont leur coin de jungle et leur propre scène. */}
       {route.name === 'Tabs' ? <Backdrop /> : <JungleBack route={route.name} />}
       <View style={{ flex: 1, paddingTop: FULL.includes(route.name) ? 0 : headerH, paddingBottom: dock && !under ? dockH : 0 }}>{route.name === 'Tabs' ? children : <FooterSlot.Provider value={setTaken}><DockSlot.Provider value={slot}><KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift></DockSlot.Provider></FooterSlot.Provider>}</View>
-      {dock && under && <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.6)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: dockH }} />}
+      {dock && under && <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.94)', 'rgba(9,8,12,0.94)']} locations={[0, 0.42, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: dockH }} />}
     </View>);
 }
 
