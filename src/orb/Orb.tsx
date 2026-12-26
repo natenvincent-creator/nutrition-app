@@ -11,6 +11,7 @@ import { tapLine } from '../services/coach';
 import { talk } from './talk';
 import { getPerch, usePerched } from './perch';
 import { useViePlaying, viePlaying } from '../vie/activite';
+import { usePresence } from '../vie/relais';
 import { hTap, hWarn } from '../haptics';
 import { c, font } from '../ui';
 import { kb } from '../keyboard';
@@ -48,7 +49,6 @@ export function Olos() {
   const flash = useSharedValue(0);
   const pop = useSharedValue(1);
   const tx = useSharedValue(0), ty = useSharedValue(0), tilt = useSharedValue(0);
-  const bob = useSharedValue(0);
   const away = useRef(false);
   const wasCoach = useRef(false);
   // Où se trouvera Olos (centre, en coordonnées écran) : la bulle s'y accroche et reste toujours entière dans l'écran.
@@ -58,7 +58,6 @@ export function Olos() {
   // dessiné dans la page ; ailleurs que sur l'accueil (qui affiche ses messages), il revient dans son coin pour parler
   const perched = usePerched() === route && (route === 'Accueil' || !message);
   useEffect(() => { const p = perched ? getPerch() : null; px.value = p?.cx ?? a.cx; py.value = p?.cy ?? a.cy; }, [a.cx, a.cy, perched]);
-  useEffect(() => { bob.value = withRepeat(withTiming(1, { duration: 3200, easing: Easing.inOut(Easing.sin) }), -1, true); }, []);
 
   // Déplacement vivant : départ un peu tassé, trajet en arc, léger penché dans le sens du mouvement.
   const fly = (dx: number, dy: number, speed = 1) => {
@@ -146,7 +145,7 @@ export function Olos() {
   const dockX = a.W - a.left - a.size * 0.55 - 12;
   const move = useAnimatedStyle(() => {
     const k = Math.min(1, kb.value / 80);
-    return { transform: [{ translateX: tx.value + dockX * k }, { translateY: drop.value * (1 - k) + ty.value + (bob.value - 0.5) * 6 - kb.value + (homeBottom - 10) * k }] };
+    return { transform: [{ translateX: tx.value + dockX * k }, { translateY: drop.value * (1 - k) + ty.value - kb.value + (homeBottom - 10) * k }] };
   });
   const st = useAnimatedStyle(() => {
     const k = Math.min(1, kb.value / 80);
@@ -166,13 +165,13 @@ export function Olos() {
   const bTop = BUBBLE_ZONE ? Math.min(a.cy - bh / 2, a.top + a.size - bh - 4) : above >= a.safeTop + 8 ? above : o.cy + 44;
   // dessiné dans la page : Olos du coin reste monté mais caché et figé (le recréer à chaque changement de page coûtait un canevas neuf)
   // en scène (il s'ennuie, il vient te voir) : son dessin habituel se cache le temps de la scène
-  const acting = useViePlaying(), hidden = perched || acting || ON_STAGE.includes(route);
+  const acting = useViePlaying(), there = usePresence(), gone = perched || ON_STAGE.includes(route), hidden = gone || acting;
   return (
-    <View pointerEvents={hidden ? 'none' : 'box-none'} style={[StyleSheet.absoluteFill, { zIndex: 40, opacity: hidden ? 0 : 1 }]}>
+    <View pointerEvents={hidden ? 'none' : 'box-none'} style={[StyleSheet.absoluteFill, { zIndex: 40, opacity: gone ? 0 : 1 }]}>
     <Animated.View pointerEvents="none" style={[st0.base, { left: a0.cx - 34, top: a0.top + OLOS_SIZE * 0.76 }, baseLift]}><OlosBase /></Animated.View>
     <Animated.View pointerEvents="box-none" style={[st0.wrap, { left: a0.left, top: a0.top, width: a0.size, height: a0.size }, move]}>
       <Animated.View style={[{ width: a.size, height: a.size, opacity: compact ? 0.8 : 1, transformOrigin: 'left bottom' } as any, st]}>
-        <OlosArt size={a.size} mood={mood} bandana={coach} hat={merchant} flash={flash} dim={compact} paused={hidden} />
+        <Animated.View style={there}><OlosArt size={a.size} mood={mood} bandana={coach} hat={merchant} flash={flash} dim={compact} paused={hidden} /></Animated.View>
       </Animated.View>
       <Pressable onPress={tap} accessibilityLabel="Parler à Olos" style={st0.hit} />
     </Animated.View>
