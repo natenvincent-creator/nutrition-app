@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useIsFocused } from '@react-navigation/native';
 import { useCameraPermissions } from 'expo-camera';
@@ -32,7 +32,7 @@ export default function Scan({ navigation, route }: any) {
   const [last, setLast] = useState<{ id: string; food: Food; grams: number; base: number; code: string; meal: string | null } | null>(null);
   const pending = useRef(false);
   const mealName = (slots.find((x) => x.id === last?.meal)?.name ?? 'journal').toLowerCase();
-  const [count, setCount] = useState(0), [msg, setMsg] = useState(''), [loading, setLoading] = useState(false), [ready, setReady] = useState(false), [torch, setTorch] = useState(false);
+  const [typed, setTyped] = useState(''), [count, setCount] = useState(0), [msg, setMsg] = useState(''), [loading, setLoading] = useState(false), [ready, setReady] = useState(false), [torch, setTorch] = useState(false);
   const busy = useRef(false), done = useRef({ code: '', at: 0 });
   const onCode = useCode(async (code) => {
     // le produit encore devant la caméra ne doit pas s'ajouter deux fois
@@ -73,8 +73,17 @@ export default function Scan({ navigation, route }: any) {
         {granted ? (<>
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}><Aim w={236} h={126} active={focused && ready} locked={loading} /></View>
           <View style={{ position: 'absolute', right: 12, bottom: 12 }}><RoundButton icon="bolt" label="Lampe" on={torch} onPress={() => setTorch((t) => !t)} /></View>
-        </>) : perm ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 30 }}><T bold>Autorise la caméra</T><Button title={perm.canAskAgain ? 'Autoriser' : 'Ouvrir les réglages'} style={{ paddingHorizontal: 26 }} onPress={() => (perm.canAskAgain ? ask() : Linking.openSettings())} /></View> : null}
+        </>) : perm ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 30 }}><T bold>La caméra est désactivée</T><Button title={perm.canAskAgain ? 'Autoriser la caméra' : 'Ouvrir les réglages'} style={{ paddingHorizontal: 26 }} onPress={() => (perm.canAskAgain ? ask() : Linking.openSettings())} /></View> : null}
       </View>
+      {!granted && perm ? (
+        <View style={{ marginBottom: 14 }}>
+          <Text style={{ color: '#B9B4C8', fontFamily: font.regular, fontSize: 13, marginBottom: 6 }}>Ou tape le code sous le code-barres</Text>
+          <TextInput value={typed} onChangeText={(t) => setTyped(t.replace(/\D/g, '').slice(0, 14))} keyboardType="number-pad" placeholder="3017620422003" placeholderTextColor="#6F6A80" accessibilityLabel="Code-barres du produit" onSubmitEditing={() => typed.length >= 8 && onCode(typed)}
+            style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', paddingHorizontal: 14, color: c.text, fontFamily: font.regular, fontSize: 16 }} />
+          <Button title={loading ? 'Recherche…' : 'Chercher le produit'} onPress={() => typed.length >= 8 && onCode(typed)} style={{ marginTop: 10, opacity: typed.length >= 8 ? 1 : 0.45 }} />
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => navigation.navigate('Ajouter', { date })} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}><Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 14 }}>Pas de code ? Chercher par nom</Text></Pressable>
+        </View>
+      ) : null}
       {last && m ? (
         <Animated.View key={last.id} entering={FadeInDown.duration(260)}>
           {last.meal ? <AddedBar text={`Ajouté, repas : ${mealName}`} onUndo={undo} /> : null}

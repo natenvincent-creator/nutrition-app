@@ -37,7 +37,11 @@ export default function Pretes({ route, navigation }: any) {
   const { width: W } = useWindowDimensions(), focused = useIsFocused();
   const { programs } = useStore();
   const [gear, setGear] = useState<ReadyGear>('salle');
-  const list = READY.filter((r) => r.gear === gear), hero = list.find((r) => r.id === FIRST[gear])!, col = ZONE_LIGHT[hero.zone];
+  const [dur, setDur] = useState<number | null>(null);
+  const mins = useMemo(() => new Map(READY.map((r) => [r.id, estMinutes(readyPlan(r))])), []);
+  const all = READY.filter((r) => r.gear === gear);
+  const list = dur ? all.filter((r) => (dur >= 60 ? mins.get(r.id)! >= 50 : Math.abs(mins.get(r.id)! - dur) <= 10)).sort((a, b) => Math.abs(mins.get(a.id)! - dur) - Math.abs(mins.get(b.id)! - dur)) : all;
+  const hero = (dur ? list[0] : list.find((r) => r.id === FIRST[gear])) ?? list[0], col = ZONE_LIGHT[(hero ?? all[0]).zone];
   useLayoutEffect(() => { navigation.setOptions({ headerTitleAlign: 'left', headerTitle: () => <StageTitle title="Séances prêtes" sub={`${READY.length} séances pour débuter`} /> }); }, []);
   const open = (r: ReadySession) => navigation.navigate('SportPrete', { id: r.id });
   const zone: ReadyZone | undefined = route.params?.zone, wanted = zone ? READY.filter((r) => r.zone === zone) : [];
@@ -53,7 +57,10 @@ export default function Pretes({ route, navigation }: any) {
       <View style={st.seg}>
         {READY_GEAR.map((g) => <Pressable key={g.id} accessibilityRole="tab" accessibilityState={{ selected: gear === g.id }} onPress={() => { hTick(); setGear(g.id); }} style={[st.segB, gear === g.id && { backgroundColor: c.light }]}><Text style={[st.segT, gear === g.id && { color: c.ink }]}>{g.label}</Text></Pressable>)}
       </View>
-      <Animated.View key={gear} entering={FadeIn.duration(240)}>
+      <View style={{ flexDirection: 'row', gap: 6, marginBottom: 14 }}>
+        {([[null, 'Toutes'], [30, 'Environ 30 min'], [45, '45 min'], [60, '1 h']] as [number | null, string][]).map(([d, l]) => <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected: dur === d }} onPress={() => { hTick(); setDur(d); }} style={[st.dur, dur === d && { backgroundColor: c.light, borderColor: c.light }]}><Text style={[st.durT, dur === d && { color: c.ink }]}>{l}</Text></Pressable>)}
+      </View>
+      {!hero ? <Text style={[st.small, { textAlign: 'center', marginVertical: 24 }]}>Aucune séance de cette durée avec ce matériel. Essaie une autre durée.</Text> : <Animated.View key={gear + dur} entering={FadeIn.duration(240)}>
         <Card pad={0} accent={col} style={{ marginBottom: 18, overflow: 'hidden' }}>
           <View style={{ alignItems: 'center', paddingTop: 10 }}><Mannequin id={hero.ex[0][0]} size={208} animate paused={!focused} /></View>
           <View style={{ padding: 16, paddingTop: 4 }}>
@@ -66,13 +73,14 @@ export default function Pretes({ route, navigation }: any) {
         </Card>
         <Text accessibilityRole="header" style={st.sec}>Par zone du corps</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{list.filter((r) => r !== hero).map((r) => <Tile key={r.id} r={r} width={tw} onPress={() => open(r)} />)}</View>
-      </Animated.View>
+      </Animated.View>}
     </ScrollView>);
 }
 
 const st = StyleSheet.create({
   seg: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 19, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: '#0C0D11', marginTop: 4, marginBottom: 12 },
   segB: { flexGrow: 1, height: 46, paddingHorizontal: 12, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  dur: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', borderRadius: 999, paddingHorizontal: 12, minHeight: 40, justifyContent: 'center' }, durT: { color: '#D9D4E6', fontFamily: font.regular, fontSize: 13 },
   segT: { color: '#B8B2CC', fontFamily: font.semi, fontSize: 14 },
   title: { color: c.text, fontFamily: font.display, fontSize: 26, lineHeight: 33 },
   sec: { color: c.text, fontFamily: font.semi, fontSize: 17, marginBottom: 10 },

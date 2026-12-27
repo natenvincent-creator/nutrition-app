@@ -31,6 +31,8 @@ const plain = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\
  * Les mannequins visibles à l'écran s'animent ; un appui ouvre la fiche, qui arrive de la gauche.
  * En mode sélection, on coche plusieurs exercices puis « Ajouter ».
  */
+const GEAR_ORDER: GearCat[] = ['Poids du corps', 'Haltères', 'Barre', 'Poulie', 'Machine'];
+const GEAR_LABEL: Partial<Record<GearCat, string>> = { 'Poids du corps': 'Sans matériel' };
 export default function Biblio({ route, navigation }: any) {
   const footerEnd = useFooterEnd(), dock = useDockEnd();
   const pick = !!route.params?.pick;
@@ -51,6 +53,7 @@ export default function Biblio({ route, navigation }: any) {
   }, []);
 
   const byMuscle = useMemo(() => LIFTS.filter((l) => !m || liftTouches(l.id, m)).sort((a, b) => (m ? Number(liftMuscles(b.id).primary === m) - Number(liftMuscles(a.id).primary === m) : 0)), [m, cv]);
+  const gearCount = useMemo(() => { const r = {} as Record<GearCat, number>; GEAR_CATS.forEach((g) => { r[g] = 0; }); byMuscle.forEach((l) => { r[gearCat(l.id)]++; }); return r; }, [byMuscle]);
   const list = useMemo(() => byMuscle.filter((l) => (!gear || gearCat(l.id) === gear) && matchesLift(l, q)), [byMuscle, gear, q]);
   const records = useMemo(() => {
     const r = new Map<string, number>();
@@ -118,12 +121,15 @@ export default function Biblio({ route, navigation }: any) {
               <Text style={st.sectT}>{m ? MUSCLE_LABEL[m] : 'Tous les exercices'}</Text>
               {m ? <Pressable hitSlop={8} onPress={() => { hTick(); setM(null); }}><Text style={st.clear}>Tout afficher</Text></Pressable> : null}
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }} contentContainerStyle={{ gap: 6 }}>
-              {[null, ...GEAR_CATS].map((x) => {
-                const on = gear === x;
-                return <Pressable key={x ?? 'all'} onPress={() => { hTick(); setGear(x); }} style={[st.chip, on && st.chipOn]}><Text style={[st.chipT, on && { color: '#fff' }]}>{x ?? 'Tout le matériel'}</Text></Pressable>;
-              })}
-            </ScrollView>
+            <View style={{ marginBottom: 10 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 40 }}>
+                {[null, ...GEAR_ORDER].map((x) => {
+                  const on = gear === x, n = x ? gearCount[x] : byMuscle.length;
+                  return <Pressable key={x ?? 'all'} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { hTick(); setGear(x); }} style={[st.chip, on && st.chipOn]}><Text style={[st.chipT, on && { color: '#fff' }]}>{x ? GEAR_LABEL[x] ?? x : 'Tout'} {n}</Text></Pressable>;
+                })}
+              </ScrollView>
+              <LinearGradient pointerEvents="none" colors={['rgba(21,19,27,0)', '#15131B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 36 }} />
+            </View>
           </View>}
         ListFooterComponent={
           <Pressable onPress={() => { hTap(); navigation.navigate('SportNouvelExo', { pick }); }} style={st.create}>
