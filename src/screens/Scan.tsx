@@ -67,7 +67,7 @@ export default function Scan({ navigation, route }: any) {
   const undo = () => { if (!last) return; setMeals((p) => p.filter((m) => m.id !== last.id)); setCount((n) => Math.max(0, n - 1)); setLast(null); };
   const granted = !!perm?.granted, m = last && scale(last.food, last.grams);
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={{ height: 268, borderRadius: 24, borderWidth: 1.4, borderColor: 'rgba(217,207,245,0.6)', backgroundColor: '#0B0A10', overflow: 'hidden', marginBottom: 14 }}>
         {granted && <LiveCamera onReady={setReady} onCode={onCode} torch={torch} />}
         {granted ? (<>

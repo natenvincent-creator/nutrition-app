@@ -214,7 +214,7 @@ export default function Exercice({ route, navigation }: any) {
   ];
 
   return (
-    <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
+    <ScrollView overScrollMode="never" style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
       <GestureDetector gesture={pan}>
         <View collapsable={false} style={{ marginHorizontal: -16, paddingHorizontal: 16 }}>
           <CapsuleStage colors={COL} p={p}>

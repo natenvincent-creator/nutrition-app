@@ -84,7 +84,7 @@ export default function Biblio({ route, navigation }: any) {
   return (
     <View style={{ flex: 1 }}>
       <LinearGradient pointerEvents="none" colors={['rgba(18,52,40,0.55)', 'rgba(11,10,16,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 460 }} />
-      <FlatList fadingEdgeLength={28}
+      <FlatList overScrollMode="never" fadingEdgeLength={28}
         style={s.screen} data={list} keyExtractor={(l) => l.id}
         contentContainerStyle={{ paddingBottom: pick && sel.length > 0 ? footerEnd : PAGE_END + dock }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
         initialNumToRender={6} maxToRenderPerBatch={6} windowSize={7} removeClippedSubviews extraData={[sel, live, records]}
@@ -118,7 +118,7 @@ export default function Biblio({ route, navigation }: any) {
               <Text style={st.sectT}>{m ? MUSCLE_LABEL[m] : 'Tous les exercices'}</Text>
               {m ? <Pressable hitSlop={8} onPress={() => { hTick(); setM(null); }}><Text style={st.clear}>Tout afficher</Text></Pressable> : null}
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }} contentContainerStyle={{ gap: 6 }}>
+            <ScrollView overScrollMode="never" horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }} contentContainerStyle={{ gap: 6 }}>
               {[null, ...GEAR_CATS].map((x) => {
                 const on = gear === x;
                 return <Pressable key={x ?? 'all'} onPress={() => { hTick(); setGear(x); }} style={[st.chip, on && st.chipOn]}><Text style={[st.chipT, on && { color: '#fff' }]}>{x ?? 'Tout le matériel'}</Text></Pressable>;

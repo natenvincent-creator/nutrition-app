@@ -36,7 +36,7 @@ export default function Amis({ navigation }: any) {
     body = <Race navigation={navigation} />;
     foot = <Footer><Button title={board.friends.length >= 5 ? 'Mon code' : 'Inviter un ami'} onPress={() => navigation.navigate('AmisInviter')} /></Footer>;
   }
-  return <View style={{ flex: 1 }}><ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: end }} showsVerticalScrollIndicator={false}>{body}</ScrollView>{foot}</View>;
+  return <View style={{ flex: 1 }}><ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: end }} showsVerticalScrollIndicator={false}>{body}</ScrollView>{foot}</View>;
 }
 
 /** Rien n'est envoyé avant ce bouton. */
@@ -54,7 +54,7 @@ function Join({ navigation }: any) {
   };
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: end }} showsVerticalScrollIndicator={false}>
+      <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: end }} showsVerticalScrollIndicator={false}>
         <Text accessibilityRole="header" style={[st.h, { marginTop: 14 }]}>La course de la semaine</Text>
         <Text style={st.text}>Jusqu'à cinq amis, chacun avec son propre objectif : trois séances sur trois valent autant que cinq sur cinq.</Text>
         <View style={{ marginTop: 22 }}><Field label="Ton prénom, tel que tes amis le verront" value={name} onChangeText={(t) => setName(cleanName(t))} autoCapitalize="words" maxLength={20} /></View>

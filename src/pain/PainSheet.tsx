@@ -41,7 +41,7 @@ export function PainSheet({ l, bottom, onClose, onDone }: { l: Live; bottom: num
         ) : r && z ? (
           <View style={{ gap: 12 }}>
             {lv === 3 ? <Sharp /> : null}
-            <ScrollView style={{ maxHeight: 190 }} showsVerticalScrollIndicator={false}>
+            <ScrollView overScrollMode="never" style={{ maxHeight: 190 }} showsVerticalScrollIndicator={false}>
               {r.changes.length ? <ChangeList items={r.changes} /> : <Text style={st.s}>La suite de ta séance ne force pas sur cette zone : tu peux continuer comme prévu.</Text>}
             </ScrollView>
             <Text style={st.s}>Tes séries déjà faites sont gardées. Tes prochaines séances seront adaptées aussi. Ce n'est pas un avis médical.</Text>

@@ -84,7 +84,7 @@ export default function Produit({ route, navigation }: any) {
 
   if (err) return <View style={s.screen}><ErrorState error={err} actions={[{ title: 'Réessayer', onPress: () => setTurn((x) => x + 1) }, { title: 'Retour', variant: 'plain', onPress: () => navigation.goBack() }]} /></View>;
   if (cands) return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 60 }}>
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: 60 }}>
       <Text accessibilityRole="header" style={[type.title, { marginBottom: 12 }]}>Lequel est-ce ?</Text>
       {cands.map((x, i) => (
         <PressScale key={x.code ?? i} onPress={() => { if (x.code) setCode(x.code); }}>
@@ -117,7 +117,7 @@ export default function Produit({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 130 + ins.bottom }}>
+      <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: 130 + ins.bottom }}>
         <ScoreCloche key={a.code} score={a.score} color={a.color} verdict={a.verdict} uri={a.image} name={name} instant={!!kept.current && kept.current.code === a.code} />
         <View style={{ alignItems: 'center', marginTop: 6, marginBottom: 14 }}>
           <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 17, textAlign: 'center' }}>{name}</Text>

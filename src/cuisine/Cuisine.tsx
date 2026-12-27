@@ -49,7 +49,7 @@ export default function Cuisine({ navigation, tabs, frigo }: { navigation: any; 
   };
   const drop = (ids: string[]) => setKitchen((k) => ({ ...k, left: (k.left ?? []).filter((x) => !ids.includes(x.id)) }));
   return (
-    <ScrollView ref={scroll} style={s.screen} contentContainerStyle={{ paddingBottom: TAB_END }} keyboardShouldPersistTaps="handled" scrollEventThrottle={32} onScroll={(e: any) => perch.scroll(e.nativeEvent.contentOffset.y)}>
+    <ScrollView overScrollMode="never" ref={scroll} style={s.screen} contentContainerStyle={{ paddingBottom: TAB_END }} keyboardShouldPersistTaps="handled" scrollEventThrottle={32} onScroll={(e: any) => perch.scroll(e.nativeEvent.contentOffset.y)}>
       <PageHeader title="Cuisine" sub={g.left > 60 ? `Il te reste ${n0(g.left)} kcal aujourd'hui` : 'Ta journée est complète'} right={<AccountButton />} />
       {tabs}
       {cd && cooking ? (
@@ -107,7 +107,7 @@ export default function Cuisine({ navigation, tabs, frigo }: { navigation: any; 
         {text ? <Pressable accessibilityRole="button" accessibilityLabel="Effacer" onPress={() => setText('')} style={{ padding: 12, position: 'absolute', right: 2 }}><Icon name="close" size={17} color={c.mute} /></Pressable> : null}
       </View>
       {!wide && <Seg value={kind} options={KINDS} onChange={(v) => { setKind(v); setAll(false); }} style={{ marginTop: 10 }} />}
-      <RNScroll horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16, marginTop: 8, marginBottom: 8, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16 }}>
+      <RNScroll overScrollMode="never" horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16, marginTop: 8, marginBottom: 8, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {FILTERS.map((f) => <Chip key={f.v} label={f.l} on={fs.includes(f.v)} onPress={() => { if (f.v === 'frigo' && !have.length) { navigation.navigate('Frigo'); return; } setFs((x) => (x.includes(f.v) ? x.filter((y) => y !== f.v) : [...x, f.v])); }} />)}
       </RNScroll>
       {shown.length ? (

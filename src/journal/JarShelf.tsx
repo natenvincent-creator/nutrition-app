@@ -46,7 +46,7 @@ export function JarShelf({ total, target, title, jars, sel, onSel, recent, onDro
             <Text maxFontSizeMultiplier={1.1} style={{ color: '#D5D0E2', fontFamily: font.regular, fontSize: 13 }}>kcal {title}, {left >= 0 ? `il en reste ${n(left)}` : `${n(-left)} de plus que l'objectif`}</Text>
           </Animated.View>
           <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: Y(SHELF - JAR_H - 24), height: (JAR_H + 24 + 42) * k }}>
-            {many ? <RNScroll horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: x0 * k }} onScroll={(e) => { scrolled.current = e.nativeEvent.contentOffset.x; }} scrollEventThrottle={32}>{row}</RNScroll>
+            {many ? <RNScroll overScrollMode="never" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: x0 * k }} onScroll={(e) => { scrolled.current = e.nativeEvent.contentOffset.x; }} scrollEventThrottle={32}>{row}</RNScroll>
               : <View pointerEvents="box-none" style={{ flexDirection: 'row', justifyContent: 'center' }}>{row}</View>}
           </View>
           {recent.length > 0 && (

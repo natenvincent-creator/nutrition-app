@@ -63,13 +63,13 @@ export default function NiveauForce({ navigation, route }: any) {
   const dw = W - 32, dh = Math.min(400, dw * 0.98), body = (dh * DOME_BASE - 62) * (120 / 272);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
       <Dome w={dw} h={dh} col={LIGHT.violet}>
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: dh * (1 - DOME_BASE) + 8, flexDirection: 'row', justifyContent: 'center', gap: dw * 0.05 }}>
           <BodyMap side="face" state={lit} width={body} onPress={tap} /><BodyMap side="dos" state={lit} width={body} onPress={tap} />
         </View>
       </Dome>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 12 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+      <ScrollView overScrollMode="never" horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 12 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
         {all.map((x) => <Pick key={x.id} label={x.name} on={x.id === sel} onPress={() => setSel(x.id)} />)}
       </ScrollView>
 

@@ -226,7 +226,7 @@ export default function Analyse({ route, navigation }: any) {
               {rv && <Button title="Retirer cette photo" variant="plain" onPress={() => dropReview(rv.id)} />}
             </View>
           ) : cur ? (
-            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <ScrollView overScrollMode="never" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 6 }}>
                 <FoodBadge name={cur.name} size={40} />
                 <View style={{ flex: 1 }}>
@@ -251,7 +251,7 @@ export default function Analyse({ route, navigation }: any) {
               </View>
             </View>
             {!typing && (items.length > 0 || ask) && (
-              <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 10 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              <ScrollView overScrollMode="never" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 10 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                 {ask && (
                   <Animated.View entering={FadeIn.duration(240)} style={st.ask}>
                     <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>Avec quoi as-tu cuit {ask} ?</Text>

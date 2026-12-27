@@ -31,7 +31,7 @@ export default function MenuResto() {
     run(await ImagePicker.launchCameraAsync({ base64: true, quality: 0.6 }));
   };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}>
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}>
       <View style={{ marginHorizontal: -16, marginBottom: 18 }}><Still kind="card" /></View>
       {!adv && <>
         <Text accessibilityRole="header" style={{ color: c.text, fontFamily: font.display, fontSize: 25, lineHeight: 32 }}>Que prendre au restaurant ?</Text>

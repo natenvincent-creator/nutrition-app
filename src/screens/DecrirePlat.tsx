@@ -45,7 +45,7 @@ export default function DecrirePlat({ navigation }: any) {
     hSuccess(); givePlat(res); navigation.goBack();
   };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} keyboardShouldPersistTaps="handled">
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} keyboardShouldPersistTaps="handled">
       <T bold size={20}>Qu'as-tu mangé ?</T>
       <View style={{ marginTop: 4 }}><T mute size={13}>Dis-le comme tu veux, par exemple « j'ai mangé une raclette avec 3 pommes de terre et du jambon ». Je retire les petits mots.</T></View>
       <View style={{ alignItems: 'center', marginVertical: 18 }}>

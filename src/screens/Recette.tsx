@@ -47,7 +47,7 @@ export default function Recette({ navigation, route }: any) {
   const unit = d.batch ? d.batch.piece : 'portion';
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 130 + ins.bottom }} showsVerticalScrollIndicator={false}>
+      <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: 130 + ins.bottom }} showsVerticalScrollIndicator={false}>
         <View style={{ alignItems: 'center' }}><ServedDish id={d.id} size={Math.min(300, W * 0.74)} /></View>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 8 }}>
           <Text accessibilityRole="header" style={{ flex: 1, color: c.text, fontFamily: font.display, fontSize: 27, lineHeight: 33 }}>{d.name}</Text>

@@ -166,7 +166,7 @@ export default function OlosDay({ navigation }: any) {
         </Pressable>
       </View>
 
-      <ScrollView ref={scroll} style={s.screen} contentContainerStyle={{ paddingBottom: 18, flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView overScrollMode="never" ref={scroll} style={s.screen} contentContainerStyle={{ paddingBottom: 18, flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {!started ? (
           <View style={{ paddingTop: CY_BIG + BIG / 2 - 10, alignItems: 'center' }}>
             <Text style={{ color: c.text, fontFamily: font.display, fontSize: 24, textAlign: 'center' }}>Que veux-tu faire ?</Text>
@@ -205,7 +205,7 @@ export default function OlosDay({ navigation }: any) {
 
       <View style={[st_.panel, { paddingBottom: typing ? 10 : Math.max(ins.bottom, 10) + 6 }]}>
         {started && !typing && !busy && live < 0 ? (
-          <HScroll horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+          <HScroll overScrollMode="never" horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
             {asks.map((x) => <Ask key={x.label} label={x.label} onPress={x.on} />)}
           </HScroll>) : null}
         <View style={st_.bar}>

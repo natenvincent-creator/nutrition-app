@@ -59,7 +59,7 @@ export function PoidsPage({ route }: any) {
     say(`Objectif ajusté à ${prop} kcal.`, 'ok'); hSuccess();
   };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <WeightScene start={g.startKg} now={g.nowKg} target={g.targetKg} since={weighIns.length > 1 ? frDate(first) : undefined} />
       <Sheet>
       <BigBtn icon="scale" title={weighOpen ? 'Fermer' : 'Me peser'} onPress={() => { if (!weighOpen) setKg(Math.round(g.nowKg * 10) / 10); setWeighOpen((x) => !x); }} />
@@ -142,7 +142,7 @@ export function CorpsPage({ navigation }: any) {
   const firstObj = Object.fromEntries(keys.map((x) => [x, list.find((m) => m[x] != null)?.[x]])) as Partial<Record<MKey, number>>;
   const save = () => { setMeasures((p) => [...p, { id: uid(), date: today(), ...Object.fromEntries(keys.map((x) => [x, vals[x]])) }]); hSuccess(); };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <BodyScene marks={keys.map((x) => { const v = lastObj[x], d = v != null && firstObj[x] != null ? v - firstObj[x]! : 0; return { key: x, label: MLAB[x], value: v != null ? `${fnum(v)} cm` : undefined, delta: Math.abs(d) < 0.05 ? undefined : `${d > 0 ? '+' : '−'}${fnum(Math.abs(d))}`, color: d > 0 ? c.ok : c.coral }; })} />
       <Sheet>
       <Card>
@@ -210,7 +210,7 @@ export function PhotosPage() {
   };
   const first = photos[0], last = photos[photos.length - 1];
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <PhotosScene locked={!unlocked} count={photos.length} first={first && frDate(first.date)} last={last && last.id !== first?.id ? frDate(last.date) : undefined} />
       <Sheet>
       {!unlocked ? (

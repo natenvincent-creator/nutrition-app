@@ -132,7 +132,7 @@ export default function Dashboard({ navigation }: any) {
   const name = profile.about?.name;
   const macro = (k: string) => () => navigation.navigate('Journee', { macro: k });
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: TAB_END }} scrollEventThrottle={80} onScroll={(e: any) => { spot.current.scroll = e.nativeEvent.contentOffset.y; place(); }}>
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: TAB_END }} scrollEventThrottle={80} onScroll={(e: any) => { spot.current.scroll = e.nativeEvent.contentOffset.y; place(); }}>
       <PageHeader sub={date.charAt(0).toUpperCase() + date.slice(1)} title={`${greeting(now.getHours())}${name ? `, ${name}` : ''}`} subRight={st > 0 ? <View accessibilityLabel={`Série de ${st} jours`} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 24, borderRadius: 999, backgroundColor: 'rgba(233,184,114,0.10)', borderWidth: 1, borderColor: 'rgba(233,184,114,0.28)' }}>
           <Icon name="flame" size={14} color={c.amber} />
           <Text style={{ color: '#F3D7AE', fontFamily: font.num, fontSize: 15 }}>{st} j</Text>
