@@ -89,7 +89,6 @@ export default function AddFood({ route, navigation }: any) {
   const [rec, setRec] = useState(false);
   const [drop, setDrop] = useState(0);
   const [platOpen, setPlatOpen] = useState(false);
-  const [platText, setPlatText] = useState('');
   const [mine, setMine] = useState<MonPlat[]>([]);
   const [extras, setExtras] = useState<{ name: string; grams: number }[]>([]);
   const [saving, setSaving] = useState(false);
@@ -106,7 +105,7 @@ export default function AddFood({ route, navigation }: any) {
   }, [meals, meal]);
 
   // la liste suit la frappe sans la freiner : React la recalcule quand le clavier lui laisse le temps
-  const dq = useDeferredValue(q);
+  const dq = useDeferredValue(platOpen ? '' : q);
   const kbOpen = useKeyboardOpen();
   // Dès qu'on tape ou que le clavier est là, les résultats passent avant la décoration : champ collé en haut, liste juste dessous.
   const compact = !!q.trim() || kbOpen;
@@ -127,7 +126,7 @@ export default function AddFood({ route, navigation }: any) {
     for (const m of meals) { if (!m.foodId || seen.has(m.foodId) || !matchesQuery(dq, m.name)) continue; seen.add(m.foodId); const f = foodOfMeal(m); if (f) out.push(f); }
     return out;
   }, [dq, meals, ver]);
-  const phrase = useMemo(() => { const t = q.trim(); if (t.length < 5 || !/,|\bet\b|\+|\bavec\b/i.test(t)) return null; const r = parseLocal(t); return r && r.length > 1 ? r : null; }, [q, ver]);
+  const phrase = useMemo(() => { if (platOpen) return null; const t = q.trim(); if (t.length < 5 || !/,|\bet\b|\+|\bavec\b/i.test(t)) return null; const r = parseLocal(t); return r && r.length > 1 ? r : null; }, [q, ver, platOpen]);
   const list = useMemo(() => {
     if (!dq.trim()) return [];
     const loc = searchFoods(dq, 200); const ids = new Set(loc.map((f) => f.id));
@@ -142,14 +141,14 @@ export default function AddFood({ route, navigation }: any) {
 
   // Recherche en ligne automatique (Open Food Facts), en parallèle de la base locale.
   useEffect(() => {
-    const term = q.trim();
+    const term = platOpen ? '' : q.trim();
     if (term.length < 3 || /^\d{8,14}$/.test(term)) { setExtra([]); return; }
     const t = setTimeout(async () => {
       setBusy(true);
       try { const r = await searchOff(term, 20); if (r.length) { rememberFoods(r); setExtra(r); } } catch {} finally { setBusy(false); }
     }, 450);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, platOpen]);
   useEffect(() => {
     const term = q.trim();
     if (!/^\d{8,14}$/.test(term)) return;
@@ -169,7 +168,7 @@ export default function AddFood({ route, navigation }: any) {
     try {
       const tpl = platFor(t);
       const res = tpl && !/\d/.test(t) && t.split(/\s+/).length <= 4 ? fromTemplate(tpl) : await describePlat(t);
-      if (!res.lines.length) alert('Plat', 'Je n\'ai reconnu aucun aliment. Décris-le autrement.'); else { addLines(res); setPlatOpen(false); setPlatText(''); }
+      if (!res.lines.length) alert('Plat', 'Je n\'ai reconnu aucun aliment. Décris-le autrement.'); else { addLines(res); setPlatOpen(false); setQ(''); }
     } catch (e: any) { alert('Impossible', e?.message ?? 'Réessaie.'); } finally { setBusy(false); }
   };
   const addExtra = async (name: string) => { const f = await resolveFood(name); setExtras((x) => x.filter((e) => e.name !== name)); if (f) push(f, defaultGrams(f)); };
@@ -199,7 +198,7 @@ export default function AddFood({ route, navigation }: any) {
     hTap(); if (rec) { stopDictation(); setRec(false); return; }
     Keyboard.dismiss(); // la dictée n'a pas besoin du clavier : il se battait avec le micro pour le focus
     const toPlat = platOpen;
-    const ok = await startDictation((t) => { micRef.current = t; if (toPlat) setPlatText(t); else setQ(t); }, () => { setRec(false); const t = micRef.current; micRef.current = ''; if (!t.trim()) return; if (toPlat) runPlat(t); else combo(t); });
+    const ok = await startDictation((t) => { micRef.current = t; setQ(t); }, () => { setRec(false); const t = micRef.current; micRef.current = ''; if (!t.trim()) return; if (toPlat) runPlat(t); else combo(t); });
     if (ok) setRec(true); else alert('Dictée indisponible', 'Utilise le micro du clavier, puis « Combo ».');
   };
   const askOlos = async () => {
@@ -228,7 +227,7 @@ export default function AddFood({ route, navigation }: any) {
         {/* champ de recherche et repas : collés en haut pendant tout le défilement (fond opaque) */}
         <View style={{ backgroundColor: c.bg, marginHorizontal: -16, paddingHorizontal: 16, paddingTop: 4, paddingBottom: compact ? 4 : 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flex: 1 }}><Input placeholder="Aliment ou marque" value={q} onChangeText={setQ} returnKeyType="search" /></View>
+            <View style={{ flex: 1 }}><Input placeholder={platOpen ? 'Décris ton plat comme tu veux…' : 'Aliment ou marque'} value={q} onChangeText={setQ} returnKeyType={platOpen ? 'done' : 'search'} onSubmitEditing={platOpen ? () => runPlat(q) : undefined} /></View>
             <Pressable onPress={() => navigation.navigate('Scan', { meal, date: route?.params?.date })} accessibilityLabel="Scanner un code-barres" style={{ width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(201,184,255,0.55)', backgroundColor: 'rgba(255,255,255,0.04)' }}><Icon name="barcode" size={24} color={c.accentSoft} /></Pressable>
             {dictationAvailable() && <Pressable onPress={mic} accessibilityLabel="Dicter" style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: rec ? c.bad : c.accent }}><Icon name={rec ? 'close' : 'mic'} size={24} color={c.ink} /></Pressable>}
           </View>
@@ -249,26 +248,25 @@ export default function AddFood({ route, navigation }: any) {
           {PLATS.map((pl) => (
             <Pressable key={pl.id} onPress={() => runPlat(pl.name)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, paddingLeft: 4, height: 40, borderRadius: 12, marginRight: 8, backgroundColor: 'rgba(255,255,255,0.05)' }}><FoodBadge name={pl.name} size={32} /><T size={13}>{pl.name}</T></Pressable>))}
         </RNScroll>
+        </>)}
         {platOpen && (
           <View style={{ backgroundColor: c.card, borderWidth: 1, borderColor: 'rgba(201,184,255,0.4)', borderRadius: 18, padding: 12, marginBottom: 10 }}>
             <T bold>Qu'as-tu mangé ?</T>
-            <T mute size={12}>Ex. « raclette : 6 fromages, 4 patates, 3 œufs, du pain, charcuterie »</T>
-            <Input multiline value={platText} onChangeText={setPlatText} placeholder="Dis-le comme tu veux…" style={{ minHeight: 70, marginTop: 8 }} />
+            <T mute size={12}>Écris ou dicte dans la barre du haut. Ex. « raclette : 6 fromages, 4 patates, 3 œufs, du pain, charcuterie »</T>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
               {dictationAvailable() && <View style={{ flex: 1 }}><Btn title={rec ? 'Stop' : 'Dicter'} onPress={mic} ghost /></View>}
-              <View style={{ flex: 1 }}><Btn title="Calculer" onPress={() => runPlat(platText)} /></View>
+              <View style={{ flex: 1 }}><Btn title="Calculer" onPress={() => runPlat(q)} /></View>
             </View>
           </View>)}
-        </>)}
         {extras.length > 0 && (
           <View style={{ marginBottom: 8 }}><T mute size={12}>Souvent oubliés :</T>
             <RNScroll horizontal showsHorizontalScrollIndicator={false}>{extras.map((e) => <Chip key={e.name} label={`+ ${e.name}`} onPress={() => addExtra(e.name)} />)}</RNScroll></View>)}
         {phrase && <Pressable onPress={() => { phrase.forEach((l) => push(l.food, l.grams)); }} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(155,123,255,0.14)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.5)', borderRadius: 16, padding: 10, marginBottom: 8 }}>
           <View style={{ flex: 1 }}><T bold>Combo : {phrase.length} aliments</T><T mute size={12}>{phrase.map((l) => `${l.food.name.split(' ')[0]} ${l.grams} g`).join(' + ')}</T></View><T bold color={c.accentSoft}>Tout ajouter</T></Pressable>}
-        {!phrase && q.trim().length > 6 && /,|\bet\b|\+|\bavec\b/i.test(q) && <Btn title="Combo : laisser Olos découper la phrase" onPress={() => combo()} ghost small />}
+        {!platOpen && !phrase && q.trim().length > 6 && /,|\bet\b|\+|\bavec\b/i.test(q) && <Btn title="Combo : laisser Olos découper la phrase" onPress={() => combo()} ghost small />}
         {busy && <SkeletonRows n={3} />}
 
-        {!q.trim() && frequent.length > 0 && (<>
+        {!platOpen && !q.trim() && frequent.length > 0 && (<>
           <T mute size={12}>Tes habitudes</T>
           <RNScroll horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 8 }}>
             {frequent.map((m, k) => { const f = frequentFoods[k]; return (
@@ -276,7 +274,7 @@ export default function AddFood({ route, navigation }: any) {
                 <FoodThumb food={f ?? { name: m.name }} size={64} /><T size={11} mute>{m.name.length > 22 ? m.name.slice(0, 21) + '…' : m.name}</T><T size={11}>{m.grams} g</T>
               </Pressable>); })}
           </RNScroll></>)}
-        {!q.trim() && <><T mute size={12}>Aliments courants</T>{FOODS.slice(0, 12).map((f) => row(f))}</>}
+        {!platOpen && !q.trim() && <><T mute size={12}>Aliments courants</T>{FOODS.slice(0, 12).map((f) => row(f))}</>}
         {top.map((f, i) => row(f))}
         {rest.length > 0 && (all
           ? rest.slice(0, 60).map((f, i) => row(f))
@@ -287,7 +285,7 @@ export default function AddFood({ route, navigation }: any) {
           <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Scan', { meal, date: route?.params?.date })} style={{ paddingVertical: 12 }}>
             <T mute size={12}>Un produit de marque précis ? Scanne son code-barres.</T>
           </Pressable>)}
-        {q.trim().length > 1 && !busy && list.length < 5 && (
+        {!platOpen && q.trim().length > 1 && !busy && list.length < 5 && (
           <Card><T>Introuvable ? Scanne le produit ou laisse Olos estimer « {q.trim()} ».</T>
             <Btn title="Scanner un code-barres" onPress={() => navigation.navigate('Scan', { meal, date: route?.params?.date })} ghost />
             <Btn title="Estimer avec Olos" onPress={askOlos} /></Card>)}
