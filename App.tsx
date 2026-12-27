@@ -1,3 +1,4 @@
+import { Bench } from './src/bench';
 import { JungleBack } from './src/plants';
 import { startLiveNotif } from './src/sport/liveNotif';
 import Marche from './src/screens/sport/Marche';
@@ -347,6 +348,7 @@ const Shell = React.memo(function Shell() {
       <MorphLayer />
       <Services />
       <PerfHud />
+      <Bench />
       <PerfProbe />
       <FirstRun />
       <Olos />
