@@ -176,7 +176,7 @@ export function LeSavaisTu({ items }: { items: Discovery[] }) {
     <Card accent={c.accentSoft} pad={14}>
       <Text style={st.lab}>Le savais-tu ?</Text>
       <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginTop: 8 }}>
-        {w > 0 && <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / w))}>
+        {w > 0 && <ScrollView overScrollMode="never" horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / w))}>
           {items.map((d) => {
             const mx = Math.max(d.a.v, d.b.v, 1);
             return (

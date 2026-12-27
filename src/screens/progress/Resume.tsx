@@ -101,7 +101,7 @@ export default function Resume({ navigation }: any) {
     </View>);
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <DialScene total={scored ? score.total : null} label={look.label} parts={score.parts} />
       <Sheet>
       <Head title="Score des 7 derniers jours" action="Bilan et conseils" onAction={go('ProgBilan')} />

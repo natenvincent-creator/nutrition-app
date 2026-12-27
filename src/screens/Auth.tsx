@@ -43,7 +43,7 @@ export default function Auth() {
   const swap = () => { hTap(); setCreate(!create); setMsg(null); };
   const line = <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' }} />;
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: bottom + 20 }} showsVerticalScrollIndicator={false}>
+    <ScrollView overScrollMode="never" contentContainerStyle={{ paddingBottom: bottom + 20 }} showsVerticalScrollIndicator={false}>
       <Door open={open} />
       <View style={{ paddingHorizontal: 20 }}>
         <Text style={[type.display, { marginTop: 14, marginBottom: 14 }]}>{create ? 'Crée ton compte' : 'Content de te revoir'}</Text>

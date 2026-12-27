@@ -66,7 +66,7 @@ export default function PointMatin({ navigation }: any) {
   const footer = !!done || usable.length > 0, only = usable.length === 1 && usable[0] === 'bed';
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: footer ? footerEnd : PAGE_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
+      <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: footer ? footerEnd : PAGE_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
         <View style={{ marginHorizontal: -16 }}>
           <View style={{ height: SCENE, overflow: 'hidden' }}>
             <LinearGradient colors={['#3B3157', '#5E4D78', '#7A6187']} locations={[0, 0.7, 1]} style={StyleSheet.absoluteFill} />

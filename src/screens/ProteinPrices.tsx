@@ -25,7 +25,7 @@ export default function ProteinPrices() {
   };
   const reset = (id: string) => { const { [id]: _x, ...rest } = over; setSettings({ ...settings, proteinPrices: rest }); setEdit(null); };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} keyboardShouldPersistTaps="handled">
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} keyboardShouldPersistTaps="handled">
       <Text style={{ color: '#B9B4C8', fontFamily: font.regular, fontSize: 14.5, lineHeight: 21, marginBottom: 14 }}>Ce que coûtent 20 g de protéines, du moins cher au plus cher. Ce sont des prix moyens : touche un aliment pour mettre celui de ton magasin.</Text>
       <Card pad={14}>
         {rows.map((r, i) => {

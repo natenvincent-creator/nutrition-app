@@ -54,7 +54,7 @@ export default function Dictee({ route, navigation }: any) {
     hSuccess(); say('Séance enregistrée.', 'ok'); navigation.navigate('Sport');
   };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} keyboardShouldPersistTaps="handled">
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: 'row' }}><Chip label="Repas" on={mode === 'repas'} onPress={() => setMode('repas')} /><Chip label="Séance" on={mode === 'seance'} onPress={() => setMode('seance')} /></View>
       <Card glow>
         <H>{mode === 'repas' ? 'Décris ton repas' : 'Décris ta séance'}</H>

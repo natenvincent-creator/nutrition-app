@@ -26,7 +26,7 @@ export default function MotDePasse({ navigation, route }: any) {
   });
   const open = step === 1 ? (/@/.test(email) ? 0.3 : 0.12) : 0.45 + (code.length >= 6 ? 0.2 : 0) + (pw.length >= 6 ? 0.2 : 0);
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: bottom + 20 }} showsVerticalScrollIndicator={false}>
+    <ScrollView overScrollMode="never" contentContainerStyle={{ paddingBottom: bottom + 20 }} showsVerticalScrollIndicator={false}>
       <Door open={open} />
       <View style={{ paddingHorizontal: 20 }}>
         <Text style={[type.display, { marginTop: 14 }]}>{step === 1 ? 'Nouveau mot de passe' : 'Vérifie tes e-mails'}</Text>

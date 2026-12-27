@@ -54,7 +54,7 @@ export default function Cuisiner({ navigation }: any) {
       <TimerDock timers={others} onGo={go} />
 
       <Animated.View style={[{ flex: 1 }, slide]}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 22, paddingBottom: 24, flexGrow: 1 }}>
+        <ScrollView overScrollMode="never" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 22, paddingBottom: 24, flexGrow: 1 }}>
           {step === 0 && (<>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><DishImage id={d.id} size={92} /><View style={{ flex: 1 }}><Text accessibilityRole="header" style={st.t}>Sors tout d'abord</Text><Text style={st.sub}>{d.batch ? `Pour ${k.parts} ${d.batch.pieces}` : `Pour ${k.parts} ${word(k.parts)}`}{d.gear.length ? `, avec : ${d.gear.join(', ')}` : ''}</Text></View></View>
             <View style={{ marginTop: 14 }}>{k.portion.lines.map((l) => { const on = ready.includes(l.key), a = qty(l); return (

@@ -25,7 +25,7 @@ export function HabitRow({ habits, onAdd, onMore }: { habits: Habit[]; onAdd: (h
   return (
     <View style={{ marginTop: 12 }}>
     <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5 }}>Souvent à ce repas. Un appui l'ajoute, un appui long change la quantité.</Text>
-    <RNScroll horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, gap: 8 }} keyboardShouldPersistTaps="handled">
+    <RNScroll overScrollMode="never" horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, gap: 8 }} keyboardShouldPersistTaps="handled">
       {habits.map((h) => (
         <Pressable key={h.key} accessibilityLabel={`Ajouter ${h.label} de ${h.name}`} accessibilityHint="Appui long : choisir une autre quantité" onPress={() => onAdd(h)} onLongPress={() => onMore(h)}
           style={({ pressed }) => ({ paddingVertical: 8, paddingHorizontal: 11, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(185,163,255,0.35)', backgroundColor: pressed ? 'rgba(155,123,255,0.4)' : 'rgba(155,123,255,0.1)' })}>

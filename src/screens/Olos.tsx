@@ -42,7 +42,7 @@ function SupplChat({ navigation }: any) {
   };
   return (
     <View style={{ flex: 1, paddingBottom: typing ? 0 : Math.max(ins.bottom, 8) + 74 }}>
-      <ScrollView ref={scroll} style={s.screen} contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <ScrollView overScrollMode="never" ref={scroll} style={s.screen} contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
         <ChatBubbles msgs={msgs} />
         {busy && <View style={{ alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 14, marginBottom: 12, borderRadius: 16, backgroundColor: 'rgba(21,19,27,0.94)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}><Dots /></View>}
         {fail && !busy && <ErrorState error={fail} actions={humanError(fail).kind === 'auth' ? [{ title: 'Se connecter', onPress: () => navigation.navigate('Connexion') }] : humanError(fail).kind === 'quota' ? [] : [{ title: 'Réessayer', onPress: () => { const last = msgs[msgs.length - 1]; if (last?.role === 'user') { setMsgs(msgs.slice(0, -1)); send(last.text); } } }]} />}

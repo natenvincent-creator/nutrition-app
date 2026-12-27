@@ -52,7 +52,7 @@ export default function NouvelExo({ route, navigation }: any) {
   const col = draft ? GROUP_LOOK[draft.group].color : GROUP_LOOK[group].color;
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: draft ? footerEnd : PAGE_END }} keyboardShouldPersistTaps="handled">
+      <ScrollView overScrollMode="never" style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: draft ? footerEnd : PAGE_END }} keyboardShouldPersistTaps="handled">
         {!draft && <View style={{ marginHorizontal: -16, marginBottom: 16 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 44 }}><BodyMap side="face" state={state} width={92} onPress={touch} /><BodyMap side="dos" state={state} width={92} onPress={touch} /></View>
           <LinearGradient pointerEvents="none" colors={['rgba(201,184,255,0)', 'rgba(201,184,255,0.22)', 'rgba(201,184,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ alignSelf: 'stretch', height: 1 }} />

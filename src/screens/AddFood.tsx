@@ -224,7 +224,7 @@ export default function AddFood({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView ref={sc} style={s.screen} contentContainerStyle={{ paddingBottom: basket.length ? (kbOpen ? 96 : 260) : PAGE_END }} keyboardShouldPersistTaps="handled" stickyHeaderIndices={[1]}>
+      <ScrollView overScrollMode="never" ref={sc} style={s.screen} contentContainerStyle={{ paddingBottom: basket.length ? (kbOpen ? 96 : 260) : PAGE_END }} keyboardShouldPersistTaps="handled" stickyHeaderIndices={[1]}>
         <View>{!compact && <SerreBench band={236}><Dish basket={basket} total={total} drop={drop} /></SerreBench>}</View>
         {/* champ de recherche et repas : collés en haut pendant tout le défilement (fond opaque) */}
         <View style={{ backgroundColor: c.bg, marginHorizontal: -16, paddingHorizontal: 16, paddingTop: 4, paddingBottom: compact ? 4 : 0 }}>
@@ -244,7 +244,7 @@ export default function AddFood({ route, navigation }: any) {
         <Pressable onPress={() => navigation.navigate('DecrirePlat', { meal, date: route?.params?.date })} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 52, borderRadius: 16, backgroundColor: c.light, marginBottom: 10 }}>
           <Icon name="edit" size={22} color={c.ink} /><T bold color={c.ink}>Décrire un plat entier</T>
         </Pressable>
-        <RNScroll horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
+        <RNScroll overScrollMode="never" horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
           {mine.map((m) => (
             <Pressable key={m.id} onPress={() => addLines({ lines: m.lines, extras: [] })} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 40, borderRadius: 12, marginRight: 8, borderWidth: 1.5, borderColor: c.accentSoft, backgroundColor: 'rgba(155,123,255,0.12)' }}><Icon name="heart" size={16} color={c.accentSoft} /><T size={13} bold>{m.name}</T></Pressable>))}
           {PLATS.map((pl) => (
@@ -253,7 +253,7 @@ export default function AddFood({ route, navigation }: any) {
         </>)}
         {extras.length > 0 && (
           <View style={{ marginBottom: 8 }}><T mute size={12}>Souvent oubliés :</T>
-            <RNScroll horizontal showsHorizontalScrollIndicator={false}>{extras.map((e) => <Chip key={e.name} label={`+ ${e.name}`} onPress={() => addExtra(e.name)} />)}</RNScroll></View>)}
+            <RNScroll overScrollMode="never" horizontal showsHorizontalScrollIndicator={false}>{extras.map((e) => <Chip key={e.name} label={`+ ${e.name}`} onPress={() => addExtra(e.name)} />)}</RNScroll></View>)}
         {phrase && <Pressable onPress={() => { phrase.forEach((l) => push(l.food, l.grams)); }} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(155,123,255,0.14)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.5)', borderRadius: 16, padding: 10, marginBottom: 8 }}>
           <View style={{ flex: 1 }}><T bold>Combo : {phrase.length} aliments</T><T mute size={12}>{phrase.map((l) => `${l.food.name.split(' ')[0]} ${l.grams} g`).join(' + ')}</T></View><T bold color={c.accentSoft}>Tout ajouter</T></Pressable>}
         {!phrase && q.trim().length > 6 && /,|\bet\b|\+|\bavec\b/i.test(q) && <Btn title="Combo : laisser Olos découper la phrase" onPress={() => combo()} ghost small />}
@@ -261,7 +261,7 @@ export default function AddFood({ route, navigation }: any) {
 
         {!q.trim() && frequent.length > 0 && (<>
           <T mute size={12}>Tes habitudes</T>
-          <RNScroll horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 8 }}>
+          <RNScroll overScrollMode="never" horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 8 }}>
             {frequent.map((m, k) => { const f = frequentFoods[k]; return (
               <Pressable key={m.id} onPress={() => addFrequent(m)} style={{ width: 92, alignItems: 'center', marginRight: 10 }}>
                 <FoodThumb food={f ?? { name: m.name }} size={64} /><T size={11} mute>{m.name.length > 22 ? m.name.slice(0, 21) + '…' : m.name}</T><T size={11}>{m.grams} g</T>
@@ -296,7 +296,7 @@ export default function AddFood({ route, navigation }: any) {
           ) : (<>
           <T bold>{total} kcal, {basket.length} aliment{basket.length > 1 ? 's' : ''}</T>
           <T mute size={12}>P {Math.round(tot.p)} g, G {Math.round(tot.g)} g, L {Math.round(tot.l)} g</T>
-          <RNScroll style={{ marginVertical: 6 }}>
+          <RNScroll overScrollMode="never" style={{ marginVertical: 6 }}>
             {basket.map((l) => (
               <View key={l.key} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4 }}>
                 <FoodThumb food={l.food} size={34} />

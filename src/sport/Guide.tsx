@@ -211,7 +211,7 @@ function Sheet({ it, phases, pi, col, bottom, onClose }: { it: LiveItem; phases:
       <View style={g.sheet}>
         <View style={g.grab} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Text style={[g.sheetT, { flex: 1 }]}>{it.name}</Text><IconBtn name="close" size={36} onPress={onClose} label="Fermer" /></View>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 10, paddingBottom: bottom + 100, gap: 8 }}>
+        <ScrollView overScrollMode="never" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 10, paddingBottom: bottom + 100, gap: 8 }}>
           {phases.map((p, k) => (
             <View key={k} style={[g.step, k === pi && { borderColor: col, backgroundColor: `${col}1A` }]}>
               <View style={[g.num, { borderColor: k <= pi ? col : 'rgba(255,255,255,0.2)' }, k < pi && { backgroundColor: col }]}>{k < pi ? <Icon name="check" size={13} color={c.ink} stroke={2.6} /> : <Text style={[g.numT, k === pi && { color: col }]}>{k + 1}</Text>}</View>

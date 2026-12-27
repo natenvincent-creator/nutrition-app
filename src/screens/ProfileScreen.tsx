@@ -65,7 +65,7 @@ export default function ProfileScreen() {
   const status = account ? (pending ? 'Sauvegarde en attente' : auto ? 'Sauvegardé' : 'Sauvegarde automatique désactivée') : !HAS_BACKEND ? 'Données sur ce téléphone' : signedIn === null ? 'Lecture du compte…' : 'Non connecté';
 
   return (
-    <View style={{ flex: 1 }}><ScrollView contentContainerStyle={{ paddingTop: headH, paddingHorizontal: space.lg, paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => { const y = e.nativeEvent.contentOffset.y; olos.scroll(y); setAway(y > 24); }}>
+    <View style={{ flex: 1 }}><ScrollView overScrollMode="never" contentContainerStyle={{ paddingTop: headH, paddingHorizontal: space.lg, paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => { const y = e.nativeEvent.contentOffset.y; olos.scroll(y); setAway(y > 24); }}>
       <CompteHero top={headH} name={name} email={account?.email} status={status} tone={account ? (pending || !auto ? c.warn : c.ok) : '#B9B4C8'} saved={!!account && !pending && auto} onSpot={olos.spot} />
       {HAS_BACKEND && signedIn === false && (
         <View style={[surface.panel, { padding: space.lg, gap: space.sm, marginBottom: space.md }]}>
