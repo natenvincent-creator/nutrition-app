@@ -8,6 +8,7 @@ import { Icon } from '../../icons';
 import { Input, c, font, s } from '../../ui';
 import { ProgramExercise } from '../../types';
 import { info, liftName } from '../../data/liftInfo';
+import { aimText, holdSecs, holdValue, isHold } from '../../data/holds';
 import { BigBtn, IconBtn, Stepper, Thumb } from '../../sport/kit';
 import { estMinutes, fmt } from '../../sport/live';
 import { pickBus } from '../../sport/pick';
@@ -42,7 +43,7 @@ export default function Editeur({ route, navigation }: any) {
 
   const add = () => {
     pickBus.onPick = (ids) => {
-      setEx((p) => { const n = [...p, ...ids.map((id) => ({ exerciseId: id, name: liftName(id), sets: 3, reps: 10, restSec: info(id).rest }))]; setOpen(n.length - 1); return n; });
+      setEx((p) => { const n = [...p, ...ids.map((id) => ({ exerciseId: id, name: liftName(id), sets: 3, reps: holdSecs(id) ?? 10, restSec: info(id).rest }))]; setOpen(n.length - 1); return n; });
     };
     navigation.navigate('SportBiblio', { pick: true });
   };
@@ -89,7 +90,7 @@ export default function Editeur({ route, navigation }: any) {
       <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: footerEnd }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Text style={st.label}>Nom de la séance</Text>
         <Input placeholder="Push, Pull, Jambes, Haut du corps…" value={name} onChangeText={setName} style={{ fontSize: 17, fontFamily: font.semi }} />
-        <BenchScene bays={ex.slice(0, 8).map((e) => ({ name: e.name, sub: `${e.sets} × ${e.reps}` }))} sets={ex.reduce((t, e) => t + e.sets, 0)} minutes={mins.warmup + mins.main + mins.finisher + mins.cooldown} onAdd={add} />
+        <BenchScene bays={ex.slice(0, 8).map((e) => ({ name: e.name, sub: aimText(e.exerciseId, e.sets, e.reps) }))} sets={ex.reduce((t, e) => t + e.sets, 0)} minutes={mins.warmup + mins.main + mins.finisher + mins.cooldown} onAdd={add} />
         {ex.length > 0 && <View style={{ marginTop: 10 }}><Timeline parts={[{ key: 'warmup', min: mins.warmup }, { key: 'main', min: mins.main }, { key: 'finisher', min: mins.finisher }, { key: 'cooldown', min: mins.cooldown }]} /></View>}
 
         <Card pad={14} style={{ marginTop: 14 }}>
@@ -116,7 +117,7 @@ export default function Editeur({ route, navigation }: any) {
                     {ssLetter(i) && <Text style={st.ssTag}>{ssLetter(i)}</Text>}
                     <Text style={[st.name, { flexShrink: 1 }]} numberOfLines={1}>{e.name}</Text>
                   </View>
-                  <Text style={st.meta}>{ssLetter(i) && ex[i + 1]?.superset === e.superset ? 'Superset, ' : ''}{e.sets} × {e.reps}{e.weightKg ? `, ${e.weightKg} kg` : ''}, repos {fmt(e.restSec ?? info(e.exerciseId).rest)}</Text>
+                  <Text style={st.meta}>{ssLetter(i) && ex[i + 1]?.superset === e.superset ? 'Superset, ' : ''}{aimText(e.exerciseId, e.sets, e.reps)}{e.weightKg ? `, ${e.weightKg} kg` : ''}, repos {fmt(e.restSec ?? info(e.exerciseId).rest)}</Text>
                 </View>
                 <Icon name={on ? 'up' : 'down'} size={18} color={c.mute} />
               </Pressable>
@@ -124,7 +125,7 @@ export default function Editeur({ route, navigation }: any) {
                 <View style={st.grid}>
                   <Stepper label="Séries" value={e.sets} min={1} max={12} onChange={(v) => upd(i, { sets: v })} />
                   <View style={{ width: 10 }} />
-                  <Stepper label="Reps" value={e.reps} min={1} max={50} onChange={(v) => upd(i, { reps: v })} />
+                  <Stepper label={isHold(e.exerciseId) ? 'Durée' : 'Reps'} value={holdValue(e.exerciseId, e.reps)} min={isHold(e.exerciseId) ? 15 : 1} max={isHold(e.exerciseId) ? 180 : 50} step={isHold(e.exerciseId) ? 5 : 1} format={isHold(e.exerciseId) ? (v) => `${v} s` : undefined} onChange={(v) => upd(i, { reps: v })} />
                 </View>
                 <View style={st.grid}>
                   <Stepper label="Charge" value={e.weightKg ?? 0} step={2.5} max={400} format={(v) => (v ? `${v} kg` : 'Libre')} onChange={(v) => upd(i, { weightKg: v || undefined })} />

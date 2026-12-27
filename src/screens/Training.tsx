@@ -1,4 +1,5 @@
 import { TAB_END } from '../lib/pageEnd';
+import { aimText, holdValue, isHold, repLabel } from '../data/holds';
 import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView as RNScroll, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { hTap } from '../haptics';
@@ -41,14 +42,16 @@ import { BigTile, TileGrid } from '../sport/HubArt';
 /** Cible de la prochaine fois : +2,5 kg si les répétitions visées ont été faites, sinon +1 répétition. */
 function nextTarget(sessions: any[], e: ProgramExercise) {
   const lp = lastPerf(sessions, e.exerciseId);
-  if (e.lighter || e.deload) { const kg = makeItem(e, sessions).sets[0].kg; return { main: kg ? `${fnum(kg)} kg` : `${e.reps} rép.`, delta: 'Allégé', up: false }; }
-  if (e.instead) return { main: e.weightKg || lp?.kg ? `${fnum(lp?.kg || e.weightKg!)} kg` : `${e.reps} rép.`, delta: 'Remplacé', up: false };
+  if (e.lighter || e.deload) { const kg = makeItem(e, sessions).sets[0].kg; return { main: kg ? `${fnum(kg)} kg` : repLabel(e.exerciseId, e.reps), delta: 'Allégé', up: false }; }
+  if (e.instead) return { main: e.weightKg || lp?.kg ? `${fnum(lp?.kg || e.weightKg!)} kg` : repLabel(e.exerciseId, e.reps), delta: 'Remplacé', up: false };
   if (e.startKg) return { main: `${fnum(e.startKg)} kg`, delta: 'Déblocage', up: true };
-  if (!lp) return { main: e.weightKg ? `${fnum(e.weightKg)} kg` : `${e.reps} rép.`, delta: 'Première fois', up: false };
+  if (!lp) return { main: e.weightKg ? `${fnum(e.weightKg)} kg` : repLabel(e.exerciseId, e.reps), delta: 'Première fois', up: false };
   const feel = feelOf(sessions, e.exerciseId);
+  if (isHold(e.exerciseId) && lp.kg > 0) return { main: `${fnum(lp.kg)} kg`, delta: '+5 s', up: true };
   if (lp.kg > 0 && feel === -1) { const kg = nextKg(lp.kg, lp.reps >= e.reps, feel); return { main: `${fnum(kg)} kg`, delta: kg < lp.kg ? '-2,5 kg' : 'Stable', up: false }; }
   if (lp.kg > 0 && (lp.reps >= e.reps || feel === 1)) return { main: `${fnum(lp.kg + 2.5)} kg`, delta: '+2,5 kg', up: true };
   if (lp.kg > 0) return { main: `${fnum(lp.kg)} kg × ${lp.reps + 1}`, delta: '+1 rép.', up: true };
+  if (isHold(e.exerciseId)) return { main: `${holdValue(e.exerciseId, lp.reps) + 5} s`, delta: '+5 s', up: true };
   return { main: `${lp.reps + 1} rép.`, delta: '+1 rép.', up: true };
 }
 /** Muscles visés par une séance type (principal de chaque exercice). */
@@ -158,10 +161,10 @@ export default function Training({ navigation }: any) {
             {next.exercises.map((e, i) => {
               const t = nextTarget(sessions, e);
               return (
-                <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${e.name}, ${e.sets} séries de ${e.reps}, ${t.main}, ${t.delta}`} onPress={nav('SportExercice', { id: e.exerciseId })} style={st.tile}>
+                <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${e.name}, ${e.sets} séries de ${repLabel(e.exerciseId, e.reps)}, ${t.main}, ${t.delta}`} onPress={nav('SportExercice', { id: e.exerciseId })} style={st.tile}>
                   <Mannequin id={e.exerciseId} size={100} />
                   <Text style={st.tileN} numberOfLines={1}>{e.name}</Text>
-                  <Text style={st.tileS} numberOfLines={1}>{e.sets} × {e.reps}, {t.main.split(' × ')[0]}</Text>
+                  <Text style={st.tileS} numberOfLines={1}>{aimText(e.exerciseId, e.sets, e.reps)}, {t.main.split(' × ')[0]}</Text>
                   <Text style={[st.tileD, { color: t.up ? c.mint : '#B9B4C8' }]} numberOfLines={1}>{t.delta}</Text>
                 </Pressable>);
             })}

@@ -72,7 +72,7 @@ export default function Dashboard({ navigation }: any) {
   const spot = useRef({ y: 0, h: 0, scroll: 0, on: false });
   const place = useCallback(() => {
     const p = spot.current, cy = ins.top + 4 + p.y - p.scroll + p.h / 2;
-    if (p.on && p.h > 0 && cy > ins.top + 40 && cy < H - 120) setPerch({ cx: 16 + 30, cy, route: 'Accueil' }); else leavePerch('Accueil');
+    if (p.on && p.h > 0 && cy > ins.top + 40 && cy < H - 120) setPerch({ cx: 16 + 30, cy, route: 'Accueil' }); else leavePerch('Accueil', p.h > 0 ? { cx: 16 + 30, cy } : undefined);
   }, [ins.top, H]);
   useFocusEffect(useCallback(() => { spot.current.on = true; place(); return () => { spot.current.on = false; leavePerch('Accueil'); }; }, [place]));
 

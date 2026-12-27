@@ -1,3 +1,4 @@
+import { aimText } from '../data/holds';
 import { PAGE_END } from '../lib/pageEnd';
 import React, { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -44,7 +45,7 @@ export default function SeanceIA({ navigation }: any) {
         {w.exercises.map((e, i) => (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' }}>
             <Thumb id={e.exerciseId} size={48} />
-            <View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>{e.name}</Text><T mute size={13}>{e.sets} × {e.reps}{e.weightKg ? `, ${String(e.weightKg).replace('.', ',')} kg` : ''}{e.restSec ? `, repos ${e.restSec} s` : ''}</T></View>
+            <View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 15 }}>{e.name}</Text><T mute size={13}>{aimText(e.exerciseId, e.sets, e.reps)}{e.weightKg ? `, ${String(e.weightKg).replace('.', ',')} kg` : ''}{e.restSec ? `, repos ${e.restSec} s` : ''}</T></View>
           </View>))}
       </View>
       <View style={{ gap: 8, marginTop: 18 }}>

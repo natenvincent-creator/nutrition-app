@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useState } from 'react';
+import { aimText, isHold, swapReps } from '../../data/holds';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useIsFocused } from '@react-navigation/native';
@@ -55,7 +56,7 @@ export default function Prete({ route, navigation }: any) {
   };
   const launch = () => { if (l) { navigation.navigate('SportLive'); return; } navigation.navigate('SportAvant', { id: keep() }); };
   const add = () => { if (mine) { navigation.navigate('SportEditeur', { id: mine.id }); return; } keep(); hSuccess(); say(`« ${r.name} » est dans tes séances.`, 'ok'); };
-  const swap = (i: number, to: string) => { hTap(); setPlan((x) => x.map((e, j) => (j === i ? { ...e, exerciseId: to, name: liftName(to), restSec: info(to).rest } : e))); };
+  const swap = (i: number, to: string) => { hTap(); setPlan((x) => x.map((e, j) => (j === i ? { ...e, exerciseId: to, name: liftName(to), restSec: info(to).rest, reps: to === r.ex[i][0] ? r.ex[i][2] : swapReps(e.exerciseId, to, e.reps) } : e))); };
 
   const pages = plan.map((e, i) => {
     const first = r.ex[i][0], alt = r.gear === 'corps' ? null : e.exerciseId !== first ? first : otherGear(first, plan.map((x) => x.exerciseId));
@@ -66,7 +67,7 @@ export default function Prete({ route, navigation }: any) {
           <Text accessibilityRole="header" style={[st.title, { flex: 1 }]}>{e.name}</Text><Icon name="chevron" size={18} color="#A29DB3" />
         </Pressable>
         <Text style={[st.body, { marginTop: 4 }]}>{info(e.exerciseId).tips[0]}</Text>
-        <View style={st.stats}><Stat v={`${e.sets} × ${e.reps}`} l="séries × reps" /><Stat v={fmt(e.restSec ?? 90)} l="de repos" /><Stat v="2 à 3" l="reps en réserve" /></View>
+        <View style={st.stats}><Stat v={aimText(e.exerciseId, e.sets, e.reps)} l={isHold(e.exerciseId) ? "séries × durée" : "séries × reps"} /><Stat v={fmt(e.restSec ?? 90)} l="de repos" />{isHold(e.exerciseId) ? <Stat v="Souffle" l="sans bloquer" /> : <Stat v="2 à 3" l="reps en réserve" />}</View>
         {alt ? (
           <Pressable accessibilityRole="button" onPress={() => swap(i, alt)} style={st.alt}>
             <Thumb id={alt} size={44} /><View style={{ flex: 1 }}><Text style={st.small}>{alt === first ? 'Revenir à l’exercice prévu' : 'Matériel déjà pris ?'}</Text><Text style={st.head}>{liftName(alt)}</Text></View><Icon name="swap" size={20} color="#C6C1D3" />

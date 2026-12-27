@@ -151,8 +151,10 @@ function Letter({ t, i }: { t: Time; i: number }) {
     const go = io(seg(v, AB + 0.3 + keep * 0.04, AB + 1.25 + keep * 0.04)), an = ((90 + (1.5 - keep) * 20.5) * Math.PI) / 180, j = seg(v, 6.75 + keep * 0.1, 7.12 + keep * 0.1) ** 3, al = a * (1 - seg(j, 0.85, 1));
     return { a: al, g: al * Math.max(shine, 0.75 * seg(v, AB, AB + 0.5)), x: mix(mix(x, CX + Math.cos(an) * 104, go), CX, j), y: mix(mix(NAME_Y - 17, CY - 2 + Math.sin(an) * 104, go) + 6 * Math.sin(Math.PI * go), CY, j), r: (1.5 - keep) * 20.5 * go, s: mix(1, 0.86, go) * (1 - 0.78 * j) };
   };
-  const plain = useAnimatedStyle(() => { const p = pose(t.value); return { opacity: p.a, transform: pin(l.plain, p.x, p.y, p.r, p.s) }; });
-  const glow = useAnimatedStyle(() => { const p = pose(t.value); return { opacity: p.g, transform: pin(l.glow, p.x, p.y, p.r, p.s) }; });
+  // une seule pose par image pour les deux dessins de la lettre (avant : calculée deux fois)
+  const now = useDerivedValue(() => pose(t.value));
+  const plain = useAnimatedStyle(() => { const p = now.value; return { opacity: p.a, transform: pin(l.plain, p.x, p.y, p.r, p.s) }; });
+  const glow = useAnimatedStyle(() => { const p = now.value; return { opacity: p.g, transform: pin(l.glow, p.x, p.y, p.r, p.s) }; });
   return <><Pic src={l.plain.src} style={[at(l.plain), plain]} /><Pic src={l.glow.src} style={[at(l.glow), glow]} /></>;
 }
 function Tag({ t }: { t: Time }) {

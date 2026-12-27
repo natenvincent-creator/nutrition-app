@@ -9,9 +9,11 @@ import { Button, ErrorState, alert, type } from '../kit';
 import { ProductAnalysis, Candidate, betterThan, fetchAnalysis, gradeColor, identifyProduct, searchCandidates } from '../services/productAnalysis';
 import { RISK_LABEL } from '../data/additives';
 import { BandKey, bandFor, scoreSentence, tierFor } from '../lib/productScore';
-import { dailyTargets, entryFor, scale } from '../lib/nutrition';
+import { dailyTargets, entryFor, scale, today } from '../lib/nutrition';
+import { altReason, dayImpact, glance, missing, type DayLine } from '../lib/produitJour';
 import { basePortion, portionText, usualGrams } from '../lib/scans';
 import { PointsBar, ProductPic, ScoreCloche } from '../scan/ScoreCloche';
+import { Ladder } from '../scan/Ladder';
 import { useStore } from '../store';
 import { useOrbActions } from '../orb/OrbContext';
 import { GramSlider } from '../GramSlider';
@@ -103,6 +105,10 @@ export default function Produit({ route, navigation }: any) {
     setMeal(slot); addMeal(entryFor(a.food, grams, slot, date)); hSuccess(); absorb(); setAdded(true); setOpen(false);
     say(`${name} ajouté, repas : ${(slots.find((x) => x.id === slot)?.name ?? 'journal').toLowerCase()}.`, 'ok');
   };
+  const dayMeals = meals.filter((x) => x.date === (date ?? today()));
+  const imp = dayImpact(a.food, grams, dayMeals, target, a.per100.sugars);
+  const miss = missing(imp), goalK = kindOf(profile);
+  const gl = glance(a.positives, a.negatives);
   const p = a.per100, bands: [BandKey, string, number | undefined][] = [['sugars', 'Sucres', p.sugars], ['satFat', 'Graisses saturées', p.satFat], ['salt', 'Sel', p.salt]];
   const known = bands.filter((x) => x[2] != null);
   const values: [string, number | undefined, string, boolean?][] = [['Calories', p.kcal, 'kcal'], ['Protéines', p.protein, 'g'], ['Glucides', p.carbs, 'g'], ['dont sucres', p.sugars, 'g', true], ['Lipides', p.fat, 'g'], ['dont saturées', p.satFat, 'g', true], ['Fibres', p.fiber, 'g'], ['Sel', p.salt, 'g']];
@@ -118,6 +124,16 @@ export default function Produit({ route, navigation }: any) {
           {(a.brand || a.quantity) ? <Text style={[type.footnote, { marginTop: 2 }]}>{[a.brand, a.quantity].filter(Boolean).join(', ')}</Text> : null}
           <Text style={{ color: '#DAD6E6', fontFamily: font.regular, fontSize: 14.5, lineHeight: 21, textAlign: 'center', marginTop: 10, maxWidth: 320 }}>{scoreSentence(a.detail)}</Text>
         </View>
+
+        {gl.length > 0 && (
+          <Card>
+            <Title>En un coup d'œil</Title>
+            {gl.map(({ good, p: q }, i) => (
+              <View key={q.text} accessible accessibilityLabel={`${good ? 'Point fort' : 'À surveiller'} : ${q.text}, ${q.detail}`} style={[st.line, { alignItems: 'flex-start', gap: 12, paddingVertical: 10, minHeight: 0 }, !i && { borderTopWidth: 0, marginTop: 6 }]}>
+                <View style={[st.badge, { backgroundColor: good ? c.mint : q.level === 'bad' ? '#F08A6C' : '#E9B872' }]}><Icon name={good ? 'check' : 'info'} size={13} color="#0C0A12" /></View>
+                <View style={{ flex: 1 }}><Text style={st.row}>{q.text}</Text><Text style={[type.footnote, { marginTop: 1 }]}>{q.detail}</Text></View>
+              </View>))}
+          </Card>)}
 
         <Card accent={a.color}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Title>D'où vient la note</Title>
@@ -141,17 +157,19 @@ export default function Produit({ route, navigation }: any) {
             {better.map((x, i) => (
               <Pressable key={x.code} accessibilityRole="button" accessibilityLabel={`${x.food.name}, ${x.score} sur 100`} onPress={() => { hTap(); navigation.push('Produit', { code: x.code, date }); }} style={[st.line, { gap: 12, minHeight: 64 }, !i && { borderTopWidth: 0 }]}>
                 <ProductPic uri={x.image} name={x.food.name} size={46} />
-                <View style={{ flex: 1 }}><Text numberOfLines={2} style={st.row}>{x.food.name.split(' · ')[0]}</Text>{x.brand ? <Text style={type.footnote}>{x.brand}</Text> : null}</View>
+                <View style={{ flex: 1 }}><Text numberOfLines={2} style={st.row}>{x.food.name.split(' · ')[0]}</Text>{x.brand ? <Text style={type.footnote}>{x.brand}</Text> : null}{(() => { const w = altReason({ ...a.food, sugars: a.per100.sugars }, { ...x.food, sugars: x.per100.sugars }, goalK); return w ? <Text style={{ color: c.mint, fontFamily: font.medium, fontSize: 12.5, marginTop: 2 }}>{w}</Text> : null; })()}</View>
                 <Text style={{ color: x.color, fontFamily: font.num, fontSize: 27 }}>{x.score}</Text>
               </Pressable>))}
           </Card></Animated.View>)}
 
-        <Card>
-          <Title>{`Pour ${goalLabel.charAt(0).toLowerCase()}${goalLabel.slice(1)}`}</Title>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-            {([[`${f1(m.protein)} g`, `de protéines, ${n0((m.protein / target.protein) * 100)} % de ta journée`, c.accentSoft, 'rgba(155,123,255,0.13)'], [`${n0(m.kcal)} kcal`, `soit ${n0((m.kcal / target.kcal) * 100)} % de ta journée`, c.amber, 'rgba(233,184,114,0.1)']] as const).map(([v, l, col, bg]) => (
-              <View key={l} style={{ flex: 1, borderRadius: 14, padding: 12, backgroundColor: bg }}><Text numberOfLines={1} adjustsFontSizeToFit style={{ color: col, fontFamily: font.num, fontSize: 27 }}>{v}</Text><Text style={{ color: '#D5D0E2', fontFamily: font.regular, fontSize: 13, lineHeight: 18, marginTop: 2 }}>{l}</Text></View>))}
+        <Card accent={imp.verdict.tone === 'ok' ? undefined : imp.verdict.tone === 'bad' ? '#F08A6C' : '#E9B872'}>
+          <Title>Dans ta journée</Title>
+          <Text style={[type.footnote, { marginTop: 2 }]}>{portionText(a.food, grams)}</Text>
+          {imp.lines.map((l) => <DayBar key={l.key} l={l} />)}
+          <View style={[st.verdict, { backgroundColor: imp.verdict.tone === 'ok' ? 'rgba(143,217,182,0.1)' : imp.verdict.tone === 'bad' ? 'rgba(240,138,108,0.13)' : 'rgba(233,184,114,0.1)' }]}>
+            <Text style={{ color: '#E6E2F0', fontFamily: font.medium, fontSize: 14, lineHeight: 20 }}>{imp.verdict.text}</Text>
           </View>
+          {miss && <Text style={[st.body, { marginTop: 10 }]}>Il te reste <Text style={{ color: c.text, fontFamily: font.semi }}>{miss.left} g de protéines</Text> aujourd'hui : cette portion en couvre {f1(miss.covers)} g ({miss.pct} %).</Text>}
           <Text style={st.body}>{a.bulk.text}</Text>
           <View style={[st.line, { marginTop: 12, alignItems: 'flex-start', paddingTop: 12, minHeight: 0 }]}><View style={{ flex: 1 }}><Text style={st.row}>{a.maxDaily.text.replace(' · ', ', ')}</Text><Text style={[type.footnote, { marginTop: 3 }]}>{a.maxDaily.why}</Text></View></View>
         </Card>
@@ -165,10 +183,14 @@ export default function Produit({ route, navigation }: any) {
               <View style={{ flexDirection: 'row', gap: 3 }}>{LEVEL.map((x, i) => <View key={x} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: x, opacity: i === b.level ? 0.85 : 0.28 }} />)}</View>
               <View style={{ position: 'absolute', bottom: -3, left: `${b.at * 100}%`, marginLeft: -5.5, width: 11, height: 11, borderRadius: 6, backgroundColor: '#FFFFFF' }} />
             </View>); })}
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 18 }}>
-            {([[a.nutri ? a.nutri.toUpperCase() : '–', a.nutriEstimated ? 'Nutri-Score estimé' : 'Nutri-Score', a.nutri ? gradeColor(a.nutri) : c.mute], [a.nova ? String(a.nova) : '–', 'NOVA', a.nova ? RISK_COLOR[a.nova - 1] : c.mute], [a.detail.parts[2].pts == null ? '–' : String(a.additives.length), a.additives.length > 1 ? 'Additifs' : 'Additif', a.additives.some((x) => x.risk >= 2) ? c.amber : c.mint]] as const).map(([v, l, col]) => (
-              <View key={l} style={{ flex: 1, alignItems: 'center', borderRadius: 13, paddingVertical: 11, backgroundColor: 'rgba(255,255,255,0.05)' }}><Text style={{ color: col, fontFamily: font.semi, fontSize: 18 }}>{v}</Text><Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#B9B4C8', fontFamily: font.regular, fontSize: 12, marginTop: 2, paddingHorizontal: 4 }}>{l}</Text></View>))}
+          <View style={{ marginTop: 20 }}>
+            <Text style={st.row}>{a.nutriEstimated ? 'Nutri-Score estimé' : 'Nutri-Score'}</Text>
+            <Ladder letters={['A', 'B', 'C', 'D', 'E']} colors={['#2FBF71', '#8BC34A', '#F5C518', '#F28C28', '#E5484D']} at={a.nutri ? 'abcde'.indexOf(a.nutri) : -1} />
+            <Text style={[st.row, { marginTop: 16 }]}>Transformation (NOVA)</Text>
+            <Ladder letters={['1', '2', '3', '4']} colors={RISK_COLOR} at={a.nova ? a.nova - 1 : -1} />
+            <Text style={[type.footnote, { marginTop: 6 }]}>{a.nova === 1 ? 'Aliment brut ou peu transformé' : a.nova === 2 ? "Ingrédient de cuisine" : a.nova === 3 ? 'Aliment transformé' : a.nova === 4 ? 'Ultra-transformé : recette industrielle' : 'Niveau de transformation inconnu'}</Text>
           </View>
+          <Text style={[st.row, { marginTop: 16 }]}>{a.detail.parts[2].pts == null ? 'Additifs inconnus' : a.additives.length === 0 ? 'Aucun additif' : `${a.additives.length} ${a.additives.length > 1 ? 'additifs' : 'additif'}`}</Text>
           {a.additives.map((d) => (
             <View key={d.code} style={[st.line, { alignItems: 'flex-start', gap: 11, paddingVertical: 11, minHeight: 0 }, d === a.additives[0] && { marginTop: 14 }]}>
               <View style={{ width: 9, height: 9, borderRadius: 5, marginTop: 5, backgroundColor: RISK_COLOR[d.risk] }} />
@@ -212,7 +234,28 @@ export default function Produit({ route, navigation }: any) {
     </View>
   );
 }
+
+/** Une barre de « Dans ta journée » : déjà mangé, puis ce que la portion ajoute (couleur selon l'effet). */
+function DayBar({ l }: { l: DayLine }) {
+  const eaten = Math.min(1, l.eaten / l.target), add = Math.min(1 - eaten, l.add / l.target), over = l.eaten + l.add > l.target;
+  const col = l.limit ? (over ? '#F08A6C' : l.add / l.target >= 0.25 ? '#E9B872' : c.accentSoft) : (over ? '#E9B872' : c.accentSoft);
+  const pct = Math.round((l.add / l.target) * 100);
+  return (
+    <View style={{ marginTop: 14 }} accessible accessibilityLabel={`${l.label} : ${n0(l.add)} ${l.unit} ajoutés, ${pct} % ${l.limit ? 'du plafond' : 'de ta cible'}`}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 7 }}>
+        <Text style={st.row}>{l.label}</Text>
+        <Text style={{ color: c.text, fontFamily: font.semi, fontSize: 14 }}>{f1(l.add)} {l.unit}<Text style={{ color: '#B9B4C8', fontFamily: font.regular }}>  {pct} % {l.limit ? 'du plafond' : 'de ta cible'}</Text></Text>
+      </View>
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.09)', overflow: 'hidden', flexDirection: 'row' }}>
+        <View style={{ width: `${eaten * 100}%`, backgroundColor: '#5B4BA8' }} />
+        <View style={{ width: `${Math.max(add, l.add > 0 ? 0.015 : 0) * 100}%`, backgroundColor: col }} />
+      </View>
+      <Text style={[type.footnote, { marginTop: 4 }]}>{l.atLeast ? 'Au moins ' : ''}{n0(l.eaten)} {l.unit} déjà ce jour, sur {n0(l.target)}</Text>
+    </View>);
+}
 const st = StyleSheet.create({
+  badge: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  verdict: { borderRadius: 14, padding: 12, marginTop: 14 },
   title: { color: c.text, fontFamily: font.display, fontSize: 19 },
   row: { color: c.text, fontFamily: font.medium, fontSize: 14.5 },
   body: { color: '#DAD6E6', fontFamily: font.regular, fontSize: 14, lineHeight: 20, marginTop: 12 },

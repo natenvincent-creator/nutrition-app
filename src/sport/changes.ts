@@ -1,3 +1,4 @@
+import { aimText, holdValue, isHold } from '../data/holds';
 import type { LiveItem } from './live';
 import { countedSet } from './live';
 import { Program, ProgramExercise } from '../types';
@@ -21,7 +22,7 @@ export function diffSession(p: Program, items: LiveItem[]): Change[] {
   main.forEach((it) => {
     const w = work(it);
     if (!planIds.includes(it.exerciseId)) {
-      if (w.length) out.push({ key: `add:${it.exerciseId}`, kind: 'add', title: `Exercice ajouté : ${it.name}`, detail: `${w.length} × ${mode(w.map((t) => t.reps))}${w[0].kg ? ` · ${kgTxt(Math.max(...w.map((t) => t.kg)))}` : ''}`, exerciseId: it.exerciseId, on: true });
+      if (w.length) out.push({ key: `add:${it.exerciseId}`, kind: 'add', title: `Exercice ajouté : ${it.name}`, detail: `${aimText(it.exerciseId, w.length, mode(w.map((t) => t.reps)))}${w[0].kg ? ` · ${kgTxt(Math.max(...w.map((t) => t.kg)))}` : ''}`, exerciseId: it.exerciseId, on: true });
       return;
     }
     const e = p.exercises.find((x) => x.exerciseId === it.exerciseId)!;
@@ -31,7 +32,8 @@ export function diffSession(p: Program, items: LiveItem[]): Change[] {
     if (top > 0 && e.weightKg != null && top !== e.weightKg) out.push({ key: `load:${e.exerciseId}`, kind: 'load', title: `Charge : ${e.name}`, detail: `${kgTxt(e.weightKg)} → ${kgTxt(top)}`, exerciseId: e.exerciseId, on: true });
     const r = mode(w.map((t) => t.reps));
     // Seule une hausse est proposée : une baisse de reps en fin de séance vient de la fatigue, pas d'un changement de plan.
-    if (r && r > e.reps) out.push({ key: `reps:${e.exerciseId}`, kind: 'reps', title: `Répétitions : ${e.name}`, detail: `${e.reps} → ${r} reps`, exerciseId: e.exerciseId, on: false });
+    const was = holdValue(e.exerciseId, e.reps), secs = isHold(e.exerciseId);
+    if (r && r > was) out.push({ key: `reps:${e.exerciseId}`, kind: 'reps', title: `${secs ? 'Durée' : 'Répétitions'} : ${e.name}`, detail: `${was} → ${r} ${secs ? 's' : 'reps'}`, exerciseId: e.exerciseId, on: false });
   });
   p.exercises.forEach((e) => {
     const it = main.find((x) => x.exerciseId === e.exerciseId);

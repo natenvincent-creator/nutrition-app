@@ -1,3 +1,5 @@
+import { READY_ZONES, zoneOfMuscle } from '../../data/readySessions';
+import { ReadyLink } from '../../sport/ReadyLink';
 import { GlassHouse } from '../../sport/GlassHouse';
 import { BodyLabels } from '../../sport/BodyLabels';
 import { Flames } from '../../sport/Flames';
@@ -21,6 +23,8 @@ import { fnum } from '../../lib/suivi';
 import { Footer, useDockEnd, useFooterEnd } from '../../nav/footer';
 
 const LEVEL = { 'Débutant': 1, 'Intermédiaire': 2, 'Avancé': 3 } as const;
+
+const plain = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 /**
  * Bibliothèque d'exercices : on touche un muscle sur le corps pour filtrer, puis le matériel.
@@ -71,6 +75,8 @@ export default function Biblio({ route, navigation }: any) {
     viewT.current = setTimeout(() => setVisible(keys), 250);
   }).current;
   useEffect(() => () => { if (viewT.current) clearTimeout(viewT.current); }, []);
+  // muscle touché, ou zone tapée dans la recherche (« abdos ») : on propose aussi les séances toutes faites
+  const zone = m ? zoneOfMuscle(m) : q.trim().length > 2 ? READY_ZONES.find((z) => plain(z).startsWith(plain(q.trim()))) : undefined;
   const state = useMemo(() => (m ? { [m]: c.accentSoft } : {}), [m]);
   // Avant le premier calcul de visibilité : les trois premières cartes s'animent.
   const live = visible.length ? visible : list.slice(0, 3).map((l) => l.id);
@@ -87,6 +93,7 @@ export default function Biblio({ route, navigation }: any) {
           <View>
             <GlassHouse count={LIFTS.length} />
             <Input placeholder="Rechercher un exercice" value={q} onChangeText={setQ} />
+            {!pick && zone && !m ? <View style={{ marginTop: -4, marginBottom: 12 }}><ReadyLink zone={zone} navigation={navigation} /></View> : null}
             <View style={st.bodyCard}>
               <View style={st.between}>
                 <Text style={st.cardT}>Touche un muscle</Text>
@@ -106,6 +113,7 @@ export default function Biblio({ route, navigation }: any) {
               <BodyLabels side={side} sel={m} onPress={pickMuscle} tint={c.accentSoft} />
               <Text style={st.hintT}>{m ? `${MUSCLE_LABEL[m]}, ${byMuscle.length} exercices` : 'Touche un nom ou un muscle'}</Text>
             </View>
+            {!pick && zone && m ? <ReadyLink zone={zone} navigation={navigation} /> : null}
             <View style={[st.between, { marginTop: 16, marginBottom: 8 }]}>
               <Text style={st.sectT}>{m ? MUSCLE_LABEL[m] : 'Tous les exercices'}</Text>
               {m ? <Pressable hitSlop={8} onPress={() => { hTick(); setM(null); }}><Text style={st.clear}>Tout afficher</Text></Pressable> : null}

@@ -1,3 +1,4 @@
+import { Bench } from './src/bench';
 import { JungleBack } from './src/plants';
 import { startLiveNotif } from './src/sport/liveNotif';
 import Marche from './src/screens/sport/Marche';
@@ -32,7 +33,7 @@ import { Olos } from './src/orb/Orb';
 import { VieHost } from './src/vie/VieHost';
 import { noteActivity } from './src/vie/activite';
 import { SplashSerre } from './src/orb/SplashSerre';
-import { useIntroDone } from './src/orb/intro/gate';
+import { afterIntro, useIntroDone } from './src/orb/intro/gate';
 import { AbsorbFX } from './src/orb/AbsorbFX';
 import { EnergyFX } from './src/orb/EnergyFX';
 import { SourcePool } from './src/orb/SourcePool';
@@ -190,7 +191,7 @@ function Services() {
   const { ready, settings, addMeal } = useStore();
   React.useEffect(() => { startNetMonitor(); }, []);
   // l'index de recherche d'aliments se prépare au repos (voir warmFoodIndex), pas à la première recherche
-  React.useEffect(() => { const t = setTimeout(warmFoodIndex, perf.low ? 12000 : 9000); return () => clearTimeout(t); }, []);
+  React.useEffect(() => { let t: ReturnType<typeof setTimeout>; const off = afterIntro(() => { t = setTimeout(warmFoodIndex, perf.low ? 8000 : 5000); }); return () => { off(); clearTimeout(t); }; }, []);
   const hooks = React.useRef({ addMeal, say }); hooks.current = { addMeal, say };
   React.useEffect(() => (ready ? watchQueue({ addMeal: (m) => hooks.current.addMeal(m), say: (t, k) => hooks.current.say(t, k) }) : undefined), [ready]);
   useSmartNotifications();
@@ -231,7 +232,7 @@ function StackFrame({ children, route, dockH, headerH }: any) {
       {/* Le halo de lumière reste aux onglets ; les sous-pages ont leur coin de jungle et leur propre scène. */}
       {route.name === 'Tabs' ? <Backdrop /> : <JungleBack route={route.name} />}
       <View style={{ flex: 1, paddingTop: FULL.includes(route.name) ? 0 : headerH, paddingBottom: dock && !under ? dockH : 0 }}>{route.name === 'Tabs' ? children : <FooterSlot.Provider value={setTaken}><DockSlot.Provider value={slot}><KeyboardLift><NextFrame>{children}</NextFrame></KeyboardLift></DockSlot.Provider></FooterSlot.Provider>}</View>
-      {dock && under && <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.6)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: dockH }} />}
+      {dock && under && <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.94)', 'rgba(9,8,12,0.94)']} locations={[0, 0.42, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: dockH }} />}
     </View>);
 }
 
@@ -347,6 +348,7 @@ const Shell = React.memo(function Shell() {
       <MorphLayer />
       <Services />
       <PerfHud />
+      <Bench />
       <PerfProbe />
       <FirstRun />
       <Olos />

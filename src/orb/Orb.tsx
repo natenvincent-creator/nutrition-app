@@ -2,16 +2,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 // Toucher géré par le gestionnaire de gestes natif : il suit Olos même quand il se déplace par transformation pure.
 import { Pressable } from 'react-native-gesture-handler';
-import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, runOnJS, runOnUI, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { INPUT_ROUTES, useEnergy, useOrb } from './OrbContext';
 import { OlosArt } from './OlosArt';
 import Svg, { Defs, Ellipse, LinearGradient as SvgLG, Path, RadialGradient as SvgRG, Stop } from 'react-native-svg';
 import { OLOS_SIZE, FluidTarget, currentTargets, measureTarget, useOlosAnchor } from './fluid';
 import { tapLine } from '../services/coach';
 import { talk } from './talk';
-import { getPerch, usePerched } from './perch';
+import { getPerch, onPerch, traceOf, usePerched } from './perch';
 import { useViePlaying, viePlaying } from '../vie/activite';
-import { usePresence } from '../vie/relais';
+import { placeOf, setFlying, setLanded, useLanded, usePresence } from '../vie/relais';
+import { perf } from '../perf';
+import { useIntroDone } from './intro/gate';
 import { hTap, hWarn } from '../haptics';
 import { c, font } from '../ui';
 import { kb } from '../keyboard';
@@ -41,7 +43,7 @@ export function Olos() {
   // Pages sans barre d'onglets : Olos descend dans le coin (dans le « dock » du bas de page) au lieu de flotter au-dessus du contenu.
   const docked = !TAB_ROUTES.includes(route);
   const a = React.useMemo(() => (docked ? { ...a0, top: a0.top + DOCK_DROP, cy: a0.cy + DOCK_DROP } : a0), [a0.top, a0.W, a0.H, docked]);
-  const drop = useSharedValue(docked ? DOCK_DROP : 0);
+  const drop = useSharedValue(docked ? DOCK_DROP : 0); // le socle ; Olos, lui, y va en volant (voir useVoyage)
   useEffect(() => { drop.value = withTiming(docked ? DOCK_DROP : 0, { duration: 260, easing: Easing.out(Easing.cubic) }); }, [docked]);
   const compact = INPUT_ROUTES.includes(route) || route === 'Profil';
   const coach = COACH_ROUTES.includes(route);
@@ -58,6 +60,12 @@ export function Olos() {
   // dessiné dans la page ; ailleurs que sur l'accueil (qui affiche ses messages), il revient dans son coin pour parler
   const perched = usePerched() === route && (route === 'Accueil' || !message);
   useEffect(() => { const p = perched ? getPerch() : null; px.value = p?.cx ?? a.cx; py.value = p?.cy ?? a.cy; }, [a.cx, a.cy, perched]);
+
+  const stage = ON_STAGE.includes(route), landed = useLanded() === route && perched;
+  const vol = useVoyage({ perched, route, stage, cx: a0.cx, cy: a0.cy, low: docked ? DOCK_DROP : 0, H: a0.H });
+  // il part se poser dans la page : sa petite promenade en cours se fond dans le trajet
+  useEffect(() => { if (!perched) return; away.current = false; setSpot(null); tx.value = withTiming(0, { duration: 300 }); ty.value = withTiming(0, { duration: 300 }); }, [perched]);
+  const inPage = useRef(false); inPage.current = perched || stage;
 
   // Déplacement vivant : départ un peu tassé, trajet en arc, léger penché dans le sens du mouvement.
   const fly = (dx: number, dy: number, speed = 1) => {
@@ -100,7 +108,7 @@ export function Olos() {
     let timer: ReturnType<typeof setTimeout>;
     const loop = () => {
       timer = setTimeout(async () => {
-        if (!away.current && !viePlaying()) {
+        if (!away.current && !inPage.current && !viePlaying()) {
           const hints = currentTargets().filter((x) => x.hint);
           if (hints.length && Math.random() < 0.65) {
             const ask = hints.find((x) => x.key === 'ask'); // le bouton « Demander à Olos » : visite privilégiée
@@ -145,15 +153,15 @@ export function Olos() {
   const dockX = a.W - a.left - a.size * 0.55 - 12;
   const move = useAnimatedStyle(() => {
     const k = Math.min(1, kb.value / 80);
-    return { transform: [{ translateX: tx.value + dockX * k }, { translateY: drop.value * (1 - k) + ty.value - kb.value + (homeBottom - 10) * k }] };
+    return { transform: [{ translateX: vol.x.value + tx.value + (dockX - a.size * 0.225) * k }, { translateY: vol.y.value * (1 - k) + ty.value - kb.value + (homeBottom - 10 + a.size * 0.225) * k }] };
   });
   const st = useAnimatedStyle(() => {
     const k = Math.min(1, kb.value / 80);
-    return { transform: [{ rotate: `${tilt.value}deg` }, { scale: pop.value * (compact ? 0.72 : 1) * (1 - 0.45 * k) }] };
+    return { transform: [{ rotate: `${tilt.value + vol.lean.value}deg` }, { scale: pop.value * vol.s.value * (1 - 0.45 * k) }] };
   });
   const baseLift = useAnimatedStyle(() => {
     const k = Math.min(1, kb.value / 80);
-    return { opacity: 1 - k, transform: [{ translateY: drop.value * (1 - k) - kb.value + (homeBottom - 10) * k }] };
+    return { opacity: (1 - k) * vol.nest.value, transform: [{ translateY: drop.value * (1 - k) - kb.value + (homeBottom - 10) * k }] };
   });
 
   const o = spot ?? { cx: a.cx, cy: a.cy };
@@ -165,29 +173,29 @@ export function Olos() {
   const bTop = BUBBLE_ZONE ? Math.min(a.cy - bh / 2, a.top + a.size - bh - 4) : above >= a.safeTop + 8 ? above : o.cy + 44;
   // dessiné dans la page : Olos du coin reste monté mais caché et figé (le recréer à chaque changement de page coûtait un canevas neuf)
   // en scène (il s'ennuie, il vient te voir) : son dessin habituel se cache le temps de la scène
-  const acting = useViePlaying(), there = usePresence(), gone = perched || ON_STAGE.includes(route), hidden = gone || acting;
+  const acting = useViePlaying(), there = usePresence(), hidden = landed || stage || acting;
   return (
-    <View pointerEvents={hidden ? 'none' : 'box-none'} style={[StyleSheet.absoluteFill, { zIndex: 40, opacity: gone ? 0 : 1 }]}>
+    <Animated.View pointerEvents={hidden ? 'none' : 'box-none'} style={[StyleSheet.absoluteFill, { zIndex: 40 }, vol.seen]}>
     <Animated.View pointerEvents="none" style={[st0.base, { left: a0.cx - 34, top: a0.top + OLOS_SIZE * 0.76 }, baseLift]}><OlosBase /></Animated.View>
     <Animated.View pointerEvents="box-none" style={[st0.wrap, { left: a0.left, top: a0.top, width: a0.size, height: a0.size }, move]}>
-      <Animated.View style={[{ width: a.size, height: a.size, opacity: compact ? 0.8 : 1, transformOrigin: 'left bottom' } as any, st]}>
-        <Animated.View style={there}><OlosArt size={a.size} mood={mood} bandana={coach} hat={merchant} flash={flash} dim={compact} paused={hidden} /></Animated.View>
+      <Animated.View style={[{ width: a.size, height: a.size }, st]}>
+        <Animated.View style={there}><OlosArt size={a.size} mood={mood} bandana={coach} hat={merchant} flash={flash} paused={hidden} /></Animated.View>
       </Animated.View>
       <Pressable onPress={tap} accessibilityLabel="Parler à Olos" style={st0.hit} />
     </Animated.View>
-    {!hidden && message && !compact && BUBBLE_ZONE && (
+    {!hidden && !perched && message && !compact && BUBBLE_ZONE && (
       // Zone réservée : pendant qu'Olos parle, le bas de la page s'estompe derrière lui (rien de lisible n'est recouvert).
       <Animated.View key={`z${msgId}`} entering={FadeIn.duration(200)} exiting={FadeOut.duration(200)} pointerEvents="none"
         style={{ position: 'absolute', left: 0, right: 0, top: a.top - 28, height: a.size + 30, zIndex: 38 }}>
         <LinearGradient colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.9)', 'rgba(9,8,12,0.9)']} locations={[0, 0.35, 1]} style={StyleSheet.absoluteFill} />
       </Animated.View>)}
-    {!hidden && message && !compact && (
+    {!hidden && !perched && message && !compact && (
       <Animated.View key={msgId} entering={FadeIn.duration(220)} exiting={FadeOut.duration(200)} pointerEvents="none"
         onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (Math.abs(h - bh) > 2) setBh(h); }}
         style={[st0.bubble, { left: bLeft, top: bTop, width: bw }]}>
         <Text style={st0.bubbleText}>{message}</Text>
       </Animated.View>)}
-    </View>
+    </Animated.View>
   );
 }
 const st0 = StyleSheet.create({
@@ -210,4 +218,82 @@ function OlosBase() {
       <Path d="M6 8 A28 7 0 0 0 62 8" stroke="url(#bl)" strokeWidth={1.6} fill="none" />
       <Path d="M14 8 A20 4.5 0 0 0 54 8" stroke="#A78BFA" strokeOpacity={0.35} strokeWidth={1} fill="none" />
     </Svg>);
+}
+
+const SOFT = Easing.bezier(0.45, 0, 0.15, 1);
+type Box = { x: number; y: number; s: number };
+/**
+ * Le voyage d'Olos entre ses places (son coin, son perchoir dans une page, un autre perchoir). Un seul dessin voyage, celui du
+ * coin, par transformations pures : rien n'est créé ni redessiné en plus. À l'arrivée, le dessin de la page prend le relais
+ * dans la même pose. Les places sont exprimées en écart avec le coin (centre du cadre) et en échelle.
+ */
+function useVoyage({ perched, route, stage, cx, cy, low, H }: { perched: boolean; route: string; stage: boolean; cx: number; cy: number; low: number; H: number }) {
+  const introDone = useIntroDone();
+  // départ, arrivée, avancement (0 à 1) : l'arrivée peut bouger en route si la page défile
+  const fx = useSharedValue(0), fy = useSharedValue(low), fs = useSharedValue(1), gx = useSharedValue(0), gy = useSharedValue(low), gs = useSharedValue(1), q = useSharedValue(1);
+  const x = useDerivedValue(() => { return fx.value + (gx.value - fx.value) * q.value; }), s = useDerivedValue(() => { return fs.value + (gs.value - fs.value) * q.value; });
+  // en arc : il prend un peu de hauteur au milieu du trajet
+  const arc = useSharedValue(0), y = useDerivedValue(() => { return fy.value + (gy.value - fy.value) * q.value - Math.sin(Math.PI * q.value) * arc.value; });
+  const lean = useSharedValue(0), nest = useSharedValue(1), show = useSharedValue(1);
+  const seen = useAnimatedStyle(() => ({ opacity: show.value }));
+  const at = useRef(''), settled = useRef(true), wasStage = useRef(stage), trip = useRef(0), lastLow = useRef(low);
+  /** Écart entre le perchoir annoncé par la page et le cadre réellement dessiné, mesuré à chaque arrivée. */
+  const gaps = useRef<Record<string, { dx: number; dy: number }>>({});
+
+  const boxOf = (r: string): Box | null => {
+    const t = traceOf(r), p = placeOf(r), g = gaps.current[r]; if (!t) return null;
+    return { x: t.cx + (g?.dx ?? 0) - cx, y: Math.max(-60, Math.min(H + 60, t.cy + (g?.dy ?? 0))) - cy, s: (p?.size ?? OLOS_SIZE) / OLOS_SIZE };
+  };
+  const measure = (r: string, done: () => void) => {
+    const p = placeOf(r); if (!p?.ref.current?.measureInWindow) { done(); return; }
+    p.ref.current.measureInWindow((mx: number, my: number, w: number) => {
+      const t = traceOf(r); if (t && w > 0 && Number.isFinite(my)) gaps.current[r] = { dx: mx + p.size / 2 - t.cx, dy: my + p.size / 2 - t.cy };
+      done();
+    });
+  };
+  const jump = (b: Box) => { q.value = 1; arc.value = 0; lean.value = 0; fx.value = gx.value = b.x; fy.value = gy.value = b.y; fs.value = gs.value = b.s; };
+  const steer = (b: Box, ms: number) => { const t = { duration: ms, easing: Easing.out(Easing.quad) }; gx.value = withTiming(b.x, t); gy.value = withTiming(b.y, t); gs.value = withTiming(b.s, t); };
+  const go = (from: Box | null, to: Box, id: number) => {
+    setFlying(true); settled.current = false;
+    const arrived = (n: number) => arriveRef.current(n);
+    runOnUI((a: Box | null, b: Box) => {
+      'worklet';
+      const c = a ?? { x: x.value, y: y.value, s: s.value }, d = Math.hypot(b.x - c.x, b.y - c.y), dur = Math.max(320, Math.min(780, 360 + d * 0.6));
+      show.value = 1; fx.value = c.x; fy.value = c.y; fs.value = c.s; gx.value = b.x; gy.value = b.y; gs.value = b.s; q.value = 0;
+      arc.value = Math.min(34, Math.abs(b.x - c.x) * 0.16);
+      const dir = Math.max(-1, Math.min(1, (b.x - c.x) / 90));
+      lean.value = withSequence(withTiming(dir * 9, { duration: dur * 0.35 }), withTiming(-dir * 3, { duration: dur * 0.45 }), withTiming(0, { duration: 220 }));
+      q.value = withTiming(1, { duration: dur, easing: SOFT }, (ok) => { if (ok) runOnJS(arrived)(id); });
+    })(from, to);
+  };
+  const land = (r: string) => { setFlying(false); settled.current = true; setLanded(r); if (r) show.value = withDelay(140, withTiming(0, { duration: 80 })); };
+  // Arrivé : la page a fini de glisser, on relit sa place exacte ; s'il reste un écart, il s'ajuste avant de passer le relais.
+  const arrive = (id: number) => {
+    if (id !== trip.current) return;
+    const r = at.current; if (!r) { land(''); return; }
+    measure(r, () => {
+      const b = id === trip.current && boxOf(r); if (!b) return;
+      const off = Math.hypot(b.x - gx.value, b.y - gy.value) > 1.5; if (off) steer(b, 150);
+      setTimeout(() => { if (id === trip.current) land(r); }, off ? 170 : 0);
+    });
+  };
+  const arriveRef = useRef(arrive); arriveRef.current = arrive;
+
+  useEffect(() => {
+    const to = perched ? route : '', from = at.current;
+    const snap = !introDone || perf.light || stage || wasStage.current || viePlaying();
+    // déjà à sa place : rien à faire
+    if (!snap && to === from && settled.current && (to || low === lastLow.current)) return;
+    const id = ++trip.current; lastLow.current = low;
+    const goal = (to && boxOf(to)) || { x: 0, y: low, s: 1 };
+    const start = from && settled.current && from !== to ? boxOf(from) : null; // posé dans une page : il décolle de là
+    at.current = to; wasStage.current = stage;
+    nest.value = withTiming(to ? 0 : 1, { duration: 300 });
+    if (snap) { jump(goal); show.value = withTiming(stage || to ? 0 : 1, { duration: 160 }); land(to); return; }
+    setLanded('');
+    go(start, goal, id);
+  }, [perched, route, stage, low, cx, cy, introDone]);
+  // la page défile pendant qu'il arrive : il la suit
+  useEffect(() => onPerch(() => { const r = at.current; if (r && !settled.current && getPerch()?.route === r) { const b = boxOf(r); if (b) steer(b, 60); } }), [cx, cy, H]);
+  return { x, y, s, lean, nest, seen };
 }

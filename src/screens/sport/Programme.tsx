@@ -1,4 +1,5 @@
 import { PupitreScene } from '../../sport/decors';
+import { aimText } from '../../data/holds';
 import React, { useLayoutEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
@@ -48,7 +49,7 @@ export default function Programme({ route, navigation }: any) {
               <Thumb id={e.exerciseId} size={60} />
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={st.name}>{e.name}</Text>
-                <Text style={st.meta}>{e.sets} × {e.reps}{e.weightKg ? `, ${e.weightKg} kg` : ''}, repos {fmt(e.restSec ?? inf.rest)}</Text>
+                <Text style={st.meta}>{aimText(e.exerciseId, e.sets, e.reps)}{e.weightKg ? `, ${e.weightKg} kg` : ''}, repos {fmt(e.restSec ?? inf.rest)}</Text>
                 <View style={st.tipLine}><Text style={st.tip} numberOfLines={1}>{inf.tips[0]}</Text></View>
               </View>
               <Icon name="chevron" size={18} color={c.mute} />

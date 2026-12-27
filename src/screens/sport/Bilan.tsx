@@ -1,3 +1,4 @@
+import { doneText } from '../../data/holds';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView } from '../../keyboard';
@@ -56,7 +57,7 @@ export default function Bilan({ route, navigation }: any) {
   const { say } = useOrbActions();
   const [kept, setKept] = useState(false);
   const sets = exercises.reduce((t, e) => t + e.sets.length, 0);
-  const vol = exercises.reduce((t, e) => t + e.sets.reduce((u, x) => u + x.weightKg * x.reps, 0), 0);
+  const vol = exercises.reduce((t, e) => t + e.sets.reduce((u, x) => u + (x.unit === 's' ? 0 : x.weightKg * x.reps), 0), 0);
   const keep = () => {
     const name = title === 'Séance libre' ? `Séance du ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : title;
     setPrograms((p) => [...p, items.length ? programFromItems(uid(), name, items) : { id: uid(), name, exercises: exercises.map((e) => ({ exerciseId: e.exerciseId, name: e.name, sets: e.sets.length, reps: e.sets[e.sets.length - 1].reps, weightKg: e.sets[e.sets.length - 1].weightKg || undefined, restSec: info(e.exerciseId).rest })) }]);
@@ -124,7 +125,7 @@ export default function Bilan({ route, navigation }: any) {
             <Thumb id={e.exerciseId} size={46} />
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={st.name}>{e.name}</Text>
-              <Text style={st.meta}>{e.sets.map((x) => `${x.weightKg}×${x.reps}`).join(', ')}</Text>
+              <Text style={st.meta}>{e.sets.map(doneText).join(', ')}</Text>
             </View>
           </View>))}
         {saved && !programId && !kept && <BigBtn ghost icon="plus" title="Garder comme séance type" onPress={keep} style={{ marginTop: 12 }} />}

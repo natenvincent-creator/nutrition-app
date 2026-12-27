@@ -1,3 +1,4 @@
+import { isHold } from '../data/holds';
 import { claudeJson, resolveFood } from './vision';
 import { EXERCISES, LIFTS } from '../data/exercises';
 import { matchFood } from '../lib/nutrition';
@@ -28,8 +29,8 @@ export async function parseMeal(text: string): Promise<VoiceMealItem[]> {
 export interface VoiceWorkout { kind: 'strength' | 'activity'; title: string; minutes: number; activityId?: string; activityName?: string; exercises: ExerciseLog[] }
 /** « 45 min de muscu, développé couché 4 séries de 8 à 70 kilos » -> séance structurée. */
 export async function parseWorkout(text: string): Promise<VoiceWorkout> {
-  const j = await claudeJson([{ type: 'text', text: `Extrais la séance de sport décrite en français. Réponds UNIQUEMENT en JSON : {"kind":"strength" (musculation avec exercices) ou "activity" (cardio/sport),"title":"titre court","minutes":durée en minutes (estime si absente),"activity":"nom de l'activité si kind=activity (ex. course 10 km/h, football)","exercises":[{"name":"exercice de musculation","sets":[{"reps":n,"weightKg":n}]}]}. Développe « 4 séries de 8 à 70 kg » en 4 éléments.\n\nTexte : ${text}` }], 1200);
-  const exercises: ExerciseLog[] = (j.exercises ?? []).map((e: any) => { const l = matchFood(e.name, LIFTS); return { exerciseId: l?.id ?? `custom-${String(e.name).toLowerCase().replace(/\W+/g, '-')}`, name: l?.name ?? e.name, sets: (e.sets ?? []).map((s: any) => ({ reps: +s.reps || 0, weightKg: +s.weightKg || 0 })) }; });
+  const j = await claudeJson([{ type: 'text', text: `Extrais la séance de sport décrite en français. Réponds UNIQUEMENT en JSON : {"kind":"strength" (musculation avec exercices) ou "activity" (cardio/sport),"title":"titre court","minutes":durée en minutes (estime si absente),"activity":"nom de l'activité si kind=activity (ex. course 10 km/h, football)","exercises":[{"name":"exercice de musculation","sets":[{"reps":n,"weightKg":n}]}]}. Développe « 4 séries de 8 à 70 kg » en 4 éléments. Pour un gainage ou une tenue, « reps » est la durée en secondes.\n\nTexte : ${text}` }], 1200);
+  const exercises: ExerciseLog[] = (j.exercises ?? []).map((e: any) => { const l = matchFood(e.name, LIFTS); return { exerciseId: l?.id ?? `custom-${String(e.name).toLowerCase().replace(/\W+/g, '-')}`, name: l?.name ?? e.name, sets: (e.sets ?? []).map((s: any) => ({ reps: +s.reps || 0, weightKg: +s.weightKg || 0, ...(l && isHold(l.id) ? { unit: 's' as const } : {}) })) }; });
   const a = j.kind === 'activity' ? matchFood(j.activity ?? '', EXERCISES) : null;
   return { kind: j.kind === 'activity' ? 'activity' : 'strength', title: j.title || 'Séance', minutes: Math.max(1, Math.round(+j.minutes || 45)), activityId: a?.id, activityName: a?.name ?? j.activity, exercises };
 }

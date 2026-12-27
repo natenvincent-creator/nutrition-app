@@ -1,3 +1,4 @@
+import { doneText } from '../data/holds';
 import { ExerciseLog, Session } from '../types';
 import { e1rm, volume } from './nutrition';
 import { dayShift } from './progress';
@@ -7,10 +8,9 @@ export interface Round { id: string; name: string; before: string; after: string
 export interface Versus { date: string; wins: number; losses: number; draws: number; pct: number | null; beforeKg: number; afterKg: number; rounds: Round[]; phrase: string; best: boolean }
 export interface Trajectory { id: string; name: string; pts: number[]; delta: number }
 
-const strength = (e: ExerciseLog) => { const w = e.sets.filter((s) => s.weightKg > 0); return w.length ? Math.max(...w.map((s) => e1rm(s.weightKg, s.reps))) : 0; };
+const strength = (e: ExerciseLog) => { const w = e.sets.filter((s) => s.weightKg > 0 && s.unit !== 's'); return w.length ? Math.max(...w.map((s) => e1rm(s.weightKg, s.reps))) : 0; };
 const best = (e: ExerciseLog) => { const w = e.sets.filter((s) => s.weightKg > 0); return w.length ? w.reduce((b, s) => (e1rm(s.weightKg, s.reps) > e1rm(b.weightKg, b.reps) ? s : b), w[0]) : e.sets.reduce((b, s) => (s.reps > b.reps ? s : b), e.sets[0]); };
 const kg = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
-const txt = (s: { reps: number; weightKg: number }) => (s.weightKg > 0 ? `${kg(s.weightKg)} × ${s.reps}` : `${s.reps} rép.`);
 
 /** `cur` = la séance qui vient de se terminer (déjà enregistrée dans `sessions` ou non). */
 export function versus(sessions: Session[], cur: { title: string; date: string; exercises: ExerciseLog[] }): Versus | null {
@@ -22,14 +22,15 @@ export function versus(sessions: Session[], cur: { title: string; date: string; 
   cur.exercises.forEach((e) => {
     const o = ref.exercises.find((x) => x.exerciseId === e.exerciseId); if (!o || !e.sets.length || !o.sets.length) return;
     const a = strength(o), b = strength(e), sa = best(o), sb = best(e);
+    if (sa.unit !== sb.unit) return; // anciennes répétitions contre secondes : rien à comparer
     const ratio = a > 0 && b > 0 ? b / a : sb.reps / Math.max(1, sa.reps);
     const verdict: Round['verdict'] = ratio >= 1.01 ? 'win' : ratio <= 0.99 ? 'loss' : 'draw';
-    const d = sb.weightKg !== sa.weightKg ? `${sb.weightKg > sa.weightKg ? '+' : '−'}${kg(Math.abs(sb.weightKg - sa.weightKg))} kg` : sb.reps !== sa.reps ? `${sb.reps > sa.reps ? '+' : '−'}${Math.abs(sb.reps - sa.reps)} rép.` : '=';
-    rounds.push({ id: e.exerciseId, name: e.name, before: txt(sa), after: txt(sb), delta: d, verdict });
+    const d = sb.weightKg !== sa.weightKg ? `${sb.weightKg > sa.weightKg ? '+' : '−'}${kg(Math.abs(sb.weightKg - sa.weightKg))} kg` : sb.reps !== sa.reps ? `${sb.reps > sa.reps ? '+' : '−'}${Math.abs(sb.reps - sa.reps)} ${sb.unit === 's' ? 's' : 'rép.'}` : '=';
+    rounds.push({ id: e.exerciseId, name: e.name, before: doneText(sa), after: doneText(sb), delta: d, verdict });
   });
   if (!rounds.length) return null;
   const wins = rounds.filter((r) => r.verdict === 'win').length, losses = rounds.filter((r) => r.verdict === 'loss').length;
-  const beforeKg = volume(ref), afterKg = cur.exercises.reduce((t, e) => t + e.sets.reduce((u, x) => u + x.weightKg * x.reps, 0), 0);
+  const beforeKg = volume(ref), afterKg = cur.exercises.reduce((t, e) => t + e.sets.reduce((u, x) => u + (x.unit === 's' ? 0 : x.weightKg * x.reps), 0), 0);
   const pct = beforeKg > 0 && afterKg > 0 ? Math.round((afterKg / beforeKg - 1) * 100) : null;
   const longAgo = past.filter((s) => gap(s) <= 120).map((s) => volume(s));
   const isBest = afterKg > 0 && longAgo.length >= 3 && afterKg > Math.max(...longAgo);

@@ -9,7 +9,7 @@ import { useOlosAnchor } from './fluid';
 import { useOrbActions } from './OrbContext';
 import { getPerch } from './perch';
 import { endIntro, saveIntroStats, welcomeOlos } from './intro/gate';
-import { END, FADE, REVEAL, SHORT_FROM, makeKit } from './intro/film';
+import { BIRTH, END, FADE, REVEAL, SHORT_FROM, makeKit } from './intro/film';
 import { Frame, IMAGES, Stage } from './intro/Stage';
 
 /** Au plus long, on attend l'accueil et les images ce temps-là avant de lancer le film quand même. */
@@ -47,7 +47,7 @@ function Film({ short, onStart, onReveal, onDone }: { short: boolean; onStart: (
   const kit = useMemo(makeKit, []);
   const start = short ? SHORT_FROM : 0;
   const t = useSharedValue(start), on = useSharedValue(false), slow = useSharedValue(false);
-  const seen = useSharedValue({ frames: 0, ms: 0, slow: 0, worst: 0, wait: 0, skipped: false });
+  const seen = useSharedValue({ frames: 0, ms: 0, slow: 0, worst: 0, wait: 0, skipped: false, ph: [{ slow: 0, worst: 0 }, { slow: 0, worst: 0 }, { slow: 0, worst: 0 }, { slow: 0, worst: 0 }] });
   // la cloche du film est posée là où l'accueil la montre ; Olos finit là où l'accueil l'attend
   const place = (): Frame => { const p = getPerch(); return { W, H, top: homeAnchor.y ?? H * 0.13, ...(p ? { x: p.cx, y: p.cy - 8 + PERCH_SIZE * 0.11, size: PERCH_SIZE } : { x: corner.cx, y: corner.cy + corner.size * 0.11, size: corner.size }) }; };
   const frame = useSharedValue<Frame>(place());
@@ -75,7 +75,8 @@ function Film({ short, onStart, onReveal, onDone }: { short: boolean; onStart: (
     const dt = f.timeSincePreviousFrame ?? 16;
     if (t.value > start) { // la toute première image compte encore l'attente
       const s = seen.value;
-      seen.value = { ...s, frames: s.frames + 1, ms: s.ms + dt, slow: s.slow + (dt > 34 ? 1 : 0), worst: Math.max(s.worst, dt) };
+      const q = t.value, n = q < 3.2 ? 0 : q < BIRTH ? 1 : q < 7 ? 2 : 3, ph = s.ph!.map((x, i) => (i === n ? { slow: x.slow + (dt > 34 ? 1 : 0), worst: Math.max(x.worst, dt) } : x));
+      seen.value = { ...s, frames: s.frames + 1, ms: s.ms + dt, slow: s.slow + (dt > 34 ? 1 : 0), worst: Math.max(s.worst, dt), ph };
       if (s.frames === TRIAL && s.ms / TRIAL > TOO_SLOW && !short) { seen.value = { ...s, skipped: true }; slow.value = true; return; }
     }
     t.value = Math.min(END, t.value + Math.min(34, dt) / 1000);

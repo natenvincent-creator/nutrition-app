@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OlosArt } from './OlosArt';
 import { useOrb } from './OrbContext';
 import { leavePerch, setPerch, usePerched } from './perch';
 import { useViePlaying } from '../vie/activite';
-import { useOlosPlace, usePresence } from '../vie/relais';
+import { useLanded, useLandedStyle, useOlosPlace, usePresence } from '../vie/relais';
 import { talk } from './talk';
 import { hTap } from '../haptics';
 
@@ -17,7 +17,7 @@ export function useStagePerch(route: string) {
   const p = useRef({ x: 0, y: 0, scroll: 0, on: false });
   const place = useCallback(() => {
     const { x, y, scroll, on } = p.current, cy = ins.top + 4 + y - scroll;
-    if (on && y > 0 && cy > ins.top + 20 && cy < H - 130) setPerch({ cx: x, cy, route }); else leavePerch(route);
+    if (on && y > 0 && cy > ins.top + 20 && cy < H - 130) setPerch({ cx: x, cy, route }); else leavePerch(route, y > 0 ? { cx: x, cy } : undefined);
   }, [ins.top, H, route]);
   useFocusEffect(useCallback(() => { p.current.on = true; place(); return () => { p.current.on = false; leavePerch(route); }; }, [place]));
   return {
@@ -29,14 +29,12 @@ export function useStagePerch(route: string) {
 /** Olos dessiné dans le décor d'une page. S'il a un message à dire, il retourne parler dans son coin (`rest` prend sa place). */
 export function StageOlos({ route, size, bandana, rest, touch = true }: { route: string; size: number; bandana?: boolean; rest?: React.ReactNode; touch?: boolean }) {
   const { mood, message } = useOrb();
-  const acting = useViePlaying(), here = usePerched() === route && !message, box = useRef<any>(null), shown = usePresence();
+  const acting = useViePlaying(), near = usePerched() === route && !message, here = useLanded() === route && near, box = useRef<any>(null), shown = usePresence();
   useOlosPlace(route, box, size);
   // Olos reste monté une fois la page vue : caché et figé quand il n'est pas là (pas de canevas recréé à chaque arrivée)
-  const [seen, setSeen] = useState(here);
-  useEffect(() => { if (here) setSeen(true); }, [here]);
-  const op = useSharedValue(here ? 1 : 0);
-  useEffect(() => { op.value = withTiming(here ? 1 : 0, { duration: here ? 260 : 120 }); }, [here]);
-  const fade = useAnimatedStyle(() => ({ opacity: op.value }));
+  const [seen, setSeen] = useState(near);
+  useEffect(() => { if (near) setSeen(true); }, [near]);
+  const fade = useLandedStyle(route);
   return (
     <View ref={box} collapsable={false} pointerEvents={touch ? 'box-none' : 'none'} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       {!here && rest}
