@@ -80,6 +80,7 @@ import Journee from './src/screens/Journee';
 import PointMatin from './src/screens/PointMatin';
 import QuickPortion from './src/screens/QuickPortion';
 import Dictee from './src/screens/Dictee';
+import DecrirePlat from './src/screens/DecrirePlat';
 import Seance from './src/screens/Seance';
 import Scan from './src/screens/Scan';
 import ScanHome from './src/screens/ScanHome';
@@ -286,6 +287,7 @@ const Shell = React.memo(function Shell() {
         <Stack.Screen name="Frigo" component={Frigo} options={{ title: 'Mon frigo' }} />
         <Stack.Screen name="Cuisiner" component={Cuisiner} options={{ headerShown: false, cardStyleInterpolator: fromBottom, gestureEnabled: false }} />
         <Stack.Screen name="Dictée" component={Dictee} options={{ title: 'Dictée' }} />
+        <Stack.Screen name="DecrirePlat" component={DecrirePlat} options={{ title: 'Décrire ton repas' }} />
         <Stack.Screen name="RaccourciSeance" component={RaccourciSeance} options={{ headerShown: false, cardStyleInterpolator: noAnim, gestureEnabled: false }} />
         <Stack.Screen name="Séance" component={Seance} options={{ title: '' }} />
         <Stack.Screen name="Carnet" component={Carnet} options={{ title: 'Saisie rapide' }} />
