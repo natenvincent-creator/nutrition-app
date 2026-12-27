@@ -131,7 +131,7 @@ export default function Training({ navigation }: any) {
               <Text style={[st.eyebrow, { color: scoreColor(rec.score) }]}>Forme du jour</Text>
               <Text accessibilityRole="header" style={st.recTitle}>{rec.headline}</Text>
             </View>
-            <Text accessibilityLabel={`${rec.score} sur 100`} style={st.score}>{rec.score}<Text style={st.unit}> /100</Text></Text>
+            <Text accessibilityLabel={rec.hasData ? `${rec.score} sur 100` : 'Pas encore de score'} style={st.score}>{rec.hasData ? rec.score : '–'}{rec.hasData ? <Text style={st.unit}> /100</Text> : null}</Text>
           </View>
           <View>
             <Text style={st.recSub}>{rec.sub}</Text>
@@ -175,9 +175,9 @@ export default function Training({ navigation }: any) {
           </View>
         </Card>) : (
         <Card glow accent={c.amber} pad={16}>
-          <Text style={st.heroLabel}>Commence ici</Text>
-          <Text style={st.heroTitle}>Ta première séance</Text>
-          <Text style={h.muted}>Prends un programme pour toute la semaine, ou une séance prête. Pour créer la tienne, c'est juste en dessous.</Text>
+          <Text style={st.heroLabel}>{sessions.length ? 'À lancer' : 'Commence ici'}</Text>
+          <Text style={st.heroTitle}>{sessions.length ? 'Ta prochaine séance' : 'Ta première séance'}</Text>
+          <Text style={h.muted}>{sessions.length ? 'Choisis un programme pour toute la semaine, ou une séance prête. Pour créer la tienne, c\'est juste en dessous.' : 'Prends un programme pour toute la semaine, ou une séance prête. Pour créer la tienne, c\'est juste en dessous.'}</Text>
           <BigBtn style={{ marginTop: 14 }} color="#FFF1DE" title="Choisir un programme" onPress={nav('SportComplet')} />
           <BigBtn style={{ marginTop: 10 }} ghost title="Une seule séance prête" onPress={nav('SportPretes')} />
         </Card>))}
@@ -188,7 +188,7 @@ export default function Training({ navigation }: any) {
       <TileGrid>
         <BigTile title="Créer une séance" sub="Libre, avec Olos, prête ou dictée" color={c.light} seen={toolsSeen} onPress={nav('SportCreer')}><HubArt.Creer color={c.light} /></BigTile>
         <BigTile title="Mes séances" value={saved.length ? String(saved.length) : undefined} sub={saved.length > 1 ? 'séances types et programmes' : saved.length ? 'séance type, programmes' : 'Tes séances types, programmes'} color={c.amber} seen={toolsSeen} onPress={nav('SportMesSeances')}><HubArt.MesSeances color={c.amber} /></BigTile>
-        <BigTile title="Récupération" value={`${rec.score}/100`} sub="Forme, courbatures, cycle" color={scoreColor(rec.score)} seen={toolsSeen} onPress={nav('SportRecup')}><HubArt.Recup color={scoreColor(rec.score)} pct={rec.score / 100} /></BigTile>
+        <BigTile title="Récupération" value={rec.hasData ? `${rec.score}/100` : 'À suivre'} sub="Forme, courbatures, cycle" color={scoreColor(rec.score)} seen={toolsSeen} onPress={nav('SportRecup')}><HubArt.Recup color={scoreColor(rec.score)} pct={rec.score / 100} /></BigTile>
         <BigTile title="Ma semaine" value={`${week.n} / ${goal}`} sub="Séries, marche, course entre amis" color={c.mint} seen={toolsSeen} onPress={nav('SportSemaine')}><HubArt.Semaine color="#D9A257" days={days.map((d, i) => ({ done: d.sessions.length > 0, plan: planned.has(i), today: d.today, letter: d.letter }))} /></BigTile>
       </TileGrid>
 

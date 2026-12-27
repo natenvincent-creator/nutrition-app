@@ -9,13 +9,15 @@ import { Card, PressScale, c, font, s } from '../ui';
 import { Icon } from '../icons';
 import { TimeTravel } from '../progress/TimeTravel';
 import { AdviceCard, Leaves } from '../progress/WeekAdvice';
+import { WeekRings } from '../progress/WeekRings';
 import { leaves, voyage, weekAdvice } from '../lib/voyage';
 import { useStagePerch } from '../orb/StageOlos';
 import { AddedBar } from '../home/parts';
 import { BigBtn, Stepper } from '../sport/kit';
 import { Area } from '../progress/kit';
 import { trackLook, bmi, bmiZone, dur, fnum, frDate, goalInfo, prevEnd, weekLook, sleepHours, strengthRecords, weekScore, weekStats, weekTips } from '../lib/suivi';
-import { weightTrend } from '../lib/progress';
+import { targetAvg, targetOn } from '../lib/targets';
+import { weightTrend, lastDays } from '../lib/progress';
 import { compositions } from '../lib/bodyfat';
 import { hSuccess } from '../haptics';
 import { useOrbActions } from '../orb/OrbContext';
@@ -52,9 +54,10 @@ export default function Progress({ navigation }: any) {
   const compFrom = comp.filter((x) => x.date <= from).pop() ?? comp[0];
   const wk = useMemo(() => weekStats(td, meals, sessions, checkins), [meals, sessions, checkins, td]);
   const pw = useMemo(() => weekStats(prevEnd(), meals, sessions, checkins), [meals, sessions, checkins]);
-  const score = weekScore(wk, profile, g), prevScore = weekScore(pw, profile, g), look = weekLook(score), tr = trackLook(g);
+  const tw = useMemo(() => targetAvg(profile, lastDays(7, td), sessions, workouts), [profile, sessions, workouts, td]), tpw = useMemo(() => targetAvg(profile, lastDays(7, prevEnd()), sessions, workouts), [profile, sessions, workouts]);
+  const score = weekScore(wk, profile, g, tw), prevScore = weekScore(pw, profile, g, tpw), look = weekLook(score), tr = trackLook(g);
   const scored = wk.days >= 3 || sessions.length > 0 || weighIns.length > 1;
-  const tip = weekTips(wk, pw, profile, g).find((t) => !t.good && !/kcal/.test(t.text)); // les calories ont déjà leur conseil, plus haut
+  const tip = weekTips(wk, pw, profile, g, tw).find((t) => !t.good && !/kcal/.test(t.text)); // les calories ont déjà leur conseil, plus haut
   const rm = useMemo(() => retroMonth(td, { meals, sessions, weighIns, profile }), [meals.length, sessions.length, weighIns.length]);
   const trip = useMemo(() => voyage(profile, g), [profile, g]);
   const lastYes = adjustments.filter((x) => x.accepted).map((x) => x.weekStart).sort().pop();
@@ -71,6 +74,16 @@ export default function Progress({ navigation }: any) {
     if (yes) setProfile({ ...profile, kcalAdjust: (profile.kcalAdjust ?? 0) + adv.delta }); hSuccess();
     offer(yes ? `Objectif : ${adv.to.toLocaleString('fr-FR')} kcal par jour` : 'Rythme gardé cette semaine', () => { setAdjustments((p) => p.filter((x) => x.id !== id)); if (yes) setProfile({ ...profile, kcalAdjust: before }); });
   };
+  const rings = useMemo(() => {
+    const days = lastDays(7, td), tgt = dailyTargets(profile).protein;
+    const protDays = days.filter((d) => { const ms = meals.filter((m) => m.date === d); return ms.length > 0 && ms.reduce((t, m) => t + m.protein, 0) >= tgt * 0.9; }).length;
+    const weighs = weighIns.filter((w) => days.includes(w.date)).length;
+    return [
+      { key: 'sessions', label: 'Séances', done: wk.sessions, goal: profile.about?.sessionsPerWeek ?? 4, color: c.accentSoft },
+      { key: 'weigh', label: 'Pesées', done: weighs, goal: 2, color: c.cyan },
+      { key: 'protein', label: 'Jours de protéines', done: protDays, goal: 7, color: c.amber },
+    ];
+  }, [td, meals, weighIns, profile, wk.sessions]);
   const olos = useStagePerch('Progrès'), top = useRef(0);
   const b = bmi(g.nowKg, profile.heightCm), bz = bmiZone(b);
   const recs = strengthRecords(sessions).slice(0, 3);
@@ -79,7 +92,7 @@ export default function Progress({ navigation }: any) {
   const photos = measures.filter((m) => m.photoUri).length;
 
   // régularité : chaque jour des 5 dernières semaines, plus ou moins proche de l'objectif calorique
-  const reg = useMemo(() => leaves(meals, dailyTargets(profile).kcal, td), [meals, profile, td]);
+  const reg = useMemo(() => leaves(meals, (d) => targetOn(profile, d, sessions, workouts).kcal, td), [meals, profile, sessions, workouts, td]);
 
   // mensurations : dernière mesure comparée au début de la période
   const ms = measures.slice().sort((a, z) => a.date.localeCompare(z.date));
@@ -97,6 +110,8 @@ export default function Progress({ navigation }: any) {
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: TAB_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={80} onScroll={(e) => olos.scroll(e.nativeEvent.contentOffset.y)}>
       <PageHeader title="Progrès" sub={`Objectif ${fnum(g.targetKg)} kg`} right={<AccountButton />} />
       <View onLayout={(e) => { top.current = e.nativeEvent.layout.y; }}><TimeTravel v={trip} start={g.startKg} target={g.targetKg} onOlos={(x, y) => olos.spot(x, top.current + y)} /></View>
+
+      <WeekRings rings={rings} />
 
       {undo ? <AddedBar text={undo.text} onUndo={() => { clearTimeout(timer.current); undo.back(); setUndo(null); }} /> : null}
       {adv.kind === 'change' && kept ? null : (

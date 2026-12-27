@@ -49,7 +49,7 @@ export default function Recup({ navigation }: any) {
 
   return (
     <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-      <FioleScene score={r.score} headline={r.headline} sub={r.sub} />
+      <FioleScene score={r.score} headline={r.headline} sub={r.sub} empty={!r.hasData} />
       <Sheet>
       <Text style={[h.muted, { fontSize: 11.5, marginTop: 12, marginBottom: 4 }]}>Calculé avec tes séances, ton sommeil et ta nutrition</Text>
       <Head title="Muscles" action="Touche un muscle" />

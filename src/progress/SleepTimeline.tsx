@@ -95,7 +95,7 @@ export function SleepTimeline({ bed, wake, onChange, yesterday, ideal }: { bed: 
       </GestureDetector>
       {ideal && <View style={{ borderRadius: 14, borderWidth: 1, borderColor: 'rgba(143,217,182,0.4)', backgroundColor: 'rgba(143,217,182,0.08)', padding: 10, marginTop: 6 }}>
         <Text style={{ color: c.mint, fontFamily: font.semi, fontSize: 13 }}>Ce soir : couche-toi à {fmt(ideal.bed)}</Text>
-        <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12, marginTop: 2 }}>Pour te réveiller vers {fmt(ideal.wake)} : {ideal.cycles} cycles de 90 min et 15 min pour t'endormir{ideal.debtMin >= 30 ? `, avec une marge pour ta dette de sommeil (${String(Math.round(ideal.debtMin / 6) / 10).replace('.', ',')} h)` : ''}.</Text>
+        <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12, marginTop: 2 }}>Pour te réveiller vers {fmt(ideal.wake)} : {ideal.cycles} cycles de 90 min et 15 min pour t'endormir{ideal.debtMin >= 30 && ideal.cycles >= 6 ? `, avec une marge pour ta dette de sommeil (${String(Math.round(ideal.debtMin / 6) / 10).replace('.', ',')} h)` : ''}.</Text>
       </View>}
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>{card('bed', 'Couché', c.indigo, shown.bed)}{card('wake', 'Réveillé', c.amber, shown.wake)}</View>
       <View style={{ flexDirection: 'row', gap: 6, marginTop: 10 }}><Btn t="−15" d={-15} /><Btn t="−5" d={-5} /><Btn t="+5" d={5} /><Btn t="+15" d={15} /></View>

@@ -88,8 +88,8 @@ export function weekStats(end: string, meals: MealEntry[], sessions: Session[], 
 export const prevEnd = () => dayShift(today(), -7);
 
 /** Score /100 de la semaine : calories (25), protéines (20), régularité de saisie (15), séances (20), sommeil (10), poids (10). */
-export function weekScore(w: WeekStats, profile: Profile, g: GoalInfo): { total: number; parts: { label: string; got: number; max: number }[] } {
-  const t = dailyTargets(profile);
+export function weekScore(w: WeekStats, profile: Profile, g: GoalInfo, target?: { kcal: number; protein: number }): { total: number; parts: { label: string; got: number; max: number }[] } {
+  const t = target ?? dailyTargets(profile);
   const near = (v: number, tg: number) => (tg ? Math.max(0, 1 - Math.abs(v - tg) / tg / 0.35) : 0);
   const parts = [
     { label: 'Calories', max: 25, got: w.days ? near(w.kcal, t.kcal) * 25 : 0 },
@@ -118,8 +118,8 @@ export const scoreLook = (n: number) => (n >= 80 ? { label: 'Semaine solide', co
 
 export interface Tip { good: boolean; text: string }
 /** Conseils concrets pour la semaine suivante, d'après les chiffres (règles simples, sans IA). */
-export function weekTips(w: WeekStats, p: WeekStats, profile: Profile, g: GoalInfo): Tip[] {
-  const t = dailyTargets(profile), out: Tip[] = [], loss = kindOf(profile) === 'loss';
+export function weekTips(w: WeekStats, p: WeekStats, profile: Profile, g: GoalInfo, target?: { kcal: number; protein: number }): Tip[] {
+  const t = (target ?? dailyTargets(profile)) as ReturnType<typeof dailyTargets>, out: Tip[] = [], loss = kindOf(profile) === 'loss';
   if (w.days < 5) out.push({ good: false, text: `${w.days ? `Tu n'as noté que ${w.days} jour${w.days > 1 ? 's' : ''} sur 7` : 'Tu n\'as rien noté cette semaine'}. Sans saisie, impossible d'ajuster : essaie d'en noter au moins 6.` });
   else out.push({ good: true, text: `${w.days} jours saisis sur 7 : ton suivi est fiable.` });
   if (w.days >= 3) {

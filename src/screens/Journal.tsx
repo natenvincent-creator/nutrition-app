@@ -9,6 +9,7 @@ import { KScroll as ScrollView, useKeyboardOpen } from '../keyboard';
 import { useStore, uid } from '../store';
 import { MICROS, dailyTargets, slotForHour, sum, sumMicros, today } from '../lib/nutrition';
 import { useDay } from '../lib/day';
+import { targetOn } from '../lib/targets';
 import { Habit, habitsFor, habitualMeal, qtyLabel, stepFor } from '../lib/habits';
 import { MealEntry } from '../types';
 import { hSuccess, hTap } from '../haptics';
@@ -74,13 +75,13 @@ function Notes({ navigation, tabs }: { navigation: any; tabs: React.ReactNode })
   const seen = useRef(td); if (seen.current !== td) { if (day === seen.current) { setDay(td); setEnd(td); } seen.current = td; }
 
   const list = useMemo(() => meals.filter((m) => m.date === day), [meals, day]);
-  const target = useMemo(() => (day === td ? live : dailyTargets(profile, [...sessions, ...workouts].filter((x) => x.date === day).reduce((a, x) => a + x.kcal, 0))), [day, td, live, profile, sessions, workouts]);
+  const target = useMemo(() => (day === td ? live : targetOn(profile, day, sessions, workouts)), [day, td, live, profile, sessions, workouts]);
   const tot = sum(list), fiber = sumMicros(list.map((m) => m.micros)).fiber ?? 0;
   const slotId = pick && slots.some((x) => x.id === pick) ? pick : day === td ? nowSlot : slots.find((x) => list.some((m) => m.meal === x.id))?.id ?? nowSlot;
   const idx = Math.max(0, slots.findIndex((x) => x.id === slotId)), slot = slots[idx];
   const goDay = (d: string) => { setDay(d); setPick(null); setEdit(null); setAdded(null); };
-  const base = dailyTargets(profile).kcal;
-  const strip = useMemo(() => { const by = new Map<string, number>(); meals.forEach((m) => by.set(m.date, (by.get(m.date) ?? 0) + m.kcal)); return Array.from({ length: 7 }, (_, i) => { const d = shift(end, i - 6); return { d, pct: (by.get(d) ?? 0) / base }; }); }, [meals, end, base]);
+  
+  const strip = useMemo(() => { const by = new Map<string, number>(); meals.forEach((m) => by.set(m.date, (by.get(m.date) ?? 0) + m.kcal)); return Array.from({ length: 7 }, (_, i) => { const d = shift(end, i - 6); return { d, pct: (by.get(d) ?? 0) / (d === td ? live.kcal : targetOn(profile, d, sessions, workouts).kcal) }; }); }, [meals, end, profile, sessions, workouts, live, td]);
   const moveWeek = (n: number) => { const e = shift(end, n) > td ? td : shift(end, n), d = shift(day, n) > td ? td : shift(day, n); setEnd(e); goDay(d); };
 
   const jars = useMemo(() => slots.map((x, i) => {

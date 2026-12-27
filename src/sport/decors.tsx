@@ -15,10 +15,10 @@ import { SAP, SOFT } from '../progress/scenes';
 const VIO = ['#CDBCFF', '#8E6BFF', '#4C2FB4'] as const;
 
 /** Récupération : une éprouvette graduée de 0 à 100. Un seul niveau : la forme du jour, lue sur l'échelle. */
-export function FioleScene({ score, headline, sub }: { score: number; headline: string; sub: string }) {
-  const p = Math.max(0, Math.min(100, score)) / 100;
+export function FioleScene({ score, headline, sub, empty }: { score: number; headline: string; sub: string; empty?: boolean }) {
+  const p = empty ? 0 : Math.max(0, Math.min(100, score)) / 100;
   return (
-    <Stand img="eprouvette" label={`Forme du jour : ${score} sur 100. ${headline}`}
+    <Stand img="eprouvette" label={empty ? `Forme du jour : pas encore de score. ${headline}` : `Forme du jour : ${score} sur 100. ${headline}`}
       plants={(v, k) => <><Tuft v={v} kind="a" cx={14 * k} h={86 * k} /><Tuft v={v} kind="c" cx={372 * k} h={100 * k} flip /></>}
       under={(v, k) => (<>
         <View pointerEvents="none" style={{ position: 'absolute', left: 42 * k, top: 30 * k, width: 56 * k, height: 228 * k, backgroundColor: 'rgba(12,10,20,0.78)' }} />
@@ -29,8 +29,8 @@ export function FioleScene({ score, headline, sub }: { score: number; headline: 
           {[[0, 258], [50, 144], [100, 30]].map(([n, y]) => <Text key={n} allowFontScaling={false} style={{ position: 'absolute', left: 126 * k, top: (y - 8) * k, color: SOFT, fontFamily: font.regular, fontSize: 12 * k }}>{n}</Text>)}
           <View style={{ position: 'absolute', left: 168 * k, width: 206 * k, top: 40 * k }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-              <Counted value={score} v={v} from={0.2}>{(n) => <Text allowFontScaling={false} style={[st.lit, { fontSize: 84 * k, lineHeight: 92 * k }]}>{n}</Text>}</Counted>
-              <Text allowFontScaling={false} style={[st.soft, { fontSize: 15 * k, marginLeft: 8 }]}>sur 100</Text>
+              {empty ? <Text allowFontScaling={false} style={[st.lit, { fontSize: 84 * k, lineHeight: 92 * k }]}>–</Text> : <Counted value={score} v={v} from={0.2}>{(n) => <Text allowFontScaling={false} style={[st.lit, { fontSize: 84 * k, lineHeight: 92 * k }]}>{n}</Text>}</Counted>}
+              {empty ? null : <Text allowFontScaling={false} style={[st.soft, { fontSize: 15 * k, marginLeft: 8 }]}>sur 100</Text>}
             </View>
             <Text allowFontScaling={false} style={[st.soft, { fontSize: 13 * k, marginTop: 2 }]}>forme du jour</Text>
             <Text style={[st.strong, { fontSize: 16 * k, marginTop: 22 * k }]}>{headline}</Text>

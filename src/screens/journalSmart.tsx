@@ -23,14 +23,17 @@ export function SmartBar({ value, onChange, onSubmit, onMic, onCamera, onScan, t
 export function HabitRow({ habits, onAdd, onMore }: { habits: Habit[]; onAdd: (h: Habit) => void; onMore: (h: Habit) => void }) {
   if (!habits.length) return null;
   return (
-    <RNScroll horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, gap: 8 }} keyboardShouldPersistTaps="handled">
+    <View style={{ marginTop: 12 }}>
+    <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 12.5 }}>Souvent à ce repas. Un appui l'ajoute, un appui long change la quantité.</Text>
+    <RNScroll horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, gap: 8 }} keyboardShouldPersistTaps="handled">
       {habits.map((h) => (
         <Pressable key={h.key} accessibilityLabel={`Ajouter ${h.label} de ${h.name}`} accessibilityHint="Appui long : choisir une autre quantité" onPress={() => onAdd(h)} onLongPress={() => onMore(h)}
           style={({ pressed }) => ({ paddingVertical: 8, paddingHorizontal: 11, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(185,163,255,0.35)', backgroundColor: pressed ? 'rgba(155,123,255,0.4)' : 'rgba(155,123,255,0.1)' })}>
           <Text numberOfLines={1} style={{ color: c.text, fontFamily: font.semi, fontSize: 13.5, maxWidth: 150 }}>{h.name.split(',')[0]}</Text>
           <Text style={{ color: c.mute, fontFamily: font.regular, fontSize: 11.5 }}>{h.label}, {h.kcal} kcal</Text>
         </Pressable>))}
-    </RNScroll>);
+    </RNScroll>
+    </View>);
 }
 
 /** Correction de la dernière quantité ajoutée, quelques secondes. */

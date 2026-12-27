@@ -89,7 +89,7 @@ export function focusNow(o: FocusInput): Focus {
     const items: FocusItem[] = habit ? [{ key: 'habit', badge: habit.items[0].name, title: "Comme d'habitude", sub: `${habit.items.slice(0, 4).map((m, i) => { const t = `${m.name.replace(/\s+cuite?s?$/i, '')} ${qtyLabel(m)}`; return i ? t.charAt(0).toLowerCase() + t.slice(1) : t; }).join(', ')}${habit.items.length > 4 ? '…' : ''} : ${n(habit.kcal)} kcal`, entries: habit.items.map(({ id, date, meal, ...e }) => e) }] : [];
     return { kind: 'meal', eyebrow: next.at - clock > 1.25 ? `À ${clockText(next.at)}` : 'Maintenant', title: next.title, sub: v ? `Vise ${n(v.kcal)} kcal et ${v.protein} g de protéines.` : next.sub, items, slotId: next.slotId };
   }
-  if (!todays.length) return { kind: 'meal', eyebrow: 'Aujourd’hui', title: 'Rien de noté', sub: 'Une photo ou une phrase suffit pour rattraper la journée.', items: [], slotId: slotNow };
+  if (!todays.length) return { kind: 'meal', eyebrow: 'Maintenant', title: 'Rien de noté', sub: `Il te reste ${n(left.kcal)} kcal et ${Math.max(0, Math.round(left.protein))} g de protéines à viser. Une photo ou une phrase suffit pour rattraper la journée.`, items: [], slotId: slotNow };
   return { kind: 'done', eyebrow: 'Aujourd’hui', title: 'Journée bouclée', sub: left.kcal <= 60 ? 'Ton objectif de calories est atteint.' : `Il reste ${n(left.kcal)} kcal, rien d'obligatoire ce soir.`, items: [] };
 }
 

@@ -84,6 +84,7 @@ export function morningBrief(o: DayInput, checkins: CheckIn[]): Brief {
   } else out.nodes.push(plan.sessionDone
     ? { key: 'session', label: 'Ta séance', value: 'Faite', head: 'Place à la récupération.', text: 'Assez de protéines et une bonne nuit font le reste.' }
     : o.programs.length ? { key: 'session', label: 'Ta séance', value: 'Repos', head: 'Pas de séance prévue aujourd\'hui.', why: plan.why }
+      : o.sessions.length ? { key: 'session', label: 'Ta séance', value: 'À choisir', head: 'Aucune séance type n\'est enregistrée.', text: 'Refais une de tes séances depuis l\'historique, ou prends un programme pour la semaine.', go: { title: 'Choisir un programme', page: 'SportComplet' } }
       : { key: 'session', label: 'Ta séance', value: 'À créer', head: 'Je ne connais pas encore tes séances.', text: 'Enregistre une séance type, ou prends un programme pour la semaine.', go: { title: 'Choisir un programme', page: 'SportComplet' } });
 
   // ── L'assiette : le prochain repas, avec ce qui a manqué hier
@@ -106,8 +107,8 @@ export function morningBrief(o: DayInput, checkins: CheckIn[]): Brief {
   if (b) {
     const moved = usual != null && circ(usual, b.bed) >= 10;
     out.bed = { bed: b.bed, wake: b.wake };
-    out.nodes.push({ key: 'bed', label: 'Ton coucher ce soir', value: hhmm(b.bed), unit: moved ? `d'habitude ${hhmm(usual!)}` : undefined, head: `Donc ${clockText(b.cycles * 1.5)} de sommeil devant toi.`, text: `Avant ton réveil habituel de ${hhmm(b.wake)}.`,
-      why: `15 minutes pour t'endormir, puis ${b.cycles} cycles d'environ 1 h 30.${b.debtMin >= 30 ? ' Tes dernières nuits étaient sous 8 h : tu en rattrapes une partie.' : ''}`, change: 'bed' });
+    out.nodes.push({ key: 'bed', label: 'Ton coucher ce soir', value: hhmm(b.bed), unit: moved ? `d'habitude ${hhmm(usual!)}` : undefined, head: `Donc ${clockText(b.cycles * 1.5)} de sommeil devant toi.`, text: b.capped ? `Pour te lever vers ${hhmm(b.wake)}. Plus tôt que d'habitude, mais c'est ce qui protège ton sommeil.` : `Avant ton réveil habituel de ${hhmm(b.wake)}.`,
+      why: `15 minutes pour t'endormir, puis ${b.cycles} cycles d'environ 1 h 30.${b.debtMin >= 30 && b.cycles >= 6 ? ' Tes dernières nuits étaient sous 8 h : tu en rattrapes une partie.' : ''}`, change: 'bed' });
   } else out.nodes.push({ key: 'bed', label: 'Ton coucher ce soir', value: 'Bientôt', head: 'Il me faut trois nuits notées.', text: 'Je pourrai alors calculer ton heure de coucher.' });
 
   const n = (out.trim ? 1 : 0) + (out.boost ? 1 : 0);

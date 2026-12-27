@@ -81,7 +81,7 @@ export function PoidsPage({ route }: any) {
       </Card>
 
       <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 16 }}>Rythme</Text><Pill text={tk.label} color={tk.color} /></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: c.text, fontFamily: font.semi, fontSize: 16 }}>Rythme</Text>{g.rate != null ? <Pill text={tk.label} color={tk.color} /> : null}</View>
         <Text style={{ color: c.text, fontFamily: font.bold, fontSize: 26, marginTop: 6 }}>{g.rate != null ? `${g.rate >= 0 ? '+' : ''}${fnum(g.rate, 2)} kg / sem.` : '–'}</Text>
         <Sub>Visé : {signedRate(profile.gainKgPerWeek)} kg / semaine. {tk.text}</Sub>
       </Card>
@@ -165,7 +165,7 @@ export function CorpsPage({ navigation }: any) {
         <SectionHead title="Évolution" />
         <Card>
           <Sub>Les chiffres colorés de la vitrine montrent l'évolution depuis ta première mesure.</Sub><View style={{ height: 10 }} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{keys.map((x) => <Chip key={x} label={MLAB[x]} on={sel === x} onPress={() => setSel(x)} color={c.cyan} />)}</View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{keys.map((x) => <Chip key={x} label={x === 'waistCm' ? 'Tour de taille' : MLAB[x]} on={sel === x} onPress={() => setSel(x)} color={c.cyan} />)}</View>
           <Area pts={list.filter((m) => m[sel] != null).map((m) => ({ label: frDate(m.date), v: m[sel]! }))} width={cw} unit=" cm" color={c.cyan} />
         </Card>
       </>)}
@@ -173,7 +173,7 @@ export function CorpsPage({ navigation }: any) {
       <SectionHead title="Nouvelle mesure" />
       <Card>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14 }}>
-          {keys.map((x) => <View key={x} style={{ width: (cw - 12) / 2 }}><Stepper label={MLAB[x]} value={vals[x]} step={0.5} min={10} max={200} format={(v) => `${fnum(v)} cm`} onChange={(v) => setVals({ ...vals, [x]: v })} /></View>)}
+          {keys.map((x) => <View key={x} style={{ width: (cw - 12) / 2 }}><Stepper label={x === 'waistCm' ? 'Tour de taille' : MLAB[x]} value={vals[x]} step={0.5} min={10} max={200} format={(v) => `${fnum(v)} cm`} onChange={(v) => setVals({ ...vals, [x]: v })} /></View>)}
         </View>
         <BigBtn style={{ marginTop: 16 }} icon="check" title="Enregistrer les mesures" onPress={save} />
       </Card>
