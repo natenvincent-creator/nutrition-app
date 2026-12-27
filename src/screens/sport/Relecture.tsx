@@ -86,7 +86,7 @@ export default function Relecture({ route, navigation }: any) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: footerEnd }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
+      <ScrollView overScrollMode="never" style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: footerEnd }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
         <View onLayout={(e) => { top.current = e.nativeEvent.layout.y; perch(); }}>
           <CapsuleStage colors={[LIGHT.violet]} p={p}>
             {(k, Y) => (<>
@@ -124,7 +124,7 @@ export default function Relecture({ route, navigation }: any) {
               {['Avant', 'Après'].map((t, i) => <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: after === !!i }} hitSlop={{ top: 6, bottom: 6 }} onPress={() => { hTick(); setAfter(!!i); }} style={[st.segB, after === !!i && { backgroundColor: c.light }]}><Text style={[st.segT, after === !!i && { color: c.ink }]}>{t}</Text></Pressable>)}
             </View>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 12 }}>
+          <ScrollView overScrollMode="never" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 12 }}>
             {list.map((e, i) => (
               <View key={i} accessible accessibilityLabel={`${e.name}, fraîcheur ${Math.round(fresh[i] * 100)} %`} style={{ width: cw, alignItems: 'center' }}>
                 <Thumb id={e.exerciseId} size={52} /><Level v={fresh[i]} /><Text style={st.name} numberOfLines={3}>{e.name}</Text>

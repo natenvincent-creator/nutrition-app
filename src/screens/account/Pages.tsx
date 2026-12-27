@@ -39,7 +39,7 @@ const fr = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
 
 /** Gabarit commun des pages de Mon compte : défilement, marges et bas de page identiques. */
 export function Page({ children }: { children: React.ReactNode }) {
-  return <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 48 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>;
+  return <ScrollView overScrollMode="never" contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 48 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>;
 }
 const Panel = ({ children, style }: { children: React.ReactNode; style?: any }) => <View style={[surface.panel, { padding: space.lg, gap: space.sm }, style]}>{children}</View>;
 const P = ({ children, mute, style }: { children: React.ReactNode; mute?: boolean; style?: any }) => <Text style={[type.body, mute && { color: c.mute, fontSize: 14, lineHeight: 20 }, style]}>{children}</Text>;

@@ -45,7 +45,7 @@ export default function ScanHome({ navigation }: any) {
   const granted = !!perm?.granted, VH = Math.min(300, Math.max(230, H * 0.33)), vw = W - 32, cell = (W - 32) / 4;
   const hint = locked ? 'Code lu' : ready ? 'Vise le code-barres' : 'La caméra démarre…';
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} keyboardShouldPersistTaps="handled" onScroll={(e: any) => perch.scroll(e.nativeEvent.contentOffset.y)} scrollEventThrottle={32}>
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} keyboardShouldPersistTaps="handled" onScroll={(e: any) => perch.scroll(e.nativeEvent.contentOffset.y)} scrollEventThrottle={32}>
       <PageHeader title="Scan" sub="La note de tes produits, sur 100" right={<AccountButton />} />
       <View onLayout={(e) => perch.spot(16 + OLOS / 2 - 14, e.nativeEvent.layout.y + VH - OLOS / 2 + 14)} style={{ height: VH, marginBottom: 26 }}>
         <View style={{ flex: 1, borderTopLeftRadius: 116, borderTopRightRadius: 116, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, borderWidth: 1.6, borderColor: locked ? c.mint : 'rgba(217,207,245,0.7)', backgroundColor: '#0B0A10', overflow: 'hidden' }}>

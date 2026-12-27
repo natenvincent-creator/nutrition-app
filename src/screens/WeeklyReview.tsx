@@ -22,7 +22,7 @@ const signed = (v: number | null, unit: string) => (v == null ? 'Inconnue' : `${
 
 /** Une page du bilan : exactement la largeur de l'écran, et elle défile seule si le téléphone est petit. */
 const Page = ({ w, children }: { w: number; children: React.ReactNode }) => (
-  <ScrollView style={{ width: w }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>);
+  <ScrollView overScrollMode="never" style={{ width: w }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>);
 
 /** Bilan hebdo d'Olos : six pages à faire défiler (semaine, poids, nutrition, entraînement, objectifs, mot d'Olos). */
 export default function WeeklyReview({ navigation, route }: any) {
@@ -90,7 +90,7 @@ export default function WeeklyReview({ navigation, route }: any) {
         <Text accessibilityRole="header" numberOfLines={1} style={{ color: c.text, fontFamily: font.display, fontSize: 26, lineHeight: 32 }}>{NAMES[page]}</Text>
       </View>
 
-      <ScrollView ref={ref} style={{ flex: 1 }} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={32} onLayout={(e) => { top.current = e.nativeEvent.layout.y; }}>
+      <ScrollView overScrollMode="never" ref={ref} style={{ flex: 1 }} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={32} onLayout={(e) => { top.current = e.nativeEvent.layout.y; }}>
         <Page w={W}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16 }}>
             <WeekCloche score={r.score} color={look.color} on />

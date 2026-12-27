@@ -37,7 +37,7 @@ export default function Frigo({ navigation }: any) {
   const words = norm(text), hit = (k: string) => !words || norm(PANTRY[k].name).includes(words);
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 110 + ins.bottom }} keyboardShouldPersistTaps="handled">
+      <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: 110 + ins.bottom }} keyboardShouldPersistTaps="handled">
         <Card pad={16} accent={c.cyan}>
           <Text style={st.h}>Prends ton frigo en photo</Text>
           <Text style={st.sub}>Olos reconnaît les ingrédients. Tu corriges ensuite en touchant la liste.</Text>

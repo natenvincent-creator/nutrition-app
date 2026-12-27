@@ -55,7 +55,7 @@ export function MusicPanel({ np, pref, onClose }: { np: NowPlaying; pref: MusicI
             <IconBtn name="next" size={52} onPress={() => musicCommand('next')} label="Titre suivant" />
           </View>
         </View>
-        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, paddingTop: 14 }}>
+        <ScrollView overScrollMode="never" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, paddingTop: 14 }}>
           {q.canSearch && (
             <View style={m.ask}>
               <Icon name="search" size={18} color={c.accentSoft} />

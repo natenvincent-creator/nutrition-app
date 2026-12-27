@@ -43,7 +43,7 @@ export default function Carnet({ navigation }: any) {
     hSuccess(); say('Séance enregistrée.', 'ok'); navigation.goBack();
   };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} keyboardShouldPersistTaps="handled">
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} keyboardShouldPersistTaps="handled">
       {!lines.length && <>
         <View style={{ marginHorizontal: -16, marginBottom: 18 }}><Still kind="bar" /></View>
         {programs.length ? <>

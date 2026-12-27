@@ -108,5 +108,5 @@ export function DayDetails({ navigation, h, macro, part }: { navigation: any; h:
 /** « Toute ma journée » : la page de détail de l'accueil simplifié (et des macronutriments touchés). */
 export default function Journee({ navigation, route }: any) {
   const h = useHome();
-  return <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}><DayDetails navigation={navigation} h={h} macro={route.params?.macro} /></ScrollView>;
+  return <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}><DayDetails navigation={navigation} h={h} macro={route.params?.macro} /></ScrollView>;
 }

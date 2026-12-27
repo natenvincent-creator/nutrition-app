@@ -47,7 +47,7 @@ export default function Pretes({ route, navigation }: any) {
   const zone: ReadyZone | undefined = route.params?.zone, wanted = zone ? READY.filter((r) => r.zone === zone) : [];
   const tw = (W - 32 - 10) / 2, own = programs.length;
   return (
-    <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
+    <ScrollView overScrollMode="never" style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false}>
       {wanted.length ? (<>
         <Text accessibilityRole="header" style={st.sec}>{zone}, avec ou sans matériel</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 22 }}>{wanted.map((r) => <Tile key={r.id} r={r} gear width={tw} onPress={() => open(r)} />)}</View>

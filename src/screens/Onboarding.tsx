@@ -189,7 +189,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
           <Segments n={steps.length} at={step} />
           <Text style={st.count}>{step + 1}<Text style={{ color: c.mute }}>/{steps.length}</Text></Text>
         </View>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingBottom: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView overScrollMode="never" contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingBottom: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={st.ask}><OlosGuide size={62} line={cur.olos} pulse={pulse} flash={flash} /></View>
           <Animated.View key={step} entering={FadeInRight.duration(380).easing(Easing.out(Easing.cubic))} exiting={FadeOutLeft.duration(180)} style={{ marginTop: 18 }}>
             <Text style={st.title}>{cur.title}</Text>

@@ -76,10 +76,10 @@ export default function Historique({ navigation }: any) {
   const remove = (x: Session) => alert('Supprimer cette séance ?', `${x.title}, ${frDate(x.date)}. Elle ne comptera plus dans tes progrès.`, [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => removeSession(x.id) }]);
 
   if (!sessions.length) return (
-    <ScrollView style={s.screen} fadingEdgeLength={28}><View style={{ padding: 16 }}><EmptyPreview title="Ton premier bocal" body="Chaque séance terminée remplit un bocal, avec tes exercices et tes records. Tu pourras la refaire en un geste." action="Lancer une séance" onAction={() => navigation.popTo('Tabs', { screen: 'Sport' })} preview={[{ label: 'Séances ce mois-ci', pct: 0.5 }, { label: 'Kilos soulevés', pct: 0.7 }, { label: 'Records', pct: 0.3 }]} /></View></ScrollView>);
+    <ScrollView overScrollMode="never" style={s.screen} fadingEdgeLength={28}><View style={{ padding: 16 }}><EmptyPreview title="Ton premier bocal" body="Chaque séance terminée remplit un bocal, avec tes exercices et tes records. Tu pourras la refaire en un geste." action="Lancer une séance" onAction={() => navigation.popTo('Tabs', { screen: 'Sport' })} preview={[{ label: 'Séances ce mois-ci', pct: 0.5 }, { label: 'Kilos soulevés', pct: 0.7 }, { label: 'Records', pct: 0.3 }]} /></View></ScrollView>);
 
   return (
-    <ScrollView style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
+    <ScrollView overScrollMode="never" style={s.screen} fadingEdgeLength={28} contentContainerStyle={{ paddingBottom: PAGE_END }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
       <View style={{ marginHorizontal: -16, paddingHorizontal: 14 }}>
         <LinearGradient pointerEvents="none" colors={['rgba(155,123,255,0)', 'rgba(155,123,255,0.16)', 'rgba(155,123,255,0.03)']} style={StyleSheet.absoluteFill} />
         <View style={st.monthRow}>

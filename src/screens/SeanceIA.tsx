@@ -37,7 +37,7 @@ export default function SeanceIA({ navigation }: any) {
     setBusy(false);
   };
   if (w) return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}>
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}>
       <Text accessibilityRole="header" style={{ color: c.text, fontFamily: font.display, fontSize: 27, lineHeight: 34 }}>{w.title}</Text>
       <T mute>{w.exercises.length} exercices en {w.minutes} min, environ {w.kcal} kcal</T>
       {w.note ? <Text style={{ color: '#D9D3E8', fontFamily: font.regular, fontSize: 14.5, lineHeight: 21, marginTop: 10 }}>{w.note}</Text> : null}
@@ -57,7 +57,7 @@ export default function SeanceIA({ navigation }: any) {
       </View>
     </ScrollView>);
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} keyboardShouldPersistTaps="handled">
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }} keyboardShouldPersistTaps="handled">
       <View accessible={false} style={{ marginHorizontal: -16, marginBottom: 18 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 44 }}><BodyMap side="face" state={state} width={84} /><BodyMap side="dos" state={state} width={84} /></View>
         <Shelf />

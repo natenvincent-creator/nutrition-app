@@ -31,7 +31,7 @@ export default function Inviter({ navigation }: any) {
   };
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: end }} showsVerticalScrollIndicator={false}>
+      <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: end }} showsVerticalScrollIndicator={false}>
         <View style={{ marginHorizontal: -16 }}>
           <View style={{ height: 206, backgroundColor: '#14111C', overflow: 'hidden', alignItems: 'center' }}>
             <Svg width={W} height={206} viewBox="0 0 390 206" preserveAspectRatio="none" style={StyleSheet.absoluteFill}><Path d="M195 -60C70 -40 0 80 0 206M195 -60C320 -40 390 80 390 206M-10 170C90 146 300 146 400 170" stroke="rgba(233,228,255,0.11)" strokeWidth={1.3} fill="none" /></Svg>

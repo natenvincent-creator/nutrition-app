@@ -125,7 +125,7 @@ export const KScroll = forwardRef<any, ScrollViewProps>(function KScroll(p, ref)
     return () => { sub.remove(); off(); };
   }, [p.horizontal, nav]);
   return (
-    <DockSlot.Provider value={NO_SLOT}><ScrollView ref={inner} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+    <DockSlot.Provider value={NO_SLOT}><ScrollView overScrollMode="never" ref={inner} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       scrollEventThrottle={64} {...p} contentContainerStyle={dock || typing ? [content, { paddingBottom: (Number(content?.paddingBottom) || 0) + dock + (typing && !p.horizontal ? 72 : 0) }] : p.contentContainerStyle}
       onScroll={(e) => { y.current = e.nativeEvent.contentOffset.y; p.onScroll?.(e); }} /></DockSlot.Provider>
   );

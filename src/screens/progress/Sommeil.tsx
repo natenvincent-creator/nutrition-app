@@ -69,7 +69,7 @@ export default function SommeilPage() {
   const olos = useStagePerch('ProgSommeil'), say = useRef(0);
   const editor = noted == null || edit;
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e: any) => olos.scroll(e.nativeEvent.contentOffset.y)}>
       <NightSky key={date} label={label} hours={noted} goal={GOAL} bed={cur?.bed} wake={cur?.wake} />
 
       <View onLayout={(e) => { say.current = e.nativeEvent.layout.y; olos.spot(16 + OLOS / 2, 60 + say.current + OLOS / 2); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14 }}>

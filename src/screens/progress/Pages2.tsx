@@ -26,7 +26,7 @@ import * as Updates from 'expo-updates';
 import { play } from '../../orb/sounds';
 
 const nk = (n: number) => Math.round(n).toLocaleString('fr-FR');
-const Scr = ({ children }: { children: React.ReactNode }) => <ScrollView style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>;
+const Scr = ({ children }: { children: React.ReactNode }) => <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>;
 
 /** Page Nutrition : calories, macros et hydratation de la semaine. */
 export function NutritionPage() {

@@ -30,7 +30,7 @@ export default function Workouts() {
   const time = (v: number) => (v < 60 ? `${v} min` : `${Math.floor(v / 60)} h ${String(v % 60).padStart(2, '0')}`);
   const day = workouts.filter((w) => w.date === today());
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: 40 }}>
       <EffortScene kcal={kcal} name={ex.name} time={time(min)} />
       <SectionHead title="Quelle activité ?" />
       <Card>
