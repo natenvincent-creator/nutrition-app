@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { KScroll as ScrollView, KeyboardLift } from '../keyboard';
 import Animated, { Easing, FadeIn, FadeInDown, FadeInRight, FadeOutLeft, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -59,7 +59,10 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   const signedIn = useSignedIn();
   const ins = useSafeAreaInsets();
   const [step, setStep] = useState(0);
-  const [f, setF] = useState({ age: String(profile.age), weightKg: String(profile.weightKg), heightCm: String(profile.heightCm), targetKg: String(profile.targetKg) });
+  // Premier lancement : âge, taille et poids restent vides (les valeurs par défaut ne sont pas ceux de la personne).
+  const fresh = !settings.onboarded && !settings.onboardedOn;
+  const [f, setF] = useState({ age: fresh ? '' : String(profile.age), weightKg: fresh ? '' : String(profile.weightKg), heightCm: fresh ? '' : String(profile.heightCm), targetKg: String(profile.targetKg) });
+  const [tried, setTried] = useState(false);
   const [sex, setSex] = useState<Sex>(profile.sex);
   const [gain, setGain] = useState(profile.gainKgPerWeek), [act, setAct] = useState(profile.activity), [key, setKey] = useState('');
   const mq = settings.mannequin ?? null;
@@ -68,6 +71,8 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   const flash = useSharedValue(0);
   const [pulse, setPulse] = useState(0);
   useEffect(() => { setRoute('Onboarding'); }, []);
+  // Retour Android : revenir à l'étape précédente, ne quitter l'appli qu'à la première étape.
+  useEffect(() => { const b = BackHandler.addEventListener('hardwareBackPress', () => { if (step > 0) { setStep(step - 1); return true; } return false; }); return () => b.remove(); }, [step]);
   const p = { ...profile, sex, age: Math.round(num(f.age)) || profile.age, weightKg: num(f.weightKg) || profile.weightKg, heightCm: num(f.heightCm) || profile.heightCm, targetKg: kindOfRate(gain) === 'keep' ? num(f.weightKg) || profile.weightKg : num(f.targetKg) || profile.targetKg, gainKgPerWeek: gain, activity: act, about: { ...ab, name: ab.name?.trim() || undefined } };
   const tg = dailyTargets(p), kind = kindOf(p), issue = goalIssue(p);
   useEffect(() => { flash.value = withSequence(withTiming(1, { duration: 160 }), withTiming(0, { duration: 700 })); }, [step, kind, gain, act, ab.sessionsPerWeek, ab.diet?.length]);
@@ -80,6 +85,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   const pickGoal = (k: GoalKind) => { if (k !== kind) { setGain(defaultRate(k, p.weightKg)); setF((x) => ({ ...x, targetKg: fr(targetFor(k, { ...p, targetKg: num(x.targetKg) || p.targetKg })) })); } };
   /** En arrivant sur l'objectif, le poids visé suit le poids qui vient d'être saisi. */
   const forward = () => {
+    if (cur.title === 'Ton corps' && !(num(f.age) > 0 && num(f.heightCm) > 0 && num(f.weightKg) > 0)) { setTried(true); return hWarn(); }
     if (cur.title === 'Ton objectif' && issue) return hWarn();
     if (steps[step + 1].title === 'Ton objectif') {
       const k = kind === 'loss' && !canLose(p) ? 'keep' : kind;
@@ -98,7 +104,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
   };
   const F = (k: keyof typeof f, l: string, unit: string) => (
     <View key={k} style={{ flex: 1 }}><Label>{l}</Label>
-      <View><Input keyboardType="decimal-pad" value={f[k]} onChangeText={(v) => setF({ ...f, [k]: v })} /><Text style={st.unit}>{unit}</Text></View>
+      <View><Input keyboardType="decimal-pad" placeholder="0" value={f[k]} onChangeText={(v) => setF({ ...f, [k]: v })} /><Text style={st.unit}>{unit}</Text></View>
     </View>);
   const name = ab.name?.trim();
 
@@ -109,7 +115,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>{([['male', 'Homme'], ['female', 'Femme']] as const).map(([v, l]) => <View key={v} style={{ flex: 1 }}><Option title={l} on={sex === v} onPress={() => setSex(v)} /></View>)}</View>
     </>) },
     { k: 'corps', olos: 'Âge, taille, poids : c’est ce qui fixe ce que ton corps brûle au repos.', title: 'Ton corps', body: (
-      <View style={{ flexDirection: 'row', gap: 10 }}>{F('age', 'Âge', 'ans')}{F('heightCm', 'Taille', 'cm')}{F('weightKg', 'Poids', 'kg')}</View>) },
+      <><View style={{ flexDirection: 'row', gap: 10 }}>{F('age', 'Âge', 'ans')}{F('heightCm', 'Taille', 'cm')}{F('weightKg', 'Poids', 'kg')}</View>{tried && !(num(f.age) > 0 && num(f.heightCm) > 0 && num(f.weightKg) > 0) ? <T color={c.amber} size={13}>Renseigne ton âge, ta taille et ton poids pour calculer ton plan.</T> : null}</>) },
     { k: 'obj', olos: kind === 'gain' ? 'On construit, repas après repas.' : kind === 'loss' ? 'Doucement, sans te priver.' : 'On garde ce qui marche.', title: 'Ton objectif', body: (<>
       {GOALS.map(([k, t, d]) => { const off = k === 'loss' && !canLose(p); return (
         <View key={k} style={off && { opacity: 0.5 }} pointerEvents={off ? 'none' : 'auto'}><Option title={t} sub={off ? noLossReason(p) : d} on={kind === k} onPress={() => pickGoal(k)} /></View>); })}
@@ -150,12 +156,12 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
         {([[`Ton corps au repos`, `${p.age} ans · ${p.heightCm} cm · ${fr(p.weightKg)} kg`, `${Math.round(bmr(p)).toLocaleString('fr-FR')} kcal`],
           [`Ton quotidien`, ACT.find((x) => x[2] === act)?.[0] ?? '', `+ ${Math.round(tdee(p) - bmr(p)).toLocaleString('fr-FR')}`],
           ...(kind === 'keep' ? [] : [[kind === 'loss' ? 'Ton objectif : perdre' : 'Ton objectif : prendre', `${signedRate(gain).slice(1)} kg par semaine`, `${gain > 0 ? '+' : '−'} ${Math.abs(surplus(p))}`]]),
-          [`Tes séances`, `${ab.sessionsPerWeek ?? 3} par semaine`, 'les jours d’entraînement']] as string[][]).map(([l, sub, v], i) => (
+          [`Tes séances`, `${ab.sessionsPerWeek ?? 3} par semaine : la dépense de chaque séance s’ajoute ces jours-là`, '']] as string[][]).map(([l, sub, v], i) => (
           <Animated.View key={l} entering={FadeInDown.delay(250 + i * 380).duration(420)} style={st.calcRow}>
             <View style={{ flex: 1 }}><Text style={{ color: c.text, fontFamily: font.medium, fontSize: 14.5 }}>{l}</Text><T mute size={12.5}>{sub}</T></View>
             <Text style={st.calcV}>{v}</Text>
           </Animated.View>))}
-        <T mute size={12.5}>Formule de Mifflin-St Jeor : c'est une estimation, pas un avis médical. Les jours d'entraînement, la dépense de ta séance s'ajoute. Protéines : {String(proteinPerKg(p)).replace('.', ',')} g par kg de poids{kind === 'loss' ? ', pour protéger ton muscle' : ''}.</T>
+        <T mute size={12.5}>Calcul standard des besoins au repos : c'est une estimation, pas un avis médical. Protéines : {String(proteinPerKg(p)).replace('.', ',')} g par kg de poids{kind === 'loss' ? ', pour protéger ton muscle' : ''}.</T>
         {floored(p) && <T mute size={12.5}>On ne descend pas sous {kcalFloor(p).toLocaleString('fr-FR')} kcal, le minimum conseillé pour ton corps : la perte sera un peu plus lente.</T>}
         {kind !== 'keep' && !issue && !floored(p) && <T size={13.5}>{`${String(p.weightKg).replace('.', ',')} → ${String(p.targetKg).replace('.', ',')} kg : environ ${Math.max(1, Math.ceil((p.targetKg - p.weightKg) / gain))} semaines.`}</T>}
       </View>
@@ -174,7 +180,7 @@ export default function Onboarding({ onAccount }: { onAccount?: (create: boolean
       <View style={{ gap: 10, marginTop: 16 }}>
         <Btn title="Créer mon compte" onPress={() => done('create')} />
         <Pressable onPress={() => done('login')} hitSlop={6} style={st.ghost}><Text style={st.ghostT}>J'ai déjà un compte</Text></Pressable>
-        <Pressable onPress={() => done()} hitSlop={6} style={{ alignItems: 'center', paddingVertical: 10 }}><Text style={{ color: c.mute, fontFamily: font.medium, fontSize: 14.5 }}>Plus tard</Text></Pressable>
+        <Pressable onPress={() => done()} hitSlop={6} style={{ alignItems: 'center', paddingVertical: 10 }}><Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 16 }}>Plus tard</Text></Pressable>
         <T mute size={12}>Gratuit. Sans compte, tout reste sur ce téléphone.</T>
       </View>
     </>) }] : []),
