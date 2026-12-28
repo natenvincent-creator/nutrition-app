@@ -37,7 +37,7 @@ export const TRACK_TEXT: Record<GoalInfo['onTrack'], { label: string; color: str
   wrong: { label: 'À corriger', color: '#F08A6C', text: 'Ton poids ne va pas dans le bon sens. Vérifie que tu notes bien tout ce que tu manges.' },
   unknown: { label: 'Pas assez de données', color: '#948FA6', text: 'Pèse-toi au moins deux fois à une semaine d\'écart pour voir ta tendance.' },
 };
-export const frDate = (d: string, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', o);
+export const frDate = (d: string, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', o).replace(/\.$/, '');
 export const fnum = (n: number, d = 1) => String(Math.round(n * 10 ** d) / 10 ** d).replace('.', ',');
 
 /** Le rythme en mots, selon qu'on veut prendre, garder ou perdre du poids. */

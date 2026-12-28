@@ -90,6 +90,9 @@ export function focusNow(o: FocusInput): Focus {
     return { kind: 'meal', eyebrow: next.at - clock > 1.25 ? `À ${clockText(next.at)}` : 'Maintenant', title: next.title, sub: v ? `Vise ${n(v.kcal)} kcal et ${v.protein} g de protéines.` : next.sub, items, slotId: next.slotId };
   }
   if (!todays.length) return { kind: 'meal', eyebrow: 'Maintenant', title: 'Rien de noté', sub: `Il te reste ${n(left.kcal)} kcal et ${Math.max(0, Math.round(left.protein))} g de protéines à viser. Une photo ou une phrase suffit pour rattraper la journée.`, items: [], slotId: slotNow };
+  // « bouclée » seulement si les calories y sont vraiment : sinon il reste de la marge, on le dit
+  const eatenKcal = todays.reduce((a, m) => a + m.kcal, 0);
+  if (left.kcal > 60 && left.kcal > 0.15 * (left.kcal + eatenKcal)) return { kind: 'done', eyebrow: 'Aujourd’hui', title: 'Encore de la marge', sub: `Il reste ${n(left.kcal)} kcal à manger : une collation ou un vrai repas t'y amènent.`, items: [], slotId: slotNow };
   return { kind: 'done', eyebrow: 'Aujourd’hui', title: 'Journée bouclée', sub: left.kcal <= 60 ? 'Ton objectif de calories est atteint.' : `Il reste ${n(left.kcal)} kcal, rien d'obligatoire ce soir.`, items: [] };
 }
 

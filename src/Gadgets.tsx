@@ -39,7 +39,7 @@ export function RestantEnAliments({ left, cands, onAdd }: { left: { kcal: number
     <Card accent={c.accentSoft} pad={14}>
       <Text style={st.lab}>Il te reste environ</Text>
       <View key={key} style={{ gap: 7, marginTop: 8 }}>{cur.map((x, i) => <Item key={x.key} x={x} i={i} />)}</View>
-      <Text style={st.sum}>{n(t.kcal)} kcal et {n(t.protein)} g de protéines, pour les {n(left.kcal)} kcal qui te restent{left.protein > 0 ? ` (et ${n(left.protein)} g de protéines)` : ' (protéines déjà atteintes)'}</Text>
+      <Text style={st.sum}>{n(t.kcal)} kcal et {n(t.protein)} g de protéines. À viser aujourd'hui : encore {n(left.kcal)} kcal{left.protein > 0 ? ` et ${n(left.protein)} g de protéines` : ', protéines déjà atteintes'}.</Text>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
         {ideas.length > 1 && <Pressable onPress={() => { hTap(); setK(k + 1); setDone(null); }} style={st.ghost}><Icon name="swap" size={14} color={c.accentSoft} /><Text style={st.ghostT}>Autre idée</Text></Pressable>}
         <Pressable onPress={() => { if (done === key) return; hSuccess(); onAdd(cur); setDone(key); }} style={st.solid}>

@@ -524,7 +524,13 @@ function Focus({ l, sessions, exIdx, setExIdx, allDone, left, nextSet, patchSet,
   const def = it.drill ? drillDef(it.exerciseId) : null, tips = it.drill || fin ? sheetOf(it) : null;
   // Le guide est proposé tant que rien n'est fini ; un finisher peut aussi se noter à la main.
   const guideOn = !exDone && (!!it.drill || (!!fin && !byHand));
-  const go = () => { const r = validate(exIdx, j); setSelSet(null); if (r !== undefined) setExIdx(r); };
+  const doGo = () => { const r = validate(exIdx, j); setSelSet(null); if (r !== undefined) setExIdx(r); };
+  // 0 kg sur un exercice à charge : presque toujours un oubli, on le dit avant d'enregistrer
+  const go = () => {
+    if (set && !set.done && !it.drill && set.unit !== 's' && !(set.kg > 0) && gearCat(it.exerciseId) !== 'Poids du corps' && (set.type ?? 'n') !== 'w')
+      alert('Charge à 0 kg ?', 'Règle la charge avec − et + avant de valider. Pour une barre à vide, compte 20 kg.', [{ text: 'Je règle la charge', style: 'cancel' }, { text: 'Valider quand même', onPress: doGo }]);
+    else doGo();
+  };
   const setTitle = set ? set.label ?? ((set.type ?? 'n') === 'w' ? 'Échauffement' : it.drill ? (set.done ? 'Fait' : it.sets.length > 1 ? `Série ${j + 1} sur ${it.sets.length}` : set.unit === 's' ? 'Minuteur' : 'À faire') : `Série ${normalIdx(j)} sur ${it.sets.filter((t) => (t.type ?? 'n') !== 'w').length}`) : '';
 
   return (

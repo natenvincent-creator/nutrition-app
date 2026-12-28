@@ -85,6 +85,7 @@ export default function AddFood({ route, navigation }: any) {
   useEffect(() => { if (route?.params?.meal) setMeal(route.params.meal); }, [route?.params?.meal]);
   const [extra, setExtra] = useState<Food[]>([]);
   const [busy, setBusy] = useState(false);
+  const [man, setMan] = useState<null | { k: string; p: string; g: string; l: string }>(null);
   const [ver, setVer] = useState(0);
   const [basket, setBasket] = useState<Line[]>([]);
   const [rec, setRec] = useState(false);
@@ -195,6 +196,13 @@ export default function AddFood({ route, navigation }: any) {
       else { setBasket((b) => [...b, ...ok.map((i, k) => ({ key: `c-${Date.now()}-${k}`, food: i.food as Food, grams: i.grams }))]); setQ(''); hSuccess(); }
     } catch (e: any) { alert('Combo impossible', e?.message ?? 'Réessaie.'); } finally { setBusy(false); }
   };
+  /** Saisie à la main d'un aliment introuvable (valeurs pour 100 g, lues sur l'emballage) : jamais d'impasse. */
+  const saveManual = async () => {
+    const num = (v: string) => Math.max(0, parseFloat(v.replace(',', '.')) || 0);
+    if (!man || !q.trim() || num(man.k) <= 0) { alert('Il manque les calories', 'Indique au moins les kcal pour 100 g (ils sont écrits sur l’emballage).'); return; }
+    const f: Food = { id: `man-${Date.now()}`, name: q.trim(), per100g: true, source: 'manual', kcal: Math.round(num(man.k)), protein: num(man.p), carbs: num(man.g), fat: num(man.l) };
+    await rememberFoods([f]); setExtra([f]); setMan(null); push(f);
+  };
   const sc = useRef<any>(null);
   const micRef = useRef(''); 
   const mic = async () => {
@@ -217,7 +225,7 @@ export default function AddFood({ route, navigation }: any) {
       <View style={{ flex: 1, marginLeft: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}><T bold>{f.name}</T><NutriDot grade={f.nutri} /></View>
         <T mute size={12}>{f.source === 'off' ? 'Produit' : f.source === 'ciqual' ? 'Aliment de base' : 'Estimé'}, {f.kcal} kcal/100 g</T>
-        <T mute size={12}>P {Math.round(f.protein)}, G {Math.round(f.carbs)}, L {Math.round(f.fat)}</T>
+        <T mute size={12}>Protéines {Math.round(f.protein)} g · Glucides {Math.round(f.carbs)} g · Lipides {Math.round(f.fat)} g</T>
       </View>
       <Pressable onPress={() => push(f)} hitSlop={8} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(155,123,255,0.14)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.55)', alignItems: 'center', justifyContent: 'center' }}><T bold color={c.accentSoft}>+</T></Pressable>
     </Pressable>);
@@ -281,7 +289,15 @@ export default function AddFood({ route, navigation }: any) {
         {q.trim().length > 1 && !busy && list.length < 5 && (
           <Card><T>Introuvable ? Scanne le produit ou laisse Olos estimer « {q.trim()} ».</T>
             <Btn title="Scanner un code-barres" onPress={() => navigation.navigate('Scan', { meal, date: route?.params?.date })} ghost />
-            <Btn title="Estimer avec Olos" onPress={askOlos} /></Card>)}
+            <Btn title="Estimer avec Olos" onPress={askOlos} />
+            {man ? (<View style={{ gap: 8, marginTop: 6 }}>
+              <T mute size={12}>Valeurs pour 100 g, comme sur l'emballage :</T>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {([['k', 'kcal'], ['p', 'Protéines g'], ['g', 'Glucides g'], ['l', 'Lipides g']] as const).map(([key, lb]) => (
+                  <View key={key} style={{ flex: 1 }}><T mute size={11}>{lb}</T><Input keyboardType="decimal-pad" value={man[key]} onChangeText={(v) => setMan({ ...man, [key]: v })} placeholder="0" /></View>))}
+              </View>
+              <Btn title="Ajouter à mon repas" onPress={saveManual} /></View>)
+              : <Btn title="Saisir les valeurs moi-même" onPress={() => setMan({ k: '', p: '', g: '', l: '' })} ghost />}</Card>)}
         <View style={{ padding: 16 }}><T mute size={11}>{CIQUAL_ATTRIBUTION} Produits et photos : Open Food Facts (ODbL).</T></View>
       </ScrollView>
 

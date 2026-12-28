@@ -85,7 +85,7 @@ export default function Avant({ route, navigation }: any) {
         </Card>
 
         <Card pad={14}>
-          <BlockHead n={2} kind="main" sub={`${p.exercises.reduce((t, e) => t + e.sets, 0)} séries, charges proposées selon ta dernière séance`} />
+          <BlockHead n={2} kind="main" sub={`${p.exercises.reduce((t, e) => t + e.sets, 0)} séries${sessions.length ? ', charges proposées selon ta dernière séance' : ' : commence léger, on règle les charges au fil des séances'}`} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
             {p.exercises.slice(0, 8).map((e, k) => <Thumb key={k} id={e.exerciseId} size={42} />)}
           </View>
