@@ -90,7 +90,7 @@ export function matchFood<T extends { name: string }>(query: string, foods: T[])
 }
 /** Créneau de repas par défaut selon l'heure. */
 export const slotForHour = (slots: { id: string }[], hour = new Date().getHours()) => {
-  const want = hour < 10 ? 'breakfast' : hour < 15 ? 'lunch' : hour < 18 ? 'snack' : 'dinner';
+  const want = hour < 11 ? 'breakfast' : hour < 15 ? 'lunch' : hour < 18 ? 'snack' : 'dinner';
   return (slots.find((s) => s.id === want) ?? slots[0])?.id ?? want;
 };
 

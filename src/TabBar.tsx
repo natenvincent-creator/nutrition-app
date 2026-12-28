@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,12 +18,14 @@ export function TabBar({ state, navigation }: any) {
   const ins = useSafeAreaInsets();
   const typing = useKeyboardOpen();
   const { settings, setSettings } = useStore();
+  const [tipOn, setTipOn] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setTipOn(false), 7000); return () => clearTimeout(t); }, []);
   const shortcuts = () => { hTap(); openShortcuts(navigation); if (!settings.shortcutsSeen) setSettings({ ...settings, shortcutsSeen: true }); };
   // Pendant la saisie, la barre s'efface : le contenu prend toute la place au-dessus du clavier.
   return (
     <View style={[st.wrap, typing && { display: 'none' }, { paddingBottom: Math.max(ins.bottom, 8) }]}>
       <LinearGradient pointerEvents="none" colors={['rgba(9,8,12,0)', 'rgba(9,8,12,0.88)', 'rgba(9,8,12,0.97)']} locations={[0, 0.45, 1]} style={[StyleSheet.absoluteFill, { top: -26 }]} />
-      {settings.onboarded && !settings.shortcutsSeen && state.routes[state.index]?.name === 'Accueil' ? (
+      {tipOn && settings.onboarded && !settings.shortcutsSeen && state.routes[state.index]?.name === 'Accueil' ? (
         <Pressable accessibilityRole="button" onPress={shortcuts} style={st.tip}><Text style={st.tipT}>Appui long : raccourcis</Text></Pressable>) : null}
       {VISIBLE.map((name) => {
         const idx = state.routes.findIndex((r: any) => r.name === name);

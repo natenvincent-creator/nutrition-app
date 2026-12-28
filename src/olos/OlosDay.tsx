@@ -24,7 +24,9 @@ import { Round } from './Round';
 
 const BIG = 96, SMALL = 34, HEAD_H = 52, CY_BIG = 118;
 const IDEAS = ['Pourquoi je ne prends pas de poids ?', 'Que manger ce soir pour mes protéines ?'];
-const HINTS: Record<string, string> = { 'Pourquoi je ne prends pas de poids ?': 'Je regarde tes 14 derniers jours', 'Que manger ce soir pour mes protéines ?': 'Selon ce qu\'il te reste' };
+/** Tant qu'il y a moins d'une semaine de repas, des questions d'accueil plutôt que d'analyse. */
+const IDEAS_NEW = ['Par où commencer ?', 'Combien dois-je manger ?'];
+const HINTS: Record<string, string> = { 'Par où commencer ?': 'Je t\'explique en deux minutes', 'Combien dois-je manger ?': 'Calories et protéines, simplement', 'Pourquoi je ne prends pas de poids ?': 'Je regarde tes 14 derniers jours', 'Que manger ce soir pour mes protéines ?': 'Selon ce qu\'il te reste' };
 
 /** Un mot de ta phrase qui s'envole vers Olos (transformations seules, rien ne se redessine). */
 function Spark({ text, x0, y0, x1, y1, i, side, done }: { text: string; x0: number; y0: number; x1: number; y1: number; i: number; side: number; done: () => void }) {
@@ -154,8 +156,9 @@ export default function OlosDay({ navigation }: any) {
   const err = fail ? humanError(fail) : null;
   const changed = prop ? [...(done ? [] : prop.extras.map((x) => ({ key: x.label, time: '', title: x.label, sub: 'Noté aujourd\'hui', val: x.val, old: x.old, changed: true, done: false } as Row))), ...prop.rows.filter((r) => r.changed)] : [];
   const showCard = !!prop && ready && (changed.length > 0 || !!done);
-  const asks = [...quick.slice(0, 3).map((x) => ({ label: x.label, on: () => local(x.label, x.acts) })), ...IDEAS.map((x) => ({ label: x, on: () => send(x) }))];
-  const grid = [...quick.slice(0, 2).map((x) => ({ label: x.label, hint: 'Je réorganise ta journée', on: () => local(x.label, x.acts) })), ...IDEAS.map((x) => ({ label: x, hint: HINTS[x], on: () => send(x) }))].slice(0, 4);
+  const ideas = new Set(meals.map((m) => m.date)).size < 7 ? IDEAS_NEW : IDEAS;
+  const asks = [...quick.slice(0, 3).map((x) => ({ label: x.label, on: () => local(x.label, x.acts) })), ...ideas.map((x) => ({ label: x, on: () => send(x) }))];
+  const grid = [...quick.slice(0, 2).map((x) => ({ label: x.label, hint: 'Je réorganise ta journée', on: () => local(x.label, x.acts) })), ...ideas.map((x) => ({ label: x, hint: HINTS[x], on: () => send(x) }))].slice(0, 4);
 
   return (
     <View ref={root} style={{ flex: 1 }} onLayout={(e) => { rootH.current = e.nativeEvent.layout.height; perch(); }}>

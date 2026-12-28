@@ -109,7 +109,7 @@ export default function Complet({ navigation }: any) {
             <Pressable accessibilityRole="button" onPress={back} style={{ height: 48, justifyContent: 'center', paddingHorizontal: 12 }}><Text style={{ color: c.accentSoft, fontFamily: font.semi, fontSize: 14.5 }}>Annuler</Text></Pressable>
           </View>
         ) : same ? <Button title="Voir ma progression" onPress={() => navigation.navigate('SportCycle')} />
-          : <Button title={cur ? 'Remplacer mon programme' : `Commencer ${when}`} onPress={start} />}
+          : <Button title={cur ? 'Remplacer mon programme' : `Utiliser ce programme ${when}`} onPress={start} />}
       </Footer>
     </View>);
 }

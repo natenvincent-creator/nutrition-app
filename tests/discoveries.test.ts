@@ -51,3 +51,9 @@ describe('prix des protéines', () => {
     expect(c('oeufs')).toBeLessThan(c('whey')); expect(c('whey')).toBeCloseTo(0.8, 1); expect(c('oeufs')).toBeCloseTo(0.79, 1);
   });
 });
+describe('swap exotiques', () => {
+  const g = (id: string, name: string, kcal: number, protein: number) => ({ id, name, kcal, protein, carbs: 1, fat: 2, per100g: true, source: 'ciqual' }) as any;
+  it('ne propose jamais des œufs de cabillaud pour des œufs', () => {
+    expect(smartSwap(g('a', 'Œufs', 140, 12), 100, [g('b', 'Oeufs de cabillaud fumés', 140, 30)])).toBeNull();
+  });
+});
