@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: async () => null, setItem: async () => {} } }));
 import { DISHES } from '../src/data/recipes';
 import { PANTRY } from '../src/data/pantry';
@@ -8,6 +8,7 @@ import { adapt, amount, banned, dish, entryOf, filterPicks, fridge, kindOf, left
 const slots = [{ id: 'breakfast', name: 'Petit-déjeuner' }, { id: 'lunch', name: 'Déjeuner' }, { id: 'snack', name: 'Collation' }, { id: 'dinner', name: 'Dîner' }];
 const target = { kcal: 3200, protein: 150, carbs: 420, fat: 90 }, zero = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
 
+const PLATS_SRC = readFileSync('src/cuisine/plats.ts', 'utf8');
 describe('recettes', () => {
   it('chaque recette est complète et cohérente', () => {
     expect(new Set(DISHES.map((d) => d.id)).size).toBe(DISHES.length);
@@ -16,7 +17,7 @@ describe('recettes', () => {
       for (const k of keys) { expect(PANTRY[k], `${d.id} ${k}`).toBeTruthy(); expect(used, `${d.id} : ${k} n'est utilisé dans aucune étape`).toContain(k); }
       expect(new Set(keys).size, d.id).toBe(keys.length);
       for (const s of d.steps) { for (const k of [...s.use, ...[...s.d.matchAll(/\{(\w+)\}/g)].map((m) => m[1])]) expect(keys, `${d.id} : ${k} absent des ingrédients`).toContain(k); }
-      expect(existsSync(`assets/plats/${d.id}.webp`), d.id).toBe(true);
+      expect(PLATS_SRC, `${d.id} : pas de place dans les planches`).toContain(`'${d.id}': {`);
       expect(d.busy).toBeLessThanOrEqual(d.min);
       const p = portion(d), n = p.protein * 4 + p.carbs * 4 + p.fat * 9;
       expect(Math.abs(n - p.kcal) / p.kcal, `${d.id} calories et macros`).toBeLessThan(0.12);
