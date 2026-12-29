@@ -8,6 +8,7 @@ import { Food, ExerciseLog } from '../types';
 let mod: any = null;
 try { mod = require('expo-speech-recognition').ExpoSpeechRecognitionModule; } catch { mod = null; }
 export const dictationAvailable = () => !!mod && typeof mod.start === 'function';
+let endNow: (() => void) | null = null; // termine la dictée en cours même si une relance est en attente
 let wantOn = false; // true tant que la personne n'a pas coupé elle-même le micro
 /**
  * Dictée. Avec `keepOn`, le micro reste actif jusqu'à ce que la personne l'arrête (stopDictation) : on peut réfléchir à ce qu'on a mangé
@@ -20,19 +21,29 @@ export async function startDictation(onText: (t: string, final: boolean) => void
     const keep = !!opts.keepOn;
     wantOn = true;
     let base = '';            // phrases déjà terminées
-    let restarts = 0, lastStart = 0, subs: any[] = [];
+    let fails = 0, lastStart = 0, pending = false, subs: any[] = [];
     const join = (a: string, b: string) => [a, b].map((x) => x.trim()).filter(Boolean).join(' ');
     const clear = () => { subs.forEach((x) => x.remove()); subs = []; };
+    const stop = () => { pending = false; clear(); wantOn = false; endNow = null; onEnd(); };
+    endNow = stop;
+    // Erreurs qui ne justifient pas d'arrêter : silence, reconnaisseur occupé ou pas encore libéré (« busy », « client » quand on relance trop vite), coupure réseau brève
+    const FATAL = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported', 'bad-grammar'];
+    // Relance après une coupure de la reconnaissance, avec un délai qui grandit si ça échoue en rafale (Android refuse « busy » / « client » si on relance trop tôt)
+    const relaunch = () => {
+      if (pending) return; pending = true;
+      fails = Date.now() - lastStart < 1500 ? fails + 1 : 0;
+      if (fails > 6) { stop(); return; }
+      setTimeout(() => { pending = false; if (!wantOn) return; try { begin(); } catch { stop(); } }, 250 + fails * 350);
+    };
     const begin = () => {
       clear(); lastStart = Date.now();
       subs = [
-        mod.addListener('result', (e: any) => { const t = e.results?.[0]?.transcript ?? ''; const full = keep ? join(base, t) : t; if (keep && e.isFinal) base = full; onText(full, !!e.isFinal); }),
-        mod.addListener('end', () => {
-          // coupure par la reconnaissance (silence) : on relance tant que la personne n'a pas arrêté, sauf si ça plante en boucle
-          if (keep && wantOn) { restarts = Date.now() - lastStart < 1200 ? restarts + 1 : 0; if (restarts < 4) { setTimeout(() => { if (wantOn) { try { begin(); } catch { clear(); onEnd(); } } }, 200); return; } }
-          clear(); wantOn = false; onEnd();
+        mod.addListener('result', (e: any) => { const t = e.results?.[0]?.transcript ?? ''; if (t) fails = 0; const full = keep ? join(base, t) : t; if (keep && e.isFinal) base = full; onText(full, !!e.isFinal); }),
+        mod.addListener('end', () => { if (keep && wantOn) { relaunch(); return; } stop(); }),
+        mod.addListener('error', (e: any) => {
+          if (keep && wantOn && !FATAL.includes(e?.error)) { relaunch(); return; }
+          stop();
         }),
-        mod.addListener('error', (e: any) => { if (keep && wantOn && e?.error === 'no-speech') return; clear(); wantOn = false; onEnd(); }),
       ];
       mod.start({ lang: 'fr-FR', interimResults: true, continuous: keep });
     };
@@ -40,7 +51,7 @@ export async function startDictation(onText: (t: string, final: boolean) => void
     return true;
   } catch { wantOn = false; return false; }
 }
-export const stopDictation = () => { wantOn = false; try { mod?.stop(); } catch {} };
+export const stopDictation = () => { const mine = endNow; wantOn = false; try { mod?.stop(); } catch {} setTimeout(() => { if (mine && endNow === mine) mine(); }, 600); };
 
 export interface VoiceMealItem { name: string; grams: number; food: Food | null }
 /** « j'ai mangé 200 g de riz et deux œufs » -> aliments + grammes (valeurs nutritionnelles issues des bases, pas du modèle). */
