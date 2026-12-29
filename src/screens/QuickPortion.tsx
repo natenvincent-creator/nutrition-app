@@ -56,7 +56,7 @@ export default function QuickPortion({ route, navigation }: any) {
     const qty = grams / (unitGrams ?? oldU.grams);
     setAnswers(next); setGrams(Math.round(qty * (ng ?? newU.grams)));
   };
-  const add = () => { addMeal(entryFor(food, grams, meal, p.date ?? today())); hSuccess(); navigation.navigate('Journal'); if (ov) setTimeout(() => say(afterLine(ov, Math.round(grams)), 'warn'), 700); };
+  const add = () => { addMeal(entryFor(food, grams, meal, p.date ?? today())); hSuccess(); navigation.navigate('Journal', ov ? { shake: { id: meal, n: Date.now() } } : undefined); if (ov) setTimeout(() => say(afterLine(ov, Math.round(grams)), 'warn'), 700); };
   return (
     <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}>
       <SerreSpecimen label={spec?.name ?? food.name} sub={`${food.source === 'off' ? 'Produit' : 'Aliment de base'}, valeurs pour 100 g : ${food.kcal} kcal`}>

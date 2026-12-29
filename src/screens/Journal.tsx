@@ -1,3 +1,4 @@
+import { useRoute } from '@react-navigation/native';
 import { benchScroll } from '../bench';
 import { useDiag } from '../perf';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -56,6 +57,8 @@ const Food = ({ m, ghost }: { m: MealEntry; ghost?: boolean }) => (
  */
 function Notes({ navigation, tabs }: { navigation: any; tabs: React.ReactNode }) {
   const diag = useDiag();
+  const rp = useRoute<any>().params as { shake?: { id: string; n: number } } | undefined;
+  const shakeJar = rp?.shake;
   const scroller = useRef<any>(null);
   useEffect(() => { benchScroll.to = (y) => scroller.current?.scrollTo({ y, animated: true }); return () => { benchScroll.to = undefined; }; }, []);
   const { meals, setMeals, removeMeal, updateMeal, addMeal, slots, addSlot, removeSlot, setSlots, profile, sessions, workouts } = useStore();
@@ -132,7 +135,7 @@ function Notes({ navigation, tabs }: { navigation: any; tabs: React.ReactNode })
         <PageHeader title="Journal" sub={date.charAt(0).toUpperCase() + date.slice(1)} right={<AccountButton />} />
         {tabs}
         <WeekStrip days={strip} sel={day} today={td} onSel={goDay} onShift={moveWeek} />
-        {diag.jars ? <View style={{ height: 480 }} /> : <JarShelf key={day} total={tot.kcal} target={target.kcal} title={day === td ? "aujourd'hui" : 'ce jour-là'} jars={jars} sel={slotId} onSel={setPick} recent={chips} onDrop={(to, key) => { const m = recent.find((x) => x.id === key); if (m) put([m], to); }} />}
+        {diag.jars ? <View style={{ height: 480 }} /> : <JarShelf key={day} shake={shakeJar} total={tot.kcal} target={target.kcal} title={day === td ? "aujourd'hui" : 'ce jour-là'} jars={jars} sel={slotId} onSel={setPick} recent={chips} onDrop={(to, key) => { const m = recent.find((x) => x.id === key); if (m) put([m], to); }} />}
 
         {!list.length && (of(yest).length > 0 || of(week).length > 0) && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
