@@ -223,7 +223,7 @@ export default function AddFood({ route, navigation }: any) {
   const mic = async () => {
     hTap(); if (rec) { stopDictation(); setRec(false); return; }
     Keyboard.dismiss(); // la dictée n'a pas besoin du clavier : il se battait avec le micro pour le focus
-    const ok = await startDictation((t) => { micRef.current = t; setQ(t); }, () => { setRec(false); const t = micRef.current; micRef.current = ''; if (!t.trim()) return; combo(t); });
+    const ok = await startDictation((t) => { micRef.current = t; setQ(t); }, () => { setRec(false); const t = micRef.current; micRef.current = ''; if (!t.trim()) return; combo(t); }, { keepOn: true });
     if (ok) setRec(true); else alert('Dictée indisponible', 'Utilise le micro du clavier, puis « Combo ».');
   };
   const askOlos = async () => {
