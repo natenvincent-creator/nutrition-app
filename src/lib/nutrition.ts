@@ -23,7 +23,7 @@ const proteinKg = (p: Profile) => (kindOf(p) === 'loss' ? Math.min(p.weightKg, 2
 export function dailyTargets(p: Profile, workoutKcal = 0): Macros {
   const kcal = Math.round(Math.max(baseKcal(p), kcalFloor(p)) + workoutKcal);
   const protein = Math.round(proteinKg(p) * proteinPerKg(p));
-  const fat = Math.round((kcal * 0.25) / 9);           // 25 % des kcal
+  const fat = Math.round((kcal * 0.3) / 9);            // 30 % des kcal (Anses : 35 à 40 % ; 30 % laisse les glucides hauts en prise de masse)
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
   return { kcal, protein, carbs, fat };
 }
