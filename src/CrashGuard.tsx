@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { c, font } from './ui';
+import { logCrash } from './startupGuard';
 
 /**
  * Filet de sécurité : si une page plante, l'app affiche ce message au lieu d'un écran vide.
@@ -9,6 +10,7 @@ import { c, font } from './ui';
 export class CrashGuard extends React.Component<{ children: React.ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
   static getDerivedStateFromError(error: Error) { return { error }; }
+  componentDidCatch(error: Error) { logCrash('page', error.message, error.stack); }
   render() {
     const e = this.state.error;
     if (!e) return this.props.children;

@@ -1,4 +1,5 @@
 import { TAB_END } from '../lib/pageEnd';
+import { markHomeSeen } from '../startupGuard';
 import { kindOf } from '../lib/goal';
 import { CookIdea } from '../cuisine/CookIdea';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
@@ -51,6 +52,7 @@ const tomorrowOf = (d: Date) => { const x = new Date(d); x.setDate(x.getDate() +
  * accueil simplifié : il est derrière « Tout voir ».
  */
 export default function Dashboard({ navigation }: any) {
+  React.useEffect(() => { markHomeSeen(); }, []);
   const h = useHome();
   const { ready, target, eaten, burned, planned, todays, now, clock, rec, plan, slots, meals, setMeals, sessions, programs, checkins, water, setWater, settings, setSettings, supplements, suppLogs, setSuppLogs, profile, weighIns, slotNow, cands, ml, drunk, food, left, pLeft, series: st } = h;
   const ins = useSafeAreaInsets();
