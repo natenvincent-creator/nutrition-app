@@ -146,6 +146,7 @@ export default function Analyse({ route, navigation }: any) {
       .filter((a) => a.y > g.top + 40 && a.y < bottom).sort((a, b) => b.kcal - a.kcal).slice(0, LABEL.max);
     return { lift, labels: placeLabels(anchors, { w: view.w, top, bottom }) };
   }, [items, img, view.w, view.h, panelTop, g.top]);
+  const [peek, setPeek] = useState(false); // « Revoir la photo » : le panneau s'efface, on voit l'image et toutes les étiquettes
   const lift = useSharedValue(0);
   useEffect(() => { if (!typing) lift.value = withTiming(-geo.lift, { duration: 520, easing: Easing.out(Easing.cubic) }); }, [geo.lift, typing]);
   const photoSt = useAnimatedStyle(() => ({ transform: [{ translateY: lift.value }] }));
@@ -173,10 +174,10 @@ export default function Analyse({ route, navigation }: any) {
       <LinearGradient pointerEvents="none" colors={['rgba(7,6,12,0)', 'rgba(7,6,12,0.95)']} style={{ position: 'absolute', left: 0, right: 0, top: panelTop - 60, bottom: 0 }} />
       <OlosBeam W={view.w} H={view.h} safeTop={ins.top} stage={items || error ? 'result' : 'scan'} active={focused} />
 
-      {items && !typing && geo.labels.length > 0 && (
+      {items && geo.labels.length > 0 && (
         <Animated.View key={geo.labels.map((l) => l.i).join()} entering={FadeIn.delay(260).duration(320)} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
           <Svg pointerEvents="none" width={view.w} height={view.h} style={StyleSheet.absoluteFill}>
-            {geo.labels.map((l) => { const it = items[l.i]; if (!it) return null; 
+            {geo.labels.map((l) => { const it = items[l.i]; if (!it || (typing && it.food)) return null; 
               // à hauteur de l'aliment, le trait part du bord ; sinon du dessous ou du dessus de l'étiquette
               const level = l.anchor.y >= l.top && l.anchor.y <= l.top + LABEL.h, left = l.side === 'l';
               const x = level ? l.left + (left ? l.w : 0) : l.left + l.w * (left ? 0.8 : 0.2);
@@ -188,8 +189,8 @@ export default function Analyse({ route, navigation }: any) {
                 <Circle cx={l.anchor.x} cy={l.anchor.y} r={5} fill="#FFFFFF" stroke={it.food ? c.accentSoft : c.amber} strokeWidth={2} />
               </React.Fragment>); })}
           </Svg>
-          {geo.labels.map((l) => { const it = items[l.i]; if (!it) return null; const doubt = !it.food || it.confidence < AUTO_ADD_CONFIDENCE; return (
-            <Pressable key={it.key} accessibilityRole="button" accessibilityLabel={`${it.name}, ${it.grams} grammes. Modifier`} onPress={() => { hTap(); setEdit(it.key); }}
+          {geo.labels.map((l) => { const it = items[l.i]; if (!it || (typing && it.food)) return null; const doubt = !it.food || it.confidence < AUTO_ADD_CONFIDENCE; return (
+            <Pressable key={it.key} accessibilityRole="button" accessibilityLabel={`${it.name}, ${it.grams} grammes. Modifier`} onPress={() => { hTap(); setPeek(false); setEdit(it.key); }}
               style={[st.label, { left: l.left, top: l.top, width: l.w, borderColor: edit === it.key ? c.accentSoft : doubt ? 'rgba(233,184,114,0.7)' : 'rgba(201,184,255,0.28)' }]}>
               <Text numberOfLines={1} style={st.labelName}>{shortName(it.name)}</Text>
               <Text numberOfLines={1} style={[st.labelQty, doubt && { color: c.amber }]}>{!it.food ? 'À préciser' : `${it.grams} g${doubt ? ' environ' : ''}`}</Text>
@@ -216,7 +217,7 @@ export default function Analyse({ route, navigation }: any) {
 
       {items && total && (
         <Animated.View entering={FadeInDown.duration(420).easing(Easing.out(Easing.cubic))} onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (!typing && Math.abs(h - panelH) > 2) setPanelH(h); }}
-          style={[st.panel, { bottom: typing ? 8 : Math.max(ins.bottom, 10), maxHeight: view.h * (typing ? 0.5 : 0.56) }]}>
+          pointerEvents={peek ? 'none' : 'auto'} style={[st.panel, { bottom: typing ? 8 : Math.max(ins.bottom, 10), maxHeight: view.h * (typing ? 0.5 : 0.56), opacity: peek ? 0 : 1 }]}>
           {!items.length ? (
             <View style={{ gap: 10 }}>
               <Text style={type.title}>Je ne vois pas d'aliment</Text>
@@ -250,6 +251,10 @@ export default function Analyse({ route, navigation }: any) {
                   <Text key={k} style={{ fontFamily: font.semi, fontSize: 14, color: c.text }}><Text style={{ color: col }}>{k} </Text>{Math.round(v)} g</Text>))}
               </View>
             </View>
+            {!typing && missing > 0 && (
+              <Pressable accessibilityRole="button" onPress={() => { hTap(); setPeek(true); }} style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
+                <Text style={{ color: c.amber, fontFamily: font.medium, fontSize: 13 }}>{missing === 1 ? 'Voir sur la photo l’aliment à préciser' : `Voir sur la photo les ${missing} aliments à préciser`}</Text>
+              </Pressable>)}
             {!typing && (items.length > 0 || ask) && (
               <ScrollView overScrollMode="never" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 10 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                 {ask && (
@@ -286,6 +291,11 @@ export default function Analyse({ route, navigation }: any) {
                 {auto ? "Ajout automatique. Touche l'écran pour garder la main." : missing === 1 ? '1 aliment à préciser ne sera pas compté.' : `${missing} aliments à préciser ne seront pas comptés.`}</Text>)}
           </>)}
         </Animated.View>)}
+
+      {peek && (
+        <Pressable accessibilityRole="button" onPress={() => { hTap(); setPeek(false); }} style={{ position: 'absolute', left: 24, right: 24, bottom: Math.max(ins.bottom, 10) + 8, height: 52, borderRadius: 26, backgroundColor: c.light, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: c.ink, fontFamily: font.semi, fontSize: 16 }}>Revenir aux aliments</Text>
+        </Pressable>)}
 
       {mealSheet && (
         <PhotoSheet title="Dans quel repas ?" onClose={() => setMealSheet(false)}>
