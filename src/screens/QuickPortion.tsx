@@ -12,7 +12,8 @@ import { Food } from '../types';
 import { SerreSpecimen } from '../serrePages';
 import { VialRack } from '../serreHome';
 import { OlosArt } from '../orb/OlosArt';
-import { overLine, overshootFor, gramsToFit } from '../lib/overshoot';
+import { useOrbActions } from '../orb/OrbContext';
+import { afterLine, overLine, overshootFor, gramsToFit } from '../lib/overshoot';
 import { Text, Pressable } from 'react-native';
 import { font } from '../ui';
 import { FoodThumb, NutriDot } from '../foodThumb';
@@ -25,6 +26,7 @@ import { allFoods } from '../lib/foodSearch';
 export default function QuickPortion({ route, navigation }: any) {
   const { addMeal, slots } = useStore();
   const { target, eaten } = useDay();
+  const { say } = useOrbActions();
   const p = route?.params ?? {};
   const spec = p.specId ? QUICK.find((x) => x.id === p.specId) : p.food ? specFor(p.food.id) : undefined;
   const [answers, setAnswers] = useState<number[]>(() => (spec?.questions ?? []).map((q) => q.defaultIndex ?? 0));
@@ -54,7 +56,7 @@ export default function QuickPortion({ route, navigation }: any) {
     const qty = grams / (unitGrams ?? oldU.grams);
     setAnswers(next); setGrams(Math.round(qty * (ng ?? newU.grams)));
   };
-  const add = () => { addMeal(entryFor(food, grams, meal, p.date ?? today())); hSuccess(); navigation.navigate('Journal'); };
+  const add = () => { addMeal(entryFor(food, grams, meal, p.date ?? today())); hSuccess(); navigation.navigate('Journal'); if (ov) setTimeout(() => say(afterLine(ov, Math.round(grams)), 'warn'), 700); };
   return (
     <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}>
       <SerreSpecimen label={spec?.name ?? food.name} sub={`${food.source === 'off' ? 'Produit' : 'Aliment de base'}, valeurs pour 100 g : ${food.kcal} kcal`}>

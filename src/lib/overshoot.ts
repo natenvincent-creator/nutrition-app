@@ -26,3 +26,7 @@ const LINES = {
 };
 /** Message d'Olos ; `seed` fixe le choix pour qu'il ne change pas à chaque rendu. */
 export const overLine = (o: Overshoot, seed = 0) => { const a = LINES[o.crossed ? 'crossed' : 'already']; return a[seed % a.length].replace('{over}', String(o.over)); };
+
+const AFTER = ['Les lipides font la fête sans toi aujourd\'hui.. gourmand ! 😝 On équilibre au prochain repas ?', 'Noté ! {over} g de lipides au-dessus de la ligne, on allège le dîner ? 😏', 'Gourmand aujourd\'hui.. 😝 Les lipides débordent de {over} g, ça arrive. On reprend en douceur.'];
+/** Mot taquin d'Olos après l'ajout qui a fait dépasser (jamais un rappel à l'ordre). */
+export const afterLine = (o: Overshoot, seed = 0) => AFTER[seed % AFTER.length].replace('{over}', String(o.over));
