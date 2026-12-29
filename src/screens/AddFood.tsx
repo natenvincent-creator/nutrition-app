@@ -1,5 +1,5 @@
 import { PAGE_END } from '../lib/pageEnd';
-import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {Keyboard, Pressable, ScrollView as RNScroll, Text, View} from 'react-native';
 import { KScroll as ScrollView, useKeyboardOpen } from '../keyboard';
 import { CIQUAL_ATTRIBUTION } from '../data/ciqual';
@@ -76,6 +76,21 @@ function Dish({ basket, total, drop }: { basket: { key: string; food: Food }[]; 
       </View>
     </View>);
 }
+
+/** Ligne de résultat : ne se redessine que si l'aliment ou la densité change (pas à chaque lettre tapée). */
+const FoodRow = React.memo(function FoodRow({ f, compact, onOpen, onAdd }: { f: Food; compact: boolean; onOpen: (f: Food) => void; onAdd: (f: Food) => void }) {
+  return (
+    <Pressable onPress={() => onOpen(f)} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 18, padding: compact ? 7 : 10, marginBottom: compact ? 6 : 8 }}>
+      <FoodThumb food={f} size={compact ? 46 : 60} />
+      <View style={{ flex: 1, marginLeft: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}><T bold>{f.name}</T><NutriDot grade={f.nutri} /></View>
+        <T mute size={12}>{f.source === 'off' ? 'Produit' : f.source === 'ciqual' ? 'Aliment de base' : 'Estimé'}, {f.kcal} kcal/100 g</T>
+        <T mute size={12}>Protéines {Math.round(f.protein)} g · Glucides {Math.round(f.carbs)} g · Lipides {Math.round(f.fat)} g</T>
+      </View>
+      <Pressable onPress={() => onAdd(f)} hitSlop={8} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(155,123,255,0.14)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.55)', alignItems: 'center', justifyContent: 'center' }}><T bold color={c.accentSoft}>+</T></Pressable>
+    </Pressable>
+  );
+});
 
 export default function AddFood({ route, navigation }: any) {
   const { slots, meals, addMeal } = useStore();
@@ -219,16 +234,11 @@ export default function AddFood({ route, navigation }: any) {
   };
 
   // en mode compact (clavier ouvert ou frappe en cours) les lignes sont plus serrées : on voit plus de résultats d'un coup
-  const row = (f: Food) => (
-    <Pressable key={f.id} onPress={() => (basket.length ? push(f) : navigation.navigate('Portion', { food: f, meal, date: route?.params?.date }))} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 18, padding: compact ? 7 : 10, marginBottom: compact ? 6 : 8 }}>
-      <FoodThumb food={f} size={compact ? 46 : 60} />
-      <View style={{ flex: 1, marginLeft: 12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}><T bold>{f.name}</T><NutriDot grade={f.nutri} /></View>
-        <T mute size={12}>{f.source === 'off' ? 'Produit' : f.source === 'ciqual' ? 'Aliment de base' : 'Estimé'}, {f.kcal} kcal/100 g</T>
-        <T mute size={12}>Protéines {Math.round(f.protein)} g · Glucides {Math.round(f.carbs)} g · Lipides {Math.round(f.fat)} g</T>
-      </View>
-      <Pressable onPress={() => push(f)} hitSlop={8} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(155,123,255,0.14)', borderWidth: 1, borderColor: 'rgba(201,184,255,0.55)', alignItems: 'center', justifyContent: 'center' }}><T bold color={c.accentSoft}>+</T></Pressable>
-    </Pressable>);
+  const openRef = useRef<(f: Food) => void>(() => {}), addRef2 = useRef<(f: Food) => void>(() => {});
+  openRef.current = (f) => (basket.length ? push(f) : navigation.navigate('Portion', { food: f, meal, date: route?.params?.date }));
+  addRef2.current = (f) => push(f);
+  const onOpen = useCallback((f: Food) => openRef.current(f), []), onAdd = useCallback((f: Food) => addRef2.current(f), []);
+  const row = (f: Food) => <FoodRow key={f.id} f={f} compact={compact} onOpen={onOpen} onAdd={onAdd} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
