@@ -48,7 +48,7 @@ export default function Progress({ navigation }: any) {
   const series = useMemo(() => weightTrend(weighIns).series, [weighIns]);
   const inP = series.filter((p) => p.date >= from);
   const before = series.filter((p) => p.date <= from).pop() ?? inP[0];
-  const dWeight = before && inP.length ? g.nowKg - before.t : null;
+  const dWeight = before && inP.length ? g.nowKg - before.w : null; // pesée contre pesée (avant : pesée contre tendance, d'où un écart de 0,5 kg entre pages)
   const weightAt = (d: string) => (weighIns.filter((x) => x.date <= d).sort((a, z) => z.date.localeCompare(a.date))[0] ?? weighIns[0])?.weightKg ?? profile.weightKg;
   const comp = compositions(profile, measures, weightAt), lastComp = comp[comp.length - 1];
   const compFrom = comp.filter((x) => x.date <= from).pop() ?? comp[0];
