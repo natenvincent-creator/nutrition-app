@@ -23,7 +23,7 @@ const Y0 = 70, SHELF = 414, JAR_H = 112, CHIP_Y = 470;
 const PILE = [[0.1, 0.1, 0.38], [0.49, 0.14, 0.37], [0.27, 0.56, 0.35], [0.56, 0.62, 0.31]];
 
 /** Journal : l'étagère, un bocal par repas, rempli de ce que tu y as mis. Toucher un bocal ouvre ce repas dessous. */
-export function JarShelf({ total, target, title, jars, sel, onSel, recent, onDrop }: { total: number; target: number; title: string; jars: Jar[]; sel: string; onSel: (id: string) => void; recent: RecentFood[]; onDrop: (slot: string, key: string) => void }) {
+export function JarShelf({ total, target, title, jars, sel, onSel, recent, onDrop, shake }: { shake?: { id: string; n: number }; total: number; target: number; title: string; jars: Jar[]; sel: string; onSel: (id: string) => void; recent: RecentFood[]; onDrop: (slot: string, key: string) => void }) {
   const r = useReveal({ color: c.accent, dur: 1700, point: (x, y, w) => ({ x: x + w / 2, y: y + 140 }) });
   const [hover, setHover] = useState(-1);
   const org = useRef({ x: 0, y: 0 }), scrolled = useRef(0);
@@ -38,7 +38,7 @@ export function JarShelf({ total, target, title, jars, sel, onSel, recent, onDro
       {(k, Y, W) => {
         const hit = (ax: number, ay: number) => { const x = ax - org.current.x + scrolled.current, y = ay - org.current.y, i = Math.floor((x / k - x0) / cell); return i >= 0 && i < jars.length && y > Y(SHELF - JAR_H - 30) && y < Y(SHELF + 40) ? i : -1; };
         const locate = () => r.ref.current?.measureInWindow?.((x: number, y: number) => { org.current = { x, y }; });
-        const row = jars.map((j, i) => <JarView key={j.id} j={j} i={i} k={k} w={jw} cell={cell} pct={share ? j.kcal / share : 0} on={j.id === sel} hot={hover === i} v={r.v} onTap={tap} />);
+        const row = jars.map((j, i) => <JarView key={j.id} j={j} i={i} k={k} w={jw} cell={cell} pct={share ? j.kcal / share : 0} on={j.id === sel} hot={hover === i} v={r.v} onTap={tap} shake={shake?.id === j.id ? shake.n : 0} />);
         return (<>
           <DayGlow cx={195 * k} cy={Y(160)} pct={target ? total / target : 0} v={r.v} />
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: Y(209), alignItems: 'center' }, text]}>
@@ -61,7 +61,7 @@ export function JarShelf({ total, target, title, jars, sel, onSel, recent, onDro
     </Stage>);
 }
 
-const JarView = React.memo(function JarView({ j, i, k, w: w0, cell, pct, on, hot, v, onTap }: { j: Jar; i: number; k: number; w: number; cell: number; pct: number; on: boolean; hot: boolean; v: SharedValue<number>; onTap: (id: string, on: boolean) => void }) {
+const JarView = React.memo(function JarView({ j, i, k, w: w0, cell, pct, on, hot, v, onTap, shake }: { shake: number; j: Jar; i: number; k: number; w: number; cell: number; pct: number; on: boolean; hot: boolean; v: SharedValue<number>; onTap: (id: string, on: boolean) => void }) {
   const w = w0 * k, h = JAR_H * k, neck = 12 * k, body = h - neck, over = pct > 1.02;
   // un fond de liquide dès le premier aliment, pour qu'il ne flotte jamais dans le vide
   const level = j.foods.length ? Math.max(0.24, Math.min(0.94, pct * 0.9)) : 0;
@@ -75,10 +75,13 @@ const JarView = React.memo(function JarView({ j, i, k, w: w0, cell, pct, on, hot
     breath.value = 0;
     if (over && focused) breath.value = withRepeat(withTiming(1, { duration: 2200, easing: Easing.linear }), 3, false);
   }, [over, focused]);
-  const up = useAnimatedStyle(() => ({ transform: [{ translateY: -5 * k * lift.value }] }));
+  // Lipides dépassés à l'ajout : le bocal du repas tremble et son couvercle saute une fois.
+  const wob = useSharedValue(0);
+  useEffect(() => { if (!shake) return; wob.value = 0; wob.value = withDelay(500, withTiming(1, { duration: 700, easing: Easing.out(Easing.quad) })); }, [shake]);
+  const up = useAnimatedStyle(() => ({ transform: [{ translateY: -5 * k * lift.value }, { rotate: `${Math.sin(wob.value * 26) * 4 * (1 - wob.value)}deg` }] }));
   const halo = useAnimatedStyle(() => ({ opacity: Math.max(lift.value, over ? 0.55 + 0.45 * Math.sin(breath.value * Math.PI) : 0) }));
   const fill = useAnimatedStyle(() => ({ transform: [{ translateY: body * (1 - lvl.value * cl((v.value - 0.08 - 0.05 * i) / 0.4)) }] }));
-  const cap = useAnimatedStyle(() => ({ transform: [{ translateY: -3 * k * lid.value }, { rotate: `${5 * lid.value}deg` }] }));
+  const cap = useAnimatedStyle(() => ({ transform: [{ translateY: -3 * k * lid.value - 9 * k * Math.sin(wob.value * Math.PI) }, { rotate: `${5 * lid.value + 28 * Math.sin(wob.value * Math.PI)}deg` }] }));
   const g = w * 1.5;
   return (
     <Pressable onPress={() => onTap(j.id, on)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${j.name}, ${n(j.kcal)} kcal`} style={{ width: cell * k, alignItems: 'center' }}>

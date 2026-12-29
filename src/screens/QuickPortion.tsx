@@ -11,6 +11,11 @@ import { hSuccess } from '../haptics';
 import { Food } from '../types';
 import { SerreSpecimen } from '../serrePages';
 import { VialRack } from '../serreHome';
+import { OlosArt } from '../orb/OlosArt';
+import { useOrbActions } from '../orb/OrbContext';
+import { afterLine, overLine, overshootFor, gramsToFit } from '../lib/overshoot';
+import { Text, Pressable } from 'react-native';
+import { font } from '../ui';
 import { FoodThumb, NutriDot } from '../foodThumb';
 import { useDay } from '../lib/day';
 import { EchangeMalin } from '../Gadgets';
@@ -20,7 +25,8 @@ import { allFoods } from '../lib/foodSearch';
 /** Saisie rapide : questions de précision (type, taille) puis nombre d'unités ; calories en direct. Params : { specId } ou { food } (+ meal). */
 export default function QuickPortion({ route, navigation }: any) {
   const { addMeal, slots } = useStore();
-  const { target } = useDay();
+  const { target, eaten } = useDay();
+  const { say } = useOrbActions();
   const p = route?.params ?? {};
   const spec = p.specId ? QUICK.find((x) => x.id === p.specId) : p.food ? specFor(p.food.id) : undefined;
   const [answers, setAnswers] = useState<number[]>(() => (spec?.questions ?? []).map((q) => q.defaultIndex ?? 0));
@@ -37,6 +43,8 @@ export default function QuickPortion({ route, navigation }: any) {
   const meal = p.meal ?? slotForHour(slots);
   const swap = useMemo(() => (food && !over ? smartSwap(food, grams, allFoods()) : null), [food?.id, !!over]);
   const m = useMemo(() => (food ? scale(food, grams) : null), [food, grams]);
+  const ov = useMemo(() => (m ? overshootFor(eaten, m, target) : null), [m, eaten, target]);
+  const lighter = ov && food ? gramsToFit(grams, (food.fat || 0) / 100, ov, 10) : null;
   if (!food) return <View style={s.screen}><T mute>Aliment introuvable.</T></View>;
   // Quand une réponse change l'aliment ou la taille, on recalcule la quantité en gardant le même nombre d'unités.
   const answer = (qi: number, oi: number) => {
@@ -48,7 +56,7 @@ export default function QuickPortion({ route, navigation }: any) {
     const qty = grams / (unitGrams ?? oldU.grams);
     setAnswers(next); setGrams(Math.round(qty * (ng ?? newU.grams)));
   };
-  const add = () => { addMeal(entryFor(food, grams, meal, p.date ?? today())); hSuccess(); navigation.navigate('Journal'); };
+  const add = () => { addMeal(entryFor(food, grams, meal, p.date ?? today())); hSuccess(); navigation.navigate('Journal', ov ? { shake: { id: meal, n: Date.now() } } : undefined); if (ov) setTimeout(() => say(afterLine(ov, Math.round(grams)), 'warn'), 700); };
   return (
     <ScrollView overScrollMode="never" style={s.screen} contentContainerStyle={{ paddingBottom: PAGE_END }}>
       <SerreSpecimen label={spec?.name ?? food.name} sub={`${food.source === 'off' ? 'Produit' : 'Aliment de base'}, valeurs pour 100 g : ${food.kcal} kcal`}>
@@ -77,8 +85,17 @@ export default function QuickPortion({ route, navigation }: any) {
         <VialRack items={[
           { label: 'Protéines', value: m.protein, target: target.protein, unit: 'g', color: '#B9A3FF' },
           { label: 'Glucides', value: m.carbs, target: target.carbs, unit: 'g', color: '#E9B872' },
-          { label: 'Lipides', value: m.fat, target: target.fat, unit: 'g', color: '#8FD9B6' },
+          { label: 'Lipides', value: m.fat, target: target.fat, unit: 'g', color: '#8FD9B6', warn: !!ov },
         ]} />
+        {ov && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14, padding: 12, borderRadius: 18, borderTopLeftRadius: 6, backgroundColor: 'rgba(24,18,20,0.92)', borderWidth: 1, borderColor: 'rgba(248,113,113,0.35)' }}>
+            <View style={{ marginTop: -6 }}><OlosArt size={72} mood="late" /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: c.text, fontFamily: font.regular, fontSize: 13.5, lineHeight: 19 }}>{overLine(ov, Math.round(grams))}</Text>
+              <Text style={{ color: '#F5A3A3', fontFamily: font.num, fontSize: 12, marginTop: 4 }}>Lipides du jour : {Math.round(ov.after)} sur {Math.round(ov.target)} g</Text>
+              {lighter != null && <Pressable onPress={() => setGrams(lighter)} style={{ alignSelf: 'flex-start', marginTop: 8, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 99, borderWidth: 1, borderColor: 'rgba(201,184,255,0.5)' }}><Text style={{ color: '#E3DAFF', fontFamily: font.medium, fontSize: 12.5 }}>Réduire à {lighter} g</Text></Pressable>}
+            </View>
+          </View>)}
       </>)}
       <Btn title="Ajouter au journal" onPress={add} />
     </ScrollView>

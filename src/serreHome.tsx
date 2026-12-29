@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { Image, Text, View, useWindowDimensions } from 'react-native';
-import Animated, { useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { Canvas, Group, LinearGradient as SkGradient, Path as SkPath, Rect as SkRect, Skia, vec } from '@shopify/react-native-skia';
 import { c, font, Counted, useCountUp, useReveal, PressScale } from './ui';
 import { SeamNumber } from './serre';
@@ -84,7 +84,7 @@ export function SerreHome({ left, eaten, target, burned, planned = 0, sky }: { s
     </View>);
 }
 
-type VialItem = { label: string; value: number; target: number; unit: string; color: string; fmt?: (v: number) => string; onPress?: () => void };
+type VialItem = { label: string; value: number; target: number; unit: string; color: string; warn?: boolean; fmt?: (v: number) => string; onPress?: () => void };
 
 /** Les fioles sur leur support : Olos les remplit à l'arrivée de sa sève. */
 export function VialRack({ items }: { items: VialItem[] }) {
@@ -109,14 +109,28 @@ export function VialRack({ items }: { items: VialItem[] }) {
 function Vial({ it, v, delay }: { it: VialItem; v: any; delay: number }) {
   const pct = Math.min(1, it.target ? it.value / it.target : 0);
   const fill = useAnimatedStyle(() => ({ transform: [{ translateY: `${100 * (1 - cl((v.value - 0.2 - delay) / 0.6))}%` }] }));
+  // Jauge dépassée : la fiole tremble une fois, le liquide vire à l'ambre puis au rouge, deux gouttes coulent du col.
+  const w = useSharedValue(0), drip = useSharedValue(0);
+  React.useEffect(() => {
+    if (!it.warn) { w.value = withTiming(0, { duration: 250 }); drip.value = 0; return; }
+    w.value = withDelay(500, withSequence(withTiming(1, { duration: 420 }), withTiming(1, { duration: 700 })));
+    drip.value = withDelay(900, withRepeat(withTiming(1, { duration: 1500, easing: Easing.in(Easing.quad) }), 3, false));
+  }, [it.warn]);
+  const shake = useAnimatedStyle(() => ({ transform: [{ rotate: `${Math.sin(w.value * 38) * 3.5 * (1 - w.value * 0.4) * (w.value > 0.5 ? 0 : 1)}deg` }] }));
+  const tint = useAnimatedStyle(() => ({ opacity: w.value }));
+  const d1 = useAnimatedStyle(() => ({ opacity: drip.value > 0 ? 1 - drip.value : 0, transform: [{ translateY: drip.value * 30 }] }));
   const body = (
-    <View style={{ width: 80, alignItems: 'center' }}>
+    <Animated.View style={[{ width: 80, alignItems: 'center' }, shake]}>
       <View style={{ width: 26, height: 8, borderRadius: 2, backgroundColor: '#8C86A6', borderTopWidth: 1, borderTopColor: '#E6E1F5' }} />
-      <View style={{ width: 20, height: 64, marginTop: -1, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(232,242,255,0.38)', backgroundColor: 'rgba(255,255,255,0.05)', overflow: 'hidden', justifyContent: 'flex-end' }}>
-        <Animated.View style={[{ width: '100%', height: `${100 * Math.max(0.04, pct)}%`, backgroundColor: it.color, opacity: 0.9, borderTopWidth: 1.5, borderTopColor: '#FFFFFF' }, fill]} />
+      <View style={{ width: 20, height: 64, marginTop: -1, borderRadius: 10, borderWidth: 1, borderColor: it.warn ? 'rgba(255,107,94,0.9)' : 'rgba(232,242,255,0.38)', backgroundColor: 'rgba(255,255,255,0.05)', overflow: 'hidden', justifyContent: 'flex-end', ...(it.warn ? { shadowColor: '#FF6B5E', shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } } : null) }}>
+        <Animated.View style={[{ width: '100%', height: `${100 * Math.max(0.04, it.warn ? 1 : pct)}%`, backgroundColor: it.color, opacity: it.warn ? 1 : 0.9, borderTopWidth: 1.5, borderTopColor: '#FFFFFF' }, fill]}>
+          {it.warn && <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#FF6B5E' }, tint]} />}
+        </Animated.View>
         <View style={{ position: 'absolute', left: 3, top: 6, bottom: 10, width: 2, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.35)' }} />
       </View>
-    </View>);
+      {it.warn && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 6, left: 40 + 12, width: 7, height: 11, borderRadius: 4, backgroundColor: '#FF6B5E' }, d1]} />}
+      {it.warn && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 6, left: 40 - 19, width: 7, height: 11, borderRadius: 4, backgroundColor: '#FF6B5E', marginTop: 10 }, d1]} />}
+    </Animated.View>);
   return it.onPress ? <PressScale scale={0.93} onPress={it.onPress}>{body}</PressScale> : body;
 }
 
