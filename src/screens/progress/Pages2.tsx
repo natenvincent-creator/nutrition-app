@@ -41,7 +41,7 @@ export function NutritionPage() {
         macros={[{ label: 'Protéines', value: a.protein, target: t.protein, color: c.p }, { label: 'Glucides', value: a.carbs, target: t.carbs, color: c.g }, { label: 'Lipides', value: a.fat, target: t.fat, color: c.l }]}
         days={days.map((d, i) => ({ key: d, short: lab[i].toUpperCase(), long: frDate(d, { weekday: 'long', day: 'numeric', month: 'long' }), kcal: kcals[i], water: waterOn(water, d) + foodWaterOn(meals, d) }))} />
       <View style={{ paddingBottom: PAGE_END, gap: 10 }}>
-        <Sub>{a.days} jour{a.days > 1 ? 's' : ''} noté{a.days > 1 ? 's' : ''} sur 7. Les pointillés marquent tes objectifs ; touche un jour pour voir ses calories et son eau.</Sub>
+        <Sub>{a.days} jour{a.days > 1 ? 's' : ''} noté{a.days > 1 ? 's' : ''} sur {a.span} (aujourd'hui n'est pas compté dans la moyenne). Les pointillés marquent tes objectifs ; touche un jour pour voir ses calories et son eau.</Sub>
         <Sub>Eau d'aujourd'hui : {L(now)}, dont {L(foodWaterOn(meals))} dans tes aliments.</Sub>
       </View>
     </Scr>);

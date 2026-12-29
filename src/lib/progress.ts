@@ -5,12 +5,17 @@ import { dailyTargets, today, trend } from './nutrition';
 export const dayShift = (d: string, n: number) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 export const lastDays = (n: number, end = today()) => Array.from({ length: n }, (_, i) => dayShift(end, i - n + 1));
 
+/** Les jours de la semaine en cours (du lundi à `end`). Définition UNIQUE de « cette semaine » pour les séances, les pesées et les anneaux. */
+export const weekToDate = (end = today()) => lastDays(((new Date(end + 'T12:00:00').getDay() + 6) % 7) + 1, end);
+
 export const kcalByDay = (meals: MealEntry[], days: string[]) => days.map((d) => meals.filter((m) => m.date === d).reduce((a, m) => a + m.kcal, 0));
+/** Jours comptés dans une moyenne : la journée en cours n'est pas finie, elle fausserait le chiffre. SOURCE UNIQUE de toutes les moyennes (Progrès, Nutrition, conseils, bilan, Olos). */
+export const avgDays = (days: string[]) => days.filter((d) => d < today());
 export const macroAvg = (meals: MealEntry[], days: string[]) => {
-  const logged = days.filter((d) => meals.some((m) => m.date === d));
-  const sum = (k: 'kcal' | 'protein' | 'carbs' | 'fat') => meals.filter((m) => days.includes(m.date)).reduce((a, m) => a + m[k], 0);
+  const counted = avgDays(days), logged = counted.filter((d) => meals.some((m) => m.date === d));
+  const sum = (k: 'kcal' | 'protein' | 'carbs' | 'fat') => meals.filter((m) => counted.includes(m.date)).reduce((a, m) => a + m[k], 0);
   const n = Math.max(1, logged.length);
-  return { days: logged.length, kcal: Math.round(sum('kcal') / n), protein: Math.round(sum('protein') / n), carbs: Math.round(sum('carbs') / n), fat: Math.round(sum('fat') / n) };
+  return { days: logged.length, span: counted.length, kcal: Math.round(sum('kcal') / n), protein: Math.round(sum('protein') / n), carbs: Math.round(sum('carbs') / n), fat: Math.round(sum('fat') / n) };
 };
 /** Série de jours consécutifs avec au moins 80 % de l'objectif calorique saisi. */
 export function streak(meals: MealEntry[], profile: Profile): number {
@@ -62,10 +67,10 @@ export function newBadges(have: Badge[], meals: MealEntry[], sessions: Session[]
 export interface WeeklyReport { lines: string[]; kcalAvg: number; target: number; days: number }
 export function weeklyReport(meals: MealEntry[], sessions: Session[], weighIns: WeighIn[], profile: Profile): WeeklyReport {
   const days = lastDays(7), a = macroAvg(meals, days), tg = dailyTargets(profile);
-  const sess = sessions.filter((x) => days.includes(x.date)).length;
+  const sess = sessions.filter((x) => weekToDate().includes(x.date)).length;
   const tr = weightTrend(weighIns);
   const lines = [
-    `${a.days} jour(s) saisi(s) sur 7. Moyenne ${a.kcal} kcal/j pour un objectif de ${tg.kcal}.`,
+    `${a.days} jour(s) saisi(s) sur ${a.span} (aujourd'hui exclu). Moyenne ${a.kcal} kcal/j pour un objectif de ${tg.kcal}.`,
     `Macros moyennes : P${a.protein} g (objectif ${tg.protein}), G${a.carbs} g, L${a.fat} g.`,
     `${sess} séance(s) cette semaine.`,
     tr.ratePerWeek != null ? `Tendance de poids : ${tr.ratePerWeek >= 0 ? '+' : ''}${tr.ratePerWeek.toFixed(2)} kg/semaine (visé ${signedRate(profile.gainKgPerWeek)}).` : 'Ajoute au moins deux pesées espacées d\'une semaine pour voir ta tendance.',

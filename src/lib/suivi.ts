@@ -78,12 +78,12 @@ export const sleepVerdict = (h: number, score: number) =>
   h < 6 ? 'Nuit trop courte : ta récupération musculaire en souffre. Vise 8 h cette nuit.' : h < 7 ? 'Un peu court pour progresser. 7 h 30 à 9 h, c\'est l\'idéal pour récupérer.' : score >= 80 ? 'Excellente nuit : le muscle se construit pendant que tu dors.' : 'Bonne nuit. Un coucher plus régulier la rendrait encore meilleure.';
 
 // ───── Semaine ─────
-export interface WeekStats { kcal: number; protein: number; days: number; sessions: number; volume: number; sleep: number | null; mood: number | null; energy: number | null; water?: number }
+export interface WeekStats { kcal: number; protein: number; days: number; span: number; sessions: number; volume: number; sleep: number | null; mood: number | null; energy: number | null; water?: number }
 export function weekStats(end: string, meals: MealEntry[], sessions: Session[], checkins: CheckIn[]): WeekStats {
   const days = lastDays(7, end), a = macroAvg(meals, days), ss = sessions.filter((x) => days.includes(x.date));
   const ci = checkins.filter((x) => days.includes(x.date));
   const avg = (xs: (number | null | undefined)[]) => { const v = xs.filter((x): x is number => x != null); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null; };
-  return { kcal: a.kcal, protein: a.protein, days: a.days, sessions: ss.length, volume: Math.round(ss.reduce((t, x) => t + volume(x), 0)), sleep: avg(ci.map(sleepHours)), mood: avg(ci.map((x) => x.mood)), energy: avg(ci.map((x) => x.energy)) };
+  return { kcal: a.kcal, protein: a.protein, days: a.days, span: a.span, sessions: ss.length, volume: Math.round(ss.reduce((t, x) => t + volume(x), 0)), sleep: avg(ci.map(sleepHours)), mood: avg(ci.map((x) => x.mood)), energy: avg(ci.map((x) => x.energy)) };
 }
 export const prevEnd = () => dayShift(today(), -7);
 
@@ -94,7 +94,7 @@ export function weekScore(w: WeekStats, profile: Profile, g: GoalInfo, target?: 
   const parts = [
     { label: 'Calories', max: 25, got: w.days ? near(w.kcal, t.kcal) * 25 : 0 },
     { label: 'Protéines', max: 20, got: w.days ? Math.min(1, w.protein / t.protein) * 20 : 0 },
-    { label: 'Saisie régulière', max: 15, got: (w.days / 7) * 15 },
+    { label: 'Saisie régulière', max: 15, got: (w.days / Math.max(1, w.span)) * 15 },
     { label: 'Séances', max: 20, got: Math.min(1, w.sessions / 4) * 20 },
     { label: 'Sommeil', max: 10, got: w.sleep != null ? Math.min(1, w.sleep / 8) * 10 : 5 },
     { label: 'Poids', max: 10, got: g.onTrack === 'ok' ? 10 : g.onTrack === 'unknown' ? 5 : g.onTrack === 'wrong' ? 1 : 6 },
@@ -120,8 +120,8 @@ export interface Tip { good: boolean; text: string }
 /** Conseils concrets pour la semaine suivante, d'après les chiffres (règles simples, sans IA). */
 export function weekTips(w: WeekStats, p: WeekStats, profile: Profile, g: GoalInfo, target?: { kcal: number; protein: number }): Tip[] {
   const t = (target ?? dailyTargets(profile)) as ReturnType<typeof dailyTargets>, out: Tip[] = [], loss = kindOf(profile) === 'loss';
-  if (w.days < 5) out.push({ good: false, text: `${w.days ? `Tu n'as noté que ${w.days} jour${w.days > 1 ? 's' : ''} sur 7` : 'Tu n\'as rien noté cette semaine'}. Sans saisie, impossible d'ajuster : essaie d'en noter au moins 6.` });
-  else out.push({ good: true, text: `${w.days} jours saisis sur 7 : ton suivi est fiable.` });
+  if (w.days < 5) out.push({ good: false, text: `${w.days ? `Tu n'as noté que ${w.days} jour${w.days > 1 ? 's' : ''} sur ${w.span}` : 'Tu n\'as rien noté cette semaine'}. Sans saisie, impossible d'ajuster : essaie d'en noter au moins 6.` });
+  else out.push({ good: true, text: `${w.days} jours saisis sur ${w.span} : ton suivi est fiable.` });
   if (w.days >= 3) {
     if (w.kcal < t.kcal * 0.9) out.push({ good: false, text: loss ? `Tu manges moins que prévu (${w.kcal} pour ${t.kcal} kcal par jour). Ne descends pas plus bas : tu perdrais du muscle et de l'énergie.` : gapTip(w.kcal, t.kcal) });
     else if (w.kcal > t.kcal * 1.12) out.push({ good: false, text: `Tu dépasses ton objectif (${w.kcal} pour ${t.kcal} kcal par jour). ${loss ? 'C\'est ce qui freine ta perte : commence par les boissons sucrées, les sauces et les grignotages.' : 'Resserre un peu pour limiter le gras.'}` });
@@ -129,7 +129,7 @@ export function weekTips(w: WeekStats, p: WeekStats, profile: Profile, g: GoalIn
     if (w.protein < t.protein * 0.9) out.push({ good: false, text: `Protéines : ${w.protein} g par jour pour ${t.protein} visés. Ajoute une source à chaque repas (œufs, skyr, poulet, whey).` });
     else out.push({ good: true, text: `Protéines à ${w.protein} g par jour : objectif atteint.` });
   }
-  if (w.sessions < 3) out.push({ good: false, text: `${w.sessions ? `${w.sessions} séance${w.sessions > 1 ? 's' : ''}` : 'Aucune séance'} cette semaine. Vise 3 à 4 ${kindOf(profile) === 'loss' ? 'pour garder ton muscle' : 'pour progresser'}.` });
+  if (w.sessions < 3) out.push({ good: false, text: `${w.sessions ? `${w.sessions} séance${w.sessions > 1 ? 's' : ''}` : 'Aucune séance'} sur les 7 derniers jours. Vise 3 à 4 ${kindOf(profile) === 'loss' ? 'pour garder ton muscle' : 'pour progresser'}.` });
   else out.push({ good: true, text: `${w.sessions} séances : belle régularité.` });
   if (p.volume > 0 && w.volume > 0) out.push(w.volume >= p.volume ? { good: true, text: `Volume d'entraînement en hausse (${Math.round(((w.volume - p.volume) / p.volume) * 100)} %).` } : { good: false, text: 'Volume d\'entraînement en baisse : tente d\'ajouter une série ou 2,5 kg sur tes mouvements de base.' });
   if (w.sleep != null) out.push(w.sleep < 7 ? { good: false, text: `Sommeil moyen de ${dur(w.sleep)} : c'est le levier le plus simple. Couche-toi 30 min plus tôt.` } : { good: true, text: `Sommeil moyen de ${dur(w.sleep)} : parfait pour récupérer.` });

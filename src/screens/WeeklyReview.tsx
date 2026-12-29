@@ -49,7 +49,7 @@ export default function WeeklyReview({ navigation, route }: any) {
   useEffect(() => {
     let off = false;
     const summary = [
-      `Semaine du ${frDate(r.days[0])} au ${frDate(weekEnd)}. Score ${r.score}/100. Repas saisis ${r.loggedDays}/7.`,
+      `Semaine du ${frDate(r.days[0])} au ${frDate(weekEnd)}. Score ${r.score}/100. Repas saisis ${r.loggedDays}/${r.week.span}.`,
       `Moyenne ${r.avg.kcal} kcal/j (objectif ${r.target.kcal}), protéines ${r.avg.protein} g (objectif ${r.target.protein}).`,
       `Séances ${r.week.sessions} (semaine précédente ${r.prev.sessions}).`,
       r.weight.ratePerWeek != null ? `Tendance de poids ${r.weight.ratePerWeek.toFixed(2)} kg/sem. pour ${profile.gainKgPerWeek} visés (objectif : ${GOAL_NAME[kindOf(profile)].toLowerCase()}).` : 'Pas assez de pesées pour la tendance.',
@@ -124,7 +124,7 @@ export default function WeeklyReview({ navigation, route }: any) {
               <View style={{ flex: 1, alignItems: 'flex-end' }}><Text style={st.small}>Objectif</Text><Text numberOfLines={1} adjustsFontSizeToFit style={[st.big, { color: c.accentSoft }]}>{nf(r.target.kcal)}<Text style={st.small}> kcal</Text></Text></View>
             </View>
             <DayColumns days={cols} target={r.target.kcal} on={seen >= 2} />
-            <Text style={[st.small, { marginTop: 10 }]}>{r.loggedDays} jour{r.loggedDays > 1 ? 's' : ''} noté{r.loggedDays > 1 ? 's' : ''} sur 7. {r.loggedDays >= 6 ? 'Ton suivi est très fiable.' : 'Plus tu notes, plus mes ajustements sont justes.'}</Text>
+            <Text style={[st.small, { marginTop: 10 }]}>{r.loggedDays} jour{r.loggedDays > 1 ? 's' : ''} noté{r.loggedDays > 1 ? 's' : ''} sur {r.week.span}. {r.loggedDays >= 6 ? 'Ton suivi est très fiable.' : 'Plus tu notes, plus mes ajustements sont justes.'}</Text>
           </Card>
           <Card>{macros.map(([l, k, col], i) => (
             <View key={k} style={{ marginTop: i ? 13 : 0 }}>

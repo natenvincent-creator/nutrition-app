@@ -141,7 +141,7 @@ export function NutritionScene({ days, target, avg, waterGoal, macros, waterText
     <Stand img="armoire" shelf={false} label={`Moyenne de ${nf(avg)} kilocalories par jour noté`}
       head={() => (
         <View style={{ paddingHorizontal: 20, paddingTop: 2, marginBottom: -66, height: 122 }}>
-          <Text style={st.soft}>{one ? one.long : days.some((d) => d.kcal > 0) ? 'Moyenne par jour noté, 7 derniers jours' : 'Aucun repas noté ces 7 derniers jours'}</Text>
+          <Text style={st.soft}>{one ? one.long : days.some((d) => d.kcal > 0) ? 'Moyenne par jour noté, hors aujourd\'hui' : 'Aucun repas noté ces derniers jours'}</Text>
           <Text allowFontScaling={false} style={{ color: c.text, fontFamily: font.num, fontSize: 44, lineHeight: 52 }}>{one ? (one.kcal ? nf(one.kcal) : '–') : days.some((d) => d.kcal > 0) ? nf(avg) : '–'}<Text style={{ fontFamily: font.regular, fontSize: 14, color: SOFT }}>  kcal par jour, objectif moyen {nf(target)}{one ? `, eau ${fnum(one.water / 1000, 1)} L` : ''}</Text></Text>
         </View>)}
       under={(v, k) => (<>
