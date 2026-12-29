@@ -33,6 +33,7 @@ import { Olos } from './src/orb/Orb';
 import { VieHost } from './src/vie/VieHost';
 import { noteActivity } from './src/vie/activite';
 import { SplashSerre } from './src/orb/SplashSerre';
+import { StartupWatch } from './src/startupGuard';
 import { afterIntro, useIntroDone } from './src/orb/intro/gate';
 import { AbsorbFX } from './src/orb/AbsorbFX';
 import { EnergyFX } from './src/orb/EnergyFX';
@@ -380,6 +381,7 @@ export default function App() {
         <StoreProvider>
           <OrbProvider>
             <CrashGuard><View onStartShouldSetResponderCapture={() => { noteActivity(); return false; }} style={{ flex: 1, opacity: shown ? 1 : 0 }}><Shell /></View></CrashGuard>
+            <StartupWatch armed={!splash} />
             {splash && <SplashSerre onStart={() => setShown(false)} onReveal={() => setShown(true)} onDone={() => setSplash(false)} />}
           </OrbProvider>
         </StoreProvider>
