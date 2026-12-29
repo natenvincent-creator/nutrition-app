@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, BounceInUp, FadeIn, FadeInDown, FadeInRight, FadeOutLeft, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -52,6 +52,8 @@ function Beam() {
 export default function OlosPresentation({ onDone }: { onDone: () => void }) {
   const ins = useSafeAreaInsets();
   const [i, setI] = useState(0);
+  // Retour Android : écran précédent de la présentation, pas de sortie de l'appli.
+  useEffect(() => { const b = BackHandler.addEventListener('hardwareBackPress', () => { if (i > 0) { setI(i - 1); return true; } return false; }); return () => b.remove(); }, [i]);
   const olos = useRef<any>(null);
   useEffect(() => { welcomeOlos.measure = (cb) => olos.current?.measureInWindow((x: number, y: number, w: number) => { if (w > 0) cb(x, y, w); }); return () => { welcomeOlos.measure = undefined; }; }, []);
   const rows = useRef<number[]>([]), [ready, setReady] = useState(false);

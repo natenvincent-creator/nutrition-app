@@ -29,6 +29,7 @@ import { feelOf, nextKg } from '../lib/feel';
 import { lastPerf, programTrend, recentRecords, setsByGroup, totals, weekDays, weekStart, weekStreak } from '../lib/training';
 import { fnum, frDate } from '../lib/suivi';
 import { MarcheCard } from './sport/Marche';
+import { LevelCard } from '../sport/LevelCard';
 import { estMinutes, fmt, makeItem, startLive, useLive } from '../sport/live';
 import { Button, PageHeader } from '../kit';
 import { AccountButton } from '../AccountButton';
@@ -123,6 +124,8 @@ export default function Training({ navigation }: any) {
             <Icon name="chevron" size={20} color={c.text} />
           </View>
         </PressScale>) : null}
+
+      {!l ? <LevelCard /> : null}
 
       {view === 'rec' || !next ? (
         <Card key="rec" pad={16} accent={scoreColor(rec.score)} style={{ borderColor: `${scoreColor(rec.score)}57` }}>
