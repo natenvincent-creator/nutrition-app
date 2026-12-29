@@ -1,6 +1,6 @@
 import { GOAL_NAME, kindOf, signedRate } from './goal';
 import { MICROS, dailyTargets, sum, today } from './nutrition';
-import { lastDays, macroAvg, weightTrend } from './progress';
+import { lastDays, macroAvg, weekToDate, weightTrend } from './progress';
 import { MealEntry, Profile, Program, Session, Settings, WeighIn, WorkoutEntry } from '../types';
 import { estSessionKcal, likelyTrainingDay } from './plan';
 
@@ -13,14 +13,14 @@ export function buildContext(p: { profile: Profile; meals: MealEntry[]; sessions
   const eaten = sum(meals.filter((m) => m.date === today()));
   const avg = macroAvg(meals, lastDays(7));
   const tr = weightTrend(weighIns);
-  const week = lastDays(7);
+  const week = weekToDate();
   const sess = sessions.filter((s) => week.includes(s.date));
   return [
     `Profil : ${profile.age} ans, ${profile.sex === 'male' ? 'homme' : 'femme'}, ${profile.heightCm} cm, ${profile.weightKg} kg, objectif : ${GOAL_NAME[kindOf(profile)].toLowerCase()}, ${profile.targetKg} kg (${signedRate(profile.gainKgPerWeek)} kg/semaine).`,
     profile.about?.level ? `Niveau sportif : ${profile.about.level}, ${profile.about.sessionsPerWeek ?? '?'} séances/semaine visées.` : '',
     `Objectifs du jour : ${t.kcal} kcal, P${t.protein} G${t.carbs} L${t.fat}${planned ? ` (inclut environ ${planned} kcal pour la séance prévue aujourd'hui)` : ''}.`,
     `Mangé aujourd'hui : ${Math.round(eaten.kcal)} kcal, P${Math.round(eaten.protein)} G${Math.round(eaten.carbs)} L${Math.round(eaten.fat)}.`,
-    `Moyenne 7 jours (${avg.days}/7 jours saisis) : ${avg.kcal} kcal, P${avg.protein} G${avg.carbs} L${avg.fat}.`,
+    `Moyenne des 7 derniers jours terminés (${avg.days}/${avg.span} jours saisis, aujourd'hui exclu) : ${avg.kcal} kcal, P${avg.protein} G${avg.carbs} L${avg.fat}.`,
     tr.latest != null ? `Poids (tendance) : ${Math.round(tr.latest * 10) / 10} kg, évolution ${tr.ratePerWeek != null ? `${tr.ratePerWeek > 0 ? '+' : ''}${(Math.round(tr.ratePerWeek * 100) / 100)} kg/semaine` : 'inconnue (pas assez de pesées)'}.` : 'Aucune pesée enregistrée.',
     `Séances de muscu cette semaine : ${sess.length}${sess.length ? ' (' + sess.map((s) => s.title).join(', ') + ')' : ''}.`,
   ].filter(Boolean).join('\n');

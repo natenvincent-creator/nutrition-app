@@ -79,7 +79,7 @@ export function weekAdvice(o: { profile: Profile; meals: MealEntry[]; sessions: 
   const last = o.weighIns.reduce((m, w) => (w.date > m ? w.date : m), '');
   if (g.rate == null || +new Date(day) - +new Date(last) > 9 * DAY) return { kind: 'weigh', title: 'Pèse-toi cette semaine', text: g.rate == null ? 'Deux pesées à une semaine d\'écart suffisent pour connaître ton vrai rythme et ajuster tes calories.' : 'Ta dernière pesée a plus de 9 jours : il m\'en faut une récente pour te conseiller juste.' };
   // la journée en cours n'est pas finie : elle ferait baisser ta moyenne
-  const rv = buildReview(day, { ...o, meals: o.meals.filter((m) => m.date < day) }), p = rv.proposal, want = o.profile.gainKgPerWeek;
+  const rv = buildReview(day, o), p = rv.proposal, want = o.profile.gainKgPerWeek;
   if (p.state === 'insufficient') return { kind: 'log', title: 'Note tes repas 4 jours', text: `${paceText(g.rate, want)} Avec 4 journées notées, je saurai te dire quoi changer.` };
   const cur = p.current.kcal, need = cur + rv.workoutKcalPerDay, eta = kind === 'keep' ? null : etaAt(g.nowKg, g.targetKg, g.rate, now);
   const slow = g.onTrack === 'slow' || g.onTrack === 'wrong';

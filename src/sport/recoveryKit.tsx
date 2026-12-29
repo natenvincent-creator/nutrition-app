@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useStore } from '../store';
@@ -9,9 +9,13 @@ import { BodyMap } from './BodyMap';
 import { ROUTINES, Routine } from '../data/routines';
 
 /** Rapport de récupération (forme du jour, 15 muscles), recalculé quand les données changent. */
+let shared: { key: unknown[]; at: number; rep: RecoveryReport } | null = null;
+/** Le score dépend de l'heure : chaque écran le calculait à son propre instant (43 ici, 44 là). Un seul rapport partagé, recalculé si les données changent ou toutes les 10 minutes. */
 export function useRecovery(): RecoveryReport {
   const { sessions, meals, checkins, water, profile, settings } = useStore();
-  return useMemo(() => recoveryReport({ sessions, meals, checkins, water, profile, settings }), [sessions, meals, checkins, water, profile, settings]);
+  const key = [sessions, meals, checkins, water, profile, settings], now = Date.now();
+  if (!shared || now - shared.at > 600000 || key.some((x, i) => x !== shared!.key[i])) shared = { key, at: now, rep: recoveryReport({ sessions, meals, checkins, water, profile, settings }, now) };
+  return shared.rep;
 }
 
 /** Couleurs de la carte du corps : seuls les muscles travaillés récemment (ou signalés) sont colorés. */

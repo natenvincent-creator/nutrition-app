@@ -5,12 +5,12 @@ import { ScoreRing } from '../sport/recoveryKit';
 
 export interface WeekRing { key: string; label: string; done: number; goal: number; color: string }
 
-/** Trois anneaux des 7 derniers jours : séances, pesées, jours où les protéines sont atteintes. */
+/** Trois anneaux de la semaine en cours (depuis lundi) : séances, pesées, jours où les protéines sont atteintes. */
 export const WeekRings = React.memo(function WeekRings({ rings }: { rings: WeekRing[] }) {
   const all = rings.every((r) => r.done >= r.goal);
   return (
     <Card pad={16}>
-      <Text style={st.eye}>Les 7 derniers jours</Text>
+      <Text style={st.eye}>Cette semaine, depuis lundi</Text>
       <View style={st.row} accessible accessibilityLabel={rings.map((r) => `${r.label} : ${r.done} sur ${r.goal}`).join(', ')}>
         {rings.map((r) => (
           <View key={r.key} style={st.col}>

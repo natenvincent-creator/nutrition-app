@@ -17,7 +17,7 @@ import { BigBtn, Stepper } from '../sport/kit';
 import { Area } from '../progress/kit';
 import { trackLook, bmi, bmiZone, dur, fnum, frDate, goalInfo, prevEnd, weekLook, sleepHours, strengthRecords, weekScore, weekStats, weekTips } from '../lib/suivi';
 import { targetAvg, targetOn } from '../lib/targets';
-import { weightTrend, lastDays } from '../lib/progress';
+import { weightTrend, lastDays, weekToDate } from '../lib/progress';
 import { compositions } from '../lib/bodyfat';
 import { hSuccess } from '../haptics';
 import { useOrbActions } from '../orb/OrbContext';
@@ -48,7 +48,7 @@ export default function Progress({ navigation }: any) {
   const series = useMemo(() => weightTrend(weighIns).series, [weighIns]);
   const inP = series.filter((p) => p.date >= from);
   const before = series.filter((p) => p.date <= from).pop() ?? inP[0];
-  const dWeight = before && inP.length ? g.nowKg - before.t : null;
+  const dWeight = before && inP.length ? g.nowKg - before.w : null; // pesée contre pesée (avant : pesée contre tendance, d'où un écart de 0,5 kg entre pages)
   const weightAt = (d: string) => (weighIns.filter((x) => x.date <= d).sort((a, z) => z.date.localeCompare(a.date))[0] ?? weighIns[0])?.weightKg ?? profile.weightKg;
   const comp = compositions(profile, measures, weightAt), lastComp = comp[comp.length - 1];
   const compFrom = comp.filter((x) => x.date <= from).pop() ?? comp[0];
@@ -75,15 +75,15 @@ export default function Progress({ navigation }: any) {
     offer(yes ? `Objectif : ${adv.to.toLocaleString('fr-FR')} kcal par jour` : 'Rythme gardé cette semaine', () => { setAdjustments((p) => p.filter((x) => x.id !== id)); if (yes) setProfile({ ...profile, kcalAdjust: before }); });
   };
   const rings = useMemo(() => {
-    const days = lastDays(7, td), tgt = dailyTargets(profile).protein;
+    const days = weekToDate(td), tgt = dailyTargets(profile).protein;
     const protDays = days.filter((d) => { const ms = meals.filter((m) => m.date === d); return ms.length > 0 && ms.reduce((t, m) => t + m.protein, 0) >= tgt * 0.9; }).length;
     const weighs = weighIns.filter((w) => days.includes(w.date)).length;
     return [
-      { key: 'sessions', label: 'Séances', done: wk.sessions, goal: profile.about?.sessionsPerWeek ?? 4, color: c.accentSoft },
+      { key: 'sessions', label: 'Séances', done: sessions.filter((x) => days.includes(x.date)).length, goal: profile.about?.sessionsPerWeek ?? 4, color: c.accentSoft },
       { key: 'weigh', label: 'Pesées', done: weighs, goal: 2, color: c.cyan },
       { key: 'protein', label: 'Jours de protéines', done: protDays, goal: 7, color: c.amber },
     ];
-  }, [td, meals, weighIns, profile, wk.sessions]);
+  }, [td, meals, weighIns, profile, sessions]);
   const olos = useStagePerch('Progrès'), top = useRef(0);
   const b = bmi(g.nowKg, profile.heightCm), bz = bmiZone(b);
   const recs = strengthRecords(sessions).slice(0, 3);
@@ -124,7 +124,7 @@ export default function Progress({ navigation }: any) {
         <BigTile title="Mes chiffres" value={scored ? `${score.total}/100` : undefined} sub={scored ? 'Score, régularité, rétro du mois' : 'Score après 3 jours'} color={c.accentSoft} onPress={go('ProgResume')}><HubArt.Chiffres color={c.accentSoft} score={scored ? score.total : null} /></BigTile>
         <BigTile title="Poids" value={`${fnum(g.nowKg)} kg`} sub={`Objectif ${fnum(g.targetKg)} kg, courbe détaillée`} color={c.cyan} onPress={go('ProgPoids')}><HubArt.Poids color={c.cyan} /></BigTile>
         <BigTile title="Corps" value={lastComp ? `${fnum(lastComp.fatPct)} %` : undefined} sub={photos ? `Mesures, ${photos} photo${photos > 1 ? 's' : ''} avant / après` : 'Mesures et photos avant / après'} color={c.coral} onPress={go('ProgCorps')}><HubArt.Corps color={c.coral} /></BigTile>
-        <BigTile title="Nutrition" value={wk.days ? `${wk.kcal.toLocaleString('fr-FR')} kcal` : undefined} sub={wk.days ? `Moyenne sur 7 jours, protéines ${wk.protein} g` : 'Calories et macronutriments'} color={c.orange} onPress={go('ProgNutrition')}><HubArt.Nutrition color={c.orange} /></BigTile>
+        <BigTile title="Nutrition" value={wk.days ? `${wk.kcal.toLocaleString('fr-FR')} kcal` : undefined} sub={wk.days ? `Moyenne par jour noté (hors aujourd'hui), protéines ${wk.protein} g` : 'Calories et macronutriments'} color={c.orange} onPress={go('ProgNutrition')}><HubArt.Nutrition color={c.orange} /></BigTile>
         <BigTile title="Sommeil" value={night ? dur(sleepHours(night)!) : undefined} sub={night ? 'Dernière nuit' : 'Nuit, humeur, énergie'} color={c.indigo} onPress={go('ProgSommeil')}><HubArt.Sommeil color={c.indigo} /></BigTile>
         <BigTile title="Force" value={recs[0] ? `${fnum(recs[0].best1rm)} kg` : undefined} sub={recs[0] ? `${recs[0].name}, maximum estimé` : 'Records et niveau de force'} color={c.amber} onPress={go('ProgForce')}><HubArt.Force color={c.amber} /></BigTile>
       </TileGrid>
